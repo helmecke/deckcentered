@@ -1,0 +1,7 @@
+## Interface: 16001
+## Title: DeckCentered
+## Notes: A native settings shell opened from AddOns or /dc.
+## Version: 0.2.0
+## SavedVariables: DeckCenteredDB
+
+DeckCentered.lua
