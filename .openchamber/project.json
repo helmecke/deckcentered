@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "projectActions": [
+    {
+      "id": "copy-to-forever",
+      "name": "Copy DeckCentered to WoW Forever",
+      "command": "powershell -NoProfile -ExecutionPolicy Bypass -File .openchamber/copy-to-forever.ps1",
+      "icon": "play",
+      "platforms": [
+        "windows"
+      ]
+    }
+  ]
+}
