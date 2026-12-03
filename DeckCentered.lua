@@ -1,4 +1,4 @@
-local ADDON_NAME = ...
+local ADDON_NAME, ns = ...
 local WINDOW_NAME = "DeckCenteredWindow"
 local TAB_NAME = WINDOW_NAME .. "GeneralTab"
 local FALLBACK_TAB_NAME = WINDOW_NAME .. "Tab1"
@@ -261,6 +261,17 @@ local function RegisterSettingsLauncher()
         end
     end)
 
+    local checkbox = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
+    checkbox:SetPoint("TOPLEFT", button, "BOTTOMLEFT", 0, -16)
+    local label = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+    label:SetPoint("LEFT", checkbox, "RIGHT", 4, 0)
+    label:SetText("Controller controls in Edit Mode")
+    checkbox:SetChecked(DeckCenteredDB.enableEditModeControls ~= false)
+    checkbox:SetScript("OnClick", function(self)
+        DeckCenteredDB.enableEditModeControls = not not self:GetChecked()
+        ns.UpdateEditModeControls()
+    end)
+
     local category = Settings.RegisterCanvasLayoutCategory(panel, panel.name)
     Settings.RegisterAddOnCategory(category)
 end
@@ -272,5 +283,7 @@ loader:SetScript("OnEvent", function(self, _, addonName)
         return
     end
     self:UnregisterEvent("ADDON_LOADED")
+    DeckCenteredDB = type(DeckCenteredDB) == "table" and DeckCenteredDB or {}
     RegisterSettingsLauncher()
+    ns.InitializeEditModeControls()
 end)

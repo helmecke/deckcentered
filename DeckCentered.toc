@@ -1,7 +1,8 @@
 ## Interface: 16001
 ## Title: DeckCentered
-## Notes: A native settings shell opened from AddOns or /dc.
+## Notes: Controller controls for native Edit Mode and a settings window.
 ## Version: 0.2.0
 ## SavedVariables: DeckCenteredDB
 
 DeckCentered.lua
+EditMode.lua
