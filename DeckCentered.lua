@@ -261,17 +261,6 @@ local function RegisterSettingsLauncher()
         end
     end)
 
-    local checkbox = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
-    checkbox:SetPoint("TOPLEFT", button, "BOTTOMLEFT", 0, -16)
-    local label = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-    label:SetPoint("LEFT", checkbox, "RIGHT", 4, 0)
-    label:SetText("Controller controls in Edit Mode")
-    checkbox:SetChecked(DeckCenteredDB.enableEditModeControls ~= false)
-    checkbox:SetScript("OnClick", function(self)
-        DeckCenteredDB.enableEditModeControls = not not self:GetChecked()
-        ns.UpdateEditModeControls()
-    end)
-
     local category = Settings.RegisterCanvasLayoutCategory(panel, panel.name)
     Settings.RegisterAddOnCategory(category)
 end

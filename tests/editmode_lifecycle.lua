@@ -1,5 +1,7 @@
 -- Run from the repository root with Lua 5.1.
 local callbacks, frames, overrides = {}, {}, {}
+-- An independent owner's native bindings are only a model, not the client.
+local nativeOverrides = { PADDUP = "native-up", PAD1 = "native-face" }
 local combat, style, menuOpen = false, "1", false
 local errors = 0
 local Frame = {}
@@ -46,13 +48,23 @@ function hooksecurefunc(object, key, hook)
     end
 end
 function InCombatLockdown() return combat end
-function ClearOverrideBindings() overrides = {} end
-function SetOverrideBindingClick(_, _, key, target) overrides[key] = target end
+local bindingOwner
+function ClearOverrideBindings(owner)
+    bindingOwner = bindingOwner or owner
+    assert(owner == bindingOwner, "must clear only DeckCentered's owner")
+    overrides = {}
+end
+function SetOverrideBindingClick(owner, _, key, target)
+    bindingOwner = bindingOwner or owner
+    assert(owner == bindingOwner, "bindings must share one owner")
+    overrides[key] = target
+end
 function RegisterAttributeDriver() end
 function issecretvalue() return false end
 function geterrorhandler() return function() errors = errors + 1 end end
 UIParent = {}
-DeckCenteredDB = {}
+-- Simulate an upgrade/reload with the old opt-out saved.
+DeckCenteredDB = { enableEditModeControls = false, unrelated = "preserved" }
 C_CVar = { GetCVar = function() return style end }
 Enum = { InputDeviceInterfaceType = { Gamepad = 1 }, EditModeSystem = { Minimap = 2 },
     EditModeMinimapSetting = { Size = 3 }, EditModeSettingDisplayType = { Slider = 1 } }
@@ -102,6 +114,7 @@ manager.registeredSystemFrames = { a, b }
 local ns = {}
 assert(loadfile("EditMode.lua"))("DeckCentered", ns)
 ns.InitializeEditModeControls()
+assert(not next(overrides), "saved opt-out reload must not bind outside Edit Mode")
 local function click(key)
     local target = overrides[key]
     assert(target and _G[target], "no override target for " .. key)
@@ -163,11 +176,7 @@ assert(not next(overrides), "input mode")
 style = "1"
 ns.UpdateEditModeControls()
 assert(overrides.PADDUP)
-DeckCenteredDB.enableEditModeControls = false
-ns.UpdateEditModeControls()
-assert(not next(overrides), "opt-out")
-DeckCenteredDB.enableEditModeControls = true
-ns.UpdateEditModeControls()
+assert(DeckCenteredDB.unrelated == "preserved", "unrelated saved variables remain intact")
 -- The game's secure state driver clears bindings during lockdown. Model that
 -- separately from the Lua event, which cannot clear protected bindings then.
 combat = true
@@ -198,6 +207,8 @@ manager:Show()
 assert(overrides.PADDUP, "manager show restores")
 callbacks["EditMode.Exit"]()
 assert(not next(overrides), "second exit clears")
+assert(nativeOverrides.PADDUP == "native-up" and nativeOverrides.PAD1 == "native-face",
+    "native owner's modeled bindings survive")
 callbacks["EditMode.Enter"]()
 assert(overrides.PADDUP, "normal re-entry restores")
 print("editmode lifecycle: ok")

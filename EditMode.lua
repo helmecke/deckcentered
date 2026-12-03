@@ -67,7 +67,6 @@ end
 
 local function Ready()
     if failed or not active or not manager or not manager:IsVisible() or InCombatLockdown()
-        or DeckCenteredDB.enableEditModeControls == false
         or not Enum.InputDeviceInterfaceType
         or C_CVar.GetCVar("InputDeviceInterfaceStyle") ~= tostring(Enum.InputDeviceInterfaceType.Gamepad)
         or manager:IsEditModeLocked() or ModalOpen() or next(resizing) then
