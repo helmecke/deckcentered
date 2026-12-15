@@ -1,0 +1,104 @@
+<#
+.SYNOPSIS
+Trace DeckCentered's API and FrameXML dependencies in a local Gethe snapshot.
+.DESCRIPTION
+Read-only. Run ghq get https://github.com/Gethe/wow-ui-source once.
+After a client update refresh the remote ref without switching checkouts:
+  $src = ghq list -p -e github.com/Gethe/wow-ui-source
+  git -C $src fetch origin refs/heads/forever:refs/remotes/origin/forever
+  powershell -NoProfile -File tools/forever-source.ps1
+Use -WowExe for a custom installation, or -Version 1.60.1.71427 to replay
+an explicit version/build. -Since takes the previous full snapshot SHA.
+Review changed files and recheck signatures against the Forever API index
+(record its build separately). Missing text requires manual investigation.
+#>
+[CmdletBinding(DefaultParameterSetName = 'Installed')]
+param(
+    [Parameter(ParameterSetName = 'Installed')]
+    [string]$WowExe = "${env:ProgramFiles(x86)}\World of Warcraft\_forever_\Wow.exe",
+    [Parameter(Mandatory, ParameterSetName = 'Replay')]
+    [string]$Version,
+    [string]$Source,
+    [ValidatePattern('^[0-9a-f]{40}$')]
+    [string]$Since
+)
+$ErrorActionPreference = 'Stop'
+
+if ($PSCmdlet.ParameterSetName -eq 'Installed') {
+    # FileVersion's numeric parts split the five-digit build across two fields.
+    $Version = (Get-Item -LiteralPath $WowExe).VersionInfo.FileVersion
+    Write-Output "Installed file: $WowExe"
+} else {
+    Write-Output 'Explicit version (installation not checked)'
+}
+if ($Version -notmatch '^(\d+)\.(\d+)\.(\d+)\.(\d+)$') {
+    throw "Expected major.minor.patch.build, got '$Version'."
+}
+$subject = "$($Matches[1]).$($Matches[2]).$($Matches[3]) ($($Matches[4]))"
+$interface = 10000 * [int]$Matches[1] + 100 * [int]$Matches[2] + [int]$Matches[3]
+Write-Output "Forever $subject; inferred interface: $interface"
+
+if (!$Source) {
+    $Source = ghq list -p -e github.com/Gethe/wow-ui-source
+    if ($LASTEXITCODE -ne 0 -or !$Source) { throw 'Gethe/wow-ui-source not found via ghq.' }
+}
+$ref = 'refs/remotes/origin/forever'
+$log = git -C $Source log $ref '--format=%H %s' --fixed-strings "--grep=$subject"
+if ($LASTEXITCODE -ne 0) { throw "Cannot read $ref in $Source." }
+$hits = @($log | Where-Object { $_.Substring(41) -ceq $subject })
+if ($hits.Count -ne 1) {
+    throw "Expected one exact '$subject' on $ref, found $($hits.Count). Check fetch/history; no fallback."
+}
+$rev = $hits[0].Substring(0, 40)
+Write-Output "Source: $Source ($ref) $rev"
+$toc = Get-Content -LiteralPath "$PSScriptRoot/../DeckCentered.toc"
+if (!($toc -match "^##\s*Interface:\s*$interface\s*$")) {
+    throw "DeckCentered.toc does not target inferred interface $interface. Review the client and manifest."
+}
+
+$api = 'AddOns/Blizzard_APIDocumentationGenerated'
+$pad = 'AddOns/Blizzard_Gamepad'
+$nav = "${pad}SmartNavigation"
+$shared = "${pad}SharedUtility"
+$settings = 'AddOns/Blizzard_Settings_Shared'
+$edit = 'AddOns/Blizzard_EditMode'
+if ($Since) {
+    Write-Output "Changed files in watched areas since $Since (review with git diff):"
+    git -C $Source diff --name-status $Since $rev -- "Interface/$api" "Interface/$pad*" `
+        "Interface/$settings" "Interface/$edit" Interface/ui-code-list.txt
+    if ($LASTEXITCODE -ne 0) { throw 'Snapshot comparison failed.' }
+}
+
+function Trace-Source([string]$Path, [string[]]$Patterns) {
+    $lines = @(git -C $Source show "${rev}:Interface/$Path")
+    if ($LASTEXITCODE -ne 0) { throw "Cannot read Interface/$Path at $rev." }
+    foreach ($pattern in $Patterns) {
+        $hit = $lines | Select-String -SimpleMatch -CaseSensitive $pattern | Select-Object -First 1
+        if (!$hit) { throw "Review missing text in ${Path}: $pattern" }
+        Write-Output "${Path}:$($hit.LineNumber): $($hit.Line.Trim())"
+    }
+}
+
+Write-Output 'Generated API documentation (text anchors only):'
+Trace-Source "$api/KeyBindingsDocumentation.lua" 'Namespace = "C_KeyBindings"', 'Name = "IsBindingContextActive"', 'Name = "GamepadModeInGameCore"'
+Trace-Source "$api/CVarDocumentation.lua" 'Namespace = "C_CVar"', 'Name = "GetCVar"'
+Trace-Source "$api/UITimerDocumentation.lua" 'Namespace = "C_Timer"', 'Name = "After"'
+Trace-Source "$api/InputConstantsDocumentation.lua" 'Name = "Gamepad", Type = "InputDeviceInterfaceType"'
+
+Write-Output 'UI declarations, callers and load hints (paths relative to Interface/):'
+Trace-Source "$pad/Blizzard_Gamepad.toc" '## Dependencies:', '## AllowLoadGameType: camelot', 'Utility\Bindings\HoldBindings.lua', 'UI\Radials\GamepadRadial.lua'
+Trace-Source 'ui-code-list.txt' 'Blizzard_Gamepad\Bindings.xml', 'Blizzard_GamepadSmartNavigation\SmartNavigation.lua'
+Trace-Source "$pad/Bindings.xml" '<Binding name="OPENRADIAL" category="GAMEPAD_LABEL" bindingContext="GamepadModeInGameCore"', 'GamepadMode.OpenRadial()'
+Trace-Source "$pad/Utility/Bindings/HoldBindings.lua" 'function GamepadMode.OpenRadial()'
+Trace-Source "$pad/Core.lua" 'ActivateBindingContext(Enum.BindingContext.GamepadModeInGameCore)'
+Trace-Source "$pad/UI/Radials/GamepadRadial.lua" 'TriggerEvent("Gamepad.ShowMainMenu")', 'TriggerEvent("Gamepad.HideMainMenu")'
+Trace-Source "$settings/Blizzard_Settings_Shared.toc" 'Blizzard_Keybindings.lua'
+Trace-Source "$settings/Blizzard_Keybindings.lua" 'GetBindingKey(action, nil, bindingContext)'
+Trace-Source "$nav/Blizzard_GamepadSmartNavigation.toc" '## AllowLoad: Both', 'Utility.lua', 'SmartNavigation.lua', 'SmartNavigation.xml'
+Trace-Source "$nav/SmartNavigation.lua" 'function SmartNavigationMixin:SelectFirstButton('
+Trace-Source "$nav/Utility.lua" 'function SmartNavigation_CanFocusFrame('
+Trace-Source "$shared/Blizzard_GamepadSharedUtility.toc" '## Dep: Blizzard_GamepadSmartNavigation', 'FrameControlsManager.lua'
+Trace-Source "$shared/FrameControlsManager.lua" 'self.isUIFocused =', 'TriggerEvent("Gamepad.RefreshFrameFocus")'
+Trace-Source "$edit/Blizzard_EditMode.toc" 'Shared\EditModeManager.xml'
+Trace-Source "$edit/Shared/EditModeManager.xml" '<Frame name="EditModeManagerFrame"'
+Write-Output 'Static evidence only. Verify API contracts, runtime loading, input delivery and taint separately.'

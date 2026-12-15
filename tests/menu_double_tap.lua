@@ -23,17 +23,22 @@ DeckCenteredDB = { menuDoubleTap = true }
 Enum = { BindingContext = { GamepadModeInGameCore = 9 }, InputDeviceInterfaceType = { Gamepad = 1 } }
 C_CVar = { GetCVar = function() return "1" end }
 C_KeyBindings = { IsBindingContextActive = function(context) return context == 9 end }
+local menuKey = "PADBACK"
 function GetBindingKey(action, _, context)
     assert(action == "OPENRADIAL" and context == 9)
-    return "F8", "PADBACK"
+    return "F8", menuKey
 end
-function IsKeyDown(key) assert(key == "PADBACK"); return down end
+function IsKeyDown(key) assert(key == menuKey); return down end
 function GetTime() return now end
 function InCombatLockdown() return combat end
 function CreateFrame()
-    observer = { RegisterEvent = function() end,
+    observer = { registered = {}, RegisterEvent = function(self, event) self.registered[event] = true end,
         SetScript = function(self, key, fn) self[key] = fn end }
     return observer
+end
+local function fire(event, ...)
+    assert(observer.registered[event], "unregistered event: " .. event)
+    observer:OnEvent(event, ...)
 end
 EventRegistry = { RegisterCallback = function(_, name, fn) callbacks[name] = fn end }
 C_Timer = { After = function(_, fn) timers[#timers + 1] = fn end }
@@ -63,14 +68,19 @@ local function flush()
     timers = {}
 end
 for _, interrupt in ipairs({
-    function() observer.OnEvent(nil, "PLAYER_REGEN_DISABLED") end,
+    function() fire("PLAYER_REGEN_DISABLED") end,
     function() StaticPopup1:OnShow() end,
     function() EditModeManagerFrame:OnShow() end,
     function() callbacks["MenuProxy.OnShow"]() end,
     function() native.isUIFocused = true; callbacks["Gamepad.RefreshFrameFocus"](); native.isUIFocused = false end,
     function() DeckCenteredDB.menuDoubleTap = false; tick(); DeckCenteredDB.menuDoubleTap = true end,
-    function() observer.OnEvent(nil, "GAME_PAD_DISCONNECTED") end,
-    function() observer.OnEvent(nil, "CVAR_UPDATE", "InputDeviceInterfaceStyle") end,
+    function() fire("GAME_PAD_DISCONNECTED") end,
+    function() fire("GAME_PAD_CONNECTED") end,
+    function() fire("GAME_PAD_ACTIVE_CHANGED") end,
+    function() fire("GAME_PAD_CONFIGS_CHANGED") end,
+    function() fire("UPDATE_BINDINGS") end,
+    function() fire("PLAYER_ENTERING_WORLD") end,
+    function() fire("CVAR_UPDATE", "InputDeviceInterfaceStyle") end,
     function() visible = true; tick(); visible = false end,
 }) do
     first()
@@ -90,6 +100,17 @@ local function forbidden() error("must leave native controls alone") end
 native.FrameShown, native.FrameHidden, native.SetUIFocusState = forbidden, forbidden, forbidden
 GamepadRadial.Hide, GamepadRadial.SetShown = forbidden, forbidden
 SetBinding, SetOverrideBindingClick, ClearOverrideBindings = forbidden, forbidden, forbidden
+
+first()
+menuKey = "PADFORWARD"
+second()
+assert(#timers == 0, "different keys cannot complete one pair")
+menuKey = nil
+first()
+second()
+assert(#timers == 0, "keyboard-only mapping is not a controller gesture")
+menuKey = "PADFORWARD" -- remaining cases exercise the new binding
+fire("UPDATE_BINDINGS")
 
 shown, down = true, false
 tick()

@@ -278,6 +278,38 @@ move(-1)
 activate()
 assert(clock:IsShown(), "healthy provider still works")
 
+-- A provider arriving while hidden must not reset selection or duplicate a tab.
+win:Hide()
+local extra, values = {}, {}
+for i = 1, 12 do
+    extra[i] = { id = "row" .. i, type = "toggle", category = "display", label = "Option " .. i,
+        get = function() return values[i] == true end,
+        set = function(value) if i ~= 10 then values[i] = value end end }
+end
+assert(DeckCentered:RegisterSettings({ version = 1, id = "Long", name = "Long", settings = extra }))
+assert(not win:IsShown())
+SlashCmdList.DECKCENTERED("")
+assert(#win.deckCenteredTabs == 3 and win.deckCenteredSelectedTab == 2 and display.cursor == 1)
+for i = 1, 16 do move(1) end
+local last = display.buttons[#display.buttons]
+assert(last.highlighted and last.text:find("Option 12: Off") and win.deckCenteredFooter.text:find("15/15"))
+activate()
+assert(values[12] and last.text:find("On$"))
+display.page.scripts.OnMouseWheel(display.page, 1)
+assert(last.highlighted and last.text:find("Option 11: Off"))
+last.scripts.OnClick(last)
+assert(values[11] and values[12], "recycled button targets the visible row")
+move(-1)
+activate()
+assert(last.text:find("Option 10: Off"), "re-read when the provider declines the change")
+move(1)
+win.deckCenteredStepTab(1)
+win.deckCenteredStepTab(-1)
+assert(display.cursor == 14 and last.highlighted and last.text:find("Option 11: On"))
+for i = 1, 16 do move(-1) end
+assert(display.cursor == 1 and first.highlighted and win.deckCenteredFooter.text:find("DeckClock"))
+print("late settings, scrolling and selection: ok")
+
 -- Simulate reload with the opposite order, preserving only the clock database.
 DeckCentered = nil
 SlashCmdList.DECKCLOCK()

@@ -1,9 +1,10 @@
 -- Lua 5.1 model of the native focus and override lifecycle, not client proof.
 local bindings, events, combat = {}, nil, false
+local style, device, callbacks = "1", "pad1", {}
 local frame = {}
 local function noop() end
 for _, method in ipairs({ "SetSize", "SetPoint", "SetClampedToScreen", "SetAllPoints",
-    "SetAtlas", "SetJustifyH", "SetText", "SetAttribute", "RegisterForClicks", "RegisterEvent" }) do
+    "SetAtlas", "SetJustifyH", "SetAttribute", "RegisterForClicks" }) do
     frame[method] = noop
 end
 function CreateFrame(_, name)
@@ -13,7 +14,16 @@ function CreateFrame(_, name)
 end
 function frame:CreateTexture() return CreateFrame() end
 local hints
-function frame:CreateFontString() return CreateFrame() end
+local footer
+function frame:CreateFontString() footer = self; return CreateFrame() end
+function frame:RegisterEvent(event)
+    self.registered = self.registered or {}
+    self.registered[event] = true
+end
+local function fire(event, ...)
+    assert(events.registered[event], event)
+    events.scripts.OnEvent(events, event, ...)
+end
 function frame:SetText(text) hints = text end
 function frame:SetScript(key, fn)
     self.scripts[key] = fn
@@ -31,18 +41,27 @@ end
 function frame:IsVisible() return self.visible end
 frame.IsShown = frame.IsVisible
 Enum = { InputDeviceInterfaceType = { Gamepad = 1 } }
-C_CVar = { GetCVar = function() return "1" end }
+C_CVar = { GetCVar = function() return style end }
+EventRegistry = { RegisterCallback = function(_, event, fn, owner)
+    callbacks[event] = function(...) fn(owner, ...) end
+end }
+InputIconTextureSetUtility = { GetNormalActiveInputIconButtonTexture = function(key)
+    return device .. "-" .. key
+end }
+StaticPopup1, GamepadRadial = CreateFrame(), CreateFrame()
 GAMEPAD_DPAD_TOP, GAMEPAD_DPAD_BOTTOM = "UP", "DOWN"
 GAMEPAD_SHOULDER_LEFT, GAMEPAD_SHOULDER_RIGHT = "LB", "RB"
 GAMEPAD_FACE_BOTTOM, GAMEPAD_FACE_RIGHT = "OK", "BACK"
 function InCombatLockdown() return combat end
-RegisterAttributeDriver = noop
-function SetOverrideBindingClick(_, _, key, name, click)
-    assert(not combat)
+local owner
+function RegisterAttributeDriver(frame) owner = frame end
+function SetOverrideBindingClick(frame, _, key, name, click)
+    assert(not combat and owner and frame == owner)
     bindings[key] = "CLICK " .. name .. ":" .. click
 end
-function ClearOverrideBindings() assert(not combat); bindings = {} end
-function GetBindingAction(key) return bindings[key] end
+function ClearOverrideBindings(frame) assert(not combat and frame == owner); bindings = {} end
+local other = {}
+function GetBindingAction(key) return other[key] or bindings[key] end
 local manager = { isUIFocused = false }
 GamepadMode = { FrameControlsManager = manager }
 function manager:FrameShown() error("must not join Blizzard's focus stack") end
@@ -90,11 +109,69 @@ assert(not next(bindings) and not win.deckCenteredFocused)
 manager.isUIFocused = false
 events.scripts.OnUpdate(events, 0.2)
 assert(bindings.OK)
+local function released()
+    assert(not next(bindings) and not win.deckCenteredFocused and not footer:IsVisible())
+end
+style = "0"
+fire("CVAR_UPDATE", "InputDeviceInterfaceStyle")
+released()
+style = "1"
+fire("CVAR_UPDATE", "InputDeviceInterfaceStyle")
+assert(bindings.OK and win.deckCenteredFocused and footer:IsVisible())
+-- Disconnect is the only notification here. The model assumes the style has
+-- already changed; disconnect with gamepad style retained needs a client check.
+style = "0"
+fire("GAME_PAD_DISCONNECTED")
+released()
+style, device = "1", "pad2"
+fire("GAME_PAD_CONNECTED")
+assert(bindings.OK and footer:IsVisible() and hints:find("pad2-OK", 1, true))
+device = "pad3"
+fire("GAME_PAD_ACTIVE_CHANGED")
+assert(hints:find("pad3-BACK", 1, true) and not hints:find("pad2", 1, true))
+
+StaticPopup1:Show()
+released()
+local a, b = {}, {}
+callbacks["MenuProxy.OnShow"](a)
+callbacks["MenuProxy.OnShow"](b)
+StaticPopup1:Hide()
+callbacks["MenuProxy.OnHide"](a)
+released()
+callbacks["MenuProxy.OnHide"](b)
+assert(bindings.OK and win.deckCenteredSelectedTab == 2)
+GamepadRadial:Show()
+press("OK")
+assert(changes == 1, "radial blocks pending activation")
+released()
+GamepadRadial:Hide()
+events.scripts.OnUpdate(events, 0.2)
+assert(bindings.OK)
+
+-- A competing override must stop capture, not start a fight over bindings.
+other.OK = "OTHER"
+fire("UPDATE_BINDINGS")
+released()
+assert(GetBindingAction("OK") == "OTHER")
+other.OK = nil
+events.scripts.OnUpdate(events, 0.2)
+released()
+win:Hide()
+win:Show()
+assert(bindings.OK and win.deckCenteredSelectedTab == 2)
 combat, bindings = true, {} -- secure state driver releases the overrides
-events.scripts.OnEvent(events, "PLAYER_REGEN_DISABLED")
-assert(not win.deckCenteredFocused)
+fire("PLAYER_REGEN_DISABLED")
+released()
 combat = false
-events.scripts.OnEvent(events, "PLAYER_REGEN_ENABLED")
+fire("PLAYER_REGEN_ENABLED")
+assert(bindings.OK and win.deckCenteredFocused and footer:IsVisible())
+combat, bindings = true, {}
+fire("PLAYER_REGEN_DISABLED")
+win:Hide()
+combat = false
+fire("PLAYER_REGEN_ENABLED")
+released()
+win:Show()
 press("BACK")
 assert(not next(bindings) and not win:IsVisible() and not manager.isUIFocused)
 print("settings input ownership: ok")
