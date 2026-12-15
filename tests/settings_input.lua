@@ -12,7 +12,9 @@ function CreateFrame(_, name)
     return object
 end
 function frame:CreateTexture() return CreateFrame() end
+local hints
 function frame:CreateFontString() return CreateFrame() end
+function frame:SetText(text) hints = text end
 function frame:SetScript(key, fn)
     self.scripts[key] = fn
     if key == "OnEvent" then events = self end
@@ -60,8 +62,19 @@ local changes, row = 0, 1
 ns.AttachSettingsInput(win, noop, function(delta) row = row + delta end, function() changes = changes + 1 end)
 win:Show()
 assert(not next(bindings) and not manager.isUIFocused)
+win.deckCenteredTabs[1].rows = { {} }
+win.deckCenteredUpdateInput()
+assert(bindings.OK and bindings.BACK and not bindings.UP and not bindings.DOWN)
+assert(not bindings.LB and not bindings.RB and not hints:find("Tabs"))
+press("OK")
+assert(changes == 1)
+press("BACK")
+assert(not win:IsVisible() and not next(bindings))
+changes = 0
+win:Show()
 win.deckCenteredTabs[2] = { rows = { {}, {} } }
-events.scripts.OnUpdate(events, 0.2)
+win.deckCenteredUpdateInput()
+assert(bindings.LB and bindings.RB and hints:find("Tabs"))
 assert(win.deckCenteredFocused)
 press("RB")
 press("DOWN")

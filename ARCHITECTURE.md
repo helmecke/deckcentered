@@ -19,7 +19,7 @@ describes what players can use and what still needs in-game verification.
 - [0002: Organize settings by purpose](openspec/adr/0002-settings-navigation.md) — categories, rendering, focus and input ownership.
 - [0003: Use native Edit Mode for the HUD](openspec/adr/0003-native-edit-mode.md) — layout ownership and controller support.
 - [0004: Keep settings focus local](openspec/adr/0004-local-settings-focus.md) — gamepad input and protected interaction state.
-- [0005: Open settings with a Menu double tap](openspec/adr/0005-menu-double-tap.md) — accepted interaction, pending implementation.
+- [0005: Open settings with a Menu double tap](openspec/adr/0005-menu-double-tap.md) — implemented and tested in Forever.
 
 ## Core and modules
 

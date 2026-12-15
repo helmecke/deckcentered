@@ -12,10 +12,6 @@ local VISIBLE_ROWS = 5
 local function Refresh()
     local entry = window.deckCenteredTabs[window.deckCenteredSelectedTab]
     local focused = window.deckCenteredFocused
-    if not entry.rows then
-        window.deckCenteredFooter:SetText(L.empty)
-        return
-    end
     local first = math.max(1, entry.cursor - VISIBLE_ROWS + 1)
     for i, button in ipairs(entry.buttons) do
         local index = first + i - 1
@@ -38,14 +34,12 @@ end
 
 local function Move(direction)
     local entry = window.deckCenteredTabs[window.deckCenteredSelectedTab]
-    if not entry.rows then return end
     entry.cursor = math.max(1, math.min(#entry.rows, entry.cursor + direction))
     Refresh()
 end
 
 local function Activate()
     local entry = window.deckCenteredTabs[window.deckCenteredSelectedTab]
-    if not entry.rows then return end
     local row = entry.rows[entry.cursor]
     entry.failed = nil
     if not ns.Toggle(row) then entry.failed = row end
@@ -85,12 +79,34 @@ local function SelectTab(window, index)
     end
 
     Refresh()
+    if window.deckCenteredUpdateInput then window.deckCenteredUpdateInput() end
 end
 
 local function StepTab(window, direction)
     if direction == -1 or direction == 1 then
         SelectTab(window, (window.deckCenteredSelectedTab or 1) + direction)
     end
+end
+
+local function AddRows(entry)
+    local page = entry.page
+    for i = 1, VISIBLE_ROWS do
+        local button = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
+        button:SetSize(440, 32)
+        button:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -30 - (i - 1) * 36)
+        button:SetScript("OnClick", function(self)
+            entry.cursor = self.index
+            Activate()
+        end)
+        button:SetScript("OnEnter", function(self)
+            if not window.deckCenteredFocused and self.index then
+                window.deckCenteredFooter:SetText(L.source .. entry.rows[self.index].source)
+            end
+        end)
+        entry.buttons[i] = button
+    end
+    page:EnableMouseWheel(true)
+    page:SetScript("OnMouseWheel", function(_, delta) Move(delta > 0 and -1 or 1) end)
 end
 
 local function AddCategory(key, icon)
@@ -131,23 +147,7 @@ local function AddCategory(key, icon)
     tab:SetPoint("TOPLEFT", tabs[index - 1].button, "BOTTOMLEFT", 0, -4)
     entry.button = tab
     tabs[index] = entry
-    for i = 1, VISIBLE_ROWS do
-        local button = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
-        button:SetSize(440, 32)
-        button:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -30 - (i - 1) * 36)
-        button:SetScript("OnClick", function(self)
-            entry.cursor = self.index
-            Activate()
-        end)
-        button:SetScript("OnEnter", function(self)
-            if not window.deckCenteredFocused and self.index then
-                window.deckCenteredFooter:SetText(L.source .. entry.rows[self.index].source)
-            end
-        end)
-        entry.buttons[i] = button
-    end
-    page:EnableMouseWheel(true)
-    page:SetScript("OnMouseWheel", function(_, delta) Move(delta > 0 and -1 or 1) end)
+    AddRows(entry)
 end
 
 local function SyncCategories()
@@ -283,7 +283,15 @@ local function CreateWindow()
     title:SetText(L.general)
 
     window.deckCenteredTabs = {
-        { button = tab, page = page, panelTemplate = window.deckCenteredSideTabFallback },
+        { button = tab, page = page, panelTemplate = window.deckCenteredSideTabFallback,
+            cursor = 1, buttons = {}, rows = { {
+                source = ADDON_NAME, label = L.menuDoubleTap,
+                get = function() return DeckCenteredDB.menuDoubleTap end,
+                set = function(value)
+                    DeckCenteredDB.menuDoubleTap = value
+                    ns.CancelMenuGesture()
+                end,
+            } } },
     }
     if not window.deckCenteredSelectedTab then
         window.deckCenteredSelectedTab = 1
@@ -295,6 +303,7 @@ local function CreateWindow()
         window.deckCenteredFooter = footer
     end
     footer:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", 18, 14)
+    AddRows(window.deckCenteredTabs[1])
 
     window.deckCenteredStepTab = function(direction)
         StepTab(window, direction)
@@ -323,6 +332,7 @@ local function ReportOpenFailure(err)
 end
 
 local function OpenWindow()
+    ns.CancelMenuGesture()
     if not windowReady then
         local ok, created = pcall(CreateWindow)
         if not ok then
@@ -389,6 +399,8 @@ loader:SetScript("OnEvent", function(self, _, addonName)
     end
     self:UnregisterEvent("ADDON_LOADED")
     DeckCenteredDB = type(DeckCenteredDB) == "table" and DeckCenteredDB or {}
+    DeckCenteredDB.menuDoubleTap = DeckCenteredDB.menuDoubleTap ~= false
+    ns.StartMenuObserver(OpenWindow, function() return window and window:IsShown() end)
     RegisterSettingsLauncher()
     ns.InitializeEditModeControls()
 end)

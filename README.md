@@ -4,9 +4,9 @@ DeckCentered adds controller controls to World of Warcraft Forever's native Edit
 
 ## What it does
 
-- Opens one centered DeckCentered window from `/dc` or the AddOns settings page.
+- Opens the same settings window with a Menu double tap, `/dc` or the AddOns settings page.
 - Starts closed with a General side tab. Participating addons contribute switches to Display or Extensions. Each switch shows its source when focused.
-- Keeps the window mouse-only when General is the only tab.
+- Lets you change the General switch and close the window with the controller even when no extensions are installed.
 - In native Edit Mode with the gamepad interface active, LB/RB select eligible frames, the D-pad moves the selected frame, and LT/RT adjust its native size slider when available.
 - These Edit Mode controls are always enabled when their safety conditions permit; they are not a setting.
 - The player cast bar cannot be moved with the D-pad because the native movement path also changes its lock setting. Frames without a supported native size slider cannot be resized with the triggers.
@@ -16,9 +16,23 @@ DeckCentered adds controller controls to World of Warcraft Forever's native Edit
 ## How to use the addon
 
 1. Install the folder as `.../_forever_/Interface/AddOns/DeckCentered/` and enable it in the AddOns list.
-2. Type `/dc` or select **Open DeckCentered** under **Settings > AddOns > DeckCentered**.
-3. Use the right-side tabs. With multiple tabs, follow the controller hints or click a tab and a switch. Use the mouse wheel for longer lists. Close with Blizzard's X or Escape.
-4. Open the game's normal Edit Mode to adjust the HUD with the controller.
+2. In gamepad mode during normal gameplay, press Menu twice within 350 ms. Release it between presses. You can also type `/dc` or select **Open DeckCentered** under **Settings > AddOns > DeckCentered**.
+3. Under **General**, **Double-tap Menu to open settings** is on by default for all characters on your account. If you turn it off, either launcher in step 2 lets you turn it back on.
+4. Follow the controller hints or click a switch. Shoulder buttons switch between right-side tabs when more than one is available. Use the D-pad or mouse wheel for longer lists. Close with Back, Blizzard's X or Escape.
+5. Open the game's normal Edit Mode to adjust the HUD with the controller.
+
+### What happens to the game menu?
+
+A single press reaches WoW immediately, so the radial may appear briefly.
+Holding Menu counts as one press. A double tap leaves an open DeckCentered
+window on its current tab and row.
+
+Combat, dialogs, Edit Mode, another window taking focus or a controller
+disconnect cancel the gesture. If the menu was already open or WoW keeps
+focus, return to gameplay and try two fresh presses.
+
+If you use DeckKit, open `/deckkit` → **Controls** → **Menu** and turn off
+its double-tap switch to avoid opening both addons.
 
 ## Try the optional clock
 

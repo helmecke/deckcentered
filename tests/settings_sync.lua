@@ -122,23 +122,64 @@ local updates = 0
 local move, activate
 function GetLocale() return "enUS" end
 DeckCenteredDB = { enableEditModeControls = false, unrelated = "preserved" }
+local menuEvents, radial, held, timer = {}, false, false
+GamepadMode = { FrameControlsManager = {} }
+GamepadRadial = { IsShown = function() return radial end }
+Enum = { BindingContext = { GamepadModeInGameCore = 9 } }
+C_KeyBindings = { IsBindingContextActive = function() return true end }
+function GetBindingKey() return "PADFORWARD" end
+function IsKeyDown() return held end
+function GetTime() return 1 end
+EventRegistry = { RegisterCallback = function(_, event, fn) menuEvents[event] = fn end }
+C_Timer = { After = function(_, fn) timer = fn end }
+Frame.HookScript = Frame.SetScript
 local ns = {
+    GamepadModeEnabled = function() return true end,
+    NativeInputBlocked = function() return SettingsPanel:IsShown() end,
+    settingsBlockers = { "SettingsPanel" },
     AttachSettingsInput = function(_, _, step, press) move, activate = step, press end,
     UpdateEditModeControls = function() updates = updates + 1 end,
     InitializeEditModeControls = function() end,
 }
 assert(loadfile("Locales.lua"))("DeckCentered", ns)
 assert(loadfile("SettingsRegistry.lua"))("DeckCentered", ns)
+assert(loadfile("MenuDoubleTap.lua"))("DeckCentered", ns)
 assert(loadfile("DeckCentered.lua"))("DeckCentered", ns)
 local loader = frames[1]
 loader.scripts.OnEvent(loader, "ADDON_LOADED", "DeckCentered")
+local function gesture()
+    local tick
+    for _, frame in ipairs(frames) do
+        if frame.scripts.OnUpdate and frame.scripts.OnEvent then tick = frame.scripts.OnUpdate end
+    end
+    held = false
+    tick()
+    held, radial = true, true
+    menuEvents["Gamepad.ShowMainMenu"]()
+    held = false
+    tick()
+    held, radial = true, false
+    menuEvents["Gamepad.HideMainMenu"]()
+    if timer then timer(); timer = nil end
+end
 assert(#checks == 0, "native settings has no Edit Mode checkbox")
 assert(DeckCenteredDB.unrelated == "preserved", "saved variables remain intact")
+assert(DeckCenteredDB.menuDoubleTap == true)
 local launcher
 for _, frame in ipairs(frames) do
     if frame.parent == nativePanel and frame.template == "UIPanelButtonTemplate" then launcher = frame end
 end
 assert(launcher and launcher.scripts.OnClick, "native launcher exists")
+
+-- Run a cold gesture in a separate process to preserve the partial-creation case.
+if arg[1] == "cold" then
+    SettingsPanel:Hide()
+    assert(not DeckCenteredWindow)
+    gesture()
+    assert(DeckCenteredWindow:IsShown() and DeckCenteredWindow.deckCenteredSelectedTab == 1)
+    print("cold gesture: ok")
+    return
+end
 
 -- A partial window creation failure must leave Settings open.
 failFooter = true
@@ -147,15 +188,26 @@ assert(SettingsPanel:IsShown() and #messages == 1, "partial failure keeps Settin
 assert(#checks == 0, "partial window has no Edit Mode checkbox")
 assert(not DeckCenteredWindow:IsShown(), "partial window hidden")
 
+SettingsPanel:Hide()
+gesture()
+assert(DeckCenteredWindow:IsShown(), "first successful open by gesture before /dc")
+DeckCenteredWindow:Hide()
+SettingsPanel:Show()
 launcher.scripts.OnClick(launcher)
 assert(not SettingsPanel:IsShown() and DeckCenteredWindow:IsShown(), "successful launcher closes Settings")
 assert(#checks == 0, "General page has no Edit Mode checkbox")
+local toggle = DeckCenteredWindow.deckCenteredTabs[1].buttons[1]
+assert(toggle.text == "Double-tap Menu to open settings: On")
+toggle.scripts.OnClick(toggle)
+assert(DeckCenteredDB.menuDoubleTap == false and toggle.text:find("Off$"))
+loader.scripts.OnEvent(loader, "ADDON_LOADED", "DeckCentered")
+assert(DeckCenteredDB.menuDoubleTap == false and DeckCenteredDB.unrelated == "preserved")
 
 DeckCenteredWindow:Hide()
 SlashCmdList.DECKCENTERED("")
 assert(DeckCenteredWindow:IsShown(), "/dc reopens the window")
 activate()
-assert(DeckCenteredWindow:IsShown(), "General has no primary action")
+assert(DeckCenteredDB.menuDoubleTap and toggle.text:find("On$"), "/dc can restore the gesture")
 
 DeckCenteredWindow:Hide()
 SettingsPanel:Show()
@@ -188,6 +240,8 @@ local first, second = display.buttons[1], display.buttons[2]
 assert(first.highlighted and not second.highlighted)
 move(1)
 assert(not first.highlighted and second.highlighted and win.deckCenteredFooter.text:find("2/2"))
+gesture()
+assert(win:IsShown() and win.deckCenteredSelectedTab == 2 and display.cursor == 2)
 activate()
 assert(DeckClockDB.twelveHour and clock:IsShown(), "second row changes format only")
 move(-1)

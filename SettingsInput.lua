@@ -1,5 +1,26 @@
 local _, ns = ...
 
+ns.settingsBlockers = { "SettingsPanel", "EditModeManagerFrame", "GameMenuFrame",
+    "StaticPopup1", "StaticPopup2", "StaticPopup3", "StaticPopup4" }
+
+function ns.GamepadModeEnabled()
+    return Enum.InputDeviceInterfaceType
+        and C_CVar.GetCVar("InputDeviceInterfaceStyle") == tostring(Enum.InputDeviceInterfaceType.Gamepad)
+end
+
+function ns.NativeInputBlocked()
+    if InCombatLockdown() then return true end
+    local native = GamepadMode and GamepadMode.FrameControlsManager
+    if native and native.isUIFocused then return true end
+    local manager = Menu and Menu.GetManager and Menu.GetManager()
+    if manager and manager:IsAnyMenuOpen() then return true end
+    for _, name in ipairs(ns.settingsBlockers) do
+        local frame = _G[name]
+        if frame and frame:IsVisible() then return true end
+    end
+    return false
+end
+
 -- Uses the same UI keys as Blizzard_GamepadSmartNavigation, not gameplay binds.
 -- Never join Blizzard's focus stack from addon code (ADR 0004).
 function ns.AttachSettingsInput(window, refresh, move, activate)
@@ -28,24 +49,8 @@ function ns.AttachSettingsInput(window, refresh, move, activate)
     local callbacks = {}
     local update
 
-    local function GamepadModeEnabled()
-        return Enum.InputDeviceInterfaceType
-            and C_CVar.GetCVar("InputDeviceInterfaceStyle") == tostring(Enum.InputDeviceInterfaceType.Gamepad)
-    end
-
     local function Blocked()
-        if InCombatLockdown() or next(menus)
-            or (GamepadRadial and GamepadRadial:IsShown()) then return true end
-        local native = GamepadMode and GamepadMode.FrameControlsManager
-        if native and native.isUIFocused then return true end
-        local manager = Menu and Menu.GetManager and Menu.GetManager()
-        if manager and manager:IsAnyMenuOpen() then return true end
-        for _, name in ipairs({ "SettingsPanel", "EditModeManagerFrame",
-            "StaticPopup1", "StaticPopup2", "StaticPopup3", "StaticPopup4" }) do
-            local frame = _G[name]
-            if frame and frame:IsVisible() then return true end
-        end
-        return false
+        return next(menus) or (GamepadRadial and GamepadRadial:IsShown()) or ns.NativeInputBlocked()
     end
 
     local function Focused(value)
@@ -68,7 +73,7 @@ function ns.AttachSettingsInput(window, refresh, move, activate)
     end
 
     local function Handle(action)
-        if not active or not window:IsVisible() or Blocked() or not GamepadModeEnabled() then
+        if not active or not window:IsVisible() or Blocked() or not ns.GamepadModeEnabled() then
             update()
             return
         end
@@ -101,7 +106,7 @@ function ns.AttachSettingsInput(window, refresh, move, activate)
             local button = CreateFrame("Button", name, UIParent)
             button:RegisterForClicks("AnyDown")
             button:SetScript("OnClick", function() Handle(action) end)
-            targets[#targets + 1] = { key = entry[1], name = name }
+            targets[#targets + 1] = { key = entry[1], name = name, action = action }
         end
         return true
     end
@@ -116,19 +121,27 @@ function ns.AttachSettingsInput(window, refresh, move, activate)
 
     update = function()
         if changingBindings then return end
-        local focused = #window.deckCenteredTabs > 1 and window:IsVisible()
-            and GamepadModeEnabled() and not Blocked() and not failed and CreateBindings()
+        local entry = window.deckCenteredTabs[window.deckCenteredSelectedTab]
+        local rows = entry and entry.rows and #entry.rows or 0
+        local tabs = #window.deckCenteredTabs > 1
+        local actions = { up = rows > 1, down = rows > 1, previous = tabs, next = tabs,
+            activate = rows > 0, close = true }
+        local focused = rows > 0 and window:IsVisible()
+            and ns.GamepadModeEnabled() and not Blocked() and not failed and CreateBindings()
+        if active and (active.up ~= actions.up or active.next ~= tabs) then Release() end
         if focused and not active then
             changingBindings = true
             for _, target in ipairs(targets) do
-                SetOverrideBindingClick(owner, true, target.key, target.name, "LeftButton")
+                if actions[target.action] then
+                    SetOverrideBindingClick(owner, true, target.key, target.name, "LeftButton")
+                end
             end
             changingBindings = false
-            active = true
+            active = actions
         end
         if focused then
             for _, target in ipairs(targets) do
-                if GetBindingAction(target.key, true) ~= "CLICK " .. target.name .. ":LeftButton" then
+                if actions[target.action] and GetBindingAction(target.key, true) ~= "CLICK " .. target.name .. ":LeftButton" then
                     Release()
                     failed = true
                     focused = false
@@ -141,13 +154,11 @@ function ns.AttachSettingsInput(window, refresh, move, activate)
         Focused(focused)
         if focused then
             local L = ns.labels
-            local entry = window.deckCenteredTabs[window.deckCenteredSelectedTab]
-            local hints = Icon(GAMEPAD_FACE_RIGHT)
-                .. L.close .. "   " .. Icon(GAMEPAD_SHOULDER_LEFT) .. Icon(GAMEPAD_SHOULDER_RIGHT) .. " Tabs"
-            if entry.rows then
-                hints = Icon(GAMEPAD_FACE_BOTTOM) .. L.select .. "   " .. hints
+            local hints = Icon(GAMEPAD_FACE_BOTTOM) .. L.select .. "   " .. Icon(GAMEPAD_FACE_RIGHT) .. L.close
+            if tabs then
+                hints = hints .. "   " .. Icon(GAMEPAD_SHOULDER_LEFT) .. Icon(GAMEPAD_SHOULDER_RIGHT) .. " Tabs"
             end
-            if entry.rows and #entry.rows > 1 then
+            if rows > 1 then
                 hints = Icon(GAMEPAD_DPAD_TOP) .. Icon(GAMEPAD_DPAD_BOTTOM) .. L.move .. "   " .. hints
             end
             text:SetText(hints)
@@ -157,6 +168,7 @@ function ns.AttachSettingsInput(window, refresh, move, activate)
         end
     end
 
+    window.deckCenteredUpdateInput = update
     window:HookScript("OnShow", function() failed = false; update() end)
     window:HookScript("OnHide", update)
 
@@ -170,8 +182,7 @@ function ns.AttachSettingsInput(window, refresh, move, activate)
             update()
         end, callbacks)
     end
-    for _, name in ipairs({ "SettingsPanel", "EditModeManagerFrame",
-        "StaticPopup1", "StaticPopup2", "StaticPopup3", "StaticPopup4" }) do
+    for _, name in ipairs(ns.settingsBlockers) do
         local frame = _G[name]
         if frame then
             frame:HookScript("OnShow", function() update() end)
