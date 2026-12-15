@@ -6,13 +6,50 @@ local SIDE_TAB_CLAMP_RIGHT = 54
 local FALLBACK_TAB_CLAMP_RIGHT = 98
 local window
 
-local function UpdateHelp(window)
-    if not window then
+local L = ns.labels
+local VISIBLE_ROWS = 5
+
+local function Refresh()
+    local entry = window.deckCenteredTabs[window.deckCenteredSelectedTab]
+    local focused = window.deckCenteredFocused
+    if not entry.rows then
+        window.deckCenteredFooter:SetText(L.empty)
         return
     end
-    if window.deckCenteredFooter then
-        window.deckCenteredFooter:SetText("No settings available yet.")
+    local first = math.max(1, entry.cursor - VISIBLE_ROWS + 1)
+    for i, button in ipairs(entry.buttons) do
+        local index = first + i - 1
+        local row = entry.rows[index]
+        button.index = index
+        if row then
+            local value = ns.ReadToggle(row)
+            local state = (entry.failed == row or value == nil) and L.error or (value and L.on or L.off)
+            local selected = focused and index == entry.cursor
+            if selected then button:LockHighlight() else button:UnlockHighlight() end
+            button:SetText((selected and "> " or "") .. row.label .. ": " .. state)
+            button:Show()
+        else
+            button:Hide()
+        end
     end
+    window.deckCenteredFooter:SetText(L.source .. entry.rows[entry.cursor].source
+        .. "  (" .. entry.cursor .. "/" .. #entry.rows .. ")")
+end
+
+local function Move(direction)
+    local entry = window.deckCenteredTabs[window.deckCenteredSelectedTab]
+    if not entry.rows then return end
+    entry.cursor = math.max(1, math.min(#entry.rows, entry.cursor + direction))
+    Refresh()
+end
+
+local function Activate()
+    local entry = window.deckCenteredTabs[window.deckCenteredSelectedTab]
+    if not entry.rows then return end
+    local row = entry.rows[entry.cursor]
+    entry.failed = nil
+    if not ns.Toggle(row) then entry.failed = row end
+    Refresh()
 end
 
 local function SelectTab(window, index)
@@ -47,13 +84,85 @@ local function SelectTab(window, index)
         end
     end
 
-    UpdateHelp(window)
+    Refresh()
 end
 
 local function StepTab(window, direction)
     if direction == -1 or direction == 1 then
         SelectTab(window, (window.deckCenteredSelectedTab or 1) + direction)
     end
+end
+
+local function AddCategory(key, icon)
+    local tabs = window.deckCenteredTabs
+    local index = #tabs + 1
+    local page = CreateFrame("Frame", nil, window)
+    page:Hide()
+    page:SetPoint("TOPLEFT", window, "TOPLEFT", 24, -62)
+    page:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -24, 42)
+    local title = page:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
+    title:SetPoint("TOPLEFT")
+    title:SetText(L[key])
+    local entry = { page = page, rows = ns.categories[key], buttons = {}, cursor = 1,
+        panelTemplate = window.deckCenteredSideTabFallback }
+    local tab
+    if entry.panelTemplate then
+        tab = CreateFrame("Button", WINDOW_NAME .. "Tab" .. index, window, "PanelTabButtonTemplate")
+        tab:SetSize(98, 26)
+        tab:SetText(L[key])
+        window.Tabs[index] = tab
+        if type(PanelTemplates_SetNumTabs) == "function" then PanelTemplates_SetNumTabs(window, index) end
+        tab:SetScript("OnClick", function() SelectTab(window, index) end)
+    else
+        tab = CreateFrame("Frame", nil, window, "LargeSideTabButtonTemplate")
+        tab:SetSize(44, 54)
+        tab.Icon:SetTexture(icon)
+        tab:EnableMouse(true)
+        tab:SetScript("OnMouseDown", function() SelectTab(window, index) end)
+        tab:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetText(L[key])
+            GameTooltip:Show()
+        end)
+        tab:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    end
+    tab:SetID(index)
+    tab:SetFrameLevel(window:GetFrameLevel() + 5)
+    tab:SetPoint("TOPLEFT", tabs[index - 1].button, "BOTTOMLEFT", 0, -4)
+    entry.button = tab
+    tabs[index] = entry
+    for i = 1, VISIBLE_ROWS do
+        local button = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
+        button:SetSize(440, 32)
+        button:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -30 - (i - 1) * 36)
+        button:SetScript("OnClick", function(self)
+            entry.cursor = self.index
+            Activate()
+        end)
+        button:SetScript("OnEnter", function(self)
+            if not window.deckCenteredFocused and self.index then
+                window.deckCenteredFooter:SetText(L.source .. entry.rows[self.index].source)
+            end
+        end)
+        entry.buttons[i] = button
+    end
+    page:EnableMouseWheel(true)
+    page:SetScript("OnMouseWheel", function(_, delta) Move(delta > 0 and -1 or 1) end)
+end
+
+local function SyncCategories()
+    for _, key in ipairs({ "display", "extensions" }) do
+        local rows = ns.categories[key]
+        local found = false
+        for _, entry in ipairs(window.deckCenteredTabs) do
+            if entry.rows == rows then found = true end
+        end
+        if not found and #rows > 0 then
+            AddCategory(key, key == "display" and "Interface\\Icons\\INV_Misc_PocketWatch_01"
+                or "Interface\\Icons\\INV_Misc_Gear_02")
+        end
+    end
+    SelectTab(window, window.deckCenteredSelectedTab)
 end
 
 local function CreateWindow()
@@ -132,7 +241,7 @@ local function CreateWindow()
         and FALLBACK_TAB_CLAMP_RIGHT or SIDE_TAB_CLAMP_RIGHT
     window:SetClampRectInsets(0, -tabOutset, 0, 0)
     if window.deckCenteredSideTabFallback then
-        tab:SetText("General")
+        tab:SetText(L.general)
         tab:SetSize(88, 26)
         tab:SetPoint("TOPLEFT", window, "TOPRIGHT", 0, -52)
         window.Tabs = { tab }
@@ -154,7 +263,7 @@ local function CreateWindow()
         tab:SetScript("OnEnter", function(self)
             if GameTooltip then
                 GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                GameTooltip:SetText("General")
+                GameTooltip:SetText(L.general)
                 GameTooltip:Show()
             end
         end)
@@ -171,7 +280,7 @@ local function CreateWindow()
         window.deckCenteredPageTitle = title
     end
     title:SetPoint("TOPLEFT", page, "TOPLEFT", 8, -8)
-    title:SetText("General")
+    title:SetText(L.general)
 
     window.deckCenteredTabs = {
         { button = tab, page = page, panelTemplate = window.deckCenteredSideTabFallback },
@@ -187,10 +296,10 @@ local function CreateWindow()
     end
     footer:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", 18, 14)
 
-    SelectTab(window, window.deckCenteredSelectedTab)
     window.deckCenteredStepTab = function(direction)
         StepTab(window, direction)
     end
+    ns.AttachSettingsInput(window, Refresh, Move, Activate)
 
     if not window.deckCenteredEscapeRegistered and type(UISpecialFrames) == "table" then
         UISpecialFrames[#UISpecialFrames + 1] = WINDOW_NAME
@@ -201,6 +310,10 @@ local function CreateWindow()
 end
 
 local windowReady
+
+function ns.SettingsChanged()
+    if windowReady and window:IsShown() then SyncCategories() end
+end
 
 local function ReportOpenFailure(err)
     if DEFAULT_CHAT_FRAME then
@@ -223,7 +336,10 @@ local function OpenWindow()
         window = created
         windowReady = true
     end
-    local ok, err = pcall(window.Show, window)
+    local ok, err = pcall(function()
+        SyncCategories()
+        window:Show()
+    end)
     if not ok then
         ReportOpenFailure(err)
         return false
@@ -234,7 +350,7 @@ end
 SLASH_DECKCENTERED1 = "/dc"
 SlashCmdList.DECKCENTERED = function(message)
     if message and message:match("%S") then
-        DEFAULT_CHAT_FRAME:AddMessage("DeckCentered: use /dc to open the window.")
+        DEFAULT_CHAT_FRAME:AddMessage("DeckCentered: /dc")
         return
     end
     OpenWindow()

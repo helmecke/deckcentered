@@ -7,6 +7,9 @@ local callbackOwner = {}
 local openMenus = {}
 local resizing = {}
 local failed = false
+-- The footer and manager atlases have transparent margins; this is a
+-- screenshot-informed approximation, not an atlas-metadata measurement.
+local legendArtOverlap = 7
 
 local movement = {
     PADDUP = "UP", PADDDOWN = "DOWN",
@@ -118,6 +121,126 @@ local function HasAdjacent(selected)
     return false
 end
 
+-- This legend describes our physical-key overrides, not native frame focus.
+-- Forever's InputIconTextureSetUtility selects the player's active icon set.
+local function Icon(key, fallback)
+    if InputIconTextureSetUtility and InputIconTextureSetUtility.GetNormalActiveInputIconButtonTexture then
+        local ok, atlas = pcall(InputIconTextureSetUtility.GetNormalActiveInputIconButtonTexture, key)
+        if ok and type(atlas) == "string" then
+            return "|A:" .. atlas .. ":24:24|a"
+        end
+    end
+    return fallback
+end
+
+local function Bounds(frame)
+    if not frame or not frame:IsVisible() then return end
+    local left, bottom, right, top = frame:GetLeft(), frame:GetBottom(), frame:GetRight(), frame:GetTop()
+    if not left or not bottom or not right or not top then return end
+    local scale = frame:GetEffectiveScale() / UIParent:GetEffectiveScale()
+    return { left * scale, bottom * scale, right * scale, top * scale }
+end
+
+local function Overlap(x, y, width, height, rect)
+    if not rect then return 0 end
+    return math.max(0, math.min(x + width, rect[3]) - math.max(x, rect[1]))
+        * math.max(0, math.min(y + height, rect[4]) - math.max(y, rect[2]))
+end
+
+local function ChatBounds()
+    local rects, seen = {}, {}
+    local function Add(frame)
+        if frame and not seen[frame] then
+            seen[frame] = true
+            local rect = Bounds(frame)
+            if rect then rects[#rects + 1] = rect end
+        end
+    end
+    -- Edit Mode's selection may cover more than the chat frame itself.
+    for _, system in ipairs(manager.registeredSystemFrames) do
+        if Enum.EditModeSystem and Enum.EditModeSystem.ChatFrame
+            and system.system == Enum.EditModeSystem.ChatFrame then
+            Add(system)
+            Add(system.Selection)
+        end
+    end
+    -- FloatingChatFrame.lua uses this limit and lookup for active chat windows.
+    local maxWindows = Constants and Constants.ChatFrameConstants
+        and Constants.ChatFrameConstants.MaxChatWindows
+    if type(maxWindows) == "number" and type(FCF_GetChatFrameByID) == "function" then
+        for i = 1, maxWindows do Add(FCF_GetChatFrameByID(i)) end
+    else
+        Add(_G.ChatFrame1)
+    end
+    return rects
+end
+
+local function UpdateLegend()
+    local lines = {}
+    if bindings.PADLSHOULDER and bindings.PADRSHOULDER then
+        lines[#lines + 1] = Icon("PADLSHOULDER", "Left shoulder") .. " / "
+            .. Icon("PADRSHOULDER", "Right shoulder") .. "  Select frame"
+    end
+    if bindings.PADDUP and bindings.PADDDOWN and bindings.PADDLEFT and bindings.PADDRIGHT then
+        lines[#lines + 1] = Icon("DIRPAD", "D-pad") .. "  Move"
+    end
+    if bindings.PADLTRIGGER and bindings.PADRTRIGGER then
+        local slider = Slider(Selected())
+        if slider then
+            lines[#lines + 1] = Icon("PADLTRIGGER", "Left trigger") .. " / "
+                .. Icon("PADRTRIGGER", "Right trigger") .. "  " .. slider.name
+        end
+    end
+    if #lines == 0 then helper:Hide(); return end
+
+    local screenWidth, screenHeight = UIParent:GetWidth(), UIParent:GetHeight()
+    local scale = manager:GetEffectiveScale() / UIParent:GetEffectiveScale()
+    helper:SetScale(scale)
+    helper.text:SetText(table.concat(lines, "    "))
+    local width = math.min(math.max(1, (screenWidth - 16) / scale), helper.text:GetUnboundedStringWidth() + 20)
+    helper.text:SetWidth(math.max(1, width - 20))
+    local height = math.min((screenHeight - 16) / scale, math.max(44, helper.text:GetStringHeight() + 20))
+    helper:SetSize(width, height)
+
+    local rect = Bounds(manager)
+    local dialog = Bounds(_G.EditModeSystemSettingsDialog)
+    if rect then
+        local chat = ChatBounds()
+        local actualWidth, actualHeight = width * scale, height * scale
+        local bestX, bestScore, bestAbove
+        for _, above in ipairs({ false, true }) do
+            local y = above and rect[4] - legendArtOverlap * scale
+                or rect[2] - actualHeight + legendArtOverlap * scale
+            if y >= 0 and y + actualHeight <= screenHeight then
+                for _, candidate in ipairs({ rect[1], rect[3] - actualWidth }) do
+                    local x = math.max(8, math.min(candidate, screenWidth - actualWidth - 8))
+                    local score = Overlap(x, y, actualWidth, actualHeight, dialog)
+                    for _, chatRect in ipairs(chat) do
+                        score = score + Overlap(x, y, actualWidth, actualHeight, chatRect)
+                    end
+                    if not bestScore or score < bestScore then
+                        bestX, bestScore, bestAbove = x, score, above
+                    end
+                end
+            end
+        end
+        helper:ClearAllPoints()
+        if bestScore then
+            local point = bestAbove and "BOTTOMLEFT" or "TOPLEFT"
+            local relative = bestAbove and "TOPLEFT" or "BOTTOMLEFT"
+            helper:SetPoint(point, manager, relative, (bestX - rect[1]) / scale,
+                bestAbove and -legendArtOverlap or legendArtOverlap)
+        else
+            -- Neither attached edge fits: clamp to the screen as a last resort.
+            local x = math.max(8, math.min(rect[1], screenWidth - actualWidth - 8))
+            local y = math.max(0, math.min(rect[2] - actualHeight + legendArtOverlap * scale,
+                screenHeight - actualHeight))
+            helper:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", x / scale, y / scale)
+        end
+    end
+    helper:Show()
+end
+
 local function Fail(err)
     failed = true
     ClearBindings()
@@ -183,12 +306,9 @@ local function UpdateControls()
     end
     if helper then
         if Ready() then
-            local text = HasAdjacent(selected) and "LB / RB: Select frame" or "No other frame to select"
-            if CanMove(selected) then text = text .. "\nD-pad: Move" end
-            local slider = Slider(selected)
-            if slider then text = text .. "\nLT / RT: " .. slider.name end
-            helper.text:SetText(text)
-            helper:Show()
+            -- A visual failure must not disable or change the controller bindings.
+            local ok = pcall(UpdateLegend)
+            if not ok then helper:Hide() end
         else
             helper:Hide()
         end
@@ -210,15 +330,21 @@ function ns.InitializeEditModeControls()
     ]])
     RegisterAttributeDriver(owner, "state-combat", "[combat] combat; normal")
     helper = CreateFrame("Frame", nil, UIParent)
-    helper:SetSize(250, 70)
-    helper:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 12, -155)
+    helper:SetSize(270, 44)
+    helper:SetPoint("TOPLEFT", manager, "BOTTOMLEFT", 0, legendArtOverlap)
     helper:SetFrameStrata("DIALOG")
+    helper:SetClampedToScreen(true)
+    -- Same default slot and neutral border as Blizzard's prompted footer.
     local bg = helper:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
-    bg:SetColorTexture(0.04, 0.07, 0.12, 0.94)
-    helper.text = helper:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    helper.text:SetPoint("TOPLEFT", 10, -8)
+    bg:SetAtlas("gamepad-footer-slot-bg", false)
+    local border = helper:CreateTexture(nil, "BORDER")
+    border:SetAllPoints()
+    border:SetAtlas("gamepad-footer-slot-frameneutral", false)
+    helper.text = helper:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    helper.text:SetPoint("TOPLEFT", 10, -10)
     helper.text:SetJustifyH("LEFT")
+    helper.text:SetWordWrap(true)
     helper:Hide()
     for _, key in ipairs(keys) do
         local name = "DeckCenteredEditMode" .. key

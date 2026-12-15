@@ -1,0 +1,9 @@
+## Interface: 16001
+## Title: DeckClock
+## Notes: Displays a small, passive server clock.
+## Notes-deDE: Zeigt eine kleine, passive Serveruhr an.
+## Version: 0.1.0
+## OptionalDeps: DeckCentered
+## SavedVariables: DeckClockDB
+
+DeckClock.lua

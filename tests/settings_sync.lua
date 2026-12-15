@@ -61,7 +61,10 @@ function Frame:SetFrameStrata() end
 function Frame:SetFrameLevel() end
 function Frame:SetClampRectInsets() end
 function Frame:SetTitle() end
-function Frame:SetText() end
+function Frame:SetText(value) self.text = value end
+function Frame:LockHighlight() self.highlighted = true end
+function Frame:UnlockHighlight() self.highlighted = false end
+function Frame:EnableMouseWheel() end
 function Frame:StartMoving() end
 function Frame:StopMovingOrSizing() end
 function Frame:CreateFontString(_, _, template)
@@ -116,11 +119,16 @@ Settings = {
 SettingsPanel = newFrame("SettingsPanel", UIParent)
 DEFAULT_CHAT_FRAME = { AddMessage = function(_, message) messages[#messages + 1] = message end }
 local updates = 0
+local move, activate
+function GetLocale() return "enUS" end
 DeckCenteredDB = { enableEditModeControls = false, unrelated = "preserved" }
 local ns = {
+    AttachSettingsInput = function(_, _, step, press) move, activate = step, press end,
     UpdateEditModeControls = function() updates = updates + 1 end,
     InitializeEditModeControls = function() end,
 }
+assert(loadfile("Locales.lua"))("DeckCentered", ns)
+assert(loadfile("SettingsRegistry.lua"))("DeckCentered", ns)
 assert(loadfile("DeckCentered.lua"))("DeckCentered", ns)
 local loader = frames[1]
 loader.scripts.OnEvent(loader, "ADDON_LOADED", "DeckCentered")
@@ -146,6 +154,8 @@ assert(#checks == 0, "General page has no Edit Mode checkbox")
 DeckCenteredWindow:Hide()
 SlashCmdList.DECKCENTERED("")
 assert(DeckCenteredWindow:IsShown(), "/dc reopens the window")
+activate()
+assert(DeckCenteredWindow:IsShown(), "General has no primary action")
 
 DeckCenteredWindow:Hide()
 SettingsPanel:Show()
@@ -157,3 +167,74 @@ launcher.scripts.OnClick(launcher)
 assert(not SettingsPanel:IsShown() and DeckCenteredWindow:IsShown(), "show retry closes Settings")
 assert(#checks == 0 and updates == 0, "retry does not add controls or invoke setting callback")
 print("settings entry points and lifecycle: ok")
+
+local win = DeckCenteredWindow
+assert(#win.deckCenteredTabs == 1, "no empty extension tabs")
+function GetGameTime() return 23, 42 end
+local function loadClock()
+    local clock = #frames + 1
+    assert(loadfile("examples/DeckClock/DeckClock.lua"))("DeckClock", {})
+    local listener = frames[#frames]
+    listener.scripts.OnEvent(listener, "ADDON_LOADED", "DeckClock")
+    return frames[clock], listener
+end
+local clock = loadClock()
+assert(clock:IsShown() and #win.deckCenteredTabs == 2, "late clock creates the Display tab")
+win.deckCenteredFocused = true
+win.deckCenteredStepTab(1)
+assert(win.deckCenteredFooter.text:find("DeckClock"), "source shown")
+local display = win.deckCenteredTabs[2]
+local first, second = display.buttons[1], display.buttons[2]
+assert(first.highlighted and not second.highlighted)
+move(1)
+assert(not first.highlighted and second.highlighted and win.deckCenteredFooter.text:find("2/2"))
+activate()
+assert(DeckClockDB.twelveHour and clock:IsShown(), "second row changes format only")
+move(-1)
+assert(first.highlighted and not second.highlighted)
+activate()
+assert(not clock:IsShown() and DeckClockDB.twelveHour, "first row changes visibility only")
+win:Hide()
+SlashCmdList.DECKCLOCK()
+SlashCmdList.DECKCENTERED("")
+assert(display.buttons[1].text:find("On$"), "external change reflected on reopen")
+display.buttons[1].scripts.OnClick(display.buttons[1])
+assert(not clock:IsShown(), "mouse changes same preference")
+
+local broken = { id = "broken", type = "toggle", category = "display", label = "Broken",
+    get = function() error("getter") end, set = function() error("setter") end }
+local spec = { version = 1, id = "Other", name = "Other", settings = { broken, broken } }
+assert(not DeckCentered:RegisterSettings(spec) and #display.rows == 2, "reject duplicate row atomically")
+spec.settings[2] = { id = "other", type = "toggle", category = "custom", label = "Other",
+    get = function() return true end, set = broken.set }
+spec.version = 2
+assert(not DeckCentered:RegisterSettings(spec), "reject incompatible version")
+spec.version = 1
+assert(DeckCentered:RegisterSettings(spec) and not DeckCentered:RegisterSettings(spec))
+move(1)
+move(1)
+activate()
+assert(display.buttons[3].text:find("Error"), "getter failure isolated")
+win.deckCenteredStepTab(1)
+activate()
+assert(win.deckCenteredTabs[3].buttons[1].text:find("Error"), "fallback and setter isolation")
+win.deckCenteredStepTab(-1)
+move(-1)
+move(-1)
+activate()
+assert(clock:IsShown(), "healthy provider still works")
+
+-- Simulate reload with the opposite order, preserving only the clock database.
+DeckCentered = nil
+SlashCmdList.DECKCLOCK()
+local reloaded, listener = loadClock()
+assert(not reloaded:IsShown(), "saved false survives reload without host")
+SlashCmdList.DECKCLOCK()
+assert(reloaded:IsShown(), "standalone command")
+local late = {}
+assert(loadfile("SettingsRegistry.lua"))("DeckCentered", late)
+C_Timer = { After = function(_, fn) fn() end }
+listener.scripts.OnEvent(listener, "ADDON_LOADED", "DeckCentered")
+assert(#late.categories.display == 2 and ns.ReadToggle(late.categories.display[1]))
+assert(late.ReadToggle(late.categories.display[2]), "format persists across reload")
+print("optional settings, isolation and both load orders: ok")
