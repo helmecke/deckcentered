@@ -10,7 +10,7 @@
 ## Architecture decisions
 
 1. Before every implementation, including fixes and refactors, read `ARCHITECTURE.md` and the applicable decisions linked there. Identify the constraints and how to verify them before editing code.
-2. Record each new architectural decision and its rationale in `docs/adr/NNNN-topic.md` and link it from `ARCHITECTURE.md` in the same change. Resolve conflicts before implementing a departure. When replacing a decision, explain why in the successor and update the index.
+2. Record each new architectural decision and its rationale in `openspec/adr/NNNN-topic.md` and link it from `ARCHITECTURE.md` in the same change. Resolve conflicts before implementing a departure. When replacing a decision, explain why in the successor and update the index.
 3. Before reporting completion, check the diff and tests against the applicable decisions. Report the ADR numbers, evidence and any remaining in-game checks.
 
 ## Development
