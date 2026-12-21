@@ -6,3 +6,7 @@
 - Remove friction with the least invasive effective change, and respect the player's chosen in-game Classic or Enhanced preset.
 - Keep addons independent. Use the [optional provider contract](DEVELOPMENT.md#settings-providers-v1) for settings integration.
 - Enable improvements by default, with individual opt-outs exposed through the game's AddOns settings where possible. Keep preferences account-wide.
+
+## Commits
+
+- Commit each completed task or meaningful milestone separately. Stage only files belonging to that task or milestone, and preserve unrelated worktree changes.
