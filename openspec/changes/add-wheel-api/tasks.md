@@ -7,6 +7,7 @@
 - [x] 1.3 Document the public wheel contract and add an independent example that calls the API without registering a Custom entry. Verify it works with and without DeckCentered and can show a wheel with two named groups, one spanning multiple pages, when DeckCentered is present.
 - [x] 1.4 Match Blizzard's main gamepad radial artwork position on all shared wheels. Verify the unscaled offset, Steam Deck-sized fit, constrained display fallback and return to the native position in Lua.
 - [x] 1.5 Match Blizzard's unset-slot rendering in the shared ring. Verify the background, hidden icons and labels, selection reset across pages, and the empty-page message in Lua.
+- [x] 1.6 Defer the example's chat-triggered wheel request once until after the slash handler returns. Keep numeric actions and standalone help immediate; verify the host still rejects an ineligible deferred request.
 
 ## 2. Controller input and lifecycle
 
@@ -50,20 +51,28 @@
   ordered pairs=843, peak=1.14. The six passing events were not classified;
   this is evidence of no visible drift in that trial, not of zero leakage
   or integrated DeckCentered behavior.
+- On the staged production build, the player confirmed that mouse movement
+  leaves the wheel open, the character can walk while aiming without visible
+  camera motion, and returning the stick to center opens the selected window
+  once. The player also confirmed the corrected unset-slot appearance. This
+  does not verify icon, label, or highlight cleanup during live paging.
+- The player reported that bare `/deckwheel` from chat was rejected as
+  unavailable while another UI had input or in combat; numeric actions
+  worked. The player also reported that LB/RB still went to the game. The
+  wheel and page count used for that shoulder test have not been established.
 
 ### Remaining in-game verification
 
 - **4.2:** Check the unbound default on a fresh binding profile and a direct
   WoW controller binding on a control the native crossbar doesn't consume.
   Exercise the direct addon wheel, empty Custom, two sorted opt-in windows
-  and their callbacks, page and group prompts, right-stick aim and one
-  commit on return to center, aim-only and simultaneous walking without
-  visible camera drift, cancellation
-  while aimed, release without a commit, mouse movement leaving the wheel
-  open, normal left-stick movement, alignment with Blizzard's radial across
-  viewport changes, and Steam Deck readability. On the fixed build, compare
-  an empty Custom wheel and a partially filled page with Blizzard's unset
-  slots, and confirm icons, labels, and highlights clear when paging.
+  and their callbacks, aim-only camera behavior, cancellation while aimed,
+  release without a commit, alignment with Blizzard's radial across viewport
+  changes, and Steam Deck readability. After `/reload`, open `/deckwheel`
+  from chat and verify RB/LB cross the overflow page and group boundary
+  without triggering gameplay. Check that icons, labels and highlights
+  clear when paging, and that shoulders retain native behavior on a
+  one-page Custom wheel and after closing the example.
 - **4.3:** Check combat entry while aimed and that no selection replays after
   combat; check native UI and DeckCentered settings focus, gamepad disconnect
   and reload interruptions, restoration of gameplay controls, registrations
@@ -79,6 +88,29 @@
 
 ### Checkout evidence
 
+- Forever 71542 `ChatFrameEditBox.lua:269–274` invokes the slash callback
+  with the chat edit box before `ClearChat()`. The example queues one call
+  for chat dispatch and lets the host check eligibility at that point. The
+  Lua regression checks focus release, refusal if focus persists, and
+  immediate direct actions. `ClearChat()` can retain focus in some chat
+  modes; the one-shot call does not clear or wait indefinitely for focus.
+  The example passed isolated WowAddons checks and dry runs with and without
+  DeckCentered; both installed example files matched the verified package.
+- `Wheel.lua` installs shoulder overrides only for multiple pages, excludes
+  the Custom launcher assignments and waits for held keys to be released.
+  `Blizzard_Gamepad/Bindings.xml:14–26` defines crossbar and targeting
+  modifiers in `GamepadModeInGameCore`; `Core.lua:48–57` activates or
+  deactivates that context with the input preset. Blizzard's own radial
+  uses a binding group (`GamepadRadial.lua:494–502`); its function bindings
+  default to down clicks and install priority overrides on `UIParent`
+  (`BindingSetFactory.lua:53–70`, `InputFunctionBinding.lua:45–50`).
+  DeckCentered installs its overrides on its own cleanup owner.
+  The installed ImprovedForever
+  ring (`Ring.lua:209–235,593–622,643–680`) uses priority temporary bindings
+  for unmodified and modified chords after release; its shoulders switch
+  wheels, while its D-pad changes pages. These sources identify different
+  routes but do not establish which command a physical shoulder press
+  delivered with the DeckCentered example open.
 - The unset-slot regression rejects the previous renderer's disabled
   texture. It verifies icon visibility and label/highlight reset on
   transitions between full, partial and empty pages. The isolated package
@@ -98,8 +130,7 @@
   interface-style changes and keeps sampling the opening controller. The
   Lua regression checks that both signals leave the wheel open, the same
   controller can still aim, and unavailable mapped input cancels rather
-  than committing. Live mouse movement on this revision and left-stick
-  movement are not verified. The new isolated DeckCentered package passed
+  than committing. The new isolated DeckCentered package passed
   `wowaddons check --json` and `wowaddons try DeckCentered --json`; all 14
   installed package files matched the verified candidate after staging.
   The full `tools/check.ps1` rerun on this revision exited 0. No fresh

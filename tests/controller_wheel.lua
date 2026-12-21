@@ -126,6 +126,12 @@ end
 function print(message) printed[#printed + 1] = message end
 UISpecialFrames = {}
 SlashCmdList = {}
+local timers = {}
+C_Timer = { After = function(delay, callback)
+    assert(delay == 0)
+    timers[#timers + 1] = callback
+end }
+local chatBox = {}
 
 local function Load(path, name)
     assert(loadfile(path))(name or "DeckCentered", ns)
@@ -191,10 +197,11 @@ local function Released()
 end
 
 Load("examples/DeckWheelExample/DeckWheelExample.lua", "DeckWheelExample")
-SlashCmdList.DECKWHEELEXAMPLE("")
+SlashCmdList.DECKWHEELEXAMPLE("", chatBox)
 assert(printed[#printed]:find("11"))
-SlashCmdList.DECKWHEELEXAMPLE("2")
+SlashCmdList.DECKWHEELEXAMPLE("2", chatBox)
 assert(printed[#printed] == "Deck Wheel Example: Choice 2")
+assert(#timers == 0, "standalone commands run immediately")
 Load("examples/DeckStatus/DeckStatus.lua", "DeckStatus")
 Event("ADDON_LOADED", "DeckStatus")
 SlashCmdList.DECKSTATUS()
@@ -219,6 +226,7 @@ stickObserver.GetPropagateKeyboardInput = originalPropagation
 
 Launcher("down")
 assert(ns.WheelIsOpen() and Text("No addon windows are registered"))
+assert(not bindings[GAMEPAD_SHOULDER_LEFT] and not bindings[GAMEPAD_SHOULDER_RIGHT])
 Launcher("down")
 Launcher("up")
 Aim(0, 1)
@@ -276,7 +284,19 @@ pad = true
 CrossbarSlot(false)
 Released()
 
-SlashCmdList.DECKWHEELEXAMPLE("")
+native = true
+SlashCmdList.DECKWHEELEXAMPLE("2", chatBox)
+assert(printed[#printed] == "Deck Wheel Example: Choice 2" and #timers == 0)
+SlashCmdList.DECKWHEELEXAMPLE("", chatBox)
+assert(#timers == 1 and not ns.WheelIsOpen())
+table.remove(timers, 1)()
+assert(not ns.WheelIsOpen() and #timers == 0 and printed[#printed - 1]:find("another UI"))
+
+SlashCmdList.DECKWHEELEXAMPLE("", chatBox)
+assert(#timers == 1 and not ns.WheelIsOpen())
+native = false
+table.remove(timers, 1)()
+assert(#timers == 0)
 assert(ns.WheelIsOpen() and Text("Numbered choices  1/2") and Text("Choice 8") and not Text("Choice 9"))
 CheckSlotArt(8, false)
 local ring = Ring()
