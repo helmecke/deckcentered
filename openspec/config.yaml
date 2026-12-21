@@ -1,5 +1,17 @@
 schema: spec-driven
 
+rules:
+  design:
+    - Record all intent-grounding decisions for this change under Decisions, including earlier choices and later revisions. Identify who decided, why, any conditions and what each revision supersedes. Keep assumptions and open questions separate.
+
+operations:
+  apply:
+    guidance:
+      - Update design.md and affected change artifacts whenever intent-grounding decisions change.
+  archive:
+    guidance:
+      - Verify that design.md includes every intent-grounding decision and that the change reflects the latest choices.
+
 # Project context (optional)
 # Add only constraints that should guide OpenSpec artifacts and workflows.
 # Include constraints an agent cannot infer by reading the code.
