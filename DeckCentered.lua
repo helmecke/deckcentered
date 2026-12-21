@@ -359,6 +359,10 @@ end
 
 local windowReady
 
+function ns.SettingsWindowVisible()
+    return window and window:IsShown()
+end
+
 function ns.SettingsChanged()
     if windowReady and window:IsShown() then SyncCategories() end
 end
@@ -372,6 +376,7 @@ end
 
 local function OpenWindow()
     ns.CancelMenuGesture()
+    ns.CancelWheel()
     if not windowReady then
         local ok, created = pcall(CreateWindow)
         if not ok then
@@ -454,7 +459,7 @@ loader:SetScript("OnEvent", function(self, _, addonName)
     self:UnregisterEvent("ADDON_LOADED")
     DeckCenteredDB = type(DeckCenteredDB) == "table" and DeckCenteredDB or {}
     DeckCenteredDB.menuDoubleTap = DeckCenteredDB.menuDoubleTap ~= false
-    ns.StartMenuObserver(OpenWindow, function() return window and window:IsShown() end)
+    ns.StartMenuObserver(OpenWindow, function() return ns.SettingsWindowVisible() or ns.WheelIsOpen() end)
     RegisterSettingsLauncher()
     ns.InitializeEditModeControls()
 end)

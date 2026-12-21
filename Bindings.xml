@@ -1,0 +1,5 @@
+<Bindings>
+    <Binding name="DECKCENTERED_CUSTOM_WHEEL" category="ADDONS" runOnUp="true">
+        DeckCentered:HandleCustomWheelBinding(keystate);
+    </Binding>
+</Bindings>

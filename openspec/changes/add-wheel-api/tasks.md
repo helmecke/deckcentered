@@ -1,0 +1,105 @@
+# Tasks
+
+## 1. Wheel renderer and public API
+
+- [x] 1.1 Import as much compatible code as possible directly from installed ImprovedForever_Wheel `0.13.4`. Review `Ring.lua` for art, geometry, highlights, labels and page indicators. Record original files, ranges or symbols, where the code landed and why candidate blocks were changed or omitted. Verify the packaged distribution includes the full MIT notice and has no ImprovedForever runtime dependency.
+- [x] 1.2 Add the core wheel API on the existing `DeckCentered` table and render a centered eight-slot ring with group titles and automatic overflow. Add Lua coverage for invalid requests leaving active data untouched, order preservation across groups and overflow, and nonselectable empty pages.
+- [x] 1.3 Document the public wheel contract and add an independent example that calls the API without registering a Custom entry. Verify it works with and without DeckCentered and can show a wheel with two named groups, one spanning multiple pages, when DeckCentered is present.
+
+## 2. Controller input and lifecycle
+
+- [x] 2.1 Verify the chosen Forever binding, gamepad and lifecycle APIs against WowAddons `addon_guide` and the target build before in-game testing. Record the runtime and API source builds separately, and keep the Blizzard radial trace as a behavior reference only.
+- [x] 2.2 Implement right-stick aim and return-to-center commit, shoulder paging and B cancel. Test press/release without aim, aim into an empty slot, paging while deflected, and one callback for a valid return to center after all wheel controls have been released. Test that a callback error leaves the next open usable.
+- [x] 2.3 Integrate temporary input ownership with existing DeckCentered settings and Menu observation. Test combat entry and blocked opens, focus loss and device disconnect, and verify that no canceled action is replayed. Run `tests/settings_input.lua` and `tests/menu_double_tap.lua` to check the existing paths.
+- [ ] 2.4 Preserve normal left-stick movement while the right stick controls the wheel without changing player settings or controller mappings. Mapped-state polling does not suppress the camera. A selective capture approach needs client proof before implementation.
+
+## 3. Custom window launcher
+
+- [x] 3.1 Implement and document the separate public window registry. Build Custom through the public wheel API, using only opt-in windows and sorting alphabetically. Verify an empty message with no registrations, duplicate and invalid registration handling, and correct order with two registrations in reverse order.
+- [x] 3.2 Add two independent addon window registration examples, reusing the wheel API example where useful. Verify feature detection, late registration, and standalone behavior with DeckCentered disabled. With both registered, use Custom to open each addon's own window without setup; opening a direct API wheel must not add anything to Custom.
+- [x] 3.3 Add and document the unbound WoW Custom launcher. Verify a fresh press opens Custom, a second press cancels an open wheel, and release or repeat does neither. Verify no binding defaults and no keyboard or mouse selection.
+- [x] 3.4 Add and document the optional player-placed crossbar launcher. Simulate both launcher paths, one toggle per crossbar activation, ignored release and ineligible requests, and cancellation via either route. Keep the existing binding unbound by default and leave macro and slot placement to the player.
+
+## 4. Integration verification
+
+- [x] 4.1 Run `powershell -NoProfile -File tools/check.ps1`; inspect Lua 5.1, manifests and package checks, record installed versus isolated results, and confirm the isolated DeckCentered package has the binding, wheel assets and MIT notice without either ImprovedForever addon.
+- [ ] 4.2 On WoW Forever `1.60.1 (71542)` with a controller and ImprovedForever absent or disabled, verify Custom from both a keyboard and controller assignment and the direct addon wheel. Check empty Custom and two sorted opt-in windows, page and group prompts, right-stick aim and return-to-center (once only), launcher release alone, both cancel paths, and Steam Deck readability. Check that mouse movement leaves the wheel open and the left stick still moves the character. Verify the new binding starts unbound on a profile without an assignment.
+- [ ] 4.3 In the same client, verify blocked opens during combat, cancel on combat entry, and cleanup when native UI or DeckCentered settings takes focus, the gamepad disconnects, or `/reload` interrupts the wheel. Verify gameplay controls resume, registered windows return after reload, and existing single-Menu and eligible Menu double-tap handling still work. Save fresh WowAddons error captures after testing and report player observations separately from Lua errors, taint or blocked actions.
+- [ ] 4.4 On Forever 1.60.1 (71542), place the documented Custom macro in the desired native crossbar slot. Verify the assigned keyboard still opens, the slot opens once, releasing its control neither closes nor commits, a fresh activation cancels, and combat and native UI focus block openings. Observe a fresh witness capture for this route.
+
+### Player evidence
+
+- On the staged 71542 build before the crossbar addition, the player confirmed the keyboard binding opened Custom. The D-pad right test animated the native action-bar slot without opening Custom; this prompted approval of the optional crossbar launcher. This does not complete the broader controller, combat, focus, or error-capture checks.
+- On the staged 71542 build with the crossbar addition, the player confirmed
+  that both the keyboard binding and the D-pad Right macro opened Custom.
+  B and a second D-pad Right press each closed the wheel. Combat prevented
+  opening the wheel and closed it on combat entry. The player corrected the
+  movement observations: mouse movement closed the wheel, and the left stick
+  did not move the character while the wheel was open.
+
+### Remaining in-game verification
+
+- **2.4:** `GetDeviceMappedState` supplies analog samples but cannot consume
+  an input. A ControllerForever 3.9.75 precedent
+  (`ControllerForever_Wheel.lua:6347–6358,6368–6417,6437–6475`) reports passing
+  movement through before intercepting the camera event. The API index
+  documents a frame propagation flag but neither the stick event order nor
+  its behavior on that flag. No DeckCentered reproduction exists. Verify
+  simultaneous walking and aiming, absence of camera drift, and released
+  controls after all interruption paths before adopting an independent
+  implementation.
+- **4.2:** Check the unbound default on a fresh binding profile and a direct
+  WoW controller binding on a control the native crossbar doesn't consume.
+  Exercise the direct addon wheel, empty Custom, two sorted opt-in windows
+  and their callbacks, page and group prompts, right-stick aim and one
+  commit on return to center, camera suppression while aiming, cancellation
+  while aimed, release without a commit, mouse movement leaving the wheel
+  open, normal left-stick movement, and Steam Deck readability.
+- **4.3:** Check combat entry while aimed and that no selection replays after
+  combat; check native UI and DeckCentered settings focus, gamepad disconnect
+  and reload interruptions, restoration of gameplay controls, registrations
+  after reload, and existing single-Menu and double-tap behavior.
+- **4.4:** Confirm the crossbar opens once on the physical press, release
+  alone neither closes nor commits, native UI focus blocks the slot, and
+  mixed-launcher cancellation works. Confirm the slot cannot open the wheel
+  in combat or without a usable controller. Save a fresh witness capture
+  after the remaining tests and report Lua errors or blocked/forbidden
+  actions separately from the player's observations.
+- Record device, resolution, scale, locale, preset and launcher assignments
+  with the runtime observations.
+
+### Checkout evidence
+
+- The mouse-activity change removes cancellation on input activity and
+  interface-style changes and keeps sampling the opening controller. The
+  Lua regression checks that both signals leave the wheel open, the same
+  controller can still aim, and unavailable mapped input cancels rather
+  than committing. Live mouse movement on this revision and left-stick
+  movement are not verified. The new isolated DeckCentered package passed
+  `wowaddons check --json` and `wowaddons try DeckCentered --json`; all 14
+  installed package files matched the verified candidate after staging.
+  The full `tools/check.ps1` rerun on this revision exited 0. No fresh
+  live session or witness capture was available at follow-up.
+- `tools/check.ps1` exited 0 with Lua and luac 5.1.5. All Lua tests passed,
+  including the simulated wheel, settings input, and Menu cases. These tests
+  did not exercise actual device input, protected UI or taint.
+- The configured AddOns check reported 812 unrelated findings and no project
+  addon findings. The isolated check and dry runs for DeckCentered, DeckClock,
+  DeckWheelExample, DeckNotes and DeckStatus passed. Separate isolated dry
+  runs for the three wheel examples passed without DeckCentered.
+- The isolated package included `Bindings.xml`, `IMPROVEDFOREVER-MIT.txt`,
+  `WheelRing.lua`, `Wheel.lua` and `CustomWheel.lua`; both ImprovedForever
+  addons were absent. `Bindings.xml` parsed and declared no default binding.
+  The notice was byte-for-byte identical to the installed upstream `LICENSE`.
+  The wheel references the client's stock art. The matched build and source
+  citations are in [DEVELOPMENT.md](../../../DEVELOPMENT.md#wheel-api-evidence).
+- The crossbar regression runs the original XML binding body, simulates the
+  action-bar down and up edges, checks mixed-launcher cancellation, and checks
+  combat, focus and controller eligibility. It cannot verify delivery from
+  a live macro or native taint.
+- The revised DeckCentered package passed isolated `wowaddons check --json`
+  and `wowaddons try DeckCentered --json` before staging. All 14 staged files
+  matched that verified package, including the unchanged binding file and
+  upstream license notice. The full `tools/check.ps1` rerun exited 0 with
+  the crossbar change; the installed scan again reported 812 unrelated
+  findings and no project-addon findings.

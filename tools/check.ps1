@@ -31,7 +31,7 @@ function Invoke-Lua($program, [string[]]$arguments) {
     }
 }
 
-function Copy-Package($name, $folder) {
+function Copy-Package($name, $folder, [string[]]$sidecars = @()) {
     $toc = Join-Path $folder "$name.toc"
     $lines = Get-Content -LiteralPath $toc -Encoding UTF8
     if (!($lines -match '^##\s*Interface:\s*16001\s*$')) { throw "$toc requires Interface 16001" }
@@ -40,7 +40,7 @@ function Copy-Package($name, $folder) {
     if ($files -cnotcontains "$name.lua") { throw "$toc missing entry point $name.lua" }
     $target = Join-Path $staging $name
     $seen = @{}
-    foreach ($file in @("$name.toc") + $files) {
+    foreach ($file in @("$name.toc") + $files + $sidecars) {
         if ($file -match '(^/|:|(^|/)\.\.?(/|$))' -or $seen[$file]) {
             throw "Invalid or duplicate path in ${toc}: $file"
         }
@@ -51,7 +51,7 @@ function Copy-Package($name, $folder) {
         [IO.Directory]::CreateDirectory((Split-Path $dest)) | Out-Null
         Copy-Item -LiteralPath $source -Destination $dest
     }
-    Write-Host "[PASS] $toc ($($files.Count) files)"
+    Write-Host "[PASS] $toc ($($files.Count) TOC entries; sidecars: $($sidecars -join ', '))"
 }
 
 function Find-WowAddons {
@@ -99,13 +99,13 @@ function Invoke-WowAddons($command, $folder) {
                     @($report.problems | Where-Object { $_ -isnot [string] -or !$_.Trim() }).Count) {
                     throw "Unexpected check response: exit $code, error=$($report.error), ok=$($report.ok)"
                 }
-                $own = @($report.problems | Where-Object { $_ -match '\b(DeckCentered|DeckClock)\b' })
+                $own = @($report.problems | Where-Object { $_ -match '\b(DeckCentered|DeckClock|DeckWheelExample|DeckNotes|DeckStatus)\b' })
                 $other = $report.problems.Count - $own.Count
                 if ($other) { Write-Host "[WARN] $label ($other unrelated findings)" }
                 if (!$own.Count) { return }
                 $own | Write-Host
                 $script:result = 1
-                throw "$($own.Count) installed DeckCentered/DeckClock findings"
+                throw "$($own.Count) installed project addon findings"
             }
             $report.$field | ConvertTo-Json -Depth 10 | Write-Host
             $script:result = 1
@@ -137,8 +137,12 @@ try {
     Invoke-Lua $lua @('tests/settings_sync.lua', 'cold')
 
     try {
-        Copy-Package DeckCentered .
+        # WoW loads Bindings.xml automatically; the MIT notice is distributed data.
+        Copy-Package DeckCentered . @('Bindings.xml', 'IMPROVEDFOREVER-MIT.txt')
         Copy-Package DeckClock examples/DeckClock
+        foreach ($example in 'DeckWheelExample', 'DeckNotes', 'DeckStatus') {
+            Copy-Package $example "examples/$example"
+        }
     } catch {
         $result = 1
         throw
@@ -148,6 +152,9 @@ try {
     Invoke-WowAddons 'check' $staging
     Invoke-WowAddons 'try DeckCentered' $staging
     Invoke-WowAddons 'try DeckClock' $staging
+    foreach ($example in 'DeckWheelExample', 'DeckNotes', 'DeckStatus') {
+        Invoke-WowAddons "try $example" $staging
+    }
 } catch {
     if (!$result) { $result = 2 }
     Write-Host "[FAIL] $_"

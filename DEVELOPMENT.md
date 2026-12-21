@@ -109,6 +109,138 @@ Example on 2026-12-15: installed `1.60.1 (71427)` matched
 Resolve both builds anew after updates. No additional MCP server or language
 server is required; `wowlua-ls` is optional editor support.
 
+## Controller wheels (v1)
+
+Use `DeckCentered:OpenWheel(spec)` to display a wheel owned by your addon.
+Feature-detect the method before calling it:
+
+```lua
+if DeckCentered and type(DeckCentered.OpenWheel) == "function" then
+    local opened, reason = DeckCentered:OpenWheel({
+        version = 1,
+        title = "My tools",
+        groups = {
+            { title = "Windows", entries = {
+                { title = "My window", icon = 134400, activate = ShowMyWindow },
+            } },
+        },
+    })
+end
+```
+
+`title`, group titles, entry titles and optional `emptyText` must be nonblank
+strings. `groups` is a nonempty dense array; each group's `entries` is a dense
+array, possibly empty. Entries take an atlas name, texture path or positive
+integer texture file ID as `icon`, and a function as `activate`. The renderer
+puts the first entry at the top, then fills clockwise. Each group starts on a
+new page and overflows at eight entries. An empty group has one nonselectable
+page; `emptyText` replaces the default empty message on those pages.
+
+The method returns `true` when opened or `false, reason` if the request or input
+state is ineligible. An invalid request leaves the current wheel untouched.
+DeckCentered snapshots the accepted values. A successful new open replaces an
+existing wheel and starts a fresh gesture. The wheel closes and releases its
+controls before calling `activate()` without arguments. Callbacks run under
+ordinary WoW addon restrictions. A thrown error goes to WoW's error handler.
+There is no spell, item, macro, or secure action type.
+
+### Register a window in Custom
+
+Opening your own wheel does not register anything in Custom. To opt in:
+
+```lua
+if DeckCentered and type(DeckCentered.RegisterWindow) == "function" then
+    local registered, reason = DeckCentered:RegisterWindow({
+        version = 1,
+        id = "MyAddon",
+        title = "My window",
+        icon = 134400,
+        open = ShowMyWindow,
+    })
+end
+```
+
+IDs must match `^[%w_%-]+$` and be unique across registered addons. The same
+title and icon rules apply. `open()` takes no arguments and should show your
+addon's window. Registration returns `true` or `false, reason`; rejection keeps
+earlier registrations intact. Custom reads the registry each time it opens
+and sorts by case-insensitive title, with ID as the tie-breaker. Registrations
+are session-local; register again when your addon loads after a reload.
+
+Use `## OptionalDeps: DeckCentered` and retain a way to open the window without
+DeckCentered. Register from your own `ADDON_LOADED` handler after initializing,
+and try again on DeckCentered's `ADDON_LOADED` if the host loads after you.
+[Deck Notes](examples/DeckNotes/DeckNotes.lua) and
+[Deck Status](examples/DeckStatus/DeckStatus.lua) each show that pattern.
+[Deck Wheel Example](examples/DeckWheelExample/DeckWheelExample.lua) uses the
+wheel without contributing a window.
+
+### ImprovedForever source lineage
+
+The installed `ImprovedForever_Wheel` TOC identifies version `0.13.4`.
+The original is by markg ([ImprovedForever](https://github.com/markgravity/ImprovedForever)).
+Package [the full MIT notice](IMPROVEDFOREVER-MIT.txt) beside the TOC.
+
+| Installed `Ring.lua` | DeckCentered destination and adaptation |
+| --- | --- |
+| 18–41, `SlotLayout` | `WheelRing.lua` carries the measured dimensions, spacing and layout math; `Wheel.lua` keeps 8 slots and the 0.25 squared aim threshold. |
+| 56–62, 712–777, `HasAtlas`, `Atlas`, `SlotAngle` | `WheelRing.lua` uses the art and fallbacks, header, footer and angles directly. The frame is centered and nonsecure; font objects use client fonts and the art fits available screen space. |
+| 868–891, 918–922, `SetSlotIcon` (1055–1063) | `WheelRing.lua` carries the wedges, masks, icons and label layout, with atlas coordinate reset when reusing an icon on another page. |
+| 1099–1103, 1123–1151, 1175–1182, 1216–1221, 1243–1248 | `WheelRing.lua` carries slot visibility, dots, shoulder prompt placement, dot-product aiming, wedge rotation and selected-label emphasis. Dots show pages with a bounded visible range; aim checks all eight directions before testing occupancy. |
+| 121–149, 1409–1421, 1509–1525 | `Wheel.lua` adapts mapped state sampling and page slicing. It identifies Forever's `Camera` stick with the documented index-to-name call and gives every named group its own pages. |
+| 171–175, 383–406, `SecureButton`, `MakeOpenButton` | `CustomWheel.lua` adapts the named, off-screen launcher and `Macro` click identifier. ImprovedForever `Native.lua:132–136` supplies the macro convention. DeckCentered's button only invokes the ordinary Custom toggle; it does not manage macros or slots. |
+| 171–706, 778–866, 892–917, 923–1054, 1065–1091, 1185–1209, 1252–1704 except the ranges above | Secure action types, recent-action replay, R3 combos, global CVar changes, crossbar slot management, editor data, unit/cooldown and reagent UI, vibration, and dependency glue apply to ImprovedForever's content and input model. DeckCentered uses its own temporary control owner and ordinary Lua callbacks. |
+
+The art and masks are client assets referenced by their stock atlas names and
+texture path. DeckCentered does not load either ImprovedForever addon.
+
+### Wheel API evidence
+
+Installed executable: Forever **1.60.1 (71542)**, Interface **16001** (reported
+by `tools/forever-source.ps1`). WowAddons `addon_guide` and queried API index:
+**1.60.1 (71542)**, source **2026-12-18**. Matched game UI revision:
+[`d3c9f5a2632e742b0314bd01ac547abf30d4b8f5`](https://github.com/Gethe/wow-ui-source/tree/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5).
+
+- `C_GamePad.GetDeviceMappedState` may return nil. `GamePadMappedState` has a
+  `sticks` array; `GamePadStick` has `x` and `y`. `C_GamePad.StickIndexToConfigName`
+  uses a zero-based index. `Blizzard_GamepadSharedUtility/InputBindingStack/InputAxisBinding.lua:4–18`
+  confirms the mapping to the one-based state and `Camera` stick name.
+- `Blizzard_Gamepad/Bindings.xml:10–26` uses `runOnUp="true"` and `keystate`
+  for press/release. The installed ImprovedForever binding file demonstrates
+  an addon entry in `ADDONS`. DeckCentered does not assign a default key.
+- `Blizzard_GamepadActionBars/ActionBarButton.lua:1055–1063,1111–1130` runs
+  the native slot action on physical down. `Blizzard_ChatFrameBase/Shared/SlashCommands.lua:726–743`
+  resolves the named button and defaults the synthetic click's `down` argument
+  to false. `SimpleButtonAPI:Click` accepts the supplied button identifier and
+  does not depend on physical click registration. The launcher filters for
+  `Macro` and the synthetic up edge. It has no secure action attributes.
+- The index lists `SetOverrideBindingClick`, `GetBindingAction`,
+  `GetBindingKey`, `ClearOverrideBindings`, `RegisterAttributeDriver`, and
+  `InCombatLockdown` as runtime globals. The wheel follows `SettingsInput.lua`'s
+  secure state driver to clear overrides at combat entry;
+  `Blizzard_RestrictedAddOnEnvironment/SecureStateDriver.lua:8` and
+  `RestrictedFrames.lua:537–562` contain the matching source.
+- The index documents gamepad disconnect/configuration and activity events,
+  combat entry, world entry, logout and scale/size events. DeckCentered also
+  observes `Gamepad.ShowMainMenu`, `MenuProxy.OnShow` and
+  `Gamepad.RefreshFrameFocus` using the existing focus conventions.
+  Mouse or interface-style activity alone does not close the wheel; the
+  open session samples its original controller by ID until the controller's
+  mapped state is unavailable or another cancellation condition is met.
+- The index flags explicit `EnableGamePadStick` as protected. The wheel uses
+  the stock `OnGamePadStick` script on its own visible frame and samples mapped
+  input; `Blizzard_SharedXML/UI.xsd` declares the script, and
+  `InputBindingStack/InputAxisBinding.lua:31` shows the stick dispatch shape.
+  `EnableGamePadStick` only accepts an enable flag, not a stick. ImprovedForever
+  `Ring.lua:92–104,128–151` describes implicit registration and frame-wide
+  capture regardless of the script's return value. Its movement workaround
+  (`Ring.lua:643–667,683–706`) changes `GamePadStickAxisButtons` and replaces
+  analog movement with directional key bindings. DeckCentered retains
+  right-stick capture; normal left-stick movement is unresolved.
+- `Blizzard_Gamepad/UI/Radials/GamepadRadial.lua:996–1058` is a behavior
+  reference for aiming and the two deadzones. The wheel does not call the
+  native radial mixin or join the native focus stack.
+
 ## Check the checkout
 
 From the repository root with Windows PowerShell 5.1+, Lua 5.1 (`lua` and
@@ -119,12 +251,14 @@ powershell -NoProfile -File tools/check.ps1
 ```
 
 The script runs `luac -p`, each `tests/*.lua` in a separate process and
-`tests/settings_sync.lua cold`. It checks both manifests and copies their
-listed files into separate temporary addon folders. It runs
+`tests/settings_sync.lua cold`. It checks all manifests and copies their listed
+files into separate temporary addon folders, with DeckCentered's `Bindings.xml`
+and `IMPROVEDFOREVER-MIT.txt` beside its TOC. It runs
 `wowaddons check --json` against the configured AddOns directory and again with `WOWADDONS_DIR`
 pointing to the isolated packages, then `wowaddons try DeckCentered --json`
-and `wowaddons try DeckClock --json` there. Report both scopes. Treat findings
-for unrelated installed addons as warnings. Report DeckCentered or DeckClock
+and the dry runs for `DeckClock`, `DeckWheelExample`, `DeckNotes` and `DeckStatus`
+there. Report both scopes. Treat findings for unrelated installed addons as
+warnings. Report project addon
 findings and unexpected process failures separately, even if the isolated run
 passes. Exit `0` means checkout success, `1`
 a failed check and `2` incomplete coverage. This does not deploy to the game.
@@ -132,7 +266,8 @@ a failed check and `2` incomplete coverage. This does not deploy to the game.
 ## Verify in game
 
 1. One deployment owner copies the integrated TOC, all referenced files and
-   assets to `<Forever>/_forever_/Interface/AddOns/DeckCentered/` after each
+   assets, `Bindings.xml` and `IMPROVEDFOREVER-MIT.txt` to
+   `<Forever>/_forever_/Interface/AddOns/DeckCentered/` after each
    relevant change. Create the folder if needed. For settings or registration,
    install `examples/DeckClock` alongside it as `DeckClock`. Verify the files
    before asking the player to restart for new folders or `/reload` for edits.

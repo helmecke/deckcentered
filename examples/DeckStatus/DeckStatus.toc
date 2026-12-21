@@ -1,0 +1,7 @@
+## Interface: 16001
+## Title: Deck Status
+## Notes: Demonstrates a second independent addon window on DeckCentered's Custom wheel.
+## Version: 1.0.0
+## OptionalDeps: DeckCentered
+
+DeckStatus.lua

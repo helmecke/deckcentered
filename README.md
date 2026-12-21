@@ -1,12 +1,13 @@
 # DeckCentered
 
-DeckCentered adds controller controls to World of Warcraft Forever's native Edit Mode and a small settings window.
+DeckCentered adds controller controls to World of Warcraft Forever's native Edit Mode, a shared addon wheel and a small settings window.
 
 ## What it does
 
 - Opens the same settings window with a Menu double tap, `/dc` or the AddOns settings page.
 - Starts closed with a General side tab. Participating addons contribute switches to Display or Extensions. Each switch shows its source when focused.
 - Lets you change the General switch and close the window with the controller even when no extensions are installed.
+- Opens opted-in addon windows from one alphabetized **Custom** controller wheel.
 - In native Edit Mode with the gamepad interface active, LB/RB select eligible frames, the D-pad moves the selected frame, and LT/RT adjust its native size slider when available.
 - These Edit Mode controls are always enabled when their safety conditions permit; they are not a setting.
 - The player cast bar cannot be moved with the D-pad because the native movement path also changes its lock setting. Frames without a supported native size slider cannot be resized with the triggers.
@@ -33,6 +34,39 @@ focus, return to gameplay and try two fresh presses.
 
 If you use DeckKit, open `/deckkit` → **Controls** → **Menu** and turn off
 its double-tap switch to avoid opening both addons.
+
+### Use the Custom wheel
+
+1. In WoW's Keybindings, under AddOns, assign **DeckCentered: Open Custom wheel** to a controller button or keyboard key. It starts unbound.
+2. With a controller connected and out of combat, press your binding to open Custom. Windows appear automatically when their addons opt in.
+3. Use the shoulders to page. Aim with the right stick and let it return to center to open the highlighted window. Use **B** or press the launcher again to cancel. Release of the launcher alone does nothing.
+
+Avoid assigning the launcher to a shoulder you want to use for paging: the
+launcher takes precedence on that binding. Keyboard and mouse do not select
+wheel entries.
+
+#### Launch from a controller action-bar slot
+
+If a controller button already triggers a native crossbar slot, such as D-pad
+Right, create a macro in WoW with this single line:
+
+```text
+/click DeckCenteredCustomWheelLauncher Macro
+```
+
+Place the macro in the desired crossbar slot. Press its controller button in
+gameplay to open Custom, then press it again to cancel. Releasing the controller
+button does nothing. A controller is still required to select an entry.
+DeckCentered leaves your macros, action bars, and keybindings for you to manage.
+
+To try the examples, install `examples/DeckWheelExample`, `examples/DeckNotes`
+and `examples/DeckStatus` as separate folders under `Interface/AddOns` and
+restart WoW. With only DeckCentered and Deck Wheel Example enabled, Custom
+reports that no addon windows are registered. `/deckwheel` opens its own
+two-group wheel, with ten entries split across the first two pages. Enable
+Deck Notes and Deck Status and check that Custom lists both in that order.
+With DeckCentered disabled, `/decknotes` and `/deckstatus` still open their
+own windows, and `/deckwheel 1` runs a standalone example action.
 
 ## Try the optional clock
 
@@ -61,5 +95,7 @@ The manifest targets Forever interface `16001`.
 Use the [experimental v1 provider contract](DEVELOPMENT.md#settings-providers-v1)
 to add switches or screen placement to `/dc` while keeping your addon's own preferences and behavior.
 [DeckClock](examples/DeckClock/DeckClock.lua) is a working example.
+Use the [wheel and window contracts](DEVELOPMENT.md#controller-wheels-v1) for
+an addon-owned controller wheel or to opt a window into Custom.
 See the [development guide](DEVELOPMENT.md) for build checks and in-game tests,
 and [Architecture](ARCHITECTURE.md) for design decisions.

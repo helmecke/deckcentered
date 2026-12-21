@@ -32,15 +32,18 @@ framework before its first consumers exist.
 
 The first public prototype is `DeckCentered:RegisterSettings(spec)`.
 See [DeckClock](examples/DeckClock/DeckClock.lua) for the independent consumer.
-Module lifecycle, window and action registration remain future options,
-not public contracts.
+`DeckCentered:OpenWheel(spec)` and `DeckCentered:RegisterWindow(spec)` are the
+experimental v1 [wheel and window contracts](DEVELOPMENT.md#controller-wheels-v1).
+DeckCentered owns presentation and temporary input; addons own callbacks and
+windows. Custom feeds opted-in windows through the same wheel API. Module
+lifecycle and general-purpose action registration remain future options.
 
 Two integration cases should be possible:
 
 - **DeckCentered extension:** depends on DeckCentered and can use its shared
   module lifecycle and other public capabilities.
 - **Independent addon:** remains usable without DeckCentered and optionally
-  registers settings with it. The addon owns its behavior and data; integration
+   registers settings or windows with it, or uses its wheel. The addon owns its behavior and data; integration
   must not be required for its normal operation.
 
 Registration is opt-in. DeckCentered does not discover, modify, or coordinate

@@ -155,6 +155,7 @@ assert(loadfile("Locales.lua"))("DeckCentered", ns)
 assert(loadfile("ScreenPlacement.lua"))("DeckCentered", ns)
 assert(loadfile("SettingsRegistry.lua"))("DeckCentered", ns)
 assert(loadfile("MenuDoubleTap.lua"))("DeckCentered", ns)
+assert(loadfile("Wheel.lua"))("DeckCentered", ns)
 assert(loadfile("DeckCentered.lua"))("DeckCentered", ns)
 local loader = frames[1]
 loader.scripts.OnEvent(loader, "ADDON_LOADED", "DeckCentered")

@@ -9,5 +9,8 @@ ScreenPlacement.lua
 SettingsRegistry.lua
 SettingsInput.lua
 MenuDoubleTap.lua
+WheelRing.lua
+Wheel.lua
+CustomWheel.lua
 DeckCentered.lua
 EditMode.lua
