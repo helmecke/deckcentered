@@ -5,7 +5,7 @@ description: Verify WoW Forever API signatures, events, bindings, templates and 
 
 # Verify a Forever capability
 
-State the exact question first: public call, event payload, binding action, template, or observed UI behavior? These require different evidence. Apply `ARCHITECTURE.md` and the relevant ADRs to the proposed use. ADR 0004 rules out native settings focus registration even if Blizzard uses it.
+State the exact question first: public call, event payload, binding action, template, or observed UI behavior? These require different evidence. Apply `ARCHITECTURE.md` and the relevant specs to the proposed use. Keep settings out of the native focus stack even if Blizzard uses it.
 
 ## Restricted review
 

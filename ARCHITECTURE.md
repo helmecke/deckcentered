@@ -10,18 +10,6 @@ The goal is a modular addon with a consistent settings interface. Separate addon
 can explicitly register their own settings with DeckCentered without giving up
 control of their functionality or data.
 
-## Accepted decisions
-
-Use this index before implementation. The records explain why; the README
-describes what players can use and what still needs in-game verification.
-
-- [0001: Direct, optional settings registration](openspec/adr/0001-settings-registration.md) — extension contracts, loading, storage and failures.
-- [0002: Organize settings by purpose](openspec/adr/0002-settings-navigation.md) — categories, rendering, focus and input ownership.
-- [0003: Use native Edit Mode for the HUD](openspec/adr/0003-native-edit-mode.md) — layout ownership and controller support.
-- [0004: Keep settings focus local](openspec/adr/0004-local-settings-focus.md) — gamepad input and protected interaction state.
-- [0005: Open settings with a Menu double tap](openspec/adr/0005-menu-double-tap.md) — implemented and tested in Forever.
-- [0006: Anchor independent addon elements to the screen](openspec/adr/0006-screen-placement.md) — scope, units, fitting and provider-owned preferences.
-
 ## Core and modules
 
 The core provides shared capabilities as actual modules need them: registration,
@@ -57,7 +45,7 @@ Two integration cases should be possible:
 
 Registration is opt-in. DeckCentered does not discover, modify, or coordinate
 other addons without their explicit participation. Optional integrations must
-account for load order and late-loaded addons as specified in ADR 0001.
+account for both load orders and late-loaded addons.
 
 Extensions should be isolated from one another where practical. In particular,
 an error in an extension's settings callbacks should not make unrelated

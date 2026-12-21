@@ -4,14 +4,13 @@
 
 - Improve the Steam Deck experience, especially controller interaction and small-screen readability. Prioritize controller usability when these conflict; remain compatible with conventional PCs where practical.
 - Remove friction with the least invasive effective change, and respect the player's chosen in-game Classic or Enhanced preset.
-- Keep addons independent. Use the [optional provider contract](DEVELOPMENT.md#settings-providers-v1) for settings integration (ADRs 0001–0002).
+- Keep addons independent. Use the [optional provider contract](DEVELOPMENT.md#settings-providers-v1) for settings integration.
 - Enable improvements by default, with individual opt-outs exposed through the game's AddOns settings where possible. Keep preferences account-wide.
 
-## Architecture decisions
+## Architecture and verification
 
-1. Before every implementation, including fixes and refactors, read `ARCHITECTURE.md` and the applicable decisions linked there. Identify the constraints and how to verify them before editing code.
-2. Record each new architectural decision and its rationale in `openspec/adr/NNNN-topic.md` and link it from `ARCHITECTURE.md` in the same change. Resolve conflicts before implementing a departure. When replacing a decision, explain why in the successor and update the index.
-3. Before reporting completion, check the diff and tests against the applicable decisions. Report the ADR numbers, evidence and any remaining in-game checks.
+1. Before implementation, read `ARCHITECTURE.md` and the relevant OpenSpec specs. Identify the constraints and how to verify them.
+2. Check the diff and tests against those constraints. Report evidence and any remaining in-game checks.
 
 ## Roles and handoff
 
@@ -25,7 +24,7 @@ Load the applicable skills from [.opencode/skills](.opencode/skills):
 
 - `wow-addon` before changing or validating addon code or TOCs.
 - `wow-api-research` for uncertain APIs, events, bindings, FrameXML or client updates. Follow the [build and source checks](DEVELOPMENT.md#verify-the-forever-build).
-- `wow-controller-style` for controller UI design, implementation and review. Follow its confirmation workflow for new reusable patterns. Apply ADR 0004 even to window-only controller changes.
+- `wow-controller-style` for controller UI design, implementation and review. Follow its confirmation workflow for new reusable patterns. Check local focus even for window-only controller changes.
 - `review-wow-addon` for read-only addon reviews.
 - `wow-ingame-debugging` for deployment, client reproductions, taint and post-reload captures.
 

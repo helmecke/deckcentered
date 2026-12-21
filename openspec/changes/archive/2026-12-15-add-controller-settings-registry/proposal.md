@@ -33,5 +33,5 @@ None. The OpenSpec inventory was empty at the time of this retrospective.
 
 The Forever 16001 addon exposes `DeckCentered:RegisterSettings` version 1.
 The optional clock ships separately, with its own preferences. The change
-affects the settings window, Edit Mode hints, Lua tests and ADRs 0001–0004.
+affects the settings window, Edit Mode hints and Lua tests.
 Opening settings with a Menu double tap is outside this milestone.

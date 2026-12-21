@@ -22,7 +22,7 @@ function ns.NativeInputBlocked()
 end
 
 -- Uses the same UI keys as Blizzard_GamepadSmartNavigation, not gameplay binds.
--- Never join Blizzard's focus stack from addon code (ADR 0004).
+-- Never join Blizzard's focus stack from addon code.
 function ns.AttachSettingsInput(window, refresh, move, activate)
     if window.deckCenteredInputAttached then return end
     window.deckCenteredInputAttached = true

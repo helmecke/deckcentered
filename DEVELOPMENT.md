@@ -4,9 +4,7 @@
 
 An independent addon can register settings without a core edit. The provider
 owns defaults, account-wide storage and behavior. DeckCentered owns layout,
-source labels, focus and input. Version 1 is experimental (ADRs
-[0001](openspec/adr/0001-settings-registration.md) and
-[0002](openspec/adr/0002-settings-navigation.md)).
+source labels, focus and input. Version 1 is experimental.
 
 Follow [DeckClock's TOC](examples/DeckClock/DeckClock.toc) and
 [loader](examples/DeckClock/DeckClock.lua):
@@ -141,8 +139,7 @@ a failed check and `2` incomplete coverage. This does not deploy to the game.
 2. Follow the [clock test](README.md#try-the-optional-clock) for providers.
    Check both load orders and each addon alone; mark any simulation-only case.
    For controller changes use the [Steam Deck checks](.opencode/skills/wow-controller-style/references/steam-deck-acceptance.md).
-   Close `/dc`, change interaction targets and loot before the saving reload
-   ([ADR 0004](openspec/adr/0004-local-settings-focus.md)).
+   Close `/dc`, change interaction targets and loot before the saving reload.
 3. After reproducing, ask the player to `/reload` again to save the session.
    Run `wowaddons errors DeckCentered --json` and, if involved,
    `wowaddons errors DeckClock --json`. Compare `saved_seconds_ago` with the

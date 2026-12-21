@@ -7,10 +7,10 @@ description: Create, fix, refactor or validate WoW Forever addon code and TOCs (
 
 ## Before changing code
 
-Read `AGENTS.md`, `ARCHITECTURE.md` and the applicable ADRs. Identify the
+Read `AGENTS.md`, `ARCHITECTURE.md` and the relevant specs. Identify the
 player-visible result, constraints and verification before editing. For new
 features include first use without saved data; for fixes identify the failing
-path. Load `wow-controller-style` for controller UI and apply ADR 0004 to all
+path. Load `wow-controller-style` for controller UI and check local focus for all
 controller changes.
 
 Read WowAddons MCP `addon_guide` once or use [the guide](https://wowaddons.gg/agents.md).
@@ -56,10 +56,10 @@ registration also run `wowaddons try DeckClock --json` with the separate
 example and follow the README clock test. Report missing tools; installing
 the optional WowAddons app requires permission.
 
-Compare the diff and results with the ADRs. For client tests use
+Compare the diff and results with the relevant specs. For client tests use
 `wow-ingame-debugging` to deploy the complete package, reproduce and verify
 fresh evidence. For a read-only review supply `review-wow-addon` with the
-diff and test results. Report ADR numbers, checks and open in-game cases.
+diff and test results. Report checks and open in-game cases.
 
 ## Only when relevant
 

@@ -61,7 +61,7 @@ function ns.StartMenuObserver(open, visible)
     EventRegistry:RegisterCallback("Gamepad.HideMainMenu", function()
         if not firstKey or not Eligible() or MenuKey() ~= firstKey
             or not pair(true, GetTime()) then return Cancel() end
-        -- Native OnHide can restore focus after this notification (ADR 0004).
+        -- Native OnHide can restore focus after this notification.
         local token = pair
         pending, firstKey = token, nil
         C_Timer.After(0, function()

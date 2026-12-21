@@ -16,7 +16,7 @@
 
 - [x] 3.1 Start observation after preferences initialize, before the first `/dc` invocation. Wire the verified handoff to `OpenWindow` and update TOC order if needed. Test a cold first open and confirm a second gesture preserves the current tab and row.
 - [x] 3.2 Extend the gesture tests to simulate an expected radial transition, existing menu, retained native focus and a stale next-frame callback. Verify only the valid transition opens settings, without changing Menu bindings or calling native focus mutators.
-- [x] 3.3 Document single versus double press, cancellation and DeckKit's manual opt-out under `/deckkit` → Controls → Menu. Verify the instructions match ADRs 0004 and 0005 and that the implementation never changes DeckKit preferences.
+- [x] 3.3 Document single versus double press, cancellation and DeckKit's manual opt-out under `/deckkit` → Controls → Menu. Verify that the implementation never changes DeckKit preferences.
 
 ## 4. Verify the integrated change
 

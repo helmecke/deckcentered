@@ -18,7 +18,7 @@ focus management, or coordination with DeckKit.
 
 ## Decisions
 
-1. **Observe instead of intercepting Menu.** Follow [ADR 0005](../../adr/0005-menu-double-tap.md).
+1. **Observe instead of intercepting Menu.**
    Verify the Forever input observation mechanism and Menu mapping before
    use. DeckKit's installed `Menu.lua` uses `IsKeyDown("PADFORWARD")` and
    350 ms; this is a timing reference, not evidence that a specific physical
@@ -34,14 +34,13 @@ focus management, or coordination with DeckKit.
    frame after a valid pair, recheck the gesture generation, availability
    and native focus. Call `OpenWindow` once only after the native transition
    has safely finished. Never force-hide a protected frame or change the
-   focus stack ([ADR 0004](../../adr/0004-local-settings-focus.md)). If the
+   focus stack. If the
    client cannot distinguish the transition or retains focus, abort without
    retry. A failed normal handoff blocks acceptance; `/dc` stays usable.
 4. **Use a built-in General row.** Initialize the preference after saved
    variables load; only an explicit `false` disables it. Reuse the host's
    toggle rendering and activation for General rather than exposing a new
-   provider category ([ADR 0001](../../adr/0001-settings-registration.md),
-   [ADR 0002](../../adr/0002-settings-navigation.md)). Determine active
+   provider category. Determine active
    controls from available actions. Refresh temporary bindings and hints
    together when late registration adds another tab. Keep the gesture
    observer independent of window creation and of the toggle's own controls.

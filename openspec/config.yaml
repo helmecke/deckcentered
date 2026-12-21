@@ -1,10 +1,4 @@
-schema: spec-driven-with-adr
-
-rules:
-  design:
-    - For new architectural decisions, discuss the context, alternatives, and rationale, and reference the corresponding ADR in openspec/adr/.
-  tasks:
-    - When implementation reveals a new architectural decision, include tasks to record it in openspec/adr/NNNN-topic.md and link it from ARCHITECTURE.md in the same change.
+schema: spec-driven
 
 # Project context (optional)
 # Add only constraints that should guide OpenSpec artifacts and workflows.
