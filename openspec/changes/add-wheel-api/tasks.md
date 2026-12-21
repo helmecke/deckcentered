@@ -66,6 +66,11 @@
   `Numbered choices 2/2`. This verifies the example's open, overflow and
   group paging on that setup. The report did not cover simultaneous
   gameplay actions, stale artwork, or shoulder restoration.
+- The player reported that the Game Menu interruption and crossbar retests
+  “work” and then reported “reloaded.” The reports do not identify which
+  crossbar subcases were exercised or whether a wheel was open at reload.
+  They give no visible outcome for controller disconnect, Menu single- or
+  double-tap handling, or wheel cleanup and recovery across reload.
 
 ### Remaining in-game verification
 
@@ -78,10 +83,11 @@
   gameplay actions as well as stale icons, labels and highlights. Check native
   shoulder behavior on a one-page Custom wheel and after closing the example,
   alignment across viewport changes, and Steam Deck readability.
-- **4.3:** Basic combat blocking and cancellation were reported earlier.
+- **4.3:** Basic combat blocking and cancellation were reported earlier;
+  the Game Menu interruption retest was reported working.
   Check combat entry while aimed and no replay after combat; check cleanup
-  on native UI focus, DeckCentered settings focus, controller disconnect
-  and `/reload`. Verify gameplay controls resume, registered windows return,
+  on DeckCentered settings focus, controller disconnect and `/reload`.
+  Verify no stale selection, gameplay controls resume, registered windows return,
   and normal single-Menu and eligible Menu double-tap still work. Save and
   inspect a fresh witness capture for this run.
 - **4.4:** Keyboard and D-pad Right macro opening, B and same-launcher
@@ -89,7 +95,8 @@
   exactly one open on the physical press, no close or commit on release,
   mixed-launcher cancellation, and that the macro itself is blocked during
   combat, while native UI has focus, or without a usable controller.
-  Save and inspect a fresh witness capture for the macro run.
+  The reported crossbar retest did not itemize these checks. Save and inspect
+  a fresh witness capture for the macro run.
 - Record device, resolution, scale, locale, preset and launcher assignments
   with the runtime observations. Report witness findings separately.
 
@@ -100,6 +107,15 @@
   from the same saved snapshot, about 11 hours 36 minutes old at inspection.
   That snapshot does not establish error, taint, or blocked-action coverage
   for the confirmed example retest or the remaining checks.
+- After the reported reload, queries for DeckCentered, DeckWheelExample,
+  DeckClock, DeckNotes and DeckStatus still returned no entries from the
+  snapshot saved at 09:15:20 local time on 2026-12-21 (about 11 hours
+  40 minutes old at inspection). No newer witness save was present.
+  The most recently written character addon list marked `!WowAddons`
+  disabled; another character's list marked it enabled. The installed
+  witness can report Lua errors, warnings, and blocked or forbidden actions
+  it captures; these stale queries do not cover the latest run or establish
+  that it was free of taint.
 
 ### Checkout evidence
 
