@@ -116,6 +116,14 @@
   witness can report Lua errors, warnings, and blocked or forbidden actions
   it captures; these stale queries do not cover the latest run or establish
   that it was free of taint.
+- After the player enabled `!WowAddons` and reported another reload on
+  2026-12-21, the most recently written character addon list marked the
+  witness enabled. A fresh snapshot replaced the 09:15:20 local save at
+  21:04:42 local time (29–31 seconds old when queried). It returned no
+  recorded Lua errors, warnings, or blocked/forbidden actions for
+  DeckCentered, DeckWheelExample, DeckClock, DeckNotes or DeckStatus.
+  The snapshot does not establish that the earlier retests ran with
+  the witness enabled, prove absence of taint, or verify visible behavior.
 
 ### Checkout evidence
 
