@@ -185,8 +185,8 @@ Package [the full MIT notice](IMPROVEDFOREVER-MIT.txt) beside the TOC.
 | --- | --- |
 | 18–41, `SlotLayout` | `WheelRing.lua` carries the measured dimensions, spacing and layout math; `Wheel.lua` keeps 8 slots and the 0.25 squared aim threshold. |
 | 56–62, 712–777, `HasAtlas`, `Atlas`, `SlotAngle` | `WheelRing.lua` uses the art and fallbacks, header, footer and angles directly. The nonsecure frame uses client fonts and fits the available space at Blizzard's radial position. |
-| 868–891, 918–922, `SetSlotIcon` (1055–1063) | `WheelRing.lua` carries the wedges, masks, icons and label layout, with atlas coordinate reset when reusing an icon on another page. |
-| 1099–1103, 1123–1151, 1175–1182, 1216–1221, 1243–1248 | `WheelRing.lua` carries slot visibility, dots, shoulder prompt placement, dot-product aiming, wedge rotation and selected-label emphasis. Dots show pages with a bounded visible range; aim checks all eight directions before testing occupancy. |
+| 868–891, 918–922, `SetSlotIcon` (1055–1063) | `WheelRing.lua` carries the masks, icons and label layout, with atlas coordinate reset when reusing an icon on another page. It omits the disabled wedge for unset slots. |
+| 1099–1103, 1123–1151, 1175–1182, 1216–1221, 1243–1248 | `WheelRing.lua` carries icon and label visibility, dots, shoulder prompt placement, dot-product aiming, wedge rotation and selected-label emphasis. Dots show pages with a bounded visible range; aim checks all eight directions before testing occupancy. |
 | 121–149, 1409–1421, 1509–1525 | `Wheel.lua` adapts mapped state sampling and page slicing. It identifies Forever's `Camera` stick with the documented index-to-name call and gives every named group its own pages. |
 | 171–175, 383–406, `SecureButton`, `MakeOpenButton` | `CustomWheel.lua` adapts the named, off-screen launcher and `Macro` click identifier. ImprovedForever `Native.lua:132–136` supplies the macro convention. DeckCentered's button only invokes the ordinary Custom toggle; it does not manage macros or slots. |
 | 171–706, 778–866, 892–917, 923–1054, 1065–1091, 1185–1209, 1252–1704 except the ranges above | Secure action types, recent-action replay, R3 combos, global CVar changes, crossbar slot management, editor data, unit/cooldown and reagent UI, vibration, and dependency glue apply to ImprovedForever's content and input model. DeckCentered uses its own temporary control owner and ordinary Lua callbacks. |
@@ -243,6 +243,10 @@ by `tools/forever-source.ps1`). WowAddons `addon_guide` and queried API index:
   radial artwork 312 `UIParent` units right and 10 up from screen center.
   A separate, unscaled anchor preserves that offset for all shared wheels
   when fitting labels and prompts to the screen.
+- `GamepadRadial.lua:1095–1115` hides unset segment frames, leaving the
+  wheel background visible. `:78–107` applies disabled styling to occupied
+  segments that have a disabled handler. DeckCentered follows the unset
+  rendering and has no disabled-entry state.
 
 ## Check the checkout
 

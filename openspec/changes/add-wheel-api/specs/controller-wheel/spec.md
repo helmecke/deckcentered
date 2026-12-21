@@ -33,12 +33,17 @@ DeckCentered SHALL place every shared wheel's artwork at Blizzard's Forever 7154
 
 ### Requirement: Ring layout and pagination
 
-DeckCentered SHALL render an ImprovedForever-style ring with eight slots per page. It SHALL split each named group into pages without moving entries into a different group and SHALL provide controller shoulder-button paging.
+DeckCentered SHALL render an ImprovedForever-style ring with eight slots per page. It SHALL split each named group into pages without moving entries into a different group and SHALL provide controller shoulder-button paging. Unset slots SHALL show only the wheel background, without an icon, label, selection highlight, or disabled fill.
 
 #### Scenario: A group overflows
 - **WHEN** the first named group has ten entries and is followed by a second group with one entry
 - **THEN** the first page contains the first eight entries, the second has the remaining two under the same group name, and the next page starts the second group
 - **AND** the shoulders move between pages, with the current group and page visible
+
+#### Scenario: An occupied slot becomes unset when paging
+- **WHEN** the player pages to a page where a previously occupied slot is unset
+- **THEN** the slot shows only the wheel background, with no artwork or text left over from the prior page
+- **AND** if the whole page is empty, the wheel still shows its empty message
 
 ### Requirement: Right stick selects and commits
 

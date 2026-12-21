@@ -1,4 +1,4 @@
-local frames, named, strings = {}, {}, {}
+local frames, named, strings, textures = {}, {}, {}, {}
 local bindings, held = {}, {}
 local combat, pad, native, settings, device = false, true, false, false, 1
 local activeDevice, mapped = device, true
@@ -19,6 +19,7 @@ local function Region()
         Show = function(self) self.shown = true end,
         Hide = function(self) self.shown = false end,
         SetText = function(self, text) self.text = text end,
+        SetSize = function(self, width, height) self.width, self.height = width, height end,
         SetTexture = function(self, icon) self.icon = icon end,
         SetAtlas = function(self, atlas) self.atlas = atlas end,
     }, { __index = function() return noOp end })
@@ -52,7 +53,11 @@ function CreateFrame(_, name, parent, template)
         strings[#strings + 1] = { frame = self, region = text }
         return text
     end
-    frame.CreateTexture = Region
+    function frame:CreateTexture()
+        local texture = Region()
+        textures[#textures + 1] = { frame = self, region = texture }
+        return texture
+    end
     frame.CreateMaskTexture = Region
     setmetatable(frame, { __index = function() return noOp end })
     frames[#frames + 1] = frame
@@ -152,6 +157,21 @@ local function Text(text)
         if item.frame == Ring() and item.region.shown and item.region.text == text then return true end
     end
     return false
+end
+local function CheckSlotArt(expectedIcons, expectedHighlight)
+    local icons, background, highlight = 0, false, false
+    for _, item in ipairs(textures) do
+        if item.frame == Ring() then
+            local texture = item.region
+            assert(texture.atlas ~= "gamepad-radial-menu-disabled")
+            if texture.shown then
+                if texture.width == 38 and texture.height == 38 then icons = icons + 1 end
+                if texture.atlas == "gamepad-radial-menu-wheelbg" then background = true end
+                if texture.atlas == "gamepad-radial-menu-selected" then highlight = true end
+            end
+        end
+    end
+    assert(background and icons == expectedIcons and highlight == expectedHighlight)
 end
 local function Click(key)
     local name = assert(bindings[key]):match("^CLICK (.-):")
@@ -258,6 +278,7 @@ Released()
 
 SlashCmdList.DECKWHEELEXAMPLE("")
 assert(ns.WheelIsOpen() and Text("Numbered choices  1/2") and Text("Choice 8") and not Text("Choice 9"))
+CheckSlotArt(8, false)
 local ring = Ring()
 local anchor = ring.parent
 local function Placed(x, y, scale)
@@ -286,14 +307,17 @@ Placed(312, 10, 1)
 assert(not Ring().scripts.OnMouseDown and not Ring().scripts.OnKeyDown)
 Click(GAMEPAD_SHOULDER_RIGHT)
 assert(Text("Numbered choices  2/2") and Text("Choice 9") and Text("Choice 10") and not Text("Choice 8"))
+CheckSlotArt(2, false)
 Click(GAMEPAD_SHOULDER_RIGHT)
-assert(Text("Greeting") and Text("Hello!"))
+assert(Text("Greeting") and Text("Hello!") and not Text("Choice 9") and not Text("Choice 10"))
+CheckSlotArt(1, false)
 Aim(0, 1)
 Aim(0, 0)
 Released()
 assert(printed[#printed] == "Deck Wheel Example: Hello!")
 PressLauncher()
 assert(Text("No addon windows are registered"))
+CheckSlotArt(0, false)
 Placed(312, 10, 1)
 Click(GAMEPAD_FACE_RIGHT)
 
@@ -364,10 +388,15 @@ assert(Text("First") and not Text("Caller changed the original"))
 Aim(1, 0)
 Aim(0, 0)
 assert(hits == 0 and ns.WheelIsOpen(), "aim into an empty slot")
+CheckSlotArt(1, false)
 Aim(0, 1)
+CheckSlotArt(1, true)
 Click(GAMEPAD_SHOULDER_RIGHT)
-assert(Text("Empty") and Text("No entries"))
+assert(Text("Empty") and Text("No entries") and not Text("First"))
+CheckSlotArt(0, false)
 Click(GAMEPAD_SHOULDER_LEFT)
+assert(Text("First") and not Text("No entries"))
+CheckSlotArt(1, false)
 Aim(0, 1)
 Aim(0, 0)
 assert(hits == 0 and ns.WheelIsOpen(), "paging while deflected must require a fresh aim")

@@ -6,6 +6,7 @@
 - [x] 1.2 Add the core wheel API on the existing `DeckCentered` table and render an eight-slot ring with group titles and automatic overflow. Add Lua coverage for invalid requests leaving active data untouched, order preservation across groups and overflow, and nonselectable empty pages.
 - [x] 1.3 Document the public wheel contract and add an independent example that calls the API without registering a Custom entry. Verify it works with and without DeckCentered and can show a wheel with two named groups, one spanning multiple pages, when DeckCentered is present.
 - [x] 1.4 Match Blizzard's main gamepad radial artwork position on all shared wheels. Verify the unscaled offset, Steam Deck-sized fit, constrained display fallback and return to the native position in Lua.
+- [x] 1.5 Match Blizzard's unset-slot rendering in the shared ring. Verify the background, hidden icons and labels, selection reset across pages, and the empty-page message in Lua.
 
 ## 2. Controller input and lifecycle
 
@@ -30,6 +31,11 @@
 
 ### Player evidence
 
+- The player's comparison screenshots on Forever 71542 show Blizzard's and
+  DeckCentered's artwork centers aligned in the shown viewport. They also
+  show plain dark unset slices in Blizzard's wheel versus grey fill and a
+  grey icon and label for the disabled Legacy entry. The pre-fix DeckCentered
+  wheel used ImprovedForever's disabled fill for unset slots.
 - On the staged 71542 build before the crossbar addition, the player confirmed the keyboard binding opened Custom. The D-pad right test animated the native action-bar slot without opening Custom; this prompted approval of the optional crossbar launcher. This does not complete the broader controller, combat, focus, or error-capture checks.
 - On the staged 71542 build with the crossbar addition, the player confirmed
   that both the keyboard binding and the D-pad Right macro opened Custom.
@@ -54,8 +60,10 @@
   commit on return to center, aim-only and simultaneous walking without
   visible camera drift, cancellation
   while aimed, release without a commit, mouse movement leaving the wheel
-  open, normal left-stick movement, alignment with Blizzard's radial, and
-  Steam Deck readability.
+  open, normal left-stick movement, alignment with Blizzard's radial across
+  viewport changes, and Steam Deck readability. On the fixed build, compare
+  an empty Custom wheel and a partially filled page with Blizzard's unset
+  slots, and confirm icons, labels, and highlights clear when paging.
 - **4.3:** Check combat entry while aimed and that no selection replays after
   combat; check native UI and DeckCentered settings focus, gamepad disconnect
   and reload interruptions, restoration of gameplay controls, registrations
@@ -71,6 +79,10 @@
 
 ### Checkout evidence
 
+- The unset-slot regression rejects the previous renderer's disabled
+  texture. It verifies icon visibility and label/highlight reset on
+  transitions between full, partial and empty pages. The isolated package
+  check and dry run passed, and all 15 live files matched the verified build.
 - The positioning regression verifies the same native offset for Custom
   and the direct example, including 1280 × 800 and a 1228.8 × 768 `UIParent`
   viewport. It checks inward clamping after resize and restores the exact

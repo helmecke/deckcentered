@@ -8,7 +8,7 @@ local WHEEL_WIDTH, WHEEL_HEIGHT = 540, 541
 local RADIAL_X, RADIAL_Y = 312, 10
 -- Include the header, footer and labels in the fit, not just the artwork.
 local FIT_HALF_WIDTH, FIT_TOP, FIT_BOTTOM = 295, 350, 385
-local SLOT_RADIUS = 150  -- wedges (highlight / empty)
+local SLOT_RADIUS = 150  -- highlight wedge
 local ICON_SIZE = 38     -- as the native menu's (texture) icons
 local SLOTS_PER_PAGE = 8
 local GOLD = { 1, 0.82, 0 }
@@ -121,11 +121,6 @@ function ns.CreateWheelRing()
         local dx, dy = math.cos(angle), math.sin(angle)
         local slot = {}
         slot.dx, slot.dy = dx, dy
-        slot.empty = ring:CreateTexture(nil, "OVERLAY", nil, -1)
-        slot.empty:SetSize(169, 164)
-        slot.empty:SetPoint("CENTER", ring, "CENTER", dx * SLOT_RADIUS, dy * SLOT_RADIUS)
-        Atlas(slot.empty, "gamepad-radial-menu-disabled")
-        slot.empty:SetRotation(angle + math.pi / 2)
         slot.icon = ring:CreateTexture(nil, "OVERLAY", nil, 0)
         slot.icon:SetSize(ICON_SIZE, ICON_SIZE)
         local ix, iy, lx, ly = SlotLayout(dx, dy)
@@ -194,11 +189,11 @@ function ns.CreateWheelRing()
     local function Render(data, position, previous, following, close)
         local page = data.pages[position]
         header:SetText(data.title)
-        groupLabel:SetText(page.title .. (page.of > 1 and ("  " .. page.number .. "/" .. page.of) or ""))
-        for index, slot in ipairs(slots) do
-            local entry = page.entries[index]
-            slot.empty:SetShown(not entry)
-            slot.icon:SetShown(entry ~= nil)
+    groupLabel:SetText(page.title .. (page.of > 1 and ("  " .. page.number .. "/" .. page.of) or ""))
+    for index, slot in ipairs(slots) do
+        local entry = page.entries[index]
+        -- Like Blizzard's unset segments, leave just the wheel background.
+        slot.icon:SetShown(entry ~= nil)
             slot.label:SetShown(entry ~= nil)
             if entry then
                 SetSlotIcon(slot.icon, entry.icon)
