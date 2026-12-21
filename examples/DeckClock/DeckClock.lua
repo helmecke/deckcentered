@@ -1,17 +1,23 @@
-local ADDON_NAME = ...
+local ADDON_NAME, ns = ...
 
 local text = {
     showClock = "Show clock",
     twelveHour = "12-hour format",
+    clock = "Clock",
 }
 if GetLocale() == "deDE" then
     text.showClock = "Uhr anzeigen"
     text.twelveHour = "12-Stunden-Format"
+    text.clock = "Uhr"
 end
 
 local clock = CreateFrame("Frame", nil, UIParent)
-clock:SetSize(110, 24)
-clock:SetPoint("TOP", UIParent, "TOP", 0, -8)
+local defaults = { anchor = "TOP", x = 0, y = 8 }
+local size = { width = 110, height = 24 }
+
+local function ApplyPlacement()
+    ns.ScreenPlacement.apply(clock, ns.ScreenPlacement.resolve(defaults, DeckClockDB.placement), size)
+end
 clock:EnableMouse(false)
 clock:Hide()
 
@@ -58,7 +64,7 @@ local function RegisterSettings()
         return
     end
 
-    registered = DeckCentered:RegisterSettings({
+    local spec = {
         version = 1,
         id = "DeckClock",
         name = "DeckClock",
@@ -83,7 +89,23 @@ local function RegisterSettings()
                 end,
             },
         },
-    }) == true
+    }
+    if DeckCentered.supportsPlacement == true then
+        spec.settings[#spec.settings + 1] = {
+            id = "clockPlacement",
+            type = "placement",
+            category = "display",
+            label = text.clock,
+            defaults = defaults,
+            editable = { anchor = true, x = true, y = true },
+            get = function() return DeckClockDB.placement end,
+            set = function(value)
+                DeckClockDB.placement = value
+                ApplyPlacement()
+            end,
+        }
+    end
+    registered = DeckCentered:RegisterSettings(spec) == true
 end
 
 SLASH_DECKCLOCK1 = "/deckclock"
@@ -95,7 +117,13 @@ end
 
 local loader = CreateFrame("Frame")
 loader:RegisterEvent("ADDON_LOADED")
-loader:SetScript("OnEvent", function(_, _, addonName)
+loader:RegisterEvent("DISPLAY_SIZE_CHANGED")
+loader:RegisterEvent("UI_SCALE_CHANGED")
+loader:SetScript("OnEvent", function(_, event, addonName)
+    if event ~= "ADDON_LOADED" then
+        if initialized then C_Timer.After(0, ApplyPlacement) end
+        return
+    end
     if addonName == ADDON_NAME then
         DeckClockDB = type(DeckClockDB) == "table" and DeckClockDB or {}
         DeckClockDB.twelveHour = DeckClockDB.twelveHour == true
@@ -103,6 +131,7 @@ loader:SetScript("OnEvent", function(_, _, addonName)
             DeckClockDB.visible = true
         end
         initialized = true
+        ApplyPlacement()
         SetVisible(DeckClockDB.visible)
         RegisterSettings()
     elseif addonName == "DeckCentered" then

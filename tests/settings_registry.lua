@@ -71,3 +71,28 @@ assert(ns.Toggle(late) and ns.ReadToggle(late), "other provider still writable")
 fail = false
 assert(ns.Toggle(row) and calls == 2 and ns.ReadToggle(row), "retry; provider owns the value")
 print("registration atomicity, retry and callback isolation: ok")
+
+function GetLocale() return "enUS" end
+assert(loadfile("Locales.lua"))("DeckCentered", ns)
+assert(loadfile("ScreenPlacement.lua"))("DeckCentered", ns)
+assert(DeckCentered.supportsPlacement == true)
+local damaged, reads = true, 0
+assert(DeckCentered:RegisterSettings({ version = 1, id = "Placed", name = "Placed", settings = {
+    { id = "panel", type = "placement", category = "display", label = "Panel",
+        defaults = { anchor = "TOP", x = 0, y = 8 }, editable = { anchor = true },
+        get = function()
+            reads = reads + 1
+            if damaged then error("broken override") end
+        end,
+        set = function(value)
+            assert(value == nil)
+            damaged = false
+        end },
+} }))
+local rows = ns.categories.display
+local anchor, reset = rows[#rows - 1], rows[#rows]
+assert(ns.ReadSetting(anchor) == ns.labels.error and reads == 1)
+assert(ns.ReadSetting(reset) == false and ns.ActivateSetting(reset) and reads == 1,
+    "reset can repair state without reading it")
+assert(ns.ReadSetting(anchor) == ns.labels.anchors.TOP and not damaged)
+print("placement reset recovers a throwing getter: ok")

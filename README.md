@@ -39,10 +39,11 @@ its double-tap switch to avoid opening both addons.
 Install `examples/DeckClock` as a separate `Interface/AddOns/DeckClock` folder.
 Restart the client after adding a folder. With both addons enabled:
 
-1. Open `/dc` outside combat in gamepad mode. Switch to Display. Press D-pad down to highlight **12-hour format** (2/2), confirm to change the format, then press up to highlight **Show clock** (1/2). Confirm to change visibility.
-2. Close the window and check that normal controller input resumes. Use `/reload`, reopen Display and check that both visibility and 12-hour format were saved. If the clock is hidden, show it to check the time format.
+1. Open `/dc` outside combat in gamepad mode. Switch to Display. Use the D-pad and confirm to change **12-hour format** and **Show clock**.
+2. Show the clock, then confirm **Clock — Anchor** to cycle its position. Try the horizontal and vertical insets at a corner. An inset has no effect on a centered axis. **Clock — Reset placement** returns the fixed-size clock to top center, 8 px down.
 3. With the window closed, type `/deckclock`. Reopen `/dc` and check that the switch matches the clock.
-4. With only DeckClock enabled, `/deckclock` should still work. With only DeckCentered enabled, `/dc` should show General alone.
+4. Choose a nondefault clock position. Close and reopen `/dc`: navigation should still work and the settings window should reopen centered after dragging it. Use `/reload`, reopen Display and check that visibility, format and placement were saved.
+5. With only DeckClock enabled, the chosen placement and `/deckclock` should still work. With only DeckCentered enabled, `/dc` should show General alone.
 
 ## Questions
 
@@ -58,7 +59,7 @@ The manifest targets Forever interface `16001`.
 ## For addon authors
 
 Use the [experimental v1 provider contract](DEVELOPMENT.md#settings-providers-v1)
-to add switches to `/dc` while keeping your addon's own preferences and behavior.
+to add switches or screen placement to `/dc` while keeping your addon's own preferences and behavior.
 [DeckClock](examples/DeckClock/DeckClock.lua) is a working example.
 See the [development guide](DEVELOPMENT.md) for build checks and in-game tests,
 and [Architecture](ARCHITECTURE.md) for design decisions.

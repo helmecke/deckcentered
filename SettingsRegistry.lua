@@ -10,8 +10,59 @@ local function identifier(value)
     return type(value) == "string" and value:match("^[%w_%-]+$")
 end
 
+local anchors = { "TOPLEFT", "TOP", "TOPRIGHT", "LEFT", "CENTER", "RIGHT",
+    "BOTTOMLEFT", "BOTTOM", "BOTTOMRIGHT" }
+local distances = { 0, 8, 16, 24, 32, 48, 64, 96, 128, 192, 256 }
+
+local function NextValue(list, current)
+    for i, value in ipairs(list) do
+        if value == current then return list[i % #list + 1] end
+    end
+    return list[1]
+end
+
+local function AddPlacementRows(rows, item, source, category)
+    local placement, labels = ns.ScreenPlacement, ns.labels
+    local defaults, editable = item.defaults, item.editable
+    if type(defaults) ~= "table" or not placement.points[defaults.anchor]
+        or not placement.validDistance(defaults.x) or not placement.validDistance(defaults.y)
+        or type(editable) ~= "table" or not (editable.anchor or editable.x or editable.y) then return false end
+    defaults = { anchor = defaults.anchor, x = defaults.x, y = defaults.y }
+
+    local get, set = item.get, item.set
+    local function Add(field, label, describe, update)
+        if field ~= "reset" and not editable[field] then return end
+        rows[#rows + 1] = {
+            source = source, category = category, label = item.label .. " — " .. label,
+            describe = function()
+                if field == "reset" then return false end
+                return describe(placement.resolve(defaults, get()))
+            end,
+            activate = function()
+                if field == "reset" then return set(nil) end
+                update(placement.resolve(defaults, get()))
+            end,
+        }
+    end
+    Add("anchor", labels.anchor, function(value) return labels.anchors[value.anchor] end, function(value)
+        set({ anchor = NextValue(anchors, value.anchor), x = defaults.x, y = defaults.y })
+    end)
+    for axis, field in ipairs({ "x", "y" }) do
+        Add(field, labels[field], function(value)
+            if placement.points[value.anchor][axis] == 0 then return labels.centeredAxis end
+            return ("%g px"):format(value[field])
+        end, function(value)
+            if placement.points[value.anchor][axis] == 0 then return end
+            value[field] = NextValue(distances, value[field])
+            set(value)
+        end)
+    end
+    Add("reset", labels.resetPlacement)
+    return true
+end
+
 -- Only this table crosses the addon boundary. Keep the registry private.
-_G.DeckCentered = {}
+_G.DeckCentered = { supportsPlacement = true }
 function DeckCentered:RegisterSettings(spec)
     if type(spec) ~= "table" or spec.version ~= 1 then return false, "Unsupported version" end
     if not identifier(spec.id) or not text(spec.name) then return false, "Invalid provider" end
@@ -27,15 +78,20 @@ function DeckCentered:RegisterSettings(spec)
     for i = 1, #list do
         local item = list[i]
         if type(item) ~= "table" or not identifier(item.id) or ids[item.id]
-            or item.type ~= "toggle" or not text(item.label) or not text(item.category)
+            or not text(item.label) or not text(item.category)
             or type(item.get) ~= "function" or type(item.set) ~= "function" then
-            return false, "Invalid or duplicate toggle at " .. i
+            return false, "Invalid or duplicate setting at " .. i
         end
         ids[item.id] = true
-        rows[i] = {
-            source = spec.name, label = item.label, get = item.get, set = item.set,
-            category = item.category == "display" and "display" or "extensions",
-        }
+        local category = item.category == "display" and "display" or "extensions"
+        if item.type == "toggle" then
+            rows[#rows + 1] = {
+                source = spec.name, label = item.label, get = item.get, set = item.set,
+                category = category,
+            }
+        elseif item.type ~= "placement" or not AddPlacementRows(rows, item, spec.name, category) then
+            return false, "Invalid setting at " .. i
+        end
     end
     -- Commit only once the entire contribution has passed validation.
     providers[spec.id] = true
@@ -57,4 +113,23 @@ function ns.Toggle(row)
     if value == nil then return false end
     local ok = pcall(row.set, not value)
     return ok
+end
+
+function ns.ReadSetting(row)
+    if row.describe then
+        local ok, value = pcall(row.describe)
+        if ok then return value end
+    else
+        local value = ns.ReadToggle(row)
+        if value ~= nil then return value and ns.labels.on or ns.labels.off end
+    end
+    return ns.labels.error
+end
+
+function ns.ActivateSetting(row)
+    if row.activate then
+        local ok = pcall(row.activate)
+        return ok
+    end
+    return ns.Toggle(row)
 end

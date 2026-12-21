@@ -7,29 +7,44 @@ local FALLBACK_TAB_CLAMP_RIGHT = 98
 local window
 
 local L = ns.labels
-local VISIBLE_ROWS = 5
+local MAX_VISIBLE_ROWS = 5
+local ROW_HEIGHT, ROW_SPACING = 32, 4
+local PAGE_LEFT, PAGE_RIGHT, PAGE_TOP, PAGE_BOTTOM = 24, 24, 62, 42
+local ROWS_TOP = 30
+
+local function FitRows(entry)
+    local width = window.deckCenteredRowWidth
+    local top = window.deckCenteredPageTop
+    entry.page:ClearAllPoints()
+    entry.page:SetPoint("TOPLEFT", window, "TOPLEFT", PAGE_LEFT, -top)
+    entry.page:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -PAGE_RIGHT, PAGE_BOTTOM)
+    for _, button in ipairs(entry.buttons) do
+        button:SetSize(width, ROW_HEIGHT)
+        if button.Text then button.Text:SetWidth(math.max(1, width - 18)) end
+    end
+end
 
 local function Refresh()
     local entry = window.deckCenteredTabs[window.deckCenteredSelectedTab]
     local focused = window.deckCenteredFocused
-    local first = math.max(1, entry.cursor - VISIBLE_ROWS + 1)
+    local count = window.deckCenteredVisibleRows
+    local first = math.max(1, entry.cursor - count + 1)
     for i, button in ipairs(entry.buttons) do
         local index = first + i - 1
-        local row = entry.rows[index]
-        button.index = index
+        local row = i <= count and entry.rows[index]
+        button.index = row and index or nil
         if row then
-            local value = ns.ReadToggle(row)
-            local state = (entry.failed == row or value == nil) and L.error or (value and L.on or L.off)
+            local state = entry.failed == row and L.error or ns.ReadSetting(row)
             local selected = focused and index == entry.cursor
             if selected then button:LockHighlight() else button:UnlockHighlight() end
-            button:SetText((selected and "> " or "") .. row.label .. ": " .. state)
+            button:SetText((selected and "> " or "") .. row.label .. (state and ": " .. state or ""))
             button:Show()
         else
             button:Hide()
         end
     end
-    window.deckCenteredFooter:SetText(L.source .. entry.rows[entry.cursor].source
-        .. "  (" .. entry.cursor .. "/" .. #entry.rows .. ")")
+    window.deckCenteredFooter:SetText(count > 0 and (L.source .. entry.rows[entry.cursor].source
+        .. "  (" .. entry.cursor .. "/" .. #entry.rows .. ")") or "")
 end
 
 local function Move(direction)
@@ -39,10 +54,11 @@ local function Move(direction)
 end
 
 local function Activate()
+    if window.deckCenteredVisibleRows == 0 then return end
     local entry = window.deckCenteredTabs[window.deckCenteredSelectedTab]
     local row = entry.rows[entry.cursor]
     entry.failed = nil
-    if not ns.Toggle(row) then entry.failed = row end
+    if not ns.ActivateSetting(row) then entry.failed = row end
     Refresh()
 end
 
@@ -88,13 +104,39 @@ local function StepTab(window, direction)
     end
 end
 
+local function FitTabs()
+    local tabs = window.deckCenteredTabs
+    local height = window.deckCenteredHeight
+    local gap = 4
+    local top = math.min(52, height / 4)
+    local available = height - top - gap * #tabs
+    for i, entry in ipairs(tabs) do
+        local fallback = entry.panelTemplate
+        local width = fallback and (i == 1 and 88 or 98) or 44
+        local fullHeight = fallback and 26 or 54
+        local tabHeight = math.max(1, math.min(fullHeight, available / #tabs))
+        -- Native tab artwork uses atlas dimensions. Fit the art and hit target together.
+        local scale = fallback and 1 or tabHeight / fullHeight
+        local tab = entry.button
+        tab:ClearAllPoints()
+        tab:SetSize(width, tabHeight / scale)
+        tab:SetScale(scale)
+        if i == 1 then
+            tab:SetPoint("TOPLEFT", window, "TOPRIGHT", 0, -top / scale)
+        else
+            tab:SetPoint("TOPLEFT", tabs[i - 1].button, "BOTTOMLEFT", 0, -gap / scale)
+        end
+    end
+end
+
 local function AddRows(entry)
     local page = entry.page
-    for i = 1, VISIBLE_ROWS do
+    local function Scroll(_, delta) Move(delta > 0 and -1 or 1) end
+    for i = 1, MAX_VISIBLE_ROWS do
         local button = CreateFrame("Button", nil, page, "UIPanelButtonTemplate")
-        button:SetSize(440, 32)
-        button:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -30 - (i - 1) * 36)
+        button:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -ROWS_TOP - (i - 1) * (ROW_HEIGHT + ROW_SPACING))
         button:SetScript("OnClick", function(self)
+            if not self.index then return end
             entry.cursor = self.index
             Activate()
         end)
@@ -103,10 +145,13 @@ local function AddRows(entry)
                 window.deckCenteredFooter:SetText(L.source .. entry.rows[self.index].source)
             end
         end)
+        button:EnableMouseWheel(true)
+        button:SetScript("OnMouseWheel", Scroll)
         entry.buttons[i] = button
     end
     page:EnableMouseWheel(true)
-    page:SetScript("OnMouseWheel", function(_, delta) Move(delta > 0 and -1 or 1) end)
+    page:SetScript("OnMouseWheel", Scroll)
+    FitRows(entry)
 end
 
 local function AddCategory(key, icon)
@@ -114,8 +159,6 @@ local function AddCategory(key, icon)
     local index = #tabs + 1
     local page = CreateFrame("Frame", nil, window)
     page:Hide()
-    page:SetPoint("TOPLEFT", window, "TOPLEFT", 24, -62)
-    page:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -24, 42)
     local title = page:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
     title:SetPoint("TOPLEFT")
     title:SetText(L[key])
@@ -124,14 +167,12 @@ local function AddCategory(key, icon)
     local tab
     if entry.panelTemplate then
         tab = CreateFrame("Button", WINDOW_NAME .. "Tab" .. index, window, "PanelTabButtonTemplate")
-        tab:SetSize(98, 26)
         tab:SetText(L[key])
         window.Tabs[index] = tab
         if type(PanelTemplates_SetNumTabs) == "function" then PanelTemplates_SetNumTabs(window, index) end
         tab:SetScript("OnClick", function() SelectTab(window, index) end)
     else
         tab = CreateFrame("Frame", nil, window, "LargeSideTabButtonTemplate")
-        tab:SetSize(44, 54)
         tab.Icon:SetTexture(icon)
         tab:EnableMouse(true)
         tab:SetScript("OnMouseDown", function() SelectTab(window, index) end)
@@ -144,7 +185,6 @@ local function AddCategory(key, icon)
     end
     tab:SetID(index)
     tab:SetFrameLevel(window:GetFrameLevel() + 5)
-    tab:SetPoint("TOPLEFT", tabs[index - 1].button, "BOTTOMLEFT", 0, -4)
     entry.button = tab
     tabs[index] = entry
     AddRows(entry)
@@ -162,6 +202,7 @@ local function SyncCategories()
                 or "Interface\\Icons\\INV_Misc_Gear_02")
         end
     end
+    FitTabs()
     SelectTab(window, window.deckCenteredSelectedTab)
 end
 
@@ -176,7 +217,6 @@ local function CreateWindow()
     end
     window:Hide()
     window:SetSize(520, 320)
-    window:SetPoint("CENTER")
     window:SetClampedToScreen(true)
     window:SetMovable(true)
     window:EnableMouse(true)
@@ -202,8 +242,6 @@ local function CreateWindow()
         window.deckCenteredPage = page
     end
     page:SetParent(window)
-    page:SetPoint("TOPLEFT", window, "TOPLEFT", 16, -54)
-    page:SetPoint("BOTTOMRIGHT", window, "BOTTOMRIGHT", -104, 42)
 
     local tab = window.deckCenteredGeneralTab
     if tab and not (tab.Icon or tab.deckCenteredPanelTemplate) then
@@ -240,10 +278,9 @@ local function CreateWindow()
     local tabOutset = window.deckCenteredSideTabFallback
         and FALLBACK_TAB_CLAMP_RIGHT or SIDE_TAB_CLAMP_RIGHT
     window:SetClampRectInsets(0, -tabOutset, 0, 0)
+    window.deckCenteredPlacementSize = { width = 520, height = 320, right = tabOutset }
     if window.deckCenteredSideTabFallback then
         tab:SetText(L.general)
-        tab:SetSize(88, 26)
-        tab:SetPoint("TOPLEFT", window, "TOPRIGHT", 0, -52)
         window.Tabs = { tab }
         if type(PanelTemplates_SetNumTabs) == "function" then
             PanelTemplates_SetNumTabs(window, 1)
@@ -253,8 +290,6 @@ local function CreateWindow()
             SelectTab(window, self:GetID())
         end)
     else
-        tab:SetSize(44, 54)
-        tab:SetPoint("TOPLEFT", window, "TOPRIGHT", 0, -52)
         tab:EnableMouse(true)
         tab.Icon:SetTexture("Interface\\Icons\\INV_Misc_Gear_01")
         tab:SetScript("OnMouseDown", function(self)
@@ -279,7 +314,7 @@ local function CreateWindow()
         title = page:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
         window.deckCenteredPageTitle = title
     end
-    title:SetPoint("TOPLEFT", page, "TOPLEFT", 8, -8)
+    title:SetPoint("TOPLEFT", page, "TOPLEFT")
     title:SetText(L.general)
 
     window.deckCenteredTabs = {
@@ -303,6 +338,10 @@ local function CreateWindow()
         window.deckCenteredFooter = footer
     end
     footer:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", 18, 14)
+    window.deckCenteredVisibleRows = MAX_VISIBLE_ROWS
+    window.deckCenteredHeight = 320
+    window.deckCenteredPageTop = PAGE_TOP
+    window.deckCenteredRowWidth = 520 - PAGE_LEFT - PAGE_RIGHT
     AddRows(window.deckCenteredTabs[1])
 
     window.deckCenteredStepTab = function(direction)
@@ -347,6 +386,21 @@ local function OpenWindow()
         windowReady = true
     end
     local ok, err = pcall(function()
+        if not window:IsShown() then
+            window:SetUserPlaced(false)
+            local width, height = ns.ScreenPlacement.apply(window, { anchor = "CENTER", x = 0, y = 0 },
+                window.deckCenteredPlacementSize)
+            if width then
+                window.deckCenteredHeight = height
+                window.deckCenteredRowWidth = math.max(1, width - PAGE_LEFT - PAGE_RIGHT)
+                window.deckCenteredPageTop = math.max(28, math.min(PAGE_TOP,
+                    height - PAGE_BOTTOM - ROWS_TOP - ROW_HEIGHT))
+                local room = height - window.deckCenteredPageTop - PAGE_BOTTOM - ROWS_TOP
+                window.deckCenteredVisibleRows = math.max(0, math.min(MAX_VISIBLE_ROWS,
+                    math.floor((room + ROW_SPACING) / (ROW_HEIGHT + ROW_SPACING))))
+                for _, entry in ipairs(window.deckCenteredTabs) do FitRows(entry) end
+            end
+        end
         SyncCategories()
         window:Show()
     end)

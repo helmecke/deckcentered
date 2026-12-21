@@ -2,7 +2,7 @@
 
 ## Settings providers (v1)
 
-An independent addon can register switches without a core edit. The provider
+An independent addon can register settings without a core edit. The provider
 owns defaults, account-wide storage and behavior. DeckCentered owns layout,
 source labels, focus and input. Version 1 is experimental (ADRs
 [0001](openspec/adr/0001-settings-registration.md) and
@@ -20,7 +20,7 @@ Follow [DeckClock's TOC](examples/DeckClock/DeckClock.toc) and
    Stop retrying after success.
 3. Pass `version = 1`, a unique provider `id`, a nonblank display `name` and
    `settings`, a nonempty dense array starting at 1. Each row needs a unique
-   `id` within the provider, `type = "toggle"`, nonblank `label` and `category`,
+   `id` within the provider, `type` (`"toggle"` or `"placement"`), nonblank `label` and `category`,
    and functions `get()` and `set(value)`. Both kinds of ID must match
    `^[%w_%-]+$` (letters, digits, underscore or hyphen).
 
@@ -29,11 +29,47 @@ The [registry](SettingsRegistry.lua) returns `true` on success, including
 late registrations while the window is open. Invalid or duplicate submissions
 return `false, reason` without adding any rows.
 
-`get()` must return a boolean. On activation the host calls `set` with the
+For toggles, `get()` must return a boolean. On activation the host calls `set` with the
 inverse value, then reads back the provider's value. Apply and save the change
 in `set`; its return value is ignored. A thrown callback error or nonboolean
 read marks that row as erroneous. Reopening the category reads external
 changes, such as `/deckclock`, from the same storage.
+
+### Screen placement
+
+A `type = "placement"` item describes one independently placed element.
+Only include this item when `DeckCentered.supportsPlacement == true`.
+Earlier v1 hosts accept toggles and reject any contribution containing a
+placement item, so register your toggles with those hosts.
+Provide `defaults = { anchor = "TOP", x = 0, y = 8 }` (substitute your defaults)
+and `editable = { anchor = true, x = true, y = true }` with at least one editable
+field. Anchors use the nine WoW `FramePoint` names, such as `TOPRIGHT` and
+`CENTER`. Distances must be finite and nonnegative. They are in UIParent units,
+which the settings display calls `px`.
+
+`get()` reads the provider's override table (`anchor`, `x`, `y`), or `nil`
+for defaults. On activation the host reads and updates the setting through
+`set(overrides)`; on reset it calls `set(nil)`. Apply and save the value
+account-wide. The anchor row cycles all nine anchors and restores both
+provider-default distances on each change. Inset rows cycle 0, 8, 16, 24, 32,
+48, 64, 96, 128, 192 and 256 px and show **Centered** without applying changes
+on centered axes. Keep your getter and setter usable regardless of whether
+the element is currently visible.
+
+The private [placement helper](ScreenPlacement.lua) resolves preferences
+and applies one same-point anchor to an addon-owned, unrestricted frame.
+Supply `width` and `height` as local dimensions, or measure content and supply
+the measured dimensions with optional `minWidth`, `minHeight`, `maxWidth` and
+`maxHeight`. The minimum defaults to the requested size (after caps), so
+content owners should supply smaller minimums to allow shrinking before
+inset reduction. Optional local `left`, `right`, `top` and `bottom` outsets
+reserve room for attached elements. Keep native HUD placement in Edit Mode.
+
+The helper returns the fitted dimensions, leaving content overflow and
+layout refresh timing with the caller. Reapply on content, frame scale, and
+screen size changes as appropriate. DeckClock includes a matching private
+copy so it can also apply placement standalone. Keep both copies in sync;
+the checkout regression test checks parity.
 
 ## Verify the Forever build
 

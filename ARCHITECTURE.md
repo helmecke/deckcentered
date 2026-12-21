@@ -20,6 +20,7 @@ describes what players can use and what still needs in-game verification.
 - [0003: Use native Edit Mode for the HUD](openspec/adr/0003-native-edit-mode.md) — layout ownership and controller support.
 - [0004: Keep settings focus local](openspec/adr/0004-local-settings-focus.md) — gamepad input and protected interaction state.
 - [0005: Open settings with a Menu double tap](openspec/adr/0005-menu-double-tap.md) — implemented and tested in Forever.
+- [0006: Anchor independent addon elements to the screen](openspec/adr/0006-screen-placement.md) — scope, units, fitting and provider-owned preferences.
 
 ## Core and modules
 
@@ -79,8 +80,9 @@ callbacks instead. Reset behavior and the ownership of defaults must be
 explicit for each setting. A participating addon should not have to migrate
 its data into DeckCentered to appear in the settings UI.
 
-The first control is a toggle. Custom controls and additional field types
-need concrete use cases before they become part of the interface.
+The host supports toggles and provider-declared screen placement. Custom
+controls and additional field types need concrete use cases before they
+become part of the interface.
 
 ## Packaging and implementation
 

@@ -50,9 +50,13 @@ function Frame:GetChecked() return self.checked end
 function Frame:SetID(value) self.id = value end
 function Frame:GetID() return self.id end
 function Frame:GetFrameLevel() return 1 end
-function Frame:SetSize() end
-function Frame:SetPoint() end
-function Frame:ClearAllPoints() end
+function Frame:SetSize(w, h) self.width, self.height = w, h end
+function Frame:SetScale(scale) self.scale = scale end
+function Frame:GetSize() return self.width, self.height end
+function Frame:GetEffectiveScale() return 1 end
+function Frame:SetPoint(...) self.point = { ... } end
+function Frame:ClearAllPoints() self.point = nil end
+function Frame:SetUserPlaced() end
 function Frame:SetClampedToScreen() end
 function Frame:SetMovable() end
 function Frame:EnableMouse() end
@@ -96,16 +100,22 @@ local function newFrame(name, parent)
 end
 
 function CreateFrame(kind, name, parent, template)
-    -- Exercise the existing fallback tab branch.
-    if template == "LargeSideTabButtonTemplate" then error("template unavailable") end
+    if template == "LargeSideTabButtonTemplate" and (arg[1] == "cold" or arg[1] == "fallback") then
+        error("template unavailable")
+    end
     local f = newFrame(name, parent or UIParent)
     f.kind, f.template = kind, template
+    if template == "LargeSideTabButtonTemplate" then
+        f.Icon = { SetTexture = function() end }
+    end
     if kind == "CheckButton" then checks[#checks + 1] = f end
     frames[#frames + 1] = f
     return f
 end
 
 UIParent = newFrame()
+UIParent:SetSize(1280, 800)
+function issecretvalue() return false end
 UISpecialFrames, SlashCmdList = {}, {}
 local nativePanel
 Settings = {
@@ -142,6 +152,7 @@ local ns = {
     InitializeEditModeControls = function() end,
 }
 assert(loadfile("Locales.lua"))("DeckCentered", ns)
+assert(loadfile("ScreenPlacement.lua"))("DeckCentered", ns)
 assert(loadfile("SettingsRegistry.lua"))("DeckCentered", ns)
 assert(loadfile("MenuDoubleTap.lua"))("DeckCentered", ns)
 assert(loadfile("DeckCentered.lua"))("DeckCentered", ns)
@@ -203,9 +214,12 @@ assert(DeckCenteredDB.menuDoubleTap == false and toggle.text:find("Off$"))
 loader.scripts.OnEvent(loader, "ADDON_LOADED", "DeckCentered")
 assert(DeckCenteredDB.menuDoubleTap == false and DeckCenteredDB.unrelated == "preserved")
 
+DeckCenteredWindow:SetPoint("TOPLEFT")
+SlashCmdList.DECKCENTERED("")
+assert(DeckCenteredWindow.point[1] == "TOPLEFT", "opening an already open window keeps the drag")
 DeckCenteredWindow:Hide()
 SlashCmdList.DECKCENTERED("")
-assert(DeckCenteredWindow:IsShown(), "/dc reopens the window")
+assert(DeckCenteredWindow:IsShown() and DeckCenteredWindow.point[1] == "CENTER", "/dc reopens centered")
 activate()
 assert(DeckCenteredDB.menuDoubleTap and toggle.text:find("On$"), "/dc can restore the gesture")
 
@@ -225,13 +239,16 @@ assert(#win.deckCenteredTabs == 1, "no empty extension tabs")
 function GetGameTime() return 23, 42 end
 local function loadClock()
     local clock = #frames + 1
-    assert(loadfile("examples/DeckClock/DeckClock.lua"))("DeckClock", {})
+    local clockNS = {}
+    assert(loadfile("examples/DeckClock/ScreenPlacement.lua"))("DeckClock", clockNS)
+    assert(loadfile("examples/DeckClock/DeckClock.lua"))("DeckClock", clockNS)
     local listener = frames[#frames]
     listener.scripts.OnEvent(listener, "ADDON_LOADED", "DeckClock")
     return frames[clock], listener
 end
 local clock = loadClock()
 assert(clock:IsShown() and #win.deckCenteredTabs == 2, "late clock creates the Display tab")
+assert(clock.width == 110 and clock.height == 24 and clock.point[1] == "TOP" and clock.point[5] == -8)
 win.deckCenteredFocused = true
 win.deckCenteredStepTab(1)
 assert(win.deckCenteredFooter.text:find("DeckClock"), "source shown")
@@ -239,7 +256,7 @@ local display = win.deckCenteredTabs[2]
 local first, second = display.buttons[1], display.buttons[2]
 assert(first.highlighted and not second.highlighted)
 move(1)
-assert(not first.highlighted and second.highlighted and win.deckCenteredFooter.text:find("2/2"))
+assert(not first.highlighted and second.highlighted and win.deckCenteredFooter.text:find("2/6"))
 gesture()
 assert(win:IsShown() and win.deckCenteredSelectedTab == 2 and display.cursor == 2)
 activate()
@@ -255,26 +272,39 @@ assert(display.buttons[1].text:find("On$"), "external change reflected on reopen
 display.buttons[1].scripts.OnClick(display.buttons[1])
 assert(not clock:IsShown(), "mouse changes same preference")
 
+move(1)
+move(1)
+activate()
+assert(clock.point[1] == "TOPRIGHT" and clock.point[4] == 0 and clock.point[5] == -8)
+move(1)
+activate()
+assert(clock.point[4] == -8 and DeckClockDB.placement.x == 8)
+move(1)
+activate()
+assert(clock.point[5] == -16)
+move(1)
+activate()
+assert(DeckClockDB.placement == nil and clock.point[1] == "TOP", "reset clears the saved override")
+for i = 1, 5 do move(-1) end
+
 local broken = { id = "broken", type = "toggle", category = "display", label = "Broken",
     get = function() error("getter") end, set = function() error("setter") end }
 local spec = { version = 1, id = "Other", name = "Other", settings = { broken, broken } }
-assert(not DeckCentered:RegisterSettings(spec) and #display.rows == 2, "reject duplicate row atomically")
+assert(not DeckCentered:RegisterSettings(spec) and #display.rows == 6, "reject duplicate row atomically")
 spec.settings[2] = { id = "other", type = "toggle", category = "custom", label = "Other",
     get = function() return true end, set = broken.set }
 spec.version = 2
 assert(not DeckCentered:RegisterSettings(spec), "reject incompatible version")
 spec.version = 1
 assert(DeckCentered:RegisterSettings(spec) and not DeckCentered:RegisterSettings(spec))
-move(1)
-move(1)
+for i = 1, 6 do move(1) end
 activate()
-assert(display.buttons[3].text:find("Error"), "getter failure isolated")
+assert(display.buttons[5].text:find("Error"), "getter failure isolated")
 win.deckCenteredStepTab(1)
 activate()
 assert(win.deckCenteredTabs[3].buttons[1].text:find("Error"), "fallback and setter isolation")
 win.deckCenteredStepTab(-1)
-move(-1)
-move(-1)
+for i = 1, 6 do move(-1) end
 activate()
 assert(clock:IsShown(), "healthy provider still works")
 
@@ -290,9 +320,9 @@ assert(DeckCentered:RegisterSettings({ version = 1, id = "Long", name = "Long", 
 assert(not win:IsShown())
 SlashCmdList.DECKCENTERED("")
 assert(#win.deckCenteredTabs == 3 and win.deckCenteredSelectedTab == 2 and display.cursor == 1)
-for i = 1, 16 do move(1) end
+for i = 1, 20 do move(1) end
 local last = display.buttons[#display.buttons]
-assert(last.highlighted and last.text:find("Option 12: Off") and win.deckCenteredFooter.text:find("15/15"))
+assert(last.highlighted and last.text:find("Option 12: Off") and win.deckCenteredFooter.text:find("19/19"))
 activate()
 assert(values[12] and last.text:find("On$"))
 display.page.scripts.OnMouseWheel(display.page, 1)
@@ -305,22 +335,119 @@ assert(last.text:find("Option 10: Off"), "re-read when the provider declines the
 move(1)
 win.deckCenteredStepTab(1)
 win.deckCenteredStepTab(-1)
-assert(display.cursor == 14 and last.highlighted and last.text:find("Option 11: On"))
-for i = 1, 16 do move(-1) end
+assert(display.cursor == 18 and last.highlighted and last.text:find("Option 11: On"))
+for i = 1, 20 do move(-1) end
 assert(display.cursor == 1 and first.highlighted and win.deckCenteredFooter.text:find("DeckClock"))
 print("late settings, scrolling and selection: ok")
+
+win:Hide()
+UIParent:SetSize(500, 205)
+SlashCmdList.DECKCENTERED("")
+assert(win.deckCenteredVisibleRows == 2 and win.deckCenteredRowWidth == win.width - 48)
+assert(not display.buttons[3]:IsShown() and display.buttons[3].index == nil)
+assert(display.buttons[2].width <= win.width - 48 and 62 + 30 + 36 + 32 <= win.height - 42,
+    "fitted rows stay inside the page above the footer")
+for i = 1, 25 do move(1) end
+assert(display.buttons[2].text:find("Option 12: On"))
+activate()
+assert(not values[12], "last row remains reachable with controller")
+for i = 1, 25 do display.page.scripts.OnMouseWheel(display.page, 1) end
+for i = 1, 25 do display.buttons[2].scripts.OnMouseWheel(display.buttons[2], -1) end
+display.buttons[2].scripts.OnClick(display.buttons[2])
+assert(values[12], "last row remains reachable with mouse wheel and click")
+local function ClickExtensions()
+    local tabs = win.deckCenteredTabs
+    local bottom = 0
+    for i, entry in ipairs(tabs) do
+        local tab = entry.button
+        local scale = tab.scale
+        assert(tab.point[2] == (i == 1 and win or tabs[i - 1].button))
+        bottom = bottom - tab.point[5] * scale + tab.height * scale
+        assert(bottom <= win.height, "tab hit target must fit inside the viewport")
+    end
+    local button = tabs[3].button
+    local click = button.scripts.OnMouseDown or button.scripts.OnClick
+    click(button)
+    assert(win.deckCenteredSelectedTab == 3, "Extensions tab remains mouse-accessible")
+end
+ClickExtensions()
+for _, height in ipairs({ 160, 120 }) do
+    win:Hide()
+    UIParent:SetSize(500, height)
+    SlashCmdList.DECKCENTERED("")
+    ClickExtensions()
+    win.deckCenteredStepTab(-1)
+    assert(win.deckCenteredSelectedTab == 2, "controller can change category at compact height")
+    local before = values[12]
+    activate()
+    if height == 120 then
+        assert(win.deckCenteredVisibleRows == 0 and not display.buttons[1]:IsShown())
+        display.buttons[1].scripts.OnClick(display.buttons[1])
+        assert(values[12] == before, "controller cannot activate a hidden setting")
+    else
+        assert(win.deckCenteredVisibleRows == 1 and display.buttons[1]:IsShown())
+        assert(values[12] ~= before, "controller can activate the only visible row")
+        display.buttons[1].scripts.OnClick(display.buttons[1])
+        assert(values[12] == before, "mouse can activate the only visible row")
+    end
+end
+win:Hide()
+UIParent:SetSize(1280, 800)
+SlashCmdList.DECKCENTERED("")
+assert(win.deckCenteredVisibleRows == 5, "opening on a larger screen restores the viewport")
+print("narrow and short settings viewport: ok")
 
 -- Simulate reload with the opposite order, preserving only the clock database.
 DeckCentered = nil
 SlashCmdList.DECKCLOCK()
+DeckClockDB.placement = { anchor = "BOTTOMLEFT", x = 24, y = 48 }
 local reloaded, listener = loadClock()
 assert(not reloaded:IsShown(), "saved false survives reload without host")
+assert(reloaded.point[1] == "BOTTOMLEFT" and reloaded.point[4] == 24 and reloaded.point[5] == 48,
+    "placement persists and applies without host")
+for _, event in ipairs({ "DISPLAY_SIZE_CHANGED", "UI_SCALE_CHANGED" }) do
+    listener.scripts.OnEvent(listener, event)
+    assert(timer and reloaded.point[4] == 24, "defer geometry until after the event")
+    UIParent:SetSize(120, 800)
+    timer()
+    timer = nil
+    assert(reloaded.point[4] == 10 and DeckClockDB.placement.x == 24)
+    UIParent:SetSize(1280, 800)
+    listener.scripts.OnEvent(listener, event)
+    timer()
+    timer = nil
+    assert(reloaded.point[4] == 24, "reread geometry without changing the saved inset")
+end
 SlashCmdList.DECKCLOCK()
 assert(reloaded:IsShown(), "standalone command")
-local late = {}
+local late = { labels = ns.labels, ScreenPlacement = ns.ScreenPlacement }
 assert(loadfile("SettingsRegistry.lua"))("DeckCentered", late)
 C_Timer = { After = function(_, fn) fn() end }
 listener.scripts.OnEvent(listener, "ADDON_LOADED", "DeckCentered")
-assert(#late.categories.display == 2 and ns.ReadToggle(late.categories.display[1]))
+assert(#late.categories.display == 6 and ns.ReadToggle(late.categories.display[1]))
 assert(late.ReadToggle(late.categories.display[2]), "format persists across reload")
 print("optional settings, isolation and both load orders: ok")
+
+-- A toggle-only v1 host like c69a217 rejects the whole list on any new type.
+local oldRows
+local oldRegistry = function(_, spec)
+    if spec.version ~= 1 then return false end
+    for _, setting in ipairs(spec.settings) do
+        if setting.type ~= "toggle" then return false end
+    end
+    oldRows = spec.settings
+    return true
+end
+DeckCentered = { RegisterSettings = oldRegistry }
+if arg[1] and arg[1] ~= "fallback" then
+    local oldNS = {}
+    assert(loadfile(arg[1]))("DeckCentered", oldNS)
+    oldRows = oldNS.categories.display
+end
+local oldHostClock = loadClock()
+assert(oldRows and #oldRows == 2)
+oldRows[1].set(false)
+oldRows[2].set(false)
+assert(not oldHostClock:IsShown() and not oldRows[1].get() and not oldRows[2].get())
+assert(oldHostClock.point[1] == "BOTTOMLEFT" and DeckClockDB.placement.x == 24)
+print("new clock registers both working toggles with a legacy v1 host: ok")

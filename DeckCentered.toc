@@ -5,6 +5,7 @@
 ## SavedVariables: DeckCenteredDB
 
 Locales.lua
+ScreenPlacement.lua
 SettingsRegistry.lua
 SettingsInput.lua
 MenuDoubleTap.lua

@@ -6,4 +6,5 @@
 ## OptionalDeps: DeckCentered
 ## SavedVariables: DeckClockDB
 
+ScreenPlacement.lua
 DeckClock.lua
