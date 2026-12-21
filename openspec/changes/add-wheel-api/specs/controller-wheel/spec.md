@@ -92,6 +92,11 @@ DeckCentered SHALL cancel a wheel on B, either Custom launcher while a wheel is 
 - **WHEN** a higher-priority UI takes input focus, the controller disconnects or the UI reloads while the wheel is open
 - **THEN** no wheel callback runs and the temporary wheel controls and selection do not persist
 
+#### Scenario: Disconnect reports a neutral stick
+- **WHEN** disconnecting the opening controller while aimed produces a neutral sample before the disconnect notification
+- **THEN** DeckCentered does not treat the first neutral sample alone as an intentional release
+- **AND** a disconnect notification or loss of the opening device before confirmation discards the pending selection without invoking it
+
 #### Scenario: Existing Menu interaction
 - **WHEN** the player presses Menu from normal gameplay with the wheel closed
 - **THEN** a single press reaches WoW normally and an eligible double tap still opens the DeckCentered settings window

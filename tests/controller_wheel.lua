@@ -1,7 +1,7 @@
 local frames, named, strings, textures = {}, {}, {}, {}
 local bindings, held = {}, {}
 local combat, pad, native, settings, device = false, true, false, false, 1
-local activeDevice, mapped = device, true
+local activeDevice, mapped, connected, cameraName = device, true, true, "Camera"
 local x, y = 0, 0
 local firstKey, secondKey
 local errors, taps, printed = {}, 0, {}
@@ -84,9 +84,9 @@ local cameraCapture = assert(DeckCenteredWheelCameraCapture)
 C_Texture = { GetAtlasInfo = function() return {} end }
 C_GamePad = {
     IsEnabled = function() return pad end,
-    GetAllDeviceIDs = function() return pad and { device } or {} end,
+    GetAllDeviceIDs = function() return pad and { connected and device or device + 1 } or {} end,
     GetActiveDeviceID = function() return activeDevice end,
-    StickIndexToConfigName = function(index) return index == 0 and "Camera" or "Movement" end,
+    StickIndexToConfigName = function(index) return index == 0 and cameraName or "Movement" end,
     GetDeviceMappedState = function(id)
         assert(id == device)
         -- Put Camera first and hold the other stick out throughout.
@@ -157,6 +157,10 @@ end
 local function Aim(nextX, nextY)
     x, y = nextX, nextY
     if ns.WheelIsOpen() then stickObserver.scripts.OnUpdate(stickObserver, 0.02) end
+end
+local function Recenter()
+    Aim(0, 0)
+    Aim(0, 0)
 end
 local function Text(text)
     for _, item in ipairs(strings) do
@@ -332,7 +336,7 @@ Click(GAMEPAD_SHOULDER_RIGHT)
 assert(Text("Greeting") and Text("Hello!") and not Text("Choice 9") and not Text("Choice 10"))
 CheckSlotArt(1, false)
 Aim(0, 1)
-Aim(0, 0)
+Recenter()
 Released()
 assert(printed[#printed] == "Deck Wheel Example: Hello!")
 PressLauncher()
@@ -377,7 +381,7 @@ assert(not DeckCentered:RegisterWindow({
 PressLauncher()
 assert(Text("Deck Notes") and Text("Deck Status") and not Text("Replaced"))
 Aim(0, 1)
-Aim(0, 0)
+Recenter()
 Released()
 assert(named.DeckNotesExampleWindow:IsShown() and not named.DeckStatusExampleWindow:IsShown())
 SlashCmdList.DECKNOTES()
@@ -385,7 +389,7 @@ CrossbarSlot(true)
 Aim(0.7, 0.7)
 CrossbarSlot(false)
 assert(ns.WheelIsOpen() and not named.DeckStatusExampleWindow:IsShown())
-Aim(0, 0)
+Recenter()
 Released()
 assert(not named.DeckNotesExampleWindow:IsShown() and named.DeckStatusExampleWindow:IsShown())
 SlashCmdList.DECKSTATUS()
@@ -397,6 +401,37 @@ local data = {
     version = 1, title = "Test",
     groups = { { title = "First group", entries = entries }, { title = "Empty", entries = {} } },
 }
+-- A disconnect can publish neutral while the opening device still looks valid.
+assert(DeckCentered:OpenWheel(data))
+Aim(0, 1)
+Aim(0, 0)
+assert(hits == 0 and ns.WheelIsOpen(), "first neutral sample must remain pending")
+Event("GAME_PAD_DISCONNECTED")
+Released()
+Aim(0, 0)
+assert(hits == 0)
+
+-- A late event may not have arrived even by the confirming sample. A stale
+-- mapped read and a second connected controller must not authorize the callback.
+assert(DeckCentered:OpenWheel(data))
+Aim(0, 1)
+Aim(0, 0)
+connected = false
+Aim(0, 0)
+Released()
+Event("GAME_PAD_DISCONNECTED")
+connected = true
+assert(hits == 0)
+
+assert(DeckCentered:OpenWheel(data))
+Aim(0, 1)
+Aim(0, 0)
+cameraName = "Other"
+Aim(0, 0)
+Released()
+cameraName = "Camera"
+assert(hits == 0)
+
 assert(DeckCentered:OpenWheel(data))
 entry.title = "Caller changed the original"
 entry.activate = error
@@ -422,6 +457,9 @@ Aim(0, 0)
 assert(hits == 0 and ns.WheelIsOpen(), "paging while deflected must require a fresh aim")
 Aim(0, 1)
 Aim(0, 0)
+assert(hits == 0 and ns.WheelIsOpen())
+Aim(0, 0)
+assert(hits == 1)
 Aim(0, 0)
 assert(hits == 1)
 
@@ -435,7 +473,7 @@ ns.CancelWheel()
 entry.activate = function() error("Example callback failure") end
 assert(DeckCentered:OpenWheel(data))
 Aim(0, 1)
-Aim(0, 0)
+Recenter()
 Released()
 assert(#errors == 1 and errors[1]:find("Example callback failure"))
 assert(DeckCentered:OpenWheel(data))
@@ -511,7 +549,7 @@ Aim(0, 0)
 assert(ns.WheelIsOpen() and mixedInputHits == 0)
 Aim(0, 1)
 assert(ns.WheelIsOpen())
-Aim(0, 0)
+Recenter()
 Released()
 assert(mixedInputHits == 1)
 activeDevice = device
@@ -549,6 +587,43 @@ Interrupt(function() Event("PLAYER_LOGOUT") end)
 Interrupt(function() Ring():Hide() end)
 Interrupt(function() Click(GAMEPAD_FACE_RIGHT) end)
 Interrupt(function() PressLauncher() end)
+
+-- Cancel during the confirmation window, including interruptions without
+-- another stick event and a replacement session using the same controller.
+entry.activate = function() hits = hits + 1 end
+for _, interrupt in ipairs({
+    function() Event("PLAYER_LOGOUT") end,
+    function() Click(GAMEPAD_FACE_RIGHT) end,
+    function()
+        combat, bindings = true, {}
+        Event("PLAYER_REGEN_DISABLED")
+        combat = false
+    end,
+    function()
+        native = true
+        Aim(0, 0)
+        native = false
+    end,
+}) do
+    assert(DeckCentered:OpenWheel(data))
+    Aim(0, 1)
+    Aim(0, 0)
+    interrupt()
+    Released()
+    assert(DeckCentered:OpenWheel(data))
+    Recenter()
+    assert(ns.WheelIsOpen() and hits == 1)
+    ns.CancelWheel()
+end
+
+assert(DeckCentered:OpenWheel(data))
+Aim(0, 1)
+Aim(0, 0)
+Click(GAMEPAD_SHOULDER_RIGHT)
+Click(GAMEPAD_SHOULDER_LEFT)
+Recenter()
+assert(ns.WheelIsOpen() and hits == 1)
+ns.CancelWheel()
 assert(taps > 0 and hits == 1)
 
 DeckCentered = nil

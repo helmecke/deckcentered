@@ -136,6 +136,13 @@ local function IsCentered(stick)
     return stick.x * stick.x + stick.y * stick.y <= CENTER_SQ
 end
 
+local function OpeningDeviceConnected()
+    for _, device in ipairs(C_GamePad.GetAllDeviceIDs()) do
+        if device == session.device then return true end
+    end
+    return false
+end
+
 local function Glyph(key, fallback)
     local utility = InputIconTextureSetUtility
     local atlas = utility and utility.GetNormalActiveInputIconButtonTexture(key)
@@ -166,6 +173,7 @@ local function Press(step)
     local total = #session.data.pages
     session.page = (session.page - 1 + step) % total + 1
     session.pick = nil
+    session.centerPending = nil
     session.ready = IsCentered(stick)
     Render()
 end
@@ -205,9 +213,23 @@ local function Update()
         local entry = session.pick and entries[session.pick]
         session.ready = true
         if not entry then return end
+        -- A disconnect can look like neutral before the event or device list changes.
+        -- Let the next stick poll confirm while the session is still cancelable.
+        if not session.centerPending then
+            session.centerPending = true
+            return
+        end
+        if not OpeningDeviceConnected()
+            or C_GamePad.StickIndexToConfigName(session.stick - 1) ~= "Camera" then
+            return ns.CancelWheel()
+        end
         ns.CancelWheel()
         if not Blocked() then xpcall(entry.activate, geterrorhandler()) end
-    elseif session.ready and lengthSq >= AIM_SQ then
+        return
+    end
+
+    session.centerPending = nil
+    if session.ready and lengthSq >= AIM_SQ then
         local index = ring.pick(stick.x, stick.y)
         local pick = entries[index] and index or nil
         if pick ~= session.pick then

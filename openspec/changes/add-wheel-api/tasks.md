@@ -15,6 +15,7 @@
 - [x] 2.2 Implement right-stick aim and return-to-center commit, shoulder paging and B cancel. Test press/release without aim, aim into an empty slot, paging while deflected, and one callback for a valid return to center after all wheel controls have been released. Test that a callback error leaves the next open usable.
 - [x] 2.3 Integrate temporary input ownership with existing DeckCentered settings and Menu observation. Test combat entry and blocked opens, focus loss and device disconnect, and verify that no canceled action is replayed. Run `tests/settings_input.lua` and `tests/menu_double_tap.lua` to check the existing paths.
 - [x] 2.4 Integrate the canary's selective capture without changing settings or controller mappings. Simulate right-stick-only aim, simultaneous left-stick movement, unmatched events, preflight refusal, and cleanup. Production client acceptance remains in 4.2 and 4.3.
+- [x] 2.5 Confirm recenter on the next stick poll and recheck the opening device before committing. Regress neutral-before-disconnect, a late disconnect event with stale mapped state, interruption during confirmation, and one normal commit.
 
 ## 3. Custom window launcher
 
@@ -71,6 +72,10 @@
   crossbar subcases were exercised or whether a wheel was open at reload.
   They give no visible outcome for controller disconnect, Menu single- or
   double-tap handling, or wheel cleanup and recovery across reload.
+- The player subsequently reported that disconnecting while aimed activates
+  the highlighted selection on the pre-fix build, and that the Menu checks
+  work. The reported reload and fresh witness capture establish a session
+  save; they do not establish wheel cleanup or recovery across reload.
 
 ### Remaining in-game verification
 
@@ -86,10 +91,13 @@
 - **4.3:** Basic combat blocking and cancellation were reported earlier;
   the Game Menu interruption retest was reported working.
   Check combat entry while aimed and no replay after combat; check cleanup
-  on DeckCentered settings focus, controller disconnect and `/reload`.
-  Verify no stale selection, gameplay controls resume, registered windows return,
-  and normal single-Menu and eligible Menu double-tap still work. Save and
-  inspect a fresh witness capture for this run.
+  on DeckCentered settings focus and `/reload`. Retest disconnect on the
+  fixed build: open Custom out of combat, highlight a registered window and
+  disconnect without releasing the stick. The wheel must close without opening
+  the window. Reconnect and verify gameplay controls resume, no action
+  replays, and a deliberate recenter on a fresh aim opens the window once.
+  Verify registered windows return after reload. Save and inspect a fresh
+  witness capture for this run.
 - **4.4:** Keyboard and D-pad Right macro opening, B and same-launcher
   cancellation, and general combat blocking were reported earlier. Confirm
   exactly one open on the physical press, no close or commit on release,
@@ -127,6 +135,14 @@
 
 ### Checkout evidence
 
+- The disconnect regression fails against the old renderer on the first
+  neutral sample while the device is still valid. It also checks loss of the
+  opening ID before a late event, changed camera mapping, cancellation and
+  paging during the confirmation window, and exactly one normal recenter
+  callback. The simulation verifies handling of these orderings, not the
+  actual timing on the player's controller. `tools/check.ps1` exited 0;
+  the isolated package check and dry run passed, and all 15 live files
+  matched the verified package after staging.
 - Forever 71542 `ChatFrameEditBox.lua:269–274` invokes the slash callback
   with the chat edit box before `ClearChat()`. The example queues one call
   for chat dispatch and lets the host check eligibility at that point. The
