@@ -11,7 +11,7 @@
 - [x] 2.1 Verify the chosen Forever binding, gamepad and lifecycle APIs against WowAddons `addon_guide` and the target build before in-game testing. Record the runtime and API source builds separately, and keep the Blizzard radial trace as a behavior reference only.
 - [x] 2.2 Implement right-stick aim and return-to-center commit, shoulder paging and B cancel. Test press/release without aim, aim into an empty slot, paging while deflected, and one callback for a valid return to center after all wheel controls have been released. Test that a callback error leaves the next open usable.
 - [x] 2.3 Integrate temporary input ownership with existing DeckCentered settings and Menu observation. Test combat entry and blocked opens, focus loss and device disconnect, and verify that no canceled action is replayed. Run `tests/settings_input.lua` and `tests/menu_double_tap.lua` to check the existing paths.
-- [ ] 2.4 Preserve normal left-stick movement while the right stick controls the wheel without changing player settings or controller mappings. Mapped-state polling does not suppress the camera. A selective capture approach needs client proof before implementation.
+- [x] 2.4 Integrate the canary's selective capture without changing settings or controller mappings. Simulate right-stick-only aim, simultaneous left-stick movement, unmatched events, preflight refusal, and cleanup. Production client acceptance remains in 4.2 and 4.3.
 
 ## 3. Custom window launcher
 
@@ -36,23 +36,22 @@
   opening the wheel and closed it on combat entry. The player corrected the
   movement observations: mouse movement closed the wheel, and the left stick
   did not move the character while the wheel was open.
+- The standalone canary on Forever 71542 let the player walk while aiming
+  and kept the camera visibly still. `observe`: Left=1036, Right=772,
+  Movement=1036, Camera passed=772, caught=0, ordered pairs=735, peak=1.12.
+  `aim`: Left=1061, Right=872, Movement=1061, Camera passed=6, caught=866,
+  ordered pairs=843, peak=1.14. The six passing events were not classified;
+  this is evidence of no visible drift in that trial, not of zero leakage
+  or integrated DeckCentered behavior.
 
 ### Remaining in-game verification
 
-- **2.4:** `GetDeviceMappedState` supplies analog samples but cannot consume
-  an input. A ControllerForever 3.9.75 precedent
-  (`ControllerForever_Wheel.lua:6347–6358,6368–6417,6437–6475`) reports passing
-  movement through before intercepting the camera event. The API index
-  documents a frame propagation flag but neither the stick event order nor
-  its behavior on that flag. No DeckCentered reproduction exists. Verify
-  simultaneous walking and aiming, absence of camera drift, and released
-  controls after all interruption paths before adopting an independent
-  implementation.
 - **4.2:** Check the unbound default on a fresh binding profile and a direct
   WoW controller binding on a control the native crossbar doesn't consume.
   Exercise the direct addon wheel, empty Custom, two sorted opt-in windows
   and their callbacks, page and group prompts, right-stick aim and one
-  commit on return to center, camera suppression while aiming, cancellation
+  commit on return to center, aim-only and simultaneous walking without
+  visible camera drift, cancellation
   while aimed, release without a commit, mouse movement leaving the wheel
   open, normal left-stick movement, and Steam Deck readability.
 - **4.3:** Check combat entry while aimed and that no selection replays after
@@ -70,6 +69,12 @@
 
 ### Checkout evidence
 
+- The selective capture regression simulates right-only aim, left-only
+  movement, concurrent events, missing pairs, unexpected events, focus
+  loss and frame cleanup. The simulation tests our event handling, not
+  the WoW client's propagation behavior. The revised isolated DeckCentered
+  package passed `wowaddons check --json` and `wowaddons try DeckCentered
+  --json` before all 15 package files were verified in the live staging folder.
 - The mouse-activity change removes cancellation on input activity and
   interface-style changes and keeps sampling the opening controller. The
   Lua regression checks that both signals leave the wheel open, the same

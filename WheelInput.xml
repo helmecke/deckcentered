@@ -1,0 +1,6 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+    <Frame name="DeckCenteredWheelStickObserver" parent="UIParent" hidden="true"
+           setAllPoints="true" frameStrata="BACKGROUND" propagateKeyboardInput="true"/>
+    <Frame name="DeckCenteredWheelCameraCapture" parent="UIParent" hidden="true"
+           setAllPoints="true" frameStrata="TOOLTIP" propagateKeyboardInput="false"/>
+</Ui>

@@ -5,6 +5,9 @@ local SLOTS_PER_PAGE = 8
 local bindingName = "DECKCENTERED_CUSTOM_WHEEL"
 local ring, owner, session
 local targets = {}
+local stickObserver = DeckCenteredWheelStickObserver
+local cameraCapture = DeckCenteredWheelCameraCapture
+local movementPending, cameraPending
 
 local function Text(value)
     return type(value) == "string" and value:find("%S")
@@ -67,9 +70,16 @@ function ns.WheelIsOpen()
     return session ~= nil
 end
 
+local function ResetStickCapture()
+    movementPending, cameraPending = false, false
+    cameraCapture:Hide()
+end
+
 function ns.CancelWheel()
     if not session then return end
     session = nil
+    ResetStickCapture()
+    stickObserver:Hide()
     ring.frame:Hide()
     -- The state driver clears bindings itself if the lock is already active.
     if not InCombatLockdown() then ClearOverrideBindings(owner) end
@@ -79,10 +89,47 @@ local function ReadStick(state, index)
     return state and state.sticks and state.sticks[index]
 end
 
+local function CanReadController()
+    return not Blocked() and C_GamePad.IsEnabled()
+end
+
 local function CurrentStick()
-    if Blocked() or not C_GamePad.IsEnabled() then return end
+    if not CanReadController() then return end
     -- Mouse activity can change the active input without disconnecting this pad.
     return ReadStick(C_GamePad.GetDeviceMappedState(session.device), session.stick)
+end
+
+local function ObserveStick(_, stick, x, y)
+    if not session then return true end
+    if not CanReadController() then
+        ns.CancelWheel()
+        return true
+    end
+    if stick == "Left" then
+        movementPending = true
+    elseif stick == "Movement" then
+        movementPending = false
+    elseif stick == "Right" then
+        cameraPending = x ~= 0 or y ~= 0
+    elseif stick == "Camera" then
+        cameraPending = false
+    end
+    -- Let the native Movement event through before arming for Camera.
+    -- A missing event cannot arm capture on the next frame.
+    if cameraPending and not movementPending then cameraCapture:Show() end
+    return true
+end
+
+local function CaptureCamera(_, stick)
+    local armed = cameraPending and not movementPending
+    cameraPending = false
+    cameraCapture:Hide()
+    if not session or not armed then return true end
+    if stick ~= "Camera" or not CanReadController() then
+        ns.CancelWheel()
+        return true
+    end
+    return false
 end
 
 local function IsCentered(stick)
@@ -189,11 +236,12 @@ local function CreateControls()
         targets[index] = { key = control.key, name = name, action = "CLICK " .. name .. ":LeftButton" }
     end
     ring.frame:SetScript("OnHide", ns.CancelWheel)
-    -- Stick input is scoped to the visible ring. Read the mapped Camera
-    -- stick for the gesture, including the neutral state at open/page change.
-    ring.frame:SetScript("OnGamePadStick", function(_, stick) return stick ~= "Camera" end)
+    stickObserver:SetScript("OnGamePadStick", ObserveStick)
+    stickObserver:SetScript("OnHide", ns.CancelWheel)
+    cameraCapture:SetScript("OnGamePadStick", CaptureCamera)
     local elapsed = 0
-    ring.frame:SetScript("OnUpdate", function(_, delta)
+    stickObserver:SetScript("OnUpdate", function(_, delta)
+        ResetStickCapture()
         elapsed = elapsed + delta
         if elapsed < 0.016 then return end
         elapsed = 0
@@ -242,7 +290,12 @@ function DeckCentered:OpenWheel(spec)
     local stick = index and ReadStick(state, index)
     if not stick then return false, "No right stick available" end
 
+    if not stickObserver or not cameraCapture then return false, "Wheel stick frames unavailable" end
     if not ring then CreateControls() end
+    if not stickObserver:IsGamePadStickEnabled() or not stickObserver:GetPropagateKeyboardInput()
+        or not cameraCapture:IsGamePadStickEnabled() or cameraCapture:GetPropagateKeyboardInput() then
+        return false, "Wheel stick controls unavailable"
+    end
     ns.CancelWheel()
     if ns.CancelMenuGesture then ns.CancelMenuGesture() end
     local firstKey, secondKey = GetBindingKey(bindingName)
@@ -262,5 +315,6 @@ function DeckCentered:OpenWheel(spec)
     ring.fit()
     Render()
     ring.frame:Show()
+    stickObserver:Show()
     return true
 end

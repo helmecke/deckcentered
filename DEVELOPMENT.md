@@ -227,16 +227,15 @@ by `tools/forever-source.ps1`). WowAddons `addon_guide` and queried API index:
   Mouse or interface-style activity alone does not close the wheel; the
   open session samples its original controller by ID until the controller's
   mapped state is unavailable or another cancellation condition is met.
-- The index flags explicit `EnableGamePadStick` as protected. The wheel uses
-  the stock `OnGamePadStick` script on its own visible frame and samples mapped
-  input; `Blizzard_SharedXML/UI.xsd` declares the script, and
-  `InputBindingStack/InputAxisBinding.lua:31` shows the stick dispatch shape.
-  `EnableGamePadStick` only accepts an enable flag, not a stick. ImprovedForever
-  `Ring.lua:92–104,128–151` describes implicit registration and frame-wide
-  capture regardless of the script's return value. Its movement workaround
-  (`Ring.lua:643–667,683–706`) changes `GamePadStickAxisButtons` and replaces
-  analog movement with directional key bindings. DeckCentered retains
-  right-stick capture; normal left-stick movement is unresolved.
+- `WheelInput.xml` declares the propagation flags for two normally hidden
+  frames. `Blizzard_SharedXML/UI.xsd:446,837–844` defines the stick script and
+  the frame attributes; `InputBindingStack/InputAxisBinding.lua:31–57` shows
+  mapped `Movement` and `Camera` events. The wheel verifies registration
+  and propagation at open, and doesn't call the protected `EnableGamePadStick`
+  method. The selective capture behavior comes from the independent live
+  canary on 71542; its event ordering isn't a documented API contract.
+  Polling by itself only reads the analog sample. Neither capture frame
+  changes game settings or replaces native character movement.
 - `Blizzard_Gamepad/UI/Radials/GamepadRadial.lua:996–1058` is a behavior
   reference for aiming and the two deadzones. The wheel does not call the
   native radial mixin or join the native focus stack.

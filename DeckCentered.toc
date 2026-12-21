@@ -9,6 +9,7 @@ ScreenPlacement.lua
 SettingsRegistry.lua
 SettingsInput.lua
 MenuDoubleTap.lua
+WheelInput.xml
 WheelRing.lua
 Wheel.lua
 CustomWheel.lua

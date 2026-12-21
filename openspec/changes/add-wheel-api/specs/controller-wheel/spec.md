@@ -47,7 +47,7 @@ DeckCentered SHALL select entries only with the controller right stick. A right-
 
 ### Requirement: Mouse and movement input while a wheel is open
 
-DeckCentered SHALL leave the wheel open on ordinary mouse movement and preserve the left stick's normal character movement while the wheel is open. Neither input SHALL select or activate a wheel entry. Combat and UI focus changes still follow the wheel's cancellation rules.
+DeckCentered SHALL leave the wheel open on ordinary mouse movement and preserve the left stick's normal character movement while the wheel is open. Neither input SHALL select or activate a wheel entry. Aiming with the right stick SHALL NOT visibly rotate the gameplay camera. Combat and UI focus changes still follow the wheel's cancellation rules.
 
 #### Scenario: Move the mouse
 - **WHEN** the player moves the mouse while a wheel is open without changing UI focus
@@ -57,6 +57,11 @@ DeckCentered SHALL leave the wheel open on ordinary mouse movement and preserve 
 - **WHEN** the player moves the left stick during otherwise eligible gameplay with a wheel open
 - **THEN** the character can still move normally and the wheel stays open
 - **AND** left-stick movement neither selects an entry nor invokes a callback
+
+#### Scenario: Walk and aim together
+- **WHEN** the player keeps walking with the left stick while aiming at a wheel entry with the right stick
+- **THEN** the character continues moving and the gameplay camera does not turn with the right stick
+- **AND** returning the right stick to center commits the selected entry once
 
 ### Requirement: Cancellation and input cleanup
 

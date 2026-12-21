@@ -61,6 +61,20 @@ end
 
 UIParent = CreateFrame("Frame")
 UIParent:SetSize(1280, 800)
+local stickXML = assert(io.open("WheelInput.xml", "r")):read("*a")
+for attributes in stickXML:gmatch("<Frame%s+([^>]+)/>") do
+    local name = assert(attributes:match('name="([^"]+)"'))
+    local frame = CreateFrame("Frame", name, UIParent)
+    assert(attributes:find('hidden="true"', 1, true))
+    frame:Hide()
+    function frame:IsGamePadStickEnabled() return self.scripts.OnGamePadStick ~= nil end
+    function frame:GetPropagateKeyboardInput()
+        return attributes:find('propagateKeyboardInput="true"', 1, true) ~= nil
+    end
+    _G[name] = frame
+end
+local stickObserver = assert(DeckCenteredWheelStickObserver)
+local cameraCapture = assert(DeckCenteredWheelCameraCapture)
 C_Texture = { GetAtlasInfo = function() return {} end }
 C_GamePad = {
     IsEnabled = function() return pad end,
@@ -124,13 +138,13 @@ local function LoadHost()
 end
 local function Ring()
     for _, frame in ipairs(frames) do
-        if frame.scripts.OnGamePadStick then return frame end
+        if frame.scripts.OnHide == ns.CancelWheel and frame ~= stickObserver then return frame end
     end
     error("Expected wheel frame")
 end
 local function Aim(nextX, nextY)
     x, y = nextX, nextY
-    if ns.WheelIsOpen() then Ring().scripts.OnUpdate(Ring(), 0.02) end
+    if ns.WheelIsOpen() then stickObserver.scripts.OnUpdate(stickObserver, 0.02) end
 end
 local function Text(text)
     for _, item in ipairs(strings) do
@@ -152,6 +166,7 @@ local function PressLauncher()
 end
 local function Released()
     assert(not ns.WheelIsOpen() and not Ring():IsShown() and next(bindings) == nil)
+    assert(not stickObserver:IsShown() and not cameraCapture:IsShown())
 end
 
 Load("examples/DeckWheelExample/DeckWheelExample.lua", "DeckWheelExample")
@@ -173,6 +188,13 @@ assert(xml:find('runOnUp="true"', 1, true) and not xml:find('default', 1, true))
 assert(not xml:find("SetBinding", 1, true))
 assert(not DeckCentered:RegisterWindow({ version = 1, id = "bad id", title = "Invalid", icon = 1, open = noOp }))
 assert(not DeckCentered:RegisterWindow({ version = 1, id = "bad", title = "Invalid", open = noOp }))
+
+local originalPropagation = stickObserver.GetPropagateKeyboardInput
+stickObserver.GetPropagateKeyboardInput = function() return false end
+assert(not DeckCentered:OpenWheel({ version = 1, title = "No capture",
+    groups = { { title = "Empty", entries = {} } } }))
+Released()
+stickObserver.GetPropagateKeyboardInput = originalPropagation
 
 Launcher("down")
 assert(ns.WheelIsOpen() and Text("No addon windows are registered"))
@@ -248,6 +270,32 @@ assert(printed[#printed] == "Deck Wheel Example: Hello!")
 PressLauncher()
 assert(Text("No addon windows are registered"))
 Click(GAMEPAD_FACE_RIGHT)
+
+local function StickEvent(stick, x, y)
+    local receiver = cameraCapture:IsShown() and cameraCapture or stickObserver
+    return receiver.scripts.OnGamePadStick(receiver, stick, x or 1, y or 0)
+end
+
+-- Only Camera paired with a right-stick sample is caught. Walking and
+-- unmatched camera events continue through the observer.
+PressLauncher()
+assert(stickObserver:IsShown() and not Ring().scripts.OnGamePadStick)
+assert(StickEvent("Left") and StickEvent("Movement"))
+assert(StickEvent("Right") and cameraCapture:IsShown())
+assert(not StickEvent("Camera") and not cameraCapture:IsShown())
+assert(StickEvent("Left") and StickEvent("Right") and not cameraCapture:IsShown())
+assert(StickEvent("Movement") and cameraCapture:IsShown())
+assert(not StickEvent("Camera") and not cameraCapture:IsShown())
+assert(StickEvent("Left") and StickEvent("Right") and StickEvent("Camera"))
+assert(StickEvent("Movement") and not cameraCapture:IsShown())
+assert(StickEvent("Right", 0, 0) and StickEvent("Camera"))
+assert(StickEvent("Right") and cameraCapture:IsShown())
+stickObserver.scripts.OnUpdate(stickObserver, 0.02)
+assert(not cameraCapture:IsShown() and StickEvent("Camera"))
+assert(ns.WheelIsOpen())
+assert(StickEvent("Right") and cameraCapture:IsShown())
+assert(StickEvent("Movement")) -- Unexpected event: release both frames.
+Released()
 
 -- Register in reverse order, one before the host and one after it.
 Event("ADDON_LOADED", "DeckCentered")
@@ -355,6 +403,7 @@ ns.CancelWheel()
 entry.activate = function() error("Interrupted action replayed") end
 assert(DeckCentered:OpenWheel(data))
 Aim(0, 1)
+assert(StickEvent("Right") and cameraCapture:IsShown())
 combat, bindings = true, {}
 Event("PLAYER_REGEN_DISABLED")
 Released()
@@ -368,6 +417,7 @@ Released()
 local function Interrupt(interrupt)
     assert(DeckCentered:OpenWheel(data))
     Aim(0, 1)
+    assert(StickEvent("Right") and cameraCapture:IsShown())
     interrupt()
     Released()
     Aim(0, 0)
@@ -396,6 +446,11 @@ Interrupt(function()
     native = true
     hooks["Gamepad.RefreshFrameFocus"]()
     assert(not DeckCentered:OpenWheel(data))
+    native = false
+end)
+Interrupt(function()
+    native = true
+    assert(StickEvent("Camera"))
     native = false
 end)
 Interrupt(function()
