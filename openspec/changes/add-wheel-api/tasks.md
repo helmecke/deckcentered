@@ -58,33 +58,48 @@
   does not verify icon, label, or highlight cleanup during live paging.
 - The player reported that bare `/deckwheel` from chat was rejected as
   unavailable while another UI had input or in combat; numeric actions
-  worked. The player also reported that LB/RB still went to the game. The
-  wheel and page count used for that shoulder test have not been established.
+  worked. The player also reported that LB/RB still went to the game, without
+  identifying the wheel or page count for that earlier shoulder test.
+- After `/reload` with `24885b6` staged, the player confirmed that bare
+  `/deckwheel` opened from chat and physical RB → RB → LB moved through
+  `Numbered choices 1/2` → `Numbered choices 2/2` → `Greeting` →
+  `Numbered choices 2/2`. This verifies the example's open, overflow and
+  group paging on that setup. The report did not cover simultaneous
+  gameplay actions, stale artwork, or shoulder restoration.
 
 ### Remaining in-game verification
 
 - **4.2:** Check the unbound default on a fresh binding profile and a direct
-  WoW controller binding on a control the native crossbar doesn't consume.
-  Exercise the direct addon wheel, empty Custom, two sorted opt-in windows
-  and their callbacks, aim-only camera behavior, cancellation while aimed,
-  release without a commit, alignment with Blizzard's radial across viewport
-  changes, and Steam Deck readability. After `/reload`, open `/deckwheel`
-  from chat and verify RB/LB cross the overflow page and group boundary
-  without triggering gameplay. Check that icons, labels and highlights
-  clear when paging, and that shoulders retain native behavior on a
-  one-page Custom wheel and after closing the example.
-- **4.3:** Check combat entry while aimed and that no selection replays after
-  combat; check native UI and DeckCentered settings focus, gamepad disconnect
-  and reload interruptions, restoration of gameplay controls, registrations
-  after reload, and existing single-Menu and double-tap behavior.
-- **4.4:** Confirm the crossbar opens once on the physical press, release
-  alone neither closes nor commits, native UI focus blocks the slot, and
-  mixed-launcher cancellation works. Confirm the slot cannot open the wheel
-  in combat or without a usable controller. Save a fresh witness capture
-  after the remaining tests and report Lua errors or blocked/forbidden
-  actions separately from the player's observations.
+  WoW controller binding on a control the native crossbar doesn't consume,
+  with ImprovedForever disabled or absent. Verify empty Custom, two sorted
+  opt-in windows and each callback, and selection on the direct addon wheel.
+  Check aim-only camera behavior, launcher release without a commit, and
+  cancellation while aimed via B and the launcher. During paging, check for
+  gameplay actions as well as stale icons, labels and highlights. Check native
+  shoulder behavior on a one-page Custom wheel and after closing the example,
+  alignment across viewport changes, and Steam Deck readability.
+- **4.3:** Basic combat blocking and cancellation were reported earlier.
+  Check combat entry while aimed and no replay after combat; check cleanup
+  on native UI focus, DeckCentered settings focus, controller disconnect
+  and `/reload`. Verify gameplay controls resume, registered windows return,
+  and normal single-Menu and eligible Menu double-tap still work. Save and
+  inspect a fresh witness capture for this run.
+- **4.4:** Keyboard and D-pad Right macro opening, B and same-launcher
+  cancellation, and general combat blocking were reported earlier. Confirm
+  exactly one open on the physical press, no close or commit on release,
+  mixed-launcher cancellation, and that the macro itself is blocked during
+  combat, while native UI has focus, or without a usable controller.
+  Save and inspect a fresh witness capture for the macro run.
 - Record device, resolution, scale, locale, preset and launcher assignments
-  with the runtime observations.
+  with the runtime observations. Report witness findings separately.
+
+### Witness readiness
+
+- The installed WowAddons witness reported `ready` with the game open.
+  Queries for `DeckCentered` and `DeckWheelExample` returned no entries
+  from the same saved snapshot, about 11 hours 36 minutes old at inspection.
+  That snapshot does not establish error, taint, or blocked-action coverage
+  for the confirmed example retest or the remaining checks.
 
 ### Checkout evidence
 
@@ -109,8 +124,8 @@
   ring (`Ring.lua:209–235,593–622,643–680`) uses priority temporary bindings
   for unmodified and modified chords after release; its shoulders switch
   wheels, while its D-pad changes pages. These sources identify different
-  routes but do not establish which command a physical shoulder press
-  delivered with the DeckCentered example open.
+  routes; the later player retest confirms DeckCentered received the paging
+  inputs on that setup, without establishing native priority in other contexts.
 - The unset-slot regression rejects the previous renderer's disabled
   texture. It verifies icon visibility and label/highlight reset on
   transitions between full, partial and empty pages. The isolated package
