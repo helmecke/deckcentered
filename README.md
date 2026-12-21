@@ -37,6 +37,9 @@ its double-tap switch to avoid opening both addons.
 
 ### Use the Custom wheel
 
+Custom opens where WoW shows its main gamepad radial, with room for the
+wheel and its prompts on smaller displays.
+
 1. In WoW's Keybindings, under AddOns, assign **DeckCentered: Open Custom wheel** to a controller button or keyboard key. It starts unbound.
 2. With a controller connected and out of combat, press your binding to open Custom. Windows appear automatically when their addons opt in.
 3. Use the shoulders to page. Aim with the right stick and let it return to center to open the highlighted window. Use **B** or press the launcher again to cancel. Release of the launcher alone does nothing.

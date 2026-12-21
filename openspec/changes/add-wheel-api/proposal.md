@@ -6,7 +6,7 @@ Independent addons can contribute settings to DeckCentered, but cannot reuse a c
 
 ## What Changes
 
-- Add a public DeckCentered wheel API for titled, ordered groups of icon entries that invoke permitted Lua callbacks. DeckCentered supplies the centered ring, pagination and controller interaction.
+- Add a public DeckCentered wheel API for titled, ordered groups of icon entries that invoke permitted Lua callbacks. DeckCentered supplies the ring at Blizzard's main gamepad radial position, pagination and controller interaction.
 - Ship one built-in **Custom** wheel as a consumer of that API. A separate public registry lets addons opt in their windows; Custom shows those windows alphabetically without player setup and explains when no windows are registered.
 - Expose a WoW key binding for Custom, unbound by default and assignable to keyboard or controller. Offer a player-created macro for native controller crossbar slots. The right stick selects and commits when it returns to center; shoulders page, and B or either launcher cancels. Wheels cannot open or activate in combat.
 - Preserve the existing Menu double tap. Leave player editing and dedicated spell, item and macro actions out of scope.

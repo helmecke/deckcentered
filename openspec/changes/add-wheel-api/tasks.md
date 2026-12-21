@@ -3,8 +3,9 @@
 ## 1. Wheel renderer and public API
 
 - [x] 1.1 Import as much compatible code as possible directly from installed ImprovedForever_Wheel `0.13.4`. Review `Ring.lua` for art, geometry, highlights, labels and page indicators. Record original files, ranges or symbols, where the code landed and why candidate blocks were changed or omitted. Verify the packaged distribution includes the full MIT notice and has no ImprovedForever runtime dependency.
-- [x] 1.2 Add the core wheel API on the existing `DeckCentered` table and render a centered eight-slot ring with group titles and automatic overflow. Add Lua coverage for invalid requests leaving active data untouched, order preservation across groups and overflow, and nonselectable empty pages.
+- [x] 1.2 Add the core wheel API on the existing `DeckCentered` table and render an eight-slot ring with group titles and automatic overflow. Add Lua coverage for invalid requests leaving active data untouched, order preservation across groups and overflow, and nonselectable empty pages.
 - [x] 1.3 Document the public wheel contract and add an independent example that calls the API without registering a Custom entry. Verify it works with and without DeckCentered and can show a wheel with two named groups, one spanning multiple pages, when DeckCentered is present.
+- [x] 1.4 Match Blizzard's main gamepad radial artwork position on all shared wheels. Verify the unscaled offset, Steam Deck-sized fit, constrained display fallback and return to the native position in Lua.
 
 ## 2. Controller input and lifecycle
 
@@ -53,7 +54,8 @@
   commit on return to center, aim-only and simultaneous walking without
   visible camera drift, cancellation
   while aimed, release without a commit, mouse movement leaving the wheel
-  open, normal left-stick movement, and Steam Deck readability.
+  open, normal left-stick movement, alignment with Blizzard's radial, and
+  Steam Deck readability.
 - **4.3:** Check combat entry while aimed and that no selection replays after
   combat; check native UI and DeckCentered settings focus, gamepad disconnect
   and reload interruptions, restoration of gameplay controls, registrations
@@ -69,6 +71,11 @@
 
 ### Checkout evidence
 
+- The positioning regression verifies the same native offset for Custom
+  and the direct example, including 1280 × 800 and a 1228.8 × 768 `UIParent`
+  viewport. It checks inward clamping after resize and restores the exact
+  offset when the viewport fits again. The isolated package check and dry
+  run passed, and all 15 live package files matched the verified build.
 - The selective capture regression simulates right-only aim, left-only
   movement, concurrent events, missing pairs, unexpected events, focus
   loss and frame cleanup. The simulation tests our event handling, not

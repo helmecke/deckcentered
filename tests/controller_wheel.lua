@@ -33,6 +33,7 @@ function CreateFrame(_, name, parent, template)
     function frame:GetWidth() return self.width end
     function frame:GetHeight() return self.height end
     function frame:SetPoint(...) self.point = { ... } end
+    function frame:SetScale(scale) self.scale = scale end
     function frame:IsShown() return self.shown end
     function frame:IsVisible() return self.shown and (not self.parent or self.parent:IsVisible()) end
     function frame:GetName() return self.name end
@@ -257,7 +258,31 @@ Released()
 
 SlashCmdList.DECKWHEELEXAMPLE("")
 assert(ns.WheelIsOpen() and Text("Numbered choices  1/2") and Text("Choice 8") and not Text("Choice 9"))
-assert(Ring().point[1] == "CENTER" and Ring().point[2] == UIParent)
+local ring = Ring()
+local anchor = ring.parent
+local function Placed(x, y, scale)
+    assert(ring.point[1] == "CENTER" and ring.point[2] == anchor and ring.point[3] == "CENTER")
+    assert(anchor.parent == UIParent and anchor.point[1] == "CENTER"
+        and anchor.point[2] == UIParent and anchor.point[3] == "CENTER" and rawget(anchor, "scale") == nil)
+    assert(math.abs(anchor.point[4] - x) < 0.001 and math.abs(anchor.point[5] - y) < 0.001)
+    assert(math.abs(ring.scale - scale) < 0.001)
+end
+Placed(312, 10, 1)
+UIParent:SetSize(1228.8, 768)
+Event("UI_SCALE_CHANGED")
+Placed(312, 10, 1)
+UIParent:SetSize(1280, 600)
+Event("DISPLAY_SIZE_CHANGED")
+Placed(312, 14.286, 600 / 735)
+UIParent:SetSize(900, 600)
+Event("DISPLAY_SIZE_CHANGED")
+Placed(209.184, 14.286, 600 / 735)
+UIParent:SetSize(450, 720)
+Event("DISPLAY_SIZE_CHANGED")
+Placed(0, 10, 450 / 590)
+UIParent:SetSize(1280, 800)
+Event("DISPLAY_SIZE_CHANGED")
+Placed(312, 10, 1)
 assert(not Ring().scripts.OnMouseDown and not Ring().scripts.OnKeyDown)
 Click(GAMEPAD_SHOULDER_RIGHT)
 assert(Text("Numbered choices  2/2") and Text("Choice 9") and Text("Choice 10") and not Text("Choice 8"))
@@ -269,6 +294,7 @@ Released()
 assert(printed[#printed] == "Deck Wheel Example: Hello!")
 PressLauncher()
 assert(Text("No addon windows are registered"))
+Placed(312, 10, 1)
 Click(GAMEPAD_FACE_RIGHT)
 
 local function StickEvent(stick, x, y)

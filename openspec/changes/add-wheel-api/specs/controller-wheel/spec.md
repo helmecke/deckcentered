@@ -19,9 +19,21 @@ DeckCentered SHALL expose a public method any addon can use to open a wheel with
 - **WHEN** an addon submits malformed wheel data, such as an entry without a callback
 - **THEN** the API rejects the request without altering the current wheel or its controls
 
-### Requirement: Centered ring and pagination
+### Requirement: Native radial position
 
-DeckCentered SHALL render and place the wheel as a centered ImprovedForever-style ring with eight slots per page. It SHALL automatically split each named group into pages without moving entries into a different group, and SHALL provide controller shoulder-button paging across those pages.
+DeckCentered SHALL place every shared wheel's artwork at Blizzard's Forever 71542 main gamepad radial position, 312 `UIParent` units right and 10 units up from the center. Responsive scaling SHALL leave that offset intact unless the scaled layout needs an inward shift to fit on-screen.
+
+#### Scenario: The native position fits
+- **WHEN** Custom or an addon wheel opens and its full layout fits at the native radial position
+- **THEN** the artwork center stays at that position, including on Steam Deck
+
+#### Scenario: The native position would clip
+- **WHEN** the display size or UI scale would place part of the layout beyond an edge
+- **THEN** the wheel scales and moves inward only as needed to fit, and returns to the native position when it fits again
+
+### Requirement: Ring layout and pagination
+
+DeckCentered SHALL render an ImprovedForever-style ring with eight slots per page. It SHALL split each named group into pages without moving entries into a different group and SHALL provide controller shoulder-button paging.
 
 #### Scenario: A group overflows
 - **WHEN** the first named group has ten entries and is followed by a second group with one entry

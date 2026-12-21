@@ -4,6 +4,10 @@ local _, ns = ...
 
 -- Measured from GamepadRadial with /if probe.
 local WHEEL_WIDTH, WHEEL_HEIGHT = 540, 541
+-- GamepadRadial.xml: frame center +312 right, Background +10 up.
+local RADIAL_X, RADIAL_Y = 312, 10
+-- Include the header, footer and labels in the fit, not just the artwork.
+local FIT_HALF_WIDTH, FIT_TOP, FIT_BOTTOM = 295, 350, 385
 local SLOT_RADIUS = 150  -- wedges (highlight / empty)
 local ICON_SIZE = 38     -- as the native menu's (texture) icons
 local SLOTS_PER_PAGE = 8
@@ -55,9 +59,13 @@ local function SetSlotIcon(texture, icon)
 end
 
 function ns.CreateWheelRing()
-    local ring = CreateFrame("Frame", nil, UIParent)
+    -- Keep native offsets in UIParent units when the ring scales.
+    local anchor = CreateFrame("Frame", nil, UIParent)
+    anchor:SetSize(1, 1)
+    anchor:SetPoint("CENTER", UIParent, "CENTER", RADIAL_X, RADIAL_Y)
+    local ring = CreateFrame("Frame", nil, anchor)
     ring:SetSize(WHEEL_WIDTH, WHEEL_HEIGHT)
-    ring:SetPoint("CENTER", UIParent, "CENTER")
+    ring:SetPoint("CENTER", anchor, "CENTER")
     ring:SetFrameStrata("DIALOG")
     ring:Hide()
 
@@ -139,10 +147,16 @@ function ns.CreateWheelRing()
     end
 
     local function Fit()
-        -- Reserve room for the header, footer and labels without moving the center.
         local width, height = UIParent:GetWidth(), UIParent:GetHeight()
         if width > 0 and height > 0 then
-            ring:SetScale(math.min(1, width / 590, height / 770))
+            local scale = math.min(1, width / (2 * FIT_HALF_WIDTH), height / (FIT_TOP + FIT_BOTTOM))
+            local maxX = math.max(0, width / 2 - FIT_HALF_WIDTH * scale)
+            local minY = FIT_BOTTOM * scale - height / 2
+            local maxY = height / 2 - FIT_TOP * scale
+            ring:SetScale(scale)
+            anchor:ClearAllPoints()
+            anchor:SetPoint("CENTER", UIParent, "CENTER", math.min(RADIAL_X, maxX),
+                math.max(minY, math.min(RADIAL_Y, maxY)))
         end
     end
 
