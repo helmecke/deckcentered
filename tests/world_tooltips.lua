@@ -131,14 +131,20 @@ local function Boot(saved, host, reject)
     local native = {}
     Settings = {
         RegisterVerticalLayoutCategory = function(name) assert(name == "DeckTooltip"); return name end,
-        RegisterProxySetting = function(category, variable, kind, _, default, get, set)
+        RegisterAddOnSetting = function(category, variable, key, db, kind, _, default)
             assert(category == "DeckTooltip" and variable == "DeckTooltipEnabled" and kind == "boolean" and default)
-            native.get, native.set = get, set
+            assert(key == "enabled" and db == DeckTooltipDB)
+            native.get = function() return db[key] end
+            native.set = function(value)
+                db[key] = value
+                native.changed()
+            end
+            function native:SetValue(value) self.set(value) end
+            function native:SetValueChangedCallback(callback) self.changed = callback end
             return native
         end,
         CreateCheckbox = function(_, setting) assert(setting == native) end,
         RegisterAddOnCategory = function() native.registered = true end,
-        NotifyUpdate = function() native.notified = native.get() end,
     }
     local ns = {}
     for line in io.lines("addons/DeckTooltip/DeckTooltip.toc") do
@@ -265,7 +271,7 @@ FlushTimers()
 assert(panel.point[4] == -70)
 toggle.set(false)
 Native(panel)
-assert(not native.get() and native.notified == false)
+assert(not native.get())
 native.set(true)
 assert(toggle.get())
 Presented(panel)

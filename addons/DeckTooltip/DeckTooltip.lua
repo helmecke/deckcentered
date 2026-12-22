@@ -5,6 +5,7 @@ ns.placementDefaults = { anchor = "TOP", x = 0, y = 80 }
 local label = GetLocale() == "deDE" and "Karte für Welt-Tooltips anzeigen" or "Show world tooltip card"
 local variable = "DeckTooltipEnabled"
 local initialized, registered = false, false
+local nativeSetting
 
 local function Refresh()
     if ns.RefreshWorldCard then ns.RefreshWorldCard() end
@@ -15,17 +16,21 @@ local function GetEnabled()
 end
 
 local function SetEnabled(enabled)
-    if enabled == DeckTooltipDB.enabled then return end
-    DeckTooltipDB.enabled = enabled
-    Refresh()
+    if nativeSetting then
+        nativeSetting:SetValue(enabled)
+    else
+        DeckTooltipDB.enabled = enabled
+        Refresh()
+    end
 end
 
 local function RegisterNativeSettings()
-    if not (Settings and Settings.RegisterProxySetting and Settings.RegisterVerticalLayoutCategory
+    if not (Settings and Settings.RegisterAddOnSetting and Settings.RegisterVerticalLayoutCategory
         and Settings.CreateCheckbox and Settings.RegisterAddOnCategory) then return end
     local category = Settings.RegisterVerticalLayoutCategory(ADDON_NAME)
-    local setting = Settings.RegisterProxySetting(category, variable, "boolean", label, true, GetEnabled, SetEnabled)
-    Settings.CreateCheckbox(category, setting)
+    nativeSetting = Settings.RegisterAddOnSetting(category, variable, "enabled", DeckTooltipDB, "boolean", label, true)
+    nativeSetting:SetValueChangedCallback(Refresh)
+    Settings.CreateCheckbox(category, nativeSetting)
     Settings.RegisterAddOnCategory(category)
 end
 
@@ -43,10 +48,7 @@ local function RegisterHostSettings()
                 category = "display",
                 label = label,
                 get = GetEnabled,
-                set = function(enabled)
-                    SetEnabled(enabled)
-                    if Settings and Settings.NotifyUpdate then Settings.NotifyUpdate(variable) end
-                end,
+                set = SetEnabled,
             },
         },
     }
