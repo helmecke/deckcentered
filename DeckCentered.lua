@@ -461,5 +461,4 @@ loader:SetScript("OnEvent", function(self, _, addonName)
     DeckCenteredDB.menuDoubleTap = DeckCenteredDB.menuDoubleTap ~= false
     ns.StartMenuObserver(OpenWindow, function() return ns.SettingsWindowVisible() or ns.WheelIsOpen() end)
     RegisterSettingsLauncher()
-    ns.InitializeEditModeControls()
 end)

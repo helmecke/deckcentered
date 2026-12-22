@@ -128,10 +128,9 @@ Settings = {
 }
 SettingsPanel = newFrame("SettingsPanel", UIParent)
 DEFAULT_CHAT_FRAME = { AddMessage = function(_, message) messages[#messages + 1] = message end }
-local updates = 0
 local move, activate
 function GetLocale() return "enUS" end
-DeckCenteredDB = { enableEditModeControls = false, unrelated = "preserved" }
+DeckCenteredDB = { unrelated = "preserved" }
 local menuEvents, radial, held, timer = {}, false, false
 GamepadMode = { FrameControlsManager = {} }
 GamepadRadial = { IsShown = function() return radial end }
@@ -148,8 +147,6 @@ local ns = {
     NativeInputBlocked = function() return SettingsPanel:IsShown() end,
     settingsBlockers = { "SettingsPanel" },
     AttachSettingsInput = function(_, _, step, press) move, activate = step, press end,
-    UpdateEditModeControls = function() updates = updates + 1 end,
-    InitializeEditModeControls = function() end,
 }
 assert(loadfile("Locales.lua"))("DeckCentered", ns)
 assert(loadfile("ScreenPlacement.lua"))("DeckCentered", ns)
@@ -174,7 +171,7 @@ local function gesture()
     menuEvents["Gamepad.HideMainMenu"]()
     if timer then timer(); timer = nil end
 end
-assert(#checks == 0, "native settings has no Edit Mode checkbox")
+assert(#checks == 0, "native settings has no checkboxes")
 assert(DeckCenteredDB.unrelated == "preserved", "saved variables remain intact")
 assert(DeckCenteredDB.menuDoubleTap == true)
 local launcher
@@ -197,7 +194,6 @@ end
 failFooter = true
 launcher.scripts.OnClick(launcher)
 assert(SettingsPanel:IsShown() and #messages == 1, "partial failure keeps Settings open")
-assert(#checks == 0, "partial window has no Edit Mode checkbox")
 assert(not DeckCenteredWindow:IsShown(), "partial window hidden")
 
 SettingsPanel:Hide()
@@ -207,7 +203,6 @@ DeckCenteredWindow:Hide()
 SettingsPanel:Show()
 launcher.scripts.OnClick(launcher)
 assert(not SettingsPanel:IsShown() and DeckCenteredWindow:IsShown(), "successful launcher closes Settings")
-assert(#checks == 0, "General page has no Edit Mode checkbox")
 local toggle = DeckCenteredWindow.deckCenteredTabs[1].buttons[1]
 assert(toggle.text == "Double-tap Menu to open settings: On")
 toggle.scripts.OnClick(toggle)
@@ -232,7 +227,7 @@ assert(SettingsPanel:IsShown() and not DeckCenteredWindow:IsShown(), "show failu
 assert(#messages == 2 and #checks == 0, "show failure reports once without adding controls")
 launcher.scripts.OnClick(launcher)
 assert(not SettingsPanel:IsShown() and DeckCenteredWindow:IsShown(), "show retry closes Settings")
-assert(#checks == 0 and updates == 0, "retry does not add controls or invoke setting callback")
+assert(#checks == 0, "retry does not add checkboxes")
 print("settings entry points and lifecycle: ok")
 
 local win = DeckCenteredWindow

@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: DeckCentered
-## Notes: Controller controls for native Edit Mode and a settings window.
+## Notes: A shared controller wheel and settings window.
 ## Version: 0.2.0
 ## SavedVariables: DeckCenteredDB
 
@@ -14,4 +14,3 @@ WheelRing.lua
 Wheel.lua
 CustomWheel.lua
 DeckCentered.lua
-EditMode.lua

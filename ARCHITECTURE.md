@@ -16,6 +16,9 @@ The core provides shared capabilities as actual modules need them: registration,
 settings presentation, controller focus and navigation, and common UI controls.
 It does not depend on specific feature modules.
 
+WoW owns HUD editing. DeckCentered has no Edit Mode controller module, and
+its settings input yields while the native editor is open.
+
 Feature modules own their behavior and can be individually enabled or disabled
 where practical. They use sensible defaults, respect the player's Classic or
 Enhanced preset, and build on native behavior where possible. Dependencies
