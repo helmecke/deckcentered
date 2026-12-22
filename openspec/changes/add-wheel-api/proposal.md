@@ -23,4 +23,4 @@ Independent addons can contribute settings to DeckCentered, but cannot reuse a c
 
 - Adds core wheel and launcher code, a WoW binding, and public methods on the existing `DeckCentered` table. Independent addons can opt in; their window behavior stays theirs.
 - Reuses compatible MIT-licensed code from ImprovedForever_Wheel with attribution; requires neither ImprovedForever addon at runtime.
-- Adds independent integration examples and requires verification on WoW Forever 1.60.1 with a controller.
+- Adds independent integration examples targeting WoW Forever 1.60.1, with Lua regressions and package checks.
