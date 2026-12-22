@@ -6,4 +6,6 @@
 ## SavedVariables: DeckTooltipDB
 
 ScreenPlacement.lua
+Card.lua
+WorldTooltip.lua
 DeckTooltip.lua
