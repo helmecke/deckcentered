@@ -13,7 +13,7 @@
 ## 3. Settings and documentation
 
 - [x] 3.1 Expose the opt-out in the game's AddOns settings and register the same preference plus placement and reset under Display in `/dc`. Verify both DeckCentered load orders, toggle-only hosts, live disable, reset, and saved placement after reload without the host using the repository's settings test patterns.
-- [ ] 3.2 Document installation and the controls in the package README. Check that the instructions distinguish the standalone opt-out from optional `/dc` placement and describe the first-version scope for other world tooltip replacements.
+- [x] 3.2 Document installation and the controls in the package README. Check that the instructions distinguish the standalone opt-out from optional `/dc` placement and describe the first-version scope for other world tooltip replacements.
 
 ## 4. Package verification
 
