@@ -17,4 +17,4 @@
 
 ## 4. Package verification
 
-- [ ] 4.1 Stage DeckTooltip in `tools/check.ps1`, including the MIT notice, and add its isolated dry run. Run `powershell -NoProfile -File tools/check.ps1`; inspect Lua 5.1 syntax, test results, and installed versus isolated WowAddons results. Verify the isolated package starts without DeckCentered, ImprovedForever, or Spoken and contains the files it uses.
+- [x] 4.1 Stage DeckTooltip in `tools/check.ps1`, including the MIT notice, and add its isolated dry run. Run `powershell -NoProfile -File tools/check.ps1`; inspect Lua 5.1 syntax, test results, and installed versus isolated WowAddons results. Verify the isolated package starts without DeckCentered, ImprovedForever, or Spoken and contains the files it uses.

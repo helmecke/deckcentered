@@ -31,14 +31,14 @@ function Invoke-Lua($program, [string[]]$arguments) {
     }
 }
 
-function Copy-Package($name, $folder, [string[]]$sidecars = @()) {
+function Copy-Package($name, $folder, [string[]]$sidecars = @(), $addOns = $staging) {
     $toc = Join-Path $folder "$name.toc"
     $lines = Get-Content -LiteralPath $toc -Encoding UTF8
     if (!($lines -match '^##\s*Interface:\s*16001\s*$')) { throw "$toc requires Interface 16001" }
     $files = @($lines | ForEach-Object { $_.Trim().Replace('\', '/') } |
         Where-Object { $_ -and !$_.StartsWith('#') })
     if ($files -cnotcontains "$name.lua") { throw "$toc missing entry point $name.lua" }
-    $target = Join-Path $staging $name
+    $target = Join-Path $addOns $name
     $seen = @{}
     foreach ($file in @("$name.toc") + $files + $sidecars) {
         if ($file -match '(^/|:|(^|/)\.\.?(/|$))' -or $seen[$file]) {
@@ -62,7 +62,7 @@ function Find-WowAddons {
                       "$env:LOCALAPPDATA\WowAddons\WowAddons.exe") {
         if (Test-Path -LiteralPath $path -PathType Leaf) { return $path }
     }
-    throw 'WowAddons CLI not found; check and both dry runs skipped.'
+    throw 'WowAddons CLI not found; check and dry runs skipped.'
 }
 
 function Invoke-WowAddons($command, $folder) {
@@ -99,7 +99,7 @@ function Invoke-WowAddons($command, $folder) {
                     @($report.problems | Where-Object { $_ -isnot [string] -or !$_.Trim() }).Count) {
                     throw "Unexpected check response: exit $code, error=$($report.error), ok=$($report.ok)"
                 }
-                $own = @($report.problems | Where-Object { $_ -match '\b(DeckCentered|DeckClock|DeckWheelExample|DeckNotes|DeckStatus)\b' })
+                $own = @($report.problems | Where-Object { $_ -match '\b(DeckCentered|DeckClock|DeckTooltip|DeckWheelExample|DeckNotes|DeckStatus)\b' })
                 $other = $report.problems.Count - $own.Count
                 if ($other) { Write-Host "[WARN] $label ($other unrelated findings)" }
                 if (!$own.Count) { return }
@@ -125,6 +125,7 @@ function Invoke-WowAddons($command, $folder) {
 
 Push-Location -LiteralPath (Split-Path $PSScriptRoot)
 $staging = Join-Path ([IO.Path]::GetTempPath()) "DeckCentered-$([guid]::NewGuid())\AddOns"
+$standalone = Join-Path (Split-Path $staging) 'Standalone'
 try {
     $lua = Find-Lua51 lua
     $luac = Find-Lua51 luac
@@ -140,6 +141,7 @@ try {
         # WoW loads Bindings.xml automatically; the MIT notice is distributed data.
         Copy-Package DeckCentered . @('Bindings.xml', 'IMPROVEDFOREVER-MIT.txt')
         Copy-Package DeckClock examples/DeckClock
+        Copy-Package DeckTooltip addons/DeckTooltip @('IMPROVEDFOREVER-MIT.txt', 'README.md') $standalone
         foreach ($example in 'DeckWheelExample', 'DeckNotes', 'DeckStatus') {
             Copy-Package $example "examples/$example"
         }
@@ -150,6 +152,8 @@ try {
     $wa = Find-WowAddons
     Invoke-WowAddons 'check'
     Invoke-WowAddons 'check' $staging
+    Invoke-WowAddons 'check' $standalone
+    Invoke-WowAddons 'try DeckTooltip' $standalone
     Invoke-WowAddons 'try DeckCentered' $staging
     Invoke-WowAddons 'try DeckClock' $staging
     foreach ($example in 'DeckWheelExample', 'DeckNotes', 'DeckStatus') {
