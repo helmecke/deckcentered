@@ -1,0 +1,9 @@
+## Interface: 16001
+## Title: DeckTooltip
+## Notes: Moves world inspection tooltips to a readable card near the top of the screen.
+## Version: 1.0.0
+## OptionalDeps: DeckCentered
+## SavedVariables: DeckTooltipDB
+
+ScreenPlacement.lua
+DeckTooltip.lua

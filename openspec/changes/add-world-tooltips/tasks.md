@@ -2,7 +2,7 @@
 
 ## 1. Standalone package and placement
 
-- [ ] 1.1 Create `addons/DeckTooltip/` with an Interface 16001 TOC, optional DeckCentered dependency, addon namespace, and account-wide defaults. Verify a clean start enables the feature with neither DeckCentered nor ImprovedForever loaded and that the TOC only lists packaged files.
+- [x] 1.1 Create `addons/DeckTooltip/` with an Interface 16001 TOC, optional DeckCentered dependency, addon namespace, and account-wide defaults. Verify a clean start enables the feature with neither DeckCentered nor ImprovedForever loaded and that the TOC only lists packaged files.
 - [ ] 1.2 Reuse `ScreenPlacement.lua`, apply the `TOP` default and saved insets, and recompute fitting on card size, display size, and UI scale changes. Extend `tests/screen_placement.lua` to check copy parity and verify that fitting preserves saved values.
 
 ## 2. Tooltip card and lifecycle

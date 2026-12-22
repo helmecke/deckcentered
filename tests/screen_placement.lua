@@ -9,6 +9,7 @@ local function Contents(path)
     return contents:gsub("\r\n", "\n")
 end
 assert(Contents("ScreenPlacement.lua") == Contents("examples/DeckClock/ScreenPlacement.lua"))
+assert(Contents("ScreenPlacement.lua") == Contents("addons/DeckTooltip/ScreenPlacement.lua"))
 
 local screenWidth, screenHeight = 600, 400
 UIParent = {
