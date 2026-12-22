@@ -76,35 +76,35 @@
   the highlighted selection on the pre-fix build, and that the Menu checks
   work. The reported reload and fresh witness capture establish a session
   save; they do not establish wheel cleanup or recovery across reload.
+- On 2026-12-22, the player replied “works; reloaded” to the two-step
+  `8bf72b0` retest. Disconnecting while still aimed closed Custom without
+  opening the highlighted window or replaying the action on reconnect.
+  Reopening Custom and intentionally returning the stick to center opened
+  the window exactly once. The subsequent reload was to save the capture;
+  it did not test reloading with the wheel still open.
 
 ### Remaining in-game verification
 
 - **4.2:** Check the unbound default on a fresh binding profile and a direct
-  WoW controller binding on a control the native crossbar doesn't consume,
-  with ImprovedForever disabled or absent. Verify empty Custom, two sorted
-  opt-in windows and each callback, and selection on the direct addon wheel.
-  Check aim-only camera behavior, launcher release without a commit, and
-  cancellation while aimed via B and the launcher. During paging, check for
-  gameplay actions as well as stale icons, labels and highlights. Check native
-  shoulder behavior on a one-page Custom wheel and after closing the example,
-  alignment across viewport changes, and Steam Deck readability.
-- **4.3:** Basic combat blocking and cancellation were reported earlier;
-  the Game Menu interruption retest was reported working.
-  Check combat entry while aimed and no replay after combat; check cleanup
-  on DeckCentered settings focus and `/reload`. Retest disconnect on the
-  fixed build: open Custom out of combat, highlight a registered window and
-  disconnect without releasing the stick. The wheel must close without opening
-  the window. Reconnect and verify gameplay controls resume, no action
-  replays, and a deliberate recenter on a fresh aim opens the window once.
-  Verify registered windows return after reload. Save and inspect a fresh
-  witness capture for this run.
-- **4.4:** Keyboard and D-pad Right macro opening, B and same-launcher
-  cancellation, and general combat blocking were reported earlier. Confirm
-  exactly one open on the physical press, no close or commit on release,
-  mixed-launcher cancellation, and that the macro itself is blocked during
-  combat, while native UI has focus, or without a usable controller.
-  The reported crossbar retest did not itemize these checks. Save and inspect
-  a fresh witness capture for the macro run.
+  WoW controller binding on a control the native crossbar doesn't consume.
+  Verify the integration with ImprovedForever absent or disabled; the most
+  recently written character addon list marks both ImprovedForever addons
+  enabled. Verify empty Custom, two sorted opt-in windows and each callback,
+  and selection on the direct addon wheel. Check aim-only camera behavior,
+  launcher release without a commit and cancellation while aimed via B
+  and the launcher. During paging, check for gameplay actions and stale
+  icons, labels and highlights. Check native shoulder behavior on a one-page
+  Custom wheel and after closing the example, alignment across viewport
+  changes, and Steam Deck readability.
+- **4.3:** Check combat entry while aimed and no replay after combat,
+  and cleanup when DeckCentered settings takes focus or `/reload` interrupts
+  an open wheel. Verify restoration of gameplay controls after interruptions
+  and that registered windows return after reload. Capture the remaining
+  interruption cases with the witness enabled.
+- **4.4:** Confirm exactly one open on the physical press, no close or commit
+  on release, mixed-launcher cancellation, and macro-specific blocking
+  during combat, native UI focus, or when no usable controller is available.
+  Save a fresh witness capture tied to these crossbar checks.
 - Record device, resolution, scale, locale, preset and launcher assignments
   with the runtime observations. Report witness findings separately.
 
@@ -132,6 +132,14 @@
   DeckCentered, DeckWheelExample, DeckClock, DeckNotes or DeckStatus.
   The snapshot does not establish that the earlier retests ran with
   the witness enabled, prove absence of taint, or verify visible behavior.
+- The save reload after the `8bf72b0` retest produced a new snapshot at
+  06:33:33 local on 2026-12-22, replacing the 21:04:42 snapshot from the
+  previous evening. It was 37–40 seconds old when queried. The witness was
+  enabled in the latest saved character profile and reported no recorded Lua
+  errors, warnings, or blocked/forbidden actions for DeckCentered,
+  DeckWheelExample, DeckClock, DeckNotes or DeckStatus. This is coverage for
+  the reported retest session; the player report supplies the visible
+  outcomes. It does not rule out taint or cover earlier crossbar tests.
 
 ### Checkout evidence
 
