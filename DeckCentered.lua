@@ -326,6 +326,10 @@ local function CreateWindow()
                     DeckCenteredDB.menuDoubleTap = value
                     ns.CancelMenuGesture()
                 end,
+            }, {
+                source = ADDON_NAME, label = L.nativeWheelSettings,
+                get = function() return DeckCenteredDB.nativeWheelSettings end,
+                set = function(value) DeckCenteredDB.nativeWheelSettings = value end,
             } } },
     }
     if not window.deckCenteredSelectedTab then
@@ -459,6 +463,8 @@ loader:SetScript("OnEvent", function(self, _, addonName)
     self:UnregisterEvent("ADDON_LOADED")
     DeckCenteredDB = type(DeckCenteredDB) == "table" and DeckCenteredDB or {}
     DeckCenteredDB.menuDoubleTap = DeckCenteredDB.menuDoubleTap ~= false
+    DeckCenteredDB.nativeWheelSettings = DeckCenteredDB.nativeWheelSettings ~= false
     ns.StartMenuObserver(OpenWindow, function() return ns.SettingsWindowVisible() or ns.WheelIsOpen() end)
+    ns.StartNativeWheelSettings(OpenWindow)
     RegisterSettingsLauncher()
 end)

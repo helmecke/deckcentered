@@ -13,4 +13,5 @@ WheelInput.xml
 WheelRing.lua
 Wheel.lua
 CustomWheel.lua
+NativeWheelSettings.lua
 DeckCentered.lua

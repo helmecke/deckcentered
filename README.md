@@ -4,9 +4,9 @@ DeckCentered adds a shared addon wheel and a controller-friendly settings window
 
 ## What it does
 
-- Opens the same settings window with a Menu double tap, `/dc` or the AddOns settings page.
+- Opens the same settings window from Blizzard’s gamepad wheel, with a Menu double tap, `/dc` or the AddOns settings page.
 - Starts closed with a General side tab. Participating addons contribute switches to Display or Extensions. Each switch shows its source when focused.
-- Lets you change the General switch and close the window with the controller even when no extensions are installed.
+- Lets you change the General switches and close the window with the controller even when no extensions are installed.
 - Opens opted-in addon windows from one alphabetized **Custom** controller wheel.
 
 ## How to use the addon
@@ -17,6 +17,11 @@ DeckCentered adds a shared addon wheel and a controller-friendly settings window
 4. Follow the controller hints or click a switch. Shoulder buttons switch between right-side tabs when more than one is available. Use the D-pad or mouse wheel for longer lists. Close with Back, Blizzard's X or Escape.
 
 ### What happens to the game menu?
+
+Open Blizzard’s gamepad wheel, go to the right-hand page and aim at
+**DeckCentered Settings**. Let the stick return to center to open settings.
+The shortcut is available outside combat when the page has room. Turn it
+off in `/dc` → **General** → **Settings shortcut in gamepad wheel**.
 
 A single press reaches WoW immediately, so the radial may appear briefly.
 Holding Menu counts as one press. A double tap leaves an open DeckCentered

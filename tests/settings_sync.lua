@@ -146,6 +146,7 @@ local ns = {
     GamepadModeEnabled = function() return true end,
     NativeInputBlocked = function() return SettingsPanel:IsShown() end,
     settingsBlockers = { "SettingsPanel" },
+    StartNativeWheelSettings = function() end,
     AttachSettingsInput = function(_, _, step, press) move, activate = step, press end,
 }
 assert(loadfile("Locales.lua"))("DeckCentered", ns)
@@ -174,6 +175,7 @@ end
 assert(#checks == 0, "native settings has no checkboxes")
 assert(DeckCenteredDB.unrelated == "preserved", "saved variables remain intact")
 assert(DeckCenteredDB.menuDoubleTap == true)
+assert(DeckCenteredDB.nativeWheelSettings == true)
 local launcher
 for _, frame in ipairs(frames) do
     if frame.parent == nativePanel and frame.template == "UIPanelButtonTemplate" then launcher = frame end
@@ -207,8 +209,13 @@ local toggle = DeckCenteredWindow.deckCenteredTabs[1].buttons[1]
 assert(toggle.text == "Double-tap Menu to open settings: On")
 toggle.scripts.OnClick(toggle)
 assert(DeckCenteredDB.menuDoubleTap == false and toggle.text:find("Off$"))
+local wheelToggle = DeckCenteredWindow.deckCenteredTabs[1].buttons[2]
+assert(wheelToggle.text:find("On$"))
+wheelToggle.scripts.OnClick(wheelToggle)
+assert(DeckCenteredDB.nativeWheelSettings == false and wheelToggle.text:find("Off$"))
 loader.scripts.OnEvent(loader, "ADDON_LOADED", "DeckCentered")
 assert(DeckCenteredDB.menuDoubleTap == false and DeckCenteredDB.unrelated == "preserved")
+assert(DeckCenteredDB.nativeWheelSettings == false)
 
 DeckCenteredWindow:SetPoint("TOPLEFT")
 SlashCmdList.DECKCENTERED("")
@@ -216,6 +223,7 @@ assert(DeckCenteredWindow.point[1] == "TOPLEFT", "opening an already open window
 DeckCenteredWindow:Hide()
 SlashCmdList.DECKCENTERED("")
 assert(DeckCenteredWindow:IsShown() and DeckCenteredWindow.point[1] == "CENTER", "/dc reopens centered")
+move(-1)
 activate()
 assert(DeckCenteredDB.menuDoubleTap and toggle.text:find("On$"), "/dc can restore the gesture")
 

@@ -1,0 +1,126 @@
+local _, ns = ...
+local ICON = "Interface\\Icons\\INV_Misc_Gear_01"
+local RELEASE_DISTANCE_SQ = 0.04
+
+function ns.StartNativeWheelSettings(open)
+    local observer = CreateFrame("Frame")
+    local overlay, icon, label
+    local wheel, selected, closeHandler, closeTarget
+    local drawnSegment, layoutElapsed = nil, 0
+    observer:Hide()
+
+    local function Clear()
+        selected, drawnSegment = nil, nil
+        if overlay then overlay:Hide() end
+    end
+
+    local function Eligible()
+        return DeckCenteredDB.nativeWheelSettings and not ns.SettingsWindowVisible()
+            and not ns.WheelIsOpen() and ns.GamepadModeEnabled() and not ns.NativeInputBlocked()
+    end
+
+    local function Dismiss(radial)
+        if not closeHandler then
+            closeHandler = CreateFrame("Frame", nil, UIParent, "SecureHandlerBaseTemplate")
+        end
+        if closeTarget ~= radial then
+            closeHandler:SetFrameRef("radial", radial)
+            closeTarget = radial
+        end
+        -- Use the normal native OnHide path without writing a visibility attribute.
+        closeHandler:Execute([[ self:GetFrameRef("radial"):Hide(true) ]])
+    end
+
+    local function Draw(segment)
+        if not overlay then
+            overlay = CreateFrame("Frame", nil, UIParent)
+            overlay:SetFrameStrata("FULLSCREEN_DIALOG")
+            overlay:SetSize(48, 48)
+            icon = overlay:CreateTexture(nil, "ARTWORK")
+            icon:SetAllPoints()
+            icon:SetTexture(ICON)
+            label = overlay:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+            label:SetWidth(120)
+            label:SetText(ns.labels.nativeWheelTitle)
+        end
+        overlay:SetScale(segment:GetEffectiveScale() / UIParent:GetEffectiveScale())
+        local x, y = segment:GetIconOffset("texture")
+        overlay:ClearAllPoints()
+        overlay:SetPoint("CENTER", segment, "CENTER", x, y)
+        local labelX, labelY = segment:GetIconLabelAnchor()
+        label:ClearAllPoints()
+        label:SetPoint("CENTER", overlay, "CENTER", labelX, labelY)
+        overlay:Show()
+    end
+
+    observer:SetScript("OnUpdate", function(_, elapsed)
+        local radial = wheel
+        if not radial or not radial:IsShown() or not Eligible() or radial.isCancelled then
+            return Clear()
+        end
+        -- Private FrameXML layout, verified against Forever build 71542.
+        local page = radial.mainMenuPages and radial.mainMenuPages[3]
+        if not page or radial.currentPage ~= page or not page.buttons or not radial.SegmentList then
+            return Clear()
+        end
+        local first, slot
+        for i = 1, 8 do
+            local segment = radial.SegmentList[i]
+            if page.buttons[i] == nil and segment and segment.handler == nil
+                and segment.GetIconOffset and segment.GetIconLabelAnchor then
+                -- Questie Forever Gamepad uses the first empty slot.
+                if first then slot = i else first = i end
+            end
+        end
+        if not slot then return Clear() end
+
+        local segment = radial.SegmentList[slot]
+        local index, distance = radial.currentIndex, radial.lastDistanceSq
+        if selected == segment and index == 0 and type(distance) == "number"
+            and distance < RELEASE_DISTANCE_SQ then
+            Clear()
+            if radial:IsForbidden() or not radial.inputBindings
+                or not (GamepadMode and GamepadMode.IsBindingGroupActive) then return end
+            ns.CancelMenuGesture()
+            if pcall(Dismiss, radial) and not radial:IsShown() then
+                C_Timer.After(0, function()
+                    if not radial:IsShown() and Eligible()
+                        and not GamepadMode.IsBindingGroupActive(radial.inputBindings) then
+                        open()
+                    end
+                end)
+            end
+            return
+        end
+        local aimed = index == slot and segment or nil
+        -- Sample aim every frame for short flicks; refresh geometry less often.
+        layoutElapsed = layoutElapsed + elapsed
+        local redraw = drawnSegment ~= segment or layoutElapsed >= 0.1
+        if redraw then
+            Draw(segment)
+            drawnSegment, layoutElapsed = segment, 0
+        end
+        if redraw or aimed ~= selected then
+            overlay:SetAlpha(aimed and 1 or 0.8)
+        end
+        selected = aimed
+    end)
+
+    EventRegistry:RegisterCallback("Gamepad.ShowMainMenu", function()
+        Clear()
+        wheel = GamepadRadial
+        if wheel then observer:Show() end
+    end, observer)
+    EventRegistry:RegisterCallback("Gamepad.HideMainMenu", function()
+        observer:Hide()
+        wheel = nil
+        Clear()
+    end, observer)
+    for _, event in ipairs({ "PLAYER_REGEN_DISABLED", "GAME_PAD_DISCONNECTED" }) do
+        observer:RegisterEvent(event)
+    end
+    observer:SetScript("OnEvent", function()
+        observer:Hide()
+        Clear()
+    end)
+end
