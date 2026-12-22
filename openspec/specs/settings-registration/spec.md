@@ -2,13 +2,13 @@
 
 ## Purpose
 
-Let independent addons contribute switches to DeckCentered while retaining ownership of their preferences.
+Let independent addons contribute settings to DeckCentered while retaining ownership of their preferences.
 
 ## Requirements
 
 ### Requirement: Atomic provider registration
 
-`DeckCentered:RegisterSettings(spec)` SHALL accept version 1, a unique provider `id`, a nonblank `name` and a nonempty ordered `settings` list. Each entry SHALL have a provider-local unique `id`, `type = "toggle"`, a nonblank category and label, and callable `get` and `set` fields. IDs SHALL use letters, digits, underscores or hyphens.
+`DeckCentered:RegisterSettings(spec)` SHALL accept version 1, a unique provider `id`, a nonblank `name` and a nonempty ordered `settings` list. Each entry SHALL have a provider-local unique `id`, a supported `type` (`"toggle"` or `"placement"`), a nonblank category and label, and callable `get` and `set` fields. IDs SHALL use letters, digits, underscores or hyphens.
 
 #### Scenario: Register after the window opens
 - **WHEN** a new provider registers valid settings while `/dc` is visible
@@ -20,7 +20,7 @@ Let independent addons contribute switches to DeckCentered while retaining owner
 
 ### Requirement: Provider-owned values
 
-DeckCentered SHALL read boolean values from the provider, request the inverse value on activation and read back the result. A failing callback or nonboolean read SHALL indicate an error on the affected row without disabling other rows.
+For toggles, DeckCentered SHALL read boolean values from the provider, request the inverse value on activation and read back the result. A failing callback or nonboolean read SHALL indicate an error on the affected row without disabling other rows.
 
 #### Scenario: External change
 - **WHEN** a provider changes a preference while the window is closed

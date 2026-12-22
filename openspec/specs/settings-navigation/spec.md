@@ -20,9 +20,9 @@ DeckCentered SHALL open the same window through `/dc`, the AddOns settings launc
 - **THEN** Display contains the former and Extensions contains the latter
 - **AND** the focused setting identifies its provider
 
-### Requirement: Navigable switches
+### Requirement: Navigable settings
 
-The window SHALL support shoulder-button tab selection, vertical D-pad movement, confirmation of the highlighted switch, controller close and mouse access.
+The window SHALL support shoulder-button tab selection, vertical D-pad movement, confirmation of the highlighted setting, controller close and mouse access.
 
 #### Scenario: Change one setting
 - **WHEN** the player switches to Display, moves down to 12-hour format and confirms
@@ -32,6 +32,19 @@ The window SHALL support shoulder-button tab selection, vertical D-pad movement,
 #### Scenario: Longer lists
 - **WHEN** a player moves past the last visible row using the D-pad or mouse wheel
 - **THEN** the window brings the next row into view and the player can activate it
+
+### Requirement: Settings window fits when opened
+
+When opening from a closed state, DeckCentered SHALL center the settings window and fit it to the available UI area, reserving room for the right-side tabs.
+
+#### Scenario: Reopen after dragging
+- **WHEN** the player moves the settings window, closes it and opens it again
+- **THEN** the window opens centered
+
+#### Scenario: Limited vertical space
+- **WHEN** the window opens with too little space for its usual number of rows
+- **THEN** it displays fewer rows while keeping category tabs accessible
+- **AND** if no row fits, mouse or controller input cannot activate a hidden setting
 
 ### Requirement: Local input ownership
 
