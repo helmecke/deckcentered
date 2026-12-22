@@ -28,7 +28,7 @@
 
 - [x] 4.1 Run `powershell -NoProfile -File tools/check.ps1`; inspect Lua 5.1, manifests and package checks, record installed versus isolated results, and confirm the isolated DeckCentered package has the binding, wheel assets and MIT notice without either ImprovedForever addon.
 - [ ] 4.2 On WoW Forever `1.60.1 (71542)` with a controller and ImprovedForever absent or disabled, verify Custom from both a keyboard and controller assignment and the direct addon wheel. Check empty Custom and two sorted opt-in windows, page and group prompts, right-stick aim and return-to-center (once only), launcher release alone, both cancel paths, and Steam Deck readability. Check that mouse movement leaves the wheel open and the left stick still moves the character. Verify the new binding starts unbound on a profile without an assignment.
-- [ ] 4.3 In the same client, verify blocked opens during combat, cancel on combat entry, and cleanup when native UI or DeckCentered settings takes focus, the gamepad disconnects, or `/reload` interrupts the wheel. Verify gameplay controls resume, registered windows return after reload, and existing single-Menu and eligible Menu double-tap handling still work. Save fresh WowAddons error captures after testing and report player observations separately from Lua errors, taint or blocked actions.
+- [ ] 4.3 In the same client, verify blocked opens during combat, cancel on combat entry, and cleanup when native UI or DeckCentered settings takes focus or the gamepad disconnects. Verify gameplay controls resume, registered windows return after reload, and existing single-Menu and eligible Menu double-tap handling still work. Save fresh WowAddons error captures after testing and report player observations separately from Lua errors, taint or blocked actions. The player waived the live open-wheel `/reload` case only; the reload cleanup requirement and simulation still apply.
 - [ ] 4.4 On Forever 1.60.1 (71542), place the documented Custom macro in the desired native crossbar slot. Verify the assigned keyboard still opens, the slot opens once, releasing its control neither closes nor commits, a fresh activation cancels, and combat and native UI focus block openings. Observe a fresh witness capture for this route.
 
 ### Player evidence
@@ -82,6 +82,17 @@
   Reopening Custom and intentionally returning the stick to center opened
   the window exactly once. The subsequent reload was to save the capture;
   it did not test reloading with the wheel still open.
+- On the same staged build, the player confirmed that combat entry while
+  aimed closes the wheel without activating or replaying the selection and
+  that DeckCentered settings taking focus dismisses the wheel without
+  activation. The player waived testing `/reload` while the wheel is open
+  because opening chat closes it before the command can run. This waiver
+  applies only to live verification.
+- The disconnect retest after loading the staged build exercised a registered
+  window in Custom, confirming at least that registration after reload. The
+  previous walking-and-aiming result confirmed camera suppression while
+  Custom was open; it did not test normal camera movement after dismissal or
+  reload, or confirm that both expected window registrations returned.
 
 ### Remaining in-game verification
 
@@ -96,11 +107,13 @@
   icons, labels and highlights. Check native shoulder behavior on a one-page
   Custom wheel and after closing the example, alignment across viewport
   changes, and Steam Deck readability.
-- **4.3:** Check combat entry while aimed and no replay after combat,
-  and cleanup when DeckCentered settings takes focus or `/reload` interrupts
-  an open wheel. Verify restoration of gameplay controls after interruptions
-  and that registered windows return after reload. Capture the remaining
-  interruption cases with the witness enabled.
+- **4.3:** Verify normal movement and right-stick camera control with the
+  wheel closed after an interruption and after a normal reload. Confirm
+  that both expected windows are registered after that reload; combine this
+  with the sorted-windows check in 4.2. Save a witness capture associated
+  with the combat and settings-focus cases. The Menu checks, Game Menu
+  interruption, disconnect/reconnect, combat and settings-focus visible
+  outcomes are already reported; the live open-wheel reload case is waived.
 - **4.4:** Confirm exactly one open on the physical press, no close or commit
   on release, mixed-launcher cancellation, and macro-specific blocking
   during combat, native UI focus, or when no usable controller is available.
@@ -140,6 +153,10 @@
   DeckWheelExample, DeckClock, DeckNotes or DeckStatus. This is coverage for
   the reported retest session; the player report supplies the visible
   outcomes. It does not rule out taint or cover earlier crossbar tests.
+- At 06:48:51 local on 2026-12-22, the witness still returned the 06:33:33
+  disconnect/recenter snapshot. There was no later save tied to the
+  reported combat-entry and DeckCentered settings-focus cases, so those
+  cases have player observations only and no confirmed witness coverage.
 
 ### Checkout evidence
 
