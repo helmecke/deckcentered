@@ -19,7 +19,7 @@ DeckCentered adds a shared addon wheel and a controller-friendly settings window
 ### What happens to the game menu?
 
 Open Blizzard’s gamepad wheel, go to the right-hand page and aim at
-**DeckCentered Settings**. Let the stick return to center to open settings.
+**DeckCentered**. Let the stick return to center to open settings.
 The shortcut is available outside combat when the page has room. Turn it
 off in `/dc` → **General** → **Settings shortcut in gamepad wheel**.
 

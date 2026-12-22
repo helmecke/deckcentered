@@ -6,7 +6,6 @@ ns.labels = {
     extensions = de and "Erweiterungen" or "Extensions",
     menuDoubleTap = de and "Doppeltippen auf Menü öffnet Einstellungen" or "Double-tap Menu to open settings",
     nativeWheelSettings = de and "Einstellungszugriff im Spielrad" or "Settings shortcut in gamepad wheel",
-    nativeWheelTitle = de and "DeckCentered Einstellungen" or "DeckCentered Settings",
     select = de and " Auswählen" or " Select",
     close = de and " Schließen" or " Close",
     move = de and " Zeile" or " Row",

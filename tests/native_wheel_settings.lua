@@ -2,7 +2,7 @@ local frames, events = {}, {}
 local noop = function() end
 local Widget = {
     SetFrameStrata = noop, SetSize = noop, SetAllPoints = noop, SetTexture = noop,
-    SetWidth = noop, SetText = noop, SetScale = noop, ClearAllPoints = noop,
+    SetWidth = noop, SetScale = noop, ClearAllPoints = noop,
     SetAlpha = noop, RegisterEvent = noop,
 }
 function Widget:Show() self.shown = true end
@@ -14,7 +14,11 @@ local function NewWidget()
     return setmetatable({}, { __index = Widget })
 end
 Widget.CreateTexture = NewWidget
-Widget.CreateFontString = NewWidget
+function Widget:CreateFontString()
+    self.label = NewWidget()
+    return self.label
+end
+function Widget:SetText(text) self.text = text end
 function Widget:SetFrameRef(_, frame) self.target = frame end
 function Widget:Execute()
     self.target:Hide()
@@ -40,7 +44,6 @@ local ns = {
     GamepadModeEnabled = function() return true end,
     NativeInputBlocked = function() return false end,
     CancelMenuGesture = noop,
-    labels = { nativeWheelTitle = "DeckCentered Settings" },
 }
 
 local right = { buttons = { "time", "calendar", [5] = "pvp" } }
@@ -79,6 +82,7 @@ wheel.currentPage = right
 Sample(3, 1)
 Sample(0, 0)
 local overlay = frames[2]
+assert(overlay.label.text == "DeckCentered")
 assert(overlay.shown and overlay.anchor == wheel.SegmentList[8], "first empty wedge remains free")
 assert(not pending and wheel.shown, "releasing on Questie's wedge doesn't open settings")
 

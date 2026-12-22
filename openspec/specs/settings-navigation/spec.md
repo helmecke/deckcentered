@@ -11,7 +11,7 @@ Provide a single controller- and mouse-accessible window organized by what the p
 DeckCentered SHALL open the same window through `/dc`, the AddOns settings launcher and an eligible Menu double tap. It SHALL keep General on the right-side tab rail and only show additional tabs with content.
 
 #### Scenario: Native gamepad wheel shortcut
-- **WHEN** the player aims at DeckCentered Settings on the native wheel's right-hand page and releases the stick outside combat
+- **WHEN** the player aims at DeckCentered on the native wheel's right-hand page and releases the stick outside combat
 - **THEN** DeckCentered opens the same settings window after the native wheel dismisses and releases its bindings
 - **AND** the shortcut uses an empty wedge, leaving the first available wedge free for Questie Forever Gamepad
 - **AND** the account-wide shortcut is enabled by default and can be disabled in General

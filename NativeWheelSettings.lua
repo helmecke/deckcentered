@@ -41,7 +41,7 @@ function ns.StartNativeWheelSettings(open)
             icon:SetTexture(ICON)
             label = overlay:CreateFontString(nil, "OVERLAY", "GameFontNormal")
             label:SetWidth(120)
-            label:SetText(ns.labels.nativeWheelTitle)
+            label:SetText("DeckCentered")
         end
         overlay:SetScale(segment:GetEffectiveScale() / UIParent:GetEffectiveScale())
         local x, y = segment:GetIconOffset("texture")
