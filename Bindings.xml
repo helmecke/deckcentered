@@ -1,5 +1,5 @@
 <Bindings>
-    <Binding name="DECKCENTERED_CUSTOM_WHEEL" category="ADDONS" runOnUp="true">
-        DeckCentered:HandleCustomWheelBinding(keystate);
+    <Binding name="DECKCENTERED_CUSTOM_WHEEL" category="ADDONS">
+        -- CustomWheel.lua routes the assigned keys to the secure launcher.
     </Binding>
 </Bindings>

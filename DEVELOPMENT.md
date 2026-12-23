@@ -299,10 +299,20 @@ end
 
 IDs must match `^[%w_%-]+$` and be unique across registered addons. The same
 title and icon rules apply, and `disabled = true` shows the window greyed out in
-its slot. `open()` takes no arguments and should show your addon's window. Registration returns `true` or `false, reason`; rejection keeps
-earlier registrations intact. Custom reads the registry each time it opens
-and sorts by case-insensitive title, with ID as the tie-breaker. Registrations
-are session-local; register again when your addon loads after a reload.
+its slot. `open()` takes no arguments and should show your addon's window.
+Registration returns `true` or `false, reason`; rejection keeps earlier
+registrations intact. Custom sorts by case-insensitive title, with ID as the
+tie-breaker. Registrations are session-local; register again when your addon
+loads after a reload.
+
+`DeckCentered:SetWindowDisabled("MyAddon", true)` greys the window out later,
+and `false` enables it again. It returns `true` or `false, reason`.
+
+Custom is a [combat-safe wheel](#combat-safe-wheels): it also opens in combat,
+with every registered window. `open()` then runs under WoW's combat
+restrictions, so disable a window that cannot open in combat. Registrations and
+disabled states change at once outside combat, closing an open Custom, and
+after the fight otherwise.
 
 Use `## OptionalDeps: DeckCentered` and retain a way to open the window without
 DeckCentered. Register from your own `ADDON_LOADED` handler after initializing,
@@ -325,7 +335,7 @@ Package [the full MIT notice](IMPROVEDFOREVER-MIT.txt) beside the TOC.
 | 868–891, 918–922, `SetSlotIcon` (1055–1063) | `WheelRing.lua` carries the masks, icons and label layout, with atlas coordinate reset when reusing an icon on another page. It omits the disabled wedge for unset slots. |
 | 1099–1103, 1123–1151, 1175–1182, 1216–1221, 1243–1248 | `WheelRing.lua` carries icon and label visibility, dots, shoulder prompt placement, dot-product aiming, wedge rotation and selected-label emphasis. Dots show pages with a bounded visible range; aim checks all eight directions before testing occupancy. |
 | 121–149, 1409–1421, 1509–1525 | `Wheel.lua` adapts mapped state sampling and page slicing. It identifies Forever's `Camera` stick with the documented index-to-name call and gives every named group its own pages. |
-| 171–175, 383–406, `SecureButton`, `MakeOpenButton` | `CustomWheel.lua` adapts the named, off-screen launcher and `Macro` click identifier. ImprovedForever `Native.lua:132–136` supplies the macro convention. DeckCentered's button only invokes the ordinary Custom toggle; it does not manage macros or slots. |
+| 171–175, 383–406, `SecureButton`, `MakeOpenButton` | The named, off-screen launcher and `Macro` click identifier; since combat-safe wheels, `SecureWheel.lua` creates Custom's launcher. ImprovedForever `Native.lua:132–136` supplies the macro convention. DeckCentered does not manage macros or slots. |
 | 171–706, 778–866, 892–917, 923–1054, 1065–1091, 1185–1209, 1252–1704 except the ranges above | Secure action types, recent-action replay, R3 combos, global CVar changes, crossbar slot management, editor data, unit/cooldown and reagent UI, vibration, and dependency glue apply to ImprovedForever's content and input model. DeckCentered uses its own temporary control owner and ordinary Lua callbacks. |
 
 `SecureWheel.lua` adapts the secure model from a later installed copy, which

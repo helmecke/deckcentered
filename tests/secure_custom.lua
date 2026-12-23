@@ -1,0 +1,254 @@
+-- Custom on the secure path: its button and binding, registered windows,
+-- disabled windows and combat.
+local H = assert(loadfile("tests/lib/secure_host.lua"))()
+local mock, ns = H.mock, H.ns
+
+local BINDING, AXIS = "DECKCENTERED_CUSTOM_WHEEL", "GamePadStickAxisButtons"
+local chat, printed = {}, {}
+DEFAULT_CHAT_FRAME = { AddMessage = function(_, message) chat[#chat + 1] = message end }
+SlashCmdList, UISpecialFrames = {}, {}
+local host = print
+function print(message) printed[#printed + 1] = message end
+
+-- The examples register in either order around the host.
+local function Example(name)
+    assert(loadfile("examples/" .. name .. "/" .. name .. ".lua"))(name, {})
+    mock.Event("ADDON_LOADED", name)
+end
+DeckCentered = {}
+H.Load()
+local ring = H.ring
+
+local function Stick(x, y) mock.stick = { x = x, y = y } end
+local function Launch() mock.Macro("DeckCenteredCustomWheelLauncher") end
+local function Aim(x, y)
+    Stick(x, y)
+    mock.Press(y > 0 and "PADRSTICKUP" or "PADRSTICKRIGHT")
+end
+-- Lets go and gives a callback its confirmation poll.
+local function LetGo(key)
+    Stick(0, 0)
+    mock.Release(key or "PADRSTICKUP")
+    mock.Update()
+end
+local function Cancel()
+    mock.Tap("PAD2")
+    H.Closed()
+end
+local function Grey()
+    local icons = 0
+    for _, frame in ipairs(mock.frames) do
+        for _, region in ipairs(frame.regions) do
+            if frame:IsVisible() and region.shown and rawget(region, "desaturated") then icons = icons + 1 end
+        end
+    end
+    return icons
+end
+
+local xml = assert(io.open("Bindings.xml", "r")):read("*a")
+assert(xml:find('name="' .. BINDING .. '"', 1, true) and not xml:find('default', 1, true))
+assert(not xml:find("SetBinding", 1, true))
+assert(assert(loadstring(assert(xml:match("<Binding%s+[^>]*>(.-)</Binding>")))))
+assert(BINDING_NAME_DECKCENTERED_CUSTOM_WHEEL == ns.labels.wheelBinding)
+local launcher = assert(DeckCenteredCustomWheelLauncher)
+assert(launcher.protected, "the existing button name is now a secure button")
+
+assert(not DeckCentered:RegisterWindow({ version = 1, id = "bad id", title = "Invalid", icon = 1, open = print }))
+assert(not DeckCentered:RegisterWindow({ version = 1, id = "bad", title = "Invalid", open = print }))
+assert(not DeckCentered:RegisterWindow({ version = 1, id = "bad", title = "Invalid", icon = 1, open = print,
+    disabled = 1 }))
+
+-- With no windows Custom opens empty, takes no shoulders and picks nothing.
+Launch()
+assert(ring:IsShown() and H.Shown(ns.labels.wheelNoWindows))
+assert(not mock.Override("PADLSHOULDER") and not mock.Override("PADRSHOULDER"))
+Aim(0, 1)
+LetGo()
+assert(ring:IsShown())
+Launch()
+H.Closed()
+assert(mock.cvars[AXIS] == "0")
+
+-- A crossbar slot: /click sends one up click when the action runs, on the
+-- physical press. Other clicks do nothing.
+mock.Click("DeckCenteredCustomWheelLauncher", "LeftButton", false)
+mock.Click("DeckCenteredCustomWheelLauncher", "Macro", true)
+H.Closed()
+Launch()
+assert(ring:IsShown())
+mock.Click("DeckCenteredCustomWheelLauncher", "Macro", true)
+assert(ring:IsShown())
+Launch()
+H.Closed()
+
+-- The binding starts unbound. An assigned key is routed to the secure button,
+-- again after every change, without saving a binding.
+assert(#mock.overrides == 0)
+local route = "CLICK DeckCenteredCustomWheelLauncher:LeftButton"
+local function Bind(key)
+    for old in pairs(mock.saved) do mock.saved[old] = nil end
+    if key then mock.saved[key] = BINDING end
+    mock.Event("UPDATE_BINDINGS")
+end
+-- Setting an override raises UPDATE_BINDINGS again; that must not loop.
+local override = SetOverrideBindingClick
+SetOverrideBindingClick = function(...)
+    override(...)
+    mock.Event("UPDATE_BINDINGS")
+end
+Bind("F8")
+assert(mock.Override("F8") == route and mock.saved.F8 == BINDING)
+mock.Tap("F8")
+assert(ring:IsShown() and H.Shown(ns.labels.wheelNoWindows) and H.Shown(ns.labels.wheelLauncherClose) == false)
+mock.Tap("F8")
+assert(not ring:IsShown(), "a release neither reopens nor toggles")
+-- Either opener cancels the other's wheel.
+mock.Tap("F8")
+Launch()
+assert(not ring:IsShown())
+Launch()
+mock.Tap("F8")
+assert(not ring:IsShown())
+Bind("F9")
+assert(not mock.Override("F8") and mock.Override("F9") == route)
+mock.Tap("F9")
+assert(ring:IsShown())
+mock.Tap("F9")
+-- A change made during a fight applies when it ends.
+mock.SetCombat(true)
+Bind("F10")
+assert(mock.Override("F9") == route and not mock.Override("F10"))
+mock.Tap("F9")
+assert(ring:IsShown(), "the routed key opens in combat")
+mock.Tap("F9")
+assert(not ring:IsShown(), "the old route lasts until the fight ends")
+mock.SetCombat(false)
+assert(mock.Override("F10") == route and not mock.Override("F9"))
+Bind(nil)
+assert(#mock.overrides == 0)
+
+-- Ineligible launches are quiet, except without a controller or right stick.
+local function Refused()
+    Launch()
+    H.Closed()
+end
+mock.Engine(H.blocker.Show, H.blocker)
+Refused()
+mock.Engine(H.blocker.Hide, H.blocker)
+assert(#chat == 0, "another UI's input stays quiet")
+mock.pad = false
+Refused()
+assert(#chat == 1 and chat[1] == ns.labels.wheelNoController, "one message without a controller")
+mock.SetCombat(true)
+Refused()
+mock.SetCombat(false)
+mock.Engine(H.blocker.Show, H.blocker)
+Refused()
+mock.Engine(H.blocker.Hide, H.blocker)
+assert(#chat == 1, "quiet refusals take precedence over a missing controller")
+mock.pad = true
+local name = C_GamePad.StickIndexToConfigName
+C_GamePad.StickIndexToConfigName = function() return "Movement" end
+Launch()
+C_GamePad.StickIndexToConfigName = name
+assert(#chat == 2, "a pad without a right stick is reported")
+Cancel()
+-- A key press sends two clicks; one message.
+Bind("F8")
+mock.pad = false
+mock.Tap("F8")
+mock.pad = true
+assert(#chat == 3)
+Bind(nil)
+H.Closed()
+
+-- Registered windows are listed by title, one of them disabled by its addon.
+local opened = {}
+local function Window(id, more)
+    local spec = { version = 1, id = id, title = id, icon = 1,
+        open = function() opened[#opened + 1] = id end }
+    for key, value in pairs(more or {}) do spec[key] = value end
+    return DeckCentered:RegisterWindow(spec)
+end
+Example("DeckStatus")
+Example("DeckNotes")
+assert(Window("Alpha", { disabled = true }))
+assert(not Window("Alpha"), "duplicate window")
+assert(not DeckCentered:SetWindowDisabled("Missing", true))
+assert(not DeckCentered:SetWindowDisabled("Alpha", "yes"))
+
+local function Titles()
+    local data = {}
+    for slot = 1, 3 do data[slot] = tostring(ring:GetAttribute("w0-1-" .. slot .. "-kind")) end
+    return table.concat(data, " ")
+end
+assert(Titles() == "nil activate activate", "alphabetical, the disabled one without action: " .. Titles())
+
+for _, combat in ipairs({ false, true }) do
+    mock.SetCombat(combat)
+    Launch()
+    assert(ring:IsShown() and H.Shown("Alpha") and H.Shown("Deck Notes") and H.Shown("Deck Status"))
+    assert(Grey() == 1)
+    -- The disabled window keeps the top slot: nothing opens.
+    Aim(0, 1)
+    LetGo()
+    assert(ring:IsShown() and #opened == 0)
+    -- The second slot opens Deck Notes, once.
+    Aim(0.7, 0.7)
+    LetGo("PADRSTICKRIGHT")
+    mock.Update()
+    assert(#H.errors == 0, H.errors[1])
+    assert(DeckNotesExampleWindow:IsShown() and not rawget(_G, "DeckStatusExampleWindow"))
+    mock.Engine(DeckNotesExampleWindow.Hide, DeckNotesExampleWindow)
+    H.Closed()
+    assert(mock.cvars[AXIS] == "0")
+end
+mock.SetCombat(false)
+
+-- Changes apply at once outside combat...
+assert(DeckCentered:SetWindowDisabled("Alpha", false))
+assert(Titles() == "activate activate activate")
+Launch()
+assert(Grey() == 0)
+Aim(0, 1)
+LetGo()
+assert(#opened == 1 and opened[1] == "Alpha")
+H.Closed()
+Launch()
+assert(DeckCentered:SetWindowDisabled("Alpha", true))
+H.Closed()
+assert(Titles() == "nil activate activate", "an open Custom closes to take the change")
+
+-- ...and after the fight otherwise, also for windows registered during it.
+mock.SetCombat(true)
+assert(DeckCentered:SetWindowDisabled("Alpha", false))
+assert(Window("Aardvark"))
+assert(Titles() == "nil activate activate")
+Launch()
+assert(ring:IsShown() and Grey() == 1 and not H.Shown("Aardvark"))
+mock.SetCombat(false)
+assert(not ring:IsShown() and Titles() == "activate activate activate")
+assert(ring:GetAttribute("w0-1-4-kind") == "activate")
+Launch()
+assert(H.Shown("Aardvark") and Grey() == 0)
+Cancel()
+
+-- The launcher's own key is not taken from it as a wheel control.
+for index = 1, 8 do assert(Window("Page" .. index)) end
+Bind("PADRSHOULDER")
+mock.Tap("PADRSHOULDER")
+assert(ring:IsShown() and ring:GetAttribute("page") == 1)
+assert(mock.Override("PADRSHOULDER") == route and mock.Override("PADLSHOULDER") ~= nil)
+mock.Tap("PADLSHOULDER")
+assert(ring:GetAttribute("page") == 2)
+mock.Tap("PADRSHOULDER")
+assert(not ring:IsShown())
+Bind(nil)
+
+-- The examples still open their own windows without the host.
+DeckCentered = nil
+SlashCmdList.DECKNOTES()
+SlashCmdList.DECKSTATUS()
+assert(DeckNotesExampleWindow:IsShown() and DeckStatusExampleWindow:IsShown())
+assert(#H.errors == 0)
+host("secure custom: ok")

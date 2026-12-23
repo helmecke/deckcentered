@@ -560,7 +560,7 @@ local function Write(wheel)
 end
 
 local function MakeLauncher(wheel)
-    local button = SecureButton("DeckCenteredWheel_" .. wheel.id, LAUNCH, "AnyDown", "AnyUp")
+    local button = SecureButton(wheel.name, LAUNCH, "AnyDown", "AnyUp")
     button:SetAttribute("wheel", wheel.number)
     button:SetAttribute("command", wheel.command)
     wheel.launcher = button
@@ -569,8 +569,10 @@ end
 local function Flush()
     if InCombatLockdown() then return end
     RefreshPad()
-    for number, wheel in ipairs(order) do
-        if wheel.pending then
+    -- Number 0 is Custom.
+    for number = 0, #order do
+        local wheel = order[number]
+        if wheel and wheel.pending then
             if ring:IsShown() and ring:GetAttribute("active") == number then ring:Hide() end
             wheel.data, wheel.pending = wheel.pending, nil
             if not visual then CreateVisual() end
@@ -588,7 +590,8 @@ local function Submit(spec, new)
     local wheel = wheels[id]
     if new then
         if wheel then return false, "Duplicate wheel" end
-        wheel = { id = id, number = #order + 1, command = "CLICK DeckCenteredWheel_" .. id .. ":LeftButton" }
+        local name = "DeckCenteredWheel_" .. id
+        wheel = { number = #order + 1, name = name, command = "CLICK " .. name .. ":LeftButton" }
         wheels[id], order[wheel.number] = wheel, wheel
     elseif not wheel then
         return false, "Unknown wheel"
@@ -596,6 +599,14 @@ local function Submit(spec, new)
     wheel.pending = data
     Flush()
     return true
+end
+
+-- Custom is a combat-safe wheel outside the addons' IDs that keeps its own
+-- button name and key binding.
+function ns.SetCustomWheel(spec, name, command)
+    order[0] = order[0] or { number = 0, name = name, command = command }
+    order[0].pending = ns.BuildWheelPages(spec, { activate = true })
+    Flush()
 end
 
 function DeckCentered:RegisterWheel(spec)

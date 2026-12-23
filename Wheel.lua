@@ -95,11 +95,6 @@ function ns.WheelIsOpen()
     return session ~= nil
 end
 
--- Identifies the open wheel, so a launcher can tell its own apart.
-function ns.WheelSession()
-    return session
-end
-
 local function ResetStickCapture()
     movementPending, cameraPending = false, false
     cameraCapture:Hide()
@@ -345,7 +340,6 @@ function DeckCentered:OpenWheel(spec)
     if not data then return false, reason end
     if ns.WheelBlocked() then return false, "Wheel unavailable while another UI has input or in combat" end
     if not C_GamePad.IsEnabled() or #C_GamePad.GetAllDeviceIDs() == 0 then
-        ns.missingController = true
         return false, "No controller available"
     end
     local device = C_GamePad.GetActiveDeviceID()
@@ -361,7 +355,6 @@ function DeckCentered:OpenWheel(spec)
     end
     local stick = index and ReadStick(state, index)
     if not stick then
-        ns.missingController = true
         return false, "No right stick available"
     end
 

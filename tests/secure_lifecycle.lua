@@ -788,7 +788,7 @@ local open = { ordinary = OpenOrdinary, A = function() H.Open("A") end,
     B = function() H.Open("B") end, custom = OpenCustom }
 -- Aim at the top entry the way each kind of wheel reads it.
 local function Aimed(first)
-    if first == "A" or first == "B" then
+    if first ~= "ordinary" then
         Press()
     else
         Stick(0, 0)
@@ -837,7 +837,6 @@ for _, combat in ipairs({ false, true }) do
     if combat then
         assert(not DeckCentered:OpenWheel({ version = 1, title = "No", groups = {
             { title = "Group", entries = {} } } }))
-        OpenCustom()
     end
     mock.pad = false
     H.Open("B")

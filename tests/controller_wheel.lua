@@ -152,7 +152,6 @@ local function LoadHost()
     Load("WheelRing.lua")
     Load("BindingOwner.lua")
     Load("Wheel.lua")
-    Load("CustomWheel.lua")
 end
 local function Ring()
     for _, frame in ipairs(frames) do
@@ -193,14 +192,6 @@ local function Click(key)
     local name = assert(bindings[key]):match("^CLICK (.-):")
     named[name].scripts.OnClick(named[name], "LeftButton", true)
 end
-local xml = assert(io.open("Bindings.xml", "r")):read("*a")
-local handler = assert(xml:match("<Binding%s+[^>]*>(.-)</Binding>"))
-local Launcher = assert(loadstring("local keystate = ...;\n" .. handler))
-
-local function PressLauncher()
-    Launcher("down")
-    Launcher("up")
-end
 local function Released()
     assert(not ns.WheelIsOpen() and not Ring():IsShown() and next(bindings) == nil)
     assert(not stickObserver:IsShown() and not cameraCapture:IsShown())
@@ -221,12 +212,6 @@ assert(not named.DeckStatusExampleWindow:IsShown())
 
 LoadHost()
 assert(next(bindings) == nil)
-assert(xml:find('name="DECKCENTERED_CUSTOM_WHEEL"', 1, true))
-assert(xml:find('runOnUp="true"', 1, true) and not xml:find('default', 1, true))
-assert(not xml:find("SetBinding", 1, true))
-assert(not DeckCentered:RegisterWindow({ version = 1, id = "bad id", title = "Invalid", icon = 1, open = noOp }))
-assert(not DeckCentered:RegisterWindow({ version = 1, id = "bad", title = "Invalid", open = noOp }))
-
 local originalPropagation = stickObserver.GetPropagateKeyboardInput
 stickObserver.GetPropagateKeyboardInput = function() return false end
 assert(not DeckCentered:OpenWheel({ version = 1, title = "No capture",
@@ -234,103 +219,12 @@ assert(not DeckCentered:OpenWheel({ version = 1, title = "No capture",
 Released()
 stickObserver.GetPropagateKeyboardInput = originalPropagation
 
-Launcher("down")
-assert(ns.WheelIsOpen() and Text("No addon windows are registered"))
-assert(not bindings[GAMEPAD_SHOULDER_LEFT] and not bindings[GAMEPAD_SHOULDER_RIGHT])
-Launcher("down")
-Launcher("up")
-Aim(0, 1)
-Aim(0, 0)
-assert(ns.WheelIsOpen())
-Launcher("down")
-Released()
-Launcher("down")
-Launcher("up")
-Released()
-
--- A native action-bar press runs the macro once. /click sends a synthetic
--- up click even though the action executes on physical down.
-local crossbar = assert(named.DeckCenteredCustomWheelLauncher)
-assert(rawget(crossbar, "template") == nil)
-local function CrossbarSlot(down)
-    if down then crossbar.scripts.OnClick(crossbar, "Macro", false) end
-end
-crossbar.scripts.OnClick(crossbar, "LeftButton", false)
-Released()
-CrossbarSlot(true)
-assert(ns.WheelIsOpen() and Text("No addon windows are registered"))
-CrossbarSlot(false)
-crossbar.scripts.OnClick(crossbar, "Macro", true)
-assert(ns.WheelIsOpen())
-CrossbarSlot(true)
-CrossbarSlot(false)
-Released()
-
--- Either opener can cancel the other without latching its next press.
-firstKey, held.F8 = "F8", true
-PressLauncher()
-assert(ns.WheelIsOpen())
-CrossbarSlot(true)
-Released()
-CrossbarSlot(true)
-assert(ns.WheelIsOpen())
-PressLauncher()
-Released()
-firstKey, held.F8 = nil, nil
-
-combat = true
-CrossbarSlot(true)
-combat = false
-CrossbarSlot(false)
-Released()
-native = true
-CrossbarSlot(true)
-native = false
-CrossbarSlot(false)
-Released()
-assert(#chat == 0, "combat and another UI's input stay quiet")
 pad = false
-CrossbarSlot(true)
-CrossbarSlot(false)
-Released()
-assert(#chat == 1 and chat[1] == ns.labels.wheelNoController, "one message without a controller")
-combat = true
-PressLauncher()
-combat, native = false, true
-PressLauncher()
-native = false
-assert(#chat == 1, "quiet refusals take precedence over a missing controller")
 local opened, reason, extra = DeckCentered:OpenWheel({ version = 1, title = "Test",
     groups = { { title = "Empty", entries = {} } } })
-assert(opened == false and reason == "No controller available" and extra == nil and #chat == 1,
+assert(opened == false and reason == "No controller available" and extra == nil and #chat == 0,
     "other addons' wheels keep their return values and print nothing")
 pad = true
-cameraName = "Other"
-PressLauncher()
-cameraName = "Camera"
-Released()
-assert(#chat == 2 and chat[2] == ns.labels.wheelNoController, "a pad without a right stick is reported")
-
--- Custom opens through the public method, which keeps one success result.
-local openWheel, results = DeckCentered.OpenWheel, {}
-local function Record(...)
-    results[#results + 1] = { n = select("#", ...) }
-    return ...
-end
-DeckCentered.OpenWheel = function(...) return Record(openWheel(...)) end
-PressLauncher()
-assert(#results == 1 and results[1].n == 1 and ns.WheelIsOpen() and #chat == 2,
-    "Custom uses the public method; success returns only true")
-PressLauncher()
-Released()
-pad = false
-PressLauncher()
-pad = true
-assert(#results == 2 and results[2].n == 2 and #chat == 3, "refusal returns false and a reason")
-DeckCentered.OpenWheel = function() return false, "Replaced" end
-PressLauncher()
-assert(#chat == 3, "an earlier missing controller does not leak into a later refusal")
-DeckCentered.OpenWheel = openWheel
 
 native = true
 SlashCmdList.DECKWHEELEXAMPLE("2", chatBox)
@@ -383,8 +277,10 @@ Aim(0, 1)
 Recenter()
 Released()
 assert(printed[#printed] == "Deck Wheel Example: Hello!")
-PressLauncher()
-assert(Text("No addon windows are registered"))
+local empty = { version = 1, title = "Test", emptyText = "Nothing here",
+    groups = { { title = "Empty", entries = {} } } }
+assert(DeckCentered:OpenWheel(empty))
+assert(Text("Nothing here"))
 CheckSlotArt(0, false)
 Placed(312, 10, 1)
 Click(GAMEPAD_FACE_RIGHT)
@@ -396,7 +292,7 @@ end
 
 -- Only Camera paired with a right-stick sample is caught. Walking and
 -- unmatched camera events continue through the observer.
-PressLauncher()
+assert(DeckCentered:OpenWheel(empty))
 assert(stickObserver:IsShown() and not Ring().scripts.OnGamePadStick)
 assert(StickEvent("Left") and StickEvent("Movement"))
 assert(StickEvent("Right") and cameraCapture:IsShown())
@@ -415,28 +311,8 @@ assert(StickEvent("Right") and cameraCapture:IsShown())
 assert(StickEvent("Movement")) -- Unexpected event: release both frames.
 Released()
 
--- Register in reverse order, one before the host and one after it.
-Event("ADDON_LOADED", "DeckCentered")
 Load("examples/DeckNotes/DeckNotes.lua", "DeckNotes")
 Event("ADDON_LOADED", "DeckNotes")
-assert(not DeckCentered:RegisterWindow({
-    version = 1, id = "DeckNotes", title = "Replaced", icon = 1, open = error,
-}))
-PressLauncher()
-assert(Text("Deck Notes") and Text("Deck Status") and not Text("Replaced"))
-Aim(0, 1)
-Recenter()
-Released()
-assert(named.DeckNotesExampleWindow:IsShown() and not named.DeckStatusExampleWindow:IsShown())
-SlashCmdList.DECKNOTES()
-CrossbarSlot(true)
-Aim(0.7, 0.7)
-CrossbarSlot(false)
-assert(ns.WheelIsOpen() and not named.DeckStatusExampleWindow:IsShown())
-Recenter()
-Released()
-assert(not named.DeckNotesExampleWindow:IsShown() and named.DeckStatusExampleWindow:IsShown())
-SlashCmdList.DECKSTATUS()
 
 local hits = 0
 local entry = { title = "First", icon = "atlas", activate = function() Released(); hits = hits + 1 end }
@@ -523,16 +399,11 @@ assert(#errors == 1 and errors[1]:find("Example callback failure"))
 assert(DeckCentered:OpenWheel(data))
 ns.CancelWheel()
 
--- The binding retains launcher priority even when assigned to a wheel button.
+-- The Custom binding's keys keep priority when assigned to a wheel button.
 firstKey = GAMEPAD_SHOULDER_RIGHT
 assert(DeckCentered:OpenWheel(data))
 assert(not bindings[firstKey] and bindings[GAMEPAD_SHOULDER_LEFT])
-Launcher("down")
-Launcher("up")
-assert(ns.WheelIsOpen() and Text("Deck Notes"), "another wheel is replaced by Custom")
-Launcher("down")
-Launcher("up")
-Released()
+ns.CancelWheel()
 firstKey = nil
 held[GAMEPAD_SHOULDER_RIGHT] = true
 assert(DeckCentered:OpenWheel(data))
@@ -540,23 +411,6 @@ assert(not bindings[GAMEPAD_SHOULDER_RIGHT])
 held[GAMEPAD_SHOULDER_RIGHT] = nil
 Aim(0, 0)
 assert(bindings[GAMEPAD_SHOULDER_RIGHT])
-ns.CancelWheel()
-
--- A controller disconnect can eat the binding's key-up event.
-firstKey, held.PAD4 = "PAD4", true
-Launcher("down")
-assert(ns.WheelIsOpen())
-pad, held.PAD4 = false, nil
-Event("GAME_PAD_DISCONNECTED")
-Released()
-for _, frame in ipairs(frames) do
-    if frame:IsVisible() and frame.scripts.OnUpdate then frame.scripts.OnUpdate(frame, 0.06) end
-end
-pad, held.PAD4 = true, true
-Launcher("down")
-assert(ns.WheelIsOpen())
-Launcher("up")
-firstKey, held.PAD4 = nil, nil
 ns.CancelWheel()
 
 -- Combat state-driver behavior is simulated; the client still has to prove it.
@@ -568,7 +422,6 @@ combat, bindings = true, {}
 Event("PLAYER_REGEN_DISABLED")
 Released()
 assert(not DeckCentered:OpenWheel(data))
-PressLauncher()
 combat = false
 Event("PLAYER_REGEN_ENABLED")
 Aim(0, 0)
@@ -633,15 +486,6 @@ end)
 Interrupt(function() Event("PLAYER_LOGOUT") end)
 Interrupt(function() Ring():Hide() end)
 Interrupt(function() Click(GAMEPAD_FACE_RIGHT) end)
-assert(DeckCentered:OpenWheel(data))
-Aim(0, 1)
-PressLauncher()
-assert(ns.WheelIsOpen() and Text("Deck Notes"))
-Recenter()
-assert(ns.WheelIsOpen() and #errors == 1, "no pick from the replaced wheel")
-PressLauncher()
-Released()
-
 -- Cancel during the confirmation window, including interruptions without
 -- another stick event and a replacement session using the same controller.
 entry.activate = function() hits = hits + 1 end
@@ -720,18 +564,6 @@ Aim(0, 1)
 Recenter()
 assert(ns.WheelIsOpen() and used == 0, "moving back onto a disabled entry drops the pick")
 ns.CancelWheel()
-
-assert(not DeckCentered:RegisterWindow({ version = 1, id = "Off", title = "A off", icon = 1,
-    open = Use, disabled = 1 }))
-assert(DeckCentered:RegisterWindow({ version = 1, id = "Off", title = "A off", icon = 1,
-    open = Use, disabled = true }))
-PressLauncher()
-assert(Text("A off") and Text("Deck Notes") and GreySlots() == 1)
-Aim(0, 1)
-Recenter()
-assert(ns.WheelIsOpen() and used == 0)
-PressLauncher()
-Released()
 
 -- Ordinary wheels refuse combat through the real input check, not only the stub.
 local stubbed = ns.NativeInputBlocked

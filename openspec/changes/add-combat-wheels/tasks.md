@@ -33,8 +33,8 @@ Read the [client trial](design.md#client-trial) results before starting.
 
 ## 5. Custom and examples
 
-- [ ] 5.1 Move Custom to the secure path with its existing button name and binding; verify the existing Custom tests pass, assigned keys are rerouted after a binding change, and it opens in combat with every window.
-- [ ] 5.2 Add `SetWindowDisabled`; verify changes apply at once outside combat and after the fight otherwise.
+- [x] 5.1 Move Custom to the secure path with its existing button name and binding; verify the existing Custom tests pass, assigned keys are rerouted after a binding change, and it opens in combat with every window.
+- [x] 5.2 Add `SetWindowDisabled`; verify changes apply at once outside combat and after the fight otherwise.
 - [ ] 5.3 Add a registered combat wheel with callback, spell, item, macro, party and disabled entries to `DeckWheelExample`, including its binding file in `tools/packages.ps1`; verify it loads with and without DeckCentered.
 - [ ] 5.4 Update `README.md`, `ARCHITECTURE.md` and the source lineage in `DEVELOPMENT.md`; verify no text still says that wheels never open in combat or that DeckCentered never changes a game setting.
 

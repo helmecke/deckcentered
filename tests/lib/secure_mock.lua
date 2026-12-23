@@ -204,6 +204,7 @@ function CreateFrame(_, name, parent, template)
         scripts = {}, events = {}, attributes = {}, refs = {}, regions = {}, children = {},
     }
     for key, method in pairs(Frame) do frame[key] = method end
+    if template:find("BasicFrameTemplate") then frame.TitleText = Region(frame) end
     setmetatable(frame, { __index = function() return noOp end })
     if parent then parent.children[#parent.children + 1] = frame end
     if template:find("SecureHandlerClickTemplate") then
