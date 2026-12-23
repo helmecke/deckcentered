@@ -1,6 +1,10 @@
 -- Run from the repository root with Lua 5.1.
 local frames, checks, messages = {}, {}, {}
 local failFooter, failShow = false, false
+local errors = {}
+function geterrorhandler()
+    return function(err) errors[#errors + 1] = err end
+end
 local Frame = {}
 Frame.__index = Frame
 
@@ -304,9 +308,11 @@ assert(DeckCentered:RegisterSettings(spec) and not DeckCentered:RegisterSettings
 for i = 1, 6 do move(1) end
 activate()
 assert(display.buttons[5].text:find("Error"), "getter failure isolated")
+assert(#errors == 1 and errors[1]:find("getter", 1, true), "refreshes report a broken getter once")
 win.deckCenteredStepTab(1)
 activate()
 assert(win.deckCenteredTabs[3].buttons[1].text:find("Error"), "fallback and setter isolation")
+assert(#errors == 2 and errors[2]:find("setter", 1, true))
 win.deckCenteredStepTab(-1)
 for i = 1, 6 do move(-1) end
 activate()

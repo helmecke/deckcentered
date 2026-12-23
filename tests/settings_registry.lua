@@ -2,6 +2,10 @@
 local ns, changes = {}, 0
 assert(loadfile("SettingsRegistry.lua"))("DeckCentered", ns)
 function ns.SettingsChanged() changes = changes + 1 end
+local errors = {}
+function geterrorhandler()
+    return function(err) errors[#errors + 1] = err end
+end
 
 local function provider(id)
     local value = false
@@ -65,11 +69,30 @@ fault.settings[2].set = function(value)
 end
 assert(DeckCentered:RegisterSettings(fault))
 assert(not ns.Toggle(ns.categories.display[3]) and calls == 0, "invalid read must not write")
+assert(#errors == 0, "a nonboolean read is not a thrown error")
 local row = ns.categories.extensions[3]
 assert(not ns.Toggle(row) and calls == 1, "setter failure reported")
+assert(#errors == 1 and errors[1]:find("provider unavailable", 1, true))
+assert(not ns.ActivateSetting(row) and calls == 2 and #errors == 2, "every setter error reaches the handler")
 assert(ns.Toggle(late) and ns.ReadToggle(late), "other provider still writable")
 fail = false
-assert(ns.Toggle(row) and calls == 2 and ns.ReadToggle(row), "retry; provider owns the value")
+assert(ns.Toggle(row) and calls == 3 and ns.ReadToggle(row), "retry; provider owns the value")
+assert(#errors == 2)
+
+local broken = provider("Broken")
+broken.settings[1].get = function() error("getter unavailable") end
+broken.settings[2].get = function() error("other getter unavailable") end
+assert(DeckCentered:RegisterSettings(broken))
+ns.labels = { error = "Error", on = "On", off = "Off" }
+local first_row = ns.categories.display[#ns.categories.display]
+local second_row = ns.categories.extensions[#ns.categories.extensions]
+for _ = 1, 3 do
+    assert(ns.ReadSetting(first_row) == "Error" and not ns.ActivateSetting(first_row))
+end
+assert(#errors == 3 and errors[3]:find("getter unavailable", 1, true), "getter error once per row")
+assert(ns.ReadSetting(second_row) == "Error" and ns.ReadSetting(second_row) == "Error")
+assert(#errors == 4 and errors[4]:find("other getter", 1, true), "each row reports its own")
+assert(ns.ReadSetting(late) == "On", "other rows unaffected")
 print("registration atomicity, retry and callback isolation: ok")
 
 function GetLocale() return "enUS" end
@@ -91,7 +114,11 @@ assert(DeckCentered:RegisterSettings({ version = 1, id = "Placed", name = "Place
 } }))
 local rows = ns.categories.display
 local anchor, reset = rows[#rows - 1], rows[#rows]
+local reported = #errors
 assert(ns.ReadSetting(anchor) == ns.labels.error and reads == 1)
+assert(#errors == reported + 1 and errors[#errors]:find("broken override", 1, true), "describe error reported")
+assert(ns.ReadSetting(anchor) == ns.labels.error and #errors == reported + 1, "describe error once")
+reads = 1
 assert(ns.ReadSetting(reset) == false and ns.ActivateSetting(reset) and reads == 1,
     "reset can repair state without reading it")
 assert(ns.ReadSetting(anchor) == ns.labels.anchors.TOP and not damaged)

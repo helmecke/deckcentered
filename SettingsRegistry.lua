@@ -103,21 +103,35 @@ function DeckCentered:RegisterSettings(spec)
     return true
 end
 
+-- Refresh rereads rows often, so report a broken getter only once per row.
+local function Read(row, get)
+    local ok, value = xpcall(get, function(err)
+        if row.reported then return end
+        row.reported = true
+        geterrorhandler()(err)
+    end)
+    if ok then return true, value end
+end
+
+local function Write(write)
+    local ok = xpcall(write, geterrorhandler())
+    return ok
+end
+
 function ns.ReadToggle(row)
-    local ok, value = pcall(row.get)
+    local ok, value = Read(row, row.get)
     if ok and type(value) == "boolean" then return value end
 end
 
 function ns.Toggle(row)
     local value = ns.ReadToggle(row)
     if value == nil then return false end
-    local ok = pcall(row.set, not value)
-    return ok
+    return Write(function() row.set(not value) end)
 end
 
 function ns.ReadSetting(row)
     if row.describe then
-        local ok, value = pcall(row.describe)
+        local ok, value = Read(row, row.describe)
         if ok then return value end
     else
         local value = ns.ReadToggle(row)
@@ -127,9 +141,6 @@ function ns.ReadSetting(row)
 end
 
 function ns.ActivateSetting(row)
-    if row.activate then
-        local ok = pcall(row.activate)
-        return ok
-    end
+    if row.activate then return Write(row.activate) end
     return ns.Toggle(row)
 end

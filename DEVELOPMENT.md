@@ -30,8 +30,9 @@ return `false, reason` without adding any rows.
 For toggles, `get()` must return a boolean. On activation the host calls `set` with the
 inverse value, then reads back the provider's value. Apply and save the change
 in `set`; its return value is ignored. A thrown callback error or nonboolean
-read marks that row as erroneous. Reopening the category reads external
-changes, such as `/deckclock`, from the same storage.
+read marks that row as erroneous. Thrown errors also go to WoW's error handler:
+every time when changing a setting, once per row when reading it. Reopening the
+category reads external changes, such as `/deckclock`, from the same storage.
 
 ### Screen placement
 
