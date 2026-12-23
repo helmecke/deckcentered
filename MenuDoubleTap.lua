@@ -1,7 +1,7 @@
 local _, ns = ...
 
 function ns.NewMenuPair()
-    local held, deadline = true
+    local held, deadline = true, nil
     return function(down, now)
         if deadline and now > deadline then deadline = nil end
         if held == down then return false end
@@ -19,6 +19,8 @@ end
 local function MenuKey()
     local context = Enum.BindingContext.GamepadModeInGameCore
     if not C_KeyBindings.IsBindingContextActive(context) then return end
+    -- The linter stub lacks the context argument that Blizzard_Keybindings.lua passes.
+    ---@diagnostic disable-next-line: redundant-parameter
     local first, second = GetBindingKey("OPENRADIAL", nil, context)
     if first and first:match("^PAD") and IsKeyDown(first) then return first end
     if second and second:match("^PAD") and IsKeyDown(second) then return second end
@@ -59,7 +61,7 @@ function ns.StartMenuObserver(open, visible)
         pair(true, GetTime())
     end, observer)
     EventRegistry:RegisterCallback("Gamepad.HideMainMenu", function()
-        if not firstKey or not Eligible() or MenuKey() ~= firstKey
+        if not pair or not firstKey or not Eligible() or MenuKey() ~= firstKey
             or not pair(true, GetTime()) then return Cancel() end
         -- Native OnHide can restore focus after this notification.
         local token = pair

@@ -1,7 +1,6 @@
 # Run with Windows PowerShell 5.1 or later. No deployment.
 # Exit 0: passed (unrelated installed findings allowed); 1: check failed;
 # 2: incomplete (missing tool, unexpected process exit or invalid response).
-param([switch]$UpdateLintBaseline)
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 $result = 0
@@ -33,47 +32,18 @@ function Invoke-Lua($program, [string[]]$arguments) {
     }
 }
 
-# Advisory: reports wowlua_ls findings that exceed the recorded count per file
-# and code, so moved lines do not count as new. Never changes the exit code.
+# Advisory: the checkout is free of wowlua_ls warnings, so any finding is new.
+# Never changes the exit code.
 function Invoke-Lint {
     if (!(Get-Command wowlua_ls -CommandType Application -ErrorAction SilentlyContinue)) {
-        Write-Host '[SKIP] wowlua_ls not on PATH; no lint comparison'
+        Write-Host '[SKIP] wowlua_ls not on PATH; no lint check'
         return
     }
-    # Findings go to stdout; exit 1 means there are some, 0 that there are none.
     $output = @(& wowlua_ls check .)
     $code = $LASTEXITCODE
-    if ($code -notin 0, 1 -or ($code -eq 1 -and !($output -match ': (warning|error)\['))) {
-        Write-Host "[WARN] wowlua_ls did not finish (exit $code); no lint comparison"
-        return
-    }
-    $counts = @{}
-    $lines = @{}
-    foreach ($line in $output) {
-        if ($line -match '^(.+?):\d+:\d+: (?:warning|error)\[([^\]]+)\]') {
-            $key = "$($Matches[1].Replace([char]92, [char]47)) $($Matches[2])"
-            $counts[$key] += 1
-            $lines[$key] += @($line)
-        }
-    }
-    $file = Join-Path $PSScriptRoot 'wowlua-baseline.txt'
-    if ($UpdateLintBaseline) {
-        $counts.Keys | Sort-Object | ForEach-Object { "$($counts[$_]) $_" } |
-            Set-Content -LiteralPath $file -Encoding ASCII
-        Write-Host "[PASS] Lint baseline written: $file"
-        return
-    }
-    $baseline = @{}
-    foreach ($entry in Get-Content -LiteralPath $file) {
-        $count, $key = $entry -split ' ', 2
-        $baseline[$key] = [int]$count
-    }
-    $new = @($counts.Keys | Where-Object { $counts[$_] -gt [int]$baseline[$_] } | Sort-Object)
-    foreach ($key in $new) {
-        Write-Host "[WARN] new lint findings: $key ($([int]$baseline[$key]) -> $($counts[$key]))"
-        $lines[$key] | Write-Host
-    }
-    if (!$new.Count) { Write-Host '[PASS] no new lint findings' }
+    if ($code -eq 0) { Write-Host '[PASS] no lint findings'; return }
+    $output | Write-Host
+    Write-Host "[WARN] wowlua_ls exit $code; review the output above"
 }
 
 function Copy-Package($package, $addOns) {

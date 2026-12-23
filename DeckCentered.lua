@@ -161,24 +161,27 @@ local function AddCategory(key, icon)
     page:Hide()
     local title = page:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
     title:SetPoint("TOPLEFT")
-    title:SetText(L[key])
+    local name = L[key] --[[@as string]]
+    title:SetText(name)
     local entry = { page = page, rows = ns.categories[key], buttons = {}, cursor = 1,
         panelTemplate = window.deckCenteredSideTabFallback }
     local tab
     if entry.panelTemplate then
         tab = CreateFrame("Button", WINDOW_NAME .. "Tab" .. index, window, "PanelTabButtonTemplate")
-        tab:SetText(L[key])
+        tab:SetText(name)
         window.Tabs[index] = tab
         if type(PanelTemplates_SetNumTabs) == "function" then PanelTemplates_SetNumTabs(window, index) end
         tab:SetScript("OnClick", function() SelectTab(window, index) end)
     else
         tab = CreateFrame("Frame", nil, window, "LargeSideTabButtonTemplate")
+        -- LargeSideTabButtonTemplate declares Icon.
+        ---@diagnostic disable-next-line: undefined-field
         tab.Icon:SetTexture(icon)
         tab:EnableMouse(true)
         tab:SetScript("OnMouseDown", function() SelectTab(window, index) end)
         tab:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:SetText(L[key])
+            GameTooltip:SetText(name)
             GameTooltip:Show()
         end)
         tab:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -192,7 +195,7 @@ end
 
 local function SyncCategories()
     for _, key in ipairs({ "display", "extensions" }) do
-        local rows = ns.categories[key]
+        local rows = assert(ns.categories[key])
         local found = false
         for _, entry in ipairs(window.deckCenteredTabs) do
             if entry.rows == rows then found = true end
@@ -291,6 +294,7 @@ local function CreateWindow()
         end)
     else
         tab:EnableMouse(true)
+        ---@diagnostic disable-next-line: undefined-field
         tab.Icon:SetTexture("Interface\\Icons\\INV_Misc_Gear_01")
         tab:SetScript("OnMouseDown", function(self)
             SelectTab(window, self:GetID())

@@ -13,7 +13,7 @@ end
 local function Resolve(defaults, overrides)
     overrides = type(overrides) == "table" and overrides or {}
     local anchor = points[overrides.anchor] and overrides.anchor or defaults.anchor
-    local point = points[anchor]
+    local point = assert(points[anchor])
     return {
         anchor = anchor,
         x = point[1] == 0 and 0 or (Distance(overrides.x) and overrides.x or defaults.x),
@@ -47,7 +47,7 @@ local function Apply(frame, placement, size)
         or issecretvalue(frameScale) or width <= 0 or height <= 0
         or parentScale <= 0 or frameScale <= 0 then return end
     local scale = frameScale / parentScale
-    local point = points[placement.anchor]
+    local point = assert(points[placement.anchor])
     local w, x = Fit(size.width, size.minWidth, size.maxWidth,
         width, placement.x, point[1], scale, size.left or 0, size.right or 0)
     local h, y = Fit(size.height, size.minHeight, size.maxHeight,

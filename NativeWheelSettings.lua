@@ -75,17 +75,22 @@ function ns.StartNativeWheelSettings(open)
         if not slot then return Clear() end
 
         local segment = radial.SegmentList[slot]
+        -- Private GamepadRadial state, absent from the linter stubs.
+        ---@diagnostic disable-next-line: undefined-field
         local index, distance = radial.currentIndex, radial.lastDistanceSq
         if selected == segment and index == 0 and type(distance) == "number"
             and distance < RELEASE_DISTANCE_SQ then
             Clear()
+            ---@diagnostic disable-next-line: undefined-field
             if radial:IsForbidden() or not radial.inputBindings
                 or not (GamepadMode and GamepadMode.IsBindingGroupActive) then return end
             ns.CancelMenuGesture()
             if pcall(Dismiss, radial) and not radial:IsShown() then
                 C_Timer.After(0, function()
+                    ---@diagnostic disable-next-line: undefined-field
+                    local bindings = radial.inputBindings
                     if not radial:IsShown() and Eligible()
-                        and not GamepadMode.IsBindingGroupActive(radial.inputBindings) then
+                        and not GamepadMode.IsBindingGroupActive(bindings) then
                         open()
                     end
                 end)

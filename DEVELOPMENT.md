@@ -117,10 +117,9 @@ root `.wowluarc.json` targets Forever, enables nil checking and excludes
 DeckClock as well: a standalone scan of `examples/DeckClock` skips the root
 config and cannot see the `DeckCentered` provider global.
 
-`tools/check.ps1` compares the findings with `tools/wowlua-baseline.txt`, counted
-per file and code, and reports increases without failing. Review them against
-the matching Forever API and FrameXML. After accepting or fixing findings,
-refresh the baseline with `tools/check.ps1 -UpdateLintBaseline`.
+The checkout has no warnings, and `tools/check.ps1` prints any finding without
+failing. Fix it, or suppress it with `---@diagnostic disable-next-line: <code>`
+when the matching Forever source shows the linter is wrong.
 
 ### Local agent setup
 
@@ -294,7 +293,7 @@ powershell -NoProfile -File tools/check.ps1
 ```
 
 The script runs `luac -p`, each `tests/*.lua` in a separate process,
-`tests/settings_sync.lua cold` and the advisory lint comparison. It checks all
+`tests/settings_sync.lua cold` and the advisory lint check. It checks all
 manifests in `tools/packages.ps1` and copies their files, including unlisted
 sidecars such as `Bindings.xml` and MIT notices, into temporary addon folders.
 It runs

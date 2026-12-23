@@ -48,7 +48,7 @@ local function AddPlacementRows(rows, item, source, category)
         set({ anchor = NextValue(anchors, value.anchor), x = defaults.x, y = defaults.y })
     end)
     for axis, field in ipairs({ "x", "y" }) do
-        Add(field, labels[field], function(value)
+        Add(field, labels[field] --[[@as string]], function(value)
             if placement.points[value.anchor][axis] == 0 then return labels.centeredAxis end
             return ("%g px"):format(value[field])
         end, function(value)
@@ -96,7 +96,7 @@ function DeckCentered:RegisterSettings(spec)
     -- Commit only once the entire contribution has passed validation.
     providers[spec.id] = true
     for _, row in ipairs(rows) do
-        local category = ns.categories[row.category]
+        local category = assert(ns.categories[row.category])
         category[#category + 1] = row
     end
     if ns.SettingsChanged then ns.SettingsChanged() end
