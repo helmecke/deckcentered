@@ -1,10 +1,14 @@
 local ADDON_NAME, ns = ...
 local WINDOW_NAME = "DeckCenteredWindow"
-local TAB_NAME = WINDOW_NAME .. "GeneralTab"
-local FALLBACK_TAB_NAME = WINDOW_NAME .. "Tab1"
-local SIDE_TAB_CLAMP_RIGHT = 54
-local FALLBACK_TAB_CLAMP_RIGHT = 98
-local window
+-- The right tab starts flush with the rim. Reserve its width plus 10px
+-- for stock texture/selected-art overhang in the screen clamp.
+local TAB_OUTSET = 54
+local ICONS = {
+    general = "Interface\\Icons\\INV_Misc_Gear_01",
+    display = "Interface\\Icons\\INV_Misc_PocketWatch_01",
+    extensions = "Interface\\Icons\\INV_Misc_Gear_02",
+}
+local window, content
 
 local L = ns.labels
 local MAX_VISIBLE_ROWS = 5
@@ -63,35 +67,14 @@ local function Activate()
 end
 
 local function SelectTab(window, index)
-    local tabs = window.deckCenteredTabs or {}
-    local count = #tabs
-    if count == 0 then
-        return
-    end
-
-    index = (index - 1) % count + 1
+    local tabs = window.deckCenteredTabs
+    index = (index - 1) % #tabs + 1
     window.deckCenteredSelectedTab = index
-    local panelTemplate = tabs[1].panelTemplate
-    if panelTemplate and type(PanelTemplates_SetTab) == "function" then
-        PanelTemplates_SetTab(window, index)
-    end
     for i, entry in ipairs(tabs) do
         local selected = i == index
-        local button = entry.button
-        if not entry.panelTemplate and button.SelectedTexture then
-            button.SelectedTexture:SetShown(selected)
-        elseif not entry.panelTemplate and selected and button.LockHighlight then
-            button:LockHighlight()
-        elseif not entry.panelTemplate and not selected and button.UnlockHighlight then
-            button:UnlockHighlight()
-        end
-        if entry.page then
-            if selected then
-                entry.page:Show()
-            else
-                entry.page:Hide()
-            end
-        end
+        -- LargeSideTabButtonTemplate declares SelectedTexture.
+        if entry.button.SelectedTexture then entry.button.SelectedTexture:SetShown(selected) end
+        if selected then entry.page:Show() else entry.page:Hide() end
     end
 
     Refresh()
@@ -107,19 +90,16 @@ end
 local function FitTabs()
     local tabs = window.deckCenteredTabs
     local height = window.deckCenteredHeight
-    local gap = 4
+    local gap, fullHeight = 4, 54
     local top = math.min(52, height / 4)
     local available = height - top - gap * #tabs
     for i, entry in ipairs(tabs) do
-        local fallback = entry.panelTemplate
-        local width = fallback and (i == 1 and 88 or 98) or 44
-        local fullHeight = fallback and 26 or 54
         local tabHeight = math.max(1, math.min(fullHeight, available / #tabs))
         -- Native tab artwork uses atlas dimensions. Fit the art and hit target together.
-        local scale = fallback and 1 or tabHeight / fullHeight
+        local scale = tabHeight / fullHeight
         local tab = entry.button
         tab:ClearAllPoints()
-        tab:SetSize(width, tabHeight / scale)
+        tab:SetSize(44, tabHeight / scale)
         tab:SetScale(scale)
         if i == 1 then
             tab:SetPoint("TOPLEFT", window, "TOPRIGHT", 0, -top / scale)
@@ -154,73 +134,54 @@ local function AddRows(entry)
     FitRows(entry)
 end
 
-local function AddCategory(key, icon)
+local function AddCategory(key)
     local tabs = window.deckCenteredTabs
     local index = #tabs + 1
-    local page = CreateFrame("Frame", nil, window)
+    local page = CreateFrame("Frame", nil, content)
     page:Hide()
     local title = page:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
     title:SetPoint("TOPLEFT")
     local name = L[key] --[[@as string]]
     title:SetText(name)
-    local entry = { page = page, rows = ns.categories[key], buttons = {}, cursor = 1,
-        panelTemplate = window.deckCenteredSideTabFallback }
-    local tab
-    if entry.panelTemplate then
-        tab = CreateFrame("Button", WINDOW_NAME .. "Tab" .. index, window, "PanelTabButtonTemplate")
-        tab:SetText(name)
-        window.Tabs[index] = tab
-        if type(PanelTemplates_SetNumTabs) == "function" then PanelTemplates_SetNumTabs(window, index) end
-        tab:SetScript("OnClick", function() SelectTab(window, index) end)
-    else
-        tab = CreateFrame("Frame", nil, window, "LargeSideTabButtonTemplate")
-        -- LargeSideTabButtonTemplate declares Icon.
-        ---@diagnostic disable-next-line: undefined-field
-        tab.Icon:SetTexture(icon)
-        tab:EnableMouse(true)
-        tab:SetScript("OnMouseDown", function() SelectTab(window, index) end)
-        tab:SetScript("OnEnter", function(self)
-            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:SetText(name)
-            GameTooltip:Show()
-        end)
-        tab:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    end
-    tab:SetID(index)
+    local tab = CreateFrame("Frame", nil, content, "LargeSideTabButtonTemplate")
+    -- LargeSideTabButtonTemplate declares Icon.
+    ---@diagnostic disable-next-line: undefined-field
+    tab.Icon:SetTexture(ICONS[key])
+    tab:EnableMouse(true)
+    tab:SetScript("OnMouseDown", function() SelectTab(window, index) end)
+    tab:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetText(name)
+        GameTooltip:Show()
+    end)
+    tab:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    -- Render above this window's border, without raising the window among
+    -- other panels. The installed stock close button uses window level +10.
     tab:SetFrameLevel(window:GetFrameLevel() + 5)
-    entry.button = tab
+    local entry = { key = key, page = page, button = tab, rows = ns.categories[key], buttons = {}, cursor = 1 }
     tabs[index] = entry
     AddRows(entry)
 end
 
 local function SyncCategories()
     for _, key in ipairs({ "display", "extensions" }) do
-        local rows = assert(ns.categories[key])
         local found = false
         for _, entry in ipairs(window.deckCenteredTabs) do
-            if entry.rows == rows then found = true end
+            if entry.key == key then found = true end
         end
-        if not found and #rows > 0 then
-            AddCategory(key, key == "display" and "Interface\\Icons\\INV_Misc_PocketWatch_01"
-                or "Interface\\Icons\\INV_Misc_Gear_02")
-        end
+        if not found and #ns.categories[key] > 0 then AddCategory(key) end
     end
     FitTabs()
     SelectTab(window, window.deckCenteredSelectedTab)
 end
 
 local function CreateWindow()
-    window = _G[WINDOW_NAME]
-    if not window then
-        window = CreateFrame("Frame", WINDOW_NAME, nil, "PortraitFrameTemplate")
-    end
-    if not window.deckCenteredParented then
-        window:SetParent(UIParent)
-        window.deckCenteredParented = true
-    end
+    window = _G[WINDOW_NAME] or CreateFrame("Frame", WINDOW_NAME, nil, "PortraitFrameTemplate")
+    window:SetParent(UIParent)
     window:Hide()
     window:SetSize(520, 320)
     window:SetClampedToScreen(true)
+    window:SetClampRectInsets(0, -TAB_OUTSET, 0, 0)
     window:SetMovable(true)
     window:EnableMouse(true)
     window:RegisterForDrag("LeftButton")
@@ -239,116 +200,33 @@ local function CreateWindow()
         end)
     end
 
-    local page = window.deckCenteredPage
-    if not page then
-        page = CreateFrame("Frame")
-        window.deckCenteredPage = page
-    end
-    page:SetParent(window)
+    -- Everything added here hangs off one frame, so a retry after a failed
+    -- attempt only has to hide what that attempt left behind.
+    if content then content:Hide() end
+    content = CreateFrame("Frame", nil, window)
+    content:SetAllPoints()
+    content:SetFrameLevel(window:GetFrameLevel())
 
-    local tab = window.deckCenteredGeneralTab
-    if tab and not (tab.Icon or tab.deckCenteredPanelTemplate) then
-        tab = nil
-    end
-    tab = tab or _G[TAB_NAME]
-    if tab and not (tab.Icon or tab.deckCenteredPanelTemplate) then
-        tab = nil
-    end
-    if not tab then
-        local ok, nativeTab = pcall(CreateFrame, "Frame", TAB_NAME, nil, "LargeSideTabButtonTemplate")
-        if ok and nativeTab and nativeTab.Icon then
-            tab = nativeTab
-            window.deckCenteredSideTabFallback = false
-        else
-            tab = _G[FALLBACK_TAB_NAME]
-            if not tab then
-                tab = CreateFrame("Button", FALLBACK_TAB_NAME, nil, "PanelTabButtonTemplate")
-            end
-            tab.deckCenteredPanelTemplate = true
-            window.deckCenteredSideTabFallback = true
-        end
-        window.deckCenteredGeneralTab = tab
-    end
-    window.deckCenteredSideTabFallback = tab.deckCenteredPanelTemplate and true or false
-    tab:SetParent(window)
-    tab:SetID(1)
-    tab:ClearAllPoints()
-    -- Render above this window's border, without raising the window among
-    -- other panels. The installed stock close button uses window level +10.
-    tab:SetFrameLevel(window:GetFrameLevel() + 5)
-    -- The right tab starts flush with the rim. Reserve its width plus 10px
-    -- for stock texture/selected-art overhang in the screen clamp.
-    local tabOutset = window.deckCenteredSideTabFallback
-        and FALLBACK_TAB_CLAMP_RIGHT or SIDE_TAB_CLAMP_RIGHT
-    window:SetClampRectInsets(0, -tabOutset, 0, 0)
-    window.deckCenteredPlacementSize = { width = 520, height = 320, right = tabOutset }
-    if window.deckCenteredSideTabFallback then
-        tab:SetText(L.general)
-        window.Tabs = { tab }
-        if type(PanelTemplates_SetNumTabs) == "function" then
-            PanelTemplates_SetNumTabs(window, 1)
-        end
-        tab.deckCenteredPanelTemplate = true
-        tab:SetScript("OnClick", function(self)
-            SelectTab(window, self:GetID())
-        end)
-    else
-        tab:EnableMouse(true)
-        ---@diagnostic disable-next-line: undefined-field
-        tab.Icon:SetTexture("Interface\\Icons\\INV_Misc_Gear_01")
-        tab:SetScript("OnMouseDown", function(self)
-            SelectTab(window, self:GetID())
-        end)
-        tab:SetScript("OnEnter", function(self)
-            if GameTooltip then
-                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                GameTooltip:SetText(L.general)
-                GameTooltip:Show()
-            end
-        end)
-        tab:SetScript("OnLeave", function()
-            if GameTooltip then
-                GameTooltip:Hide()
-            end
-        end)
-    end
-
-    local title = window.deckCenteredPageTitle
-    if not title then
-        title = page:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
-        window.deckCenteredPageTitle = title
-    end
-    title:SetPoint("TOPLEFT", page, "TOPLEFT")
-    title:SetText(L.general)
-
-    window.deckCenteredTabs = {
-        { button = tab, page = page, panelTemplate = window.deckCenteredSideTabFallback,
-            cursor = 1, buttons = {}, rows = ns.categories.general },
-    }
-    if not window.deckCenteredSelectedTab then
-        window.deckCenteredSelectedTab = 1
-    end
-
-    local footer = window.deckCenteredFooter
-    if not footer then
-        footer = window:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-        window.deckCenteredFooter = footer
-    end
-    footer:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", 18, 14)
+    window.deckCenteredPlacementSize = { width = 520, height = 320, right = TAB_OUTSET }
     window.deckCenteredVisibleRows = MAX_VISIBLE_ROWS
     window.deckCenteredHeight = 320
     window.deckCenteredPageTop = PAGE_TOP
     window.deckCenteredRowWidth = 520 - PAGE_LEFT - PAGE_RIGHT
-    AddRows(window.deckCenteredTabs[1])
+    window.deckCenteredTabs = {}
+    window.deckCenteredSelectedTab = 1
+    AddCategory("general")
+
+    local footer = content:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    footer:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", 18, 14)
+    window.deckCenteredFooter = footer
 
     window.deckCenteredStepTab = function(direction)
         StepTab(window, direction)
     end
     ns.AttachSettingsInput(window, Refresh, Move, Activate)
 
-    if not window.deckCenteredEscapeRegistered and type(UISpecialFrames) == "table" then
+    if type(UISpecialFrames) == "table" then
         UISpecialFrames[#UISpecialFrames + 1] = WINDOW_NAME
-        window.deckCenteredEscapeRegistered = true
     end
 
     return window

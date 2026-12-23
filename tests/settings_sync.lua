@@ -55,6 +55,7 @@ function Frame:SetID(value) self.id = value end
 function Frame:GetID() return self.id end
 function Frame:GetFrameLevel() return 1 end
 function Frame:SetSize(w, h) self.width, self.height = w, h end
+function Frame:SetAllPoints() end
 function Frame:SetScale(scale) self.scale = scale end
 function Frame:GetSize() return self.width, self.height end
 function Frame:GetEffectiveScale() return 1 end
@@ -76,7 +77,7 @@ function Frame:EnableMouseWheel() end
 function Frame:StartMoving() end
 function Frame:StopMovingOrSizing() end
 function Frame:CreateFontString(_, _, template)
-    if failFooter and self.name == "DeckCenteredWindow" and template == "GameFontNormalSmall" then
+    if failFooter and template == "GameFontNormalSmall" then
         failFooter = false
         error("injected partial creation failure")
     end
@@ -104,9 +105,6 @@ local function newFrame(name, parent)
 end
 
 function CreateFrame(kind, name, parent, template)
-    if template == "LargeSideTabButtonTemplate" and (arg[1] == "cold" or arg[1] == "fallback") then
-        error("template unavailable")
-    end
     local f = newFrame(name, parent or UIParent)
     f.kind, f.template = kind, template
     if template == "LargeSideTabButtonTemplate" then
@@ -207,6 +205,11 @@ assert(not DeckCenteredWindow:IsShown(), "partial window hidden")
 SettingsPanel:Hide()
 gesture()
 assert(DeckCenteredWindow:IsShown(), "first successful open by gesture before /dc")
+local live = 0
+for _, part in ipairs(DeckCenteredWindow.children) do
+    if part:IsShown() then live = live + 1 end
+end
+assert(live == 1, "retry leaves the failed attempt's parts hidden")
 DeckCenteredWindow:Hide()
 SettingsPanel:Show()
 launcher.scripts.OnClick(launcher)
@@ -451,7 +454,7 @@ local oldRegistry = function(_, spec)
     return true
 end
 DeckCentered = { RegisterSettings = oldRegistry }
-if arg[1] and arg[1] ~= "fallback" then
+if arg[1] then
     local oldNS = {}
     assert(loadfile(arg[1]))("DeckCentered", oldNS)
     oldRows = oldNS.categories.display

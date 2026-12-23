@@ -115,6 +115,8 @@ Trace-Source "$tooltipData/Tooltip/TooltipDataHandler.lua" 'function TooltipData
 Trace-Source "$tooltip/Mainline/GameTooltip.lua" 'GameTooltipDataMixin = CreateFromMixins(TooltipDataHandlerMixin);',
     'C_TooltipInfo.GetWorldCursor()', 'getterName = "GetWorldCursor",', 'self:ProcessInfo(tooltipInfo);', 'self:ClearHandlerInfo();'
 Trace-Source "$tooltip/Mainline/GameTooltip.xml" 'mixin="GameTooltipDataMixin"'
+# Settings window tabs have no fallback template.
+Trace-Source 'AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml' 'name="LargeSideTabButtonTemplate"'
 Trace-Source "$settings/Blizzard_Settings_Shared.toc" 'Blizzard_Keybindings.lua'
 Trace-Source "$settings/Blizzard_Keybindings.lua" 'GetBindingKey(action, nil, bindingContext)'
 Trace-Source "$nav/Blizzard_GamepadSmartNavigation.toc" '## AllowLoad: Both', 'Utility.lua', 'SmartNavigation.lua', 'SmartNavigation.xml'
