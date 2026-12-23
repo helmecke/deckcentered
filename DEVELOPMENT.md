@@ -236,10 +236,11 @@ texture path. DeckCentered does not load either ImprovedForever addon.
 
 ### Wheel API evidence
 
-Installed executable: Forever **1.60.1 (71542)**, Interface **16001** (reported
-by `tools/forever-source.ps1`). WowAddons `addon_guide` and queried API index:
-**1.60.1 (71542)**, source **2026-12-18**. Matched game UI revision:
-[`d3c9f5a2632e742b0314bd01ac547abf30d4b8f5`](https://github.com/Gethe/wow-ui-source/tree/d3c9f5a2632e742b0314bd01ac547abf30d4b8f5).
+Installed executable: Forever **1.60.1 (71619)**, Interface **16001** (reported
+by `tools/forever-source.ps1`). Queried WowAddons API index: **1.60.1 (71619)**,
+source **2026-12-22**. Matched game UI revision:
+[`2b3f09328bec9bc7ccc08aa3a15090d0307d86ac`](https://github.com/Gethe/wow-ui-source/tree/2b3f09328bec9bc7ccc08aa3a15090d0307d86ac).
+The files cited below are unchanged from 71542.
 
 - `C_GamePad.GetDeviceMappedState` may return nil. `GamePadMappedState` has a
   `sticks` array; `GamePadStick` has `x` and `y`. `C_GamePad.StickIndexToConfigName`

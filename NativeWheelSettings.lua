@@ -58,7 +58,7 @@ function ns.StartNativeWheelSettings(open)
         if not radial or not radial:IsShown() or not Eligible() or radial.isCancelled then
             return Clear()
         end
-        -- Private FrameXML layout, verified against Forever build 71542.
+        -- Private FrameXML layout, verified against Forever build 71619.
         local page = radial.mainMenuPages and radial.mainMenuPages[3]
         if not page or radial.currentPage ~= page or not page.buttons or not radial.SegmentList then
             return Clear()

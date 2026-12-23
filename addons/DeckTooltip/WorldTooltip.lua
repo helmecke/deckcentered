@@ -126,7 +126,7 @@ function ns.StartWorldTooltip()
         if not rendered or not replaced then Restore() end
     end
 
-    -- Forever 71542 (wow-ui-source d3c9f5a): SetWorldCursor and TooltipDataHandler's rebuild both
+    -- Forever 71619 (wow-ui-source 2b3f093): SetWorldCursor and TooltipDataHandler's rebuild both
     -- call ProcessInfo; dismissal calls ClearHandlerInfo or hides the frame.
     -- Also release before a ClearLines/SetOwner-based UI tooltip takes over.
     tip:HookScript("OnHide", Clear)

@@ -62,10 +62,13 @@ $nav = "${pad}SmartNavigation"
 $shared = "${pad}SharedUtility"
 $settings = 'AddOns/Blizzard_Settings_Shared'
 $edit = 'AddOns/Blizzard_EditMode'
+$tooltip = 'AddOns/Blizzard_GameTooltip'
+$tooltipData = 'AddOns/Blizzard_SharedXMLGame'
 if ($Since) {
     Write-Output "Changed files in watched areas since $Since (review with git diff):"
     git -C $Source diff --name-status $Since $rev -- "Interface/$api" "Interface/$pad*" `
-        "Interface/$settings" "Interface/$edit" Interface/ui-code-list.txt
+        "Interface/$settings" "Interface/$edit" "Interface/$tooltip" `
+        "Interface/$tooltipData/Tooltip" Interface/ui-code-list.txt
     if ($LASTEXITCODE -ne 0) { throw 'Snapshot comparison failed.' }
 }
 
@@ -92,6 +95,26 @@ Trace-Source "$pad/Bindings.xml" '<Binding name="OPENRADIAL" category="GAMEPAD_L
 Trace-Source "$pad/Utility/Bindings/HoldBindings.lua" 'function GamepadMode.OpenRadial()'
 Trace-Source "$pad/Core.lua" 'ActivateBindingContext(Enum.BindingContext.GamepadModeInGameCore)'
 Trace-Source "$pad/UI/Radials/GamepadRadial.lua" 'TriggerEvent("Gamepad.ShowMainMenu")', 'TriggerEvent("Gamepad.HideMainMenu")'
+# Private radial layout and state read by NativeWheelSettings.lua.
+$radial = "$pad/UI/Radials/GamepadRadial"
+Trace-Source "$radial.lua" 'self.mainMenuPages = {', 'self.currentPage = radial;', 'self.SegmentList[segmentIndex]',
+    'self.currentIndex = segmentIndex;', 'self.lastDistanceSq = distanceSq;', 'self.isCancelled = true',
+    'self.inputBindings = GamepadMode.CreateBindingGroup("RadialBindings");',
+    'function GamepadRadialSegmentMixin:GetIconOffset(kind)', 'function GamepadRadialSegmentMixin:GetIconLabelAnchor()'
+Trace-Source "$shared/Blizzard_GamepadSharedUtility.toc" 'InputBindingStack\BindingSetFactory.lua'
+Trace-Source "$shared/InputBindingStack/BindingSetFactory.lua" 'function GamepadMode.IsBindingGroupActive(bindingGroup)'
+# Radial position copied into WheelRing.lua: frame +312 right, background +10 up.
+Trace-Source "$radial.xml" '<Frame name="GamepadRadial" mixin="GamepadRadialMixin"', '<Anchor point="CENTER" x="312"/>',
+    '<Anchor point="CENTER" y="10"/>', 'parentArray="SegmentList"'
+# GameTooltip methods hooked by addons/DeckTooltip/WorldTooltip.lua.
+Trace-Source 'ui-code-list.txt' 'Blizzard_GameTooltip\Mainline\GameTooltip.lua', 'Blizzard_SharedXMLGame\Tooltip\TooltipDataHandler.lua'
+Trace-Source "$tooltip/Blizzard_GameTooltip.toc" '[Family]\GameTooltip.lua', '[Family]\GameTooltip.xml'
+Trace-Source "$tooltipData/Blizzard_SharedXMLGame.toc" 'Tooltip\TooltipDataHandler.lua'
+Trace-Source "$tooltipData/Tooltip/TooltipDataHandler.lua" 'function TooltipDataHandlerMixin:ProcessInfo(info)',
+    'function TooltipDataHandlerMixin:ClearHandlerInfo()', 'function TooltipDataHandlerMixin:GetPrimaryTooltipInfo()'
+Trace-Source "$tooltip/Mainline/GameTooltip.lua" 'GameTooltipDataMixin = CreateFromMixins(TooltipDataHandlerMixin);',
+    'C_TooltipInfo.GetWorldCursor()', 'getterName = "GetWorldCursor",', 'self:ProcessInfo(tooltipInfo);', 'self:ClearHandlerInfo();'
+Trace-Source "$tooltip/Mainline/GameTooltip.xml" 'mixin="GameTooltipDataMixin"'
 Trace-Source "$settings/Blizzard_Settings_Shared.toc" 'Blizzard_Keybindings.lua'
 Trace-Source "$settings/Blizzard_Keybindings.lua" 'GetBindingKey(action, nil, bindingContext)'
 Trace-Source "$nav/Blizzard_GamepadSmartNavigation.toc" '## AllowLoad: Both', 'Utility.lua', 'SmartNavigation.lua', 'SmartNavigation.xml'
