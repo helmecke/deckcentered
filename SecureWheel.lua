@@ -46,7 +46,116 @@ ring:SetAttribute("take", [[
         end
     end
     self:SetAttribute("waiting", waiting)
+    -- The directions are bound at once: they only exist as keys while the
+    -- wheel is open.
+    if not self:GetAttribute("sticks") then
+        self:SetBindingClick(true, "PADRSTICKUP", "DeckCenteredWheelStickUp", "LeftButton")
+        self:SetBindingClick(true, "PADRSTICKRIGHT", "DeckCenteredWheelStickRight", "LeftButton")
+        self:SetBindingClick(true, "PADRSTICKDOWN", "DeckCenteredWheelStickDown", "LeftButton")
+        self:SetBindingClick(true, "PADRSTICKLEFT", "DeckCenteredWheelStickLeft", "LeftButton")
+        self:SetAttribute("sticks", true)
+    end
 ]])
+
+-- Forget any aim. A stick already pushed counts only once it has been let go.
+ring:SetAttribute("arm", [[
+    self:SetAttribute("aimed", nil)
+    self:SetAttribute("sticky", nil)
+    local state = GetGamePadState()
+    local stick = state and state.sticks and state.sticks[self:GetAttribute("stick")]
+    self:SetAttribute("ready", not stick or stick.x * stick.x + stick.y * stick.y < 0.25)
+]])
+
+-- One button per stick direction: one shared by all four lost releases.
+-- Adapted from Ring.lua's aim snippet. A press or a release reads the stick;
+-- letting go (no direction held, or the stick back near center) picks. A
+-- stick springing past center must not pick across the wheel, so a release
+-- reading more than a quarter turn from the last aim keeps that aim.
+local AIM = [[
+    local ring = self:GetFrameRef("ring")
+    self:SetAttribute("type", nil)
+    self:SetAttribute("spell", nil)
+    self:SetAttribute("item", nil)
+    self:SetAttribute("macrotext", nil)
+    self:SetAttribute("unit", nil)
+    if not ring:IsShown() then return false end
+    ring:RunAttribute("take")
+
+    local direction = self:GetAttribute("direction")
+    ring:SetAttribute("held" .. direction, down or nil)
+    -- Opposite directions cannot both be held: one release went missing.
+    if down then ring:SetAttribute("held" .. (direction + 1) % 4 + 1, nil) end
+
+    local state = GetGamePadState()
+    local stick = state and state.sticks and state.sticks[ring:GetAttribute("stick")]
+    if not stick then
+        -- The controller is gone.
+        ring:Hide()
+        return false
+    end
+    local x, y = stick.x, stick.y
+    local length = x * x + y * y
+    local held = ring:GetAttribute("held1") or ring:GetAttribute("held2")
+        or ring:GetAttribute("held3") or ring:GetAttribute("held4")
+    local letGo = not down and (not held or length < 0.25)
+    if not ring:GetAttribute("ready") then
+        if letGo then
+            ring:RunAttribute("arm")
+            ring:SetAttribute("ready", true)
+            for index = 1, 4 do ring:SetAttribute("held" .. index, nil) end
+        end
+        return false
+    end
+
+    -- Slot 1 is at the top, then clockwise; the nearest one to the stick.
+    local slot, best
+    if length >= 0.04 then
+        for index = 1, 8 do
+            local angle = math.pi / 2 - (index - 1) * math.pi / 4
+            local dot = x * math.cos(angle) + y * math.sin(angle)
+            if not best or dot > best then slot, best = index, dot end
+        end
+    end
+    local before = ring:GetAttribute("sticky")
+    if slot and before and not down then
+        local angle = math.pi / 2 - (before - 1) * math.pi / 4
+        if x * math.cos(angle) + y * math.sin(angle) <= 0.01 then slot = nil end
+    end
+    if down then
+        ring:SetAttribute("aimed", true)
+        ring:SetAttribute("sticky", slot or direction * 2 - 1)
+        return false
+    end
+    if not letGo then
+        if slot then ring:SetAttribute("sticky", slot) end
+        return false
+    end
+    local aimed = ring:GetAttribute("aimed")
+    ring:RunAttribute("arm")
+    for index = 1, 4 do ring:SetAttribute("held" .. index, nil) end
+    if not aimed then return false end
+
+    local pick = slot or before
+    local prefix = "w" .. ring:GetAttribute("active") .. "-" .. ring:GetAttribute("page") .. "-" .. pick
+    local kind = ring:GetAttribute(prefix .. "-kind")
+    -- An empty or disabled slot leaves the wheel open.
+    if not kind then return false end
+    local value = ring:GetAttribute(prefix .. "-value")
+    local unit = ring:GetAttribute(prefix .. "-unit")
+    ring:Hide()
+    -- An empty party position must not fall back to another target.
+    if unit and not UnitExists(unit) then return false end
+    if kind == "activate" then return false end
+    if kind == "spell" then
+        self:SetAttribute("spell", value)
+    elseif kind == "item" then
+        self:SetAttribute("item", value)
+    elseif kind == "macro" then
+        self:SetAttribute("macrotext", value)
+    end
+    self:SetAttribute("unit", unit)
+    self:SetAttribute("type", kind)
+]]
 
 -- A launcher acts on a key's press, and on the one up click of a macro's
 -- "/click <name> Macro".
@@ -84,6 +193,18 @@ local function SecureButton(name, snippet, ...)
     return button
 end
 
+for direction, name in ipairs({ "Up", "Right", "Down", "Left" }) do
+    local button = CreateFrame("Button", "DeckCenteredWheelStick" .. name, UIParent, "SecureActionButtonTemplate")
+    button:SetSize(1, 1)
+    button:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -20, 20)
+    button:RegisterForClicks("AnyDown", "AnyUp")
+    -- The commit is a release, whatever ActionButtonUseKeyDown says.
+    button:SetAttribute("useOnKeyDown", false)
+    button:SetAttribute("direction", direction)
+    SecureHandlerSetFrameRef(button, "ring", ring)
+    SecureHandlerWrapScript(button, "OnClick", ring, AIM)
+end
+
 SecureButton("DeckCenteredWheelClose", [[
     self:GetFrameRef("ring"):Hide()
 ]], "AnyDown")
@@ -95,6 +216,7 @@ SecureButton("DeckCenteredWheelPage", [[
     local pages = ring:GetAttribute("w" .. ring:GetAttribute("active") .. "-pages")
     local step = button == "previous" and -1 or 1
     ring:SetAttribute("page", (ring:GetAttribute("page") - 1 + step) % pages + 1)
+    ring:RunAttribute("arm")
 ]], "AnyDown")
 
 -- The previous value is saved before a change, so a reload or a crash with a
@@ -151,6 +273,7 @@ end
 
 SecureHandlerWrapScript(ring, "OnShow", ring, [[
     self:RunAttribute("take")
+    self:RunAttribute("arm")
 ]])
 SecureHandlerWrapScript(ring, "OnHide", ring, [[
     -- Hidden with its parent, the ring must not come back with it.
@@ -159,6 +282,10 @@ SecureHandlerWrapScript(ring, "OnHide", ring, [[
     self:SetAttribute("waiting", nil)
     for index = 1, 3 do
         self:SetAttribute("bound" .. index, nil)
+    end
+    self:SetAttribute("sticks", nil)
+    for index = 1, 4 do
+        self:SetAttribute("held" .. index, nil)
     end
 ]])
 

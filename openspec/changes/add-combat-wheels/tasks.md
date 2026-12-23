@@ -18,8 +18,8 @@ Read the [client trial](design.md#client-trial) results before starting.
 ## 3. Picking entries
 
 - [x] 3.1 Save, switch and restore `GamePadStickAxisButtons`; verify normal close, refused change, refused restore retried after combat, and recovery at login.
-- [ ] 3.2 Implement aim and release with one button per stick direction and the opposite-slot protection; verify one pick per release, including the diagonal and rolling sequences the trial missed, no pick without aim, none on empty or disabled slots, and correct results for a flick that springs past center.
-- [ ] 3.3 Run spell, item and macro entries from the commit click; verify the exact secure attributes, one action per pick, and no attributes left over from the previous pick.
+- [x] 3.2 Implement aim and release with one button per stick direction and the opposite-slot protection; verify one pick per release, including the diagonal and rolling sequences the trial missed, no pick without aim, none on empty or disabled slots, and correct results for a flick that springs past center.
+- [x] 3.3 Run spell, item and macro entries from the commit click; verify the exact secure attributes, one action per pick, and no attributes left over from the previous pick.
 - [ ] 3.4 Run callbacks after the one-poll confirmation; verify an error leaves the wheel usable and a disconnect before confirmation discards the pick.
 - [ ] 3.5 Add player and party entries with live names; verify target, cast on member, replaced member and empty position, including that an empty position never affects another unit.
 
