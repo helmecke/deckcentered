@@ -105,8 +105,9 @@ Trace-Source "$radial.lua" 'self.mainMenuPages = {', 'self.currentPage = radial;
     'function GamepadRadialSegmentMixin:GetIconOffset(kind)', 'function GamepadRadialSegmentMixin:GetIconLabelAnchor()'
 Trace-Source "$shared/Blizzard_GamepadSharedUtility.toc" 'InputBindingStack\BindingSetFactory.lua'
 Trace-Source "$shared/InputBindingStack/BindingSetFactory.lua" 'function GamepadMode.IsBindingGroupActive(bindingGroup)'
-# Radial position copied into WheelRing.lua: frame +312 right, background +10 up.
+# WheelRing.lua reads GamepadRadial.Background, falling back to frame +312, art +10.
 Trace-Source "$radial.xml" '<Frame name="GamepadRadial" mixin="GamepadRadialMixin"', '<Anchor point="CENTER" x="312"/>',
+    '<Texture parentKey="Background"',
     '<Anchor point="CENTER" y="10"/>', 'parentArray="SegmentList"'
 # GameTooltip methods hooked by addons/DeckTooltip/WorldTooltip.lua.
 Trace-Source 'ui-code-list.txt' 'Blizzard_GameTooltip\Mainline\GameTooltip.lua', 'Blizzard_SharedXMLGame\Tooltip\TooltipDataHandler.lua'

@@ -4,7 +4,8 @@ local _, ns = ...
 
 -- Measured from GamepadRadial with /if probe.
 local WHEEL_WIDTH, WHEEL_HEIGHT = 540, 541
--- GamepadRadial.xml: frame center +312 right, Background +10 up.
+-- GamepadRadial.xml: frame center +312 right, Background +10 up. Used when the
+-- live wheel cannot be read.
 local RADIAL_X, RADIAL_Y = 312, 10
 -- Include the header, footer and labels in the fit, not just the artwork.
 local FIT_HALF_WIDTH, FIT_TOP, FIT_BOTTOM = 295, 350, 385
@@ -63,11 +64,26 @@ local function SetSlotIcon(texture, icon)
     end
 end
 
+-- Where Blizzard's wheel art is now, as an offset from the screen center in
+-- UIParent units. Other addons may have moved it. Read only.
+local function RadialCenter()
+    local background = GamepadRadial and GamepadRadial.Background
+    if not background then return RADIAL_X, RADIAL_Y end
+    local x, y = background:GetCenter()
+    local centerX, centerY = UIParent:GetCenter()
+    local scale, parentScale = background:GetEffectiveScale(), UIParent:GetEffectiveScale()
+    for _, value in ipairs({ x or false, y or false, centerX or false, centerY or false,
+        scale or false, parentScale or false }) do
+        if issecretvalue(value) or not value then return RADIAL_X, RADIAL_Y end
+    end
+    return x * scale / parentScale - centerX, y * scale / parentScale - centerY
+end
+
 function ns.CreateWheelRing()
     -- Keep native offsets in UIParent units when the ring scales.
     local anchor = CreateFrame("Frame", nil, UIParent)
     anchor:SetSize(1, 1)
-    anchor:SetPoint("CENTER", UIParent, "CENTER", RADIAL_X, RADIAL_Y)
+    anchor:SetPoint("CENTER", UIParent, "CENTER", RADIAL_X, RADIAL_Y) -- until fitted
     local ring = CreateFrame("Frame", nil, anchor)
     ring:SetSize(WHEEL_WIDTH, WHEEL_HEIGHT)
     ring:SetPoint("CENTER", anchor, "CENTER")
@@ -153,10 +169,11 @@ function ns.CreateWheelRing()
             local maxX = math.max(0, width / 2 - FIT_HALF_WIDTH * scale)
             local minY = FIT_BOTTOM * scale - height / 2
             local maxY = height / 2 - FIT_TOP * scale
+            local x, y = RadialCenter()
             ring:SetScale(scale)
             anchor:ClearAllPoints()
-            anchor:SetPoint("CENTER", UIParent, "CENTER", math.min(RADIAL_X, maxX),
-                math.max(minY, math.min(RADIAL_Y, maxY)))
+            anchor:SetPoint("CENTER", UIParent, "CENTER", math.max(-maxX, math.min(x, maxX)),
+                math.max(minY, math.min(y, maxY)))
         end
     end
 

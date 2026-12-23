@@ -409,9 +409,12 @@ methods the combat-safe wheels rely on.
   reference for aiming and the two deadzones. The wheel does not call the
   native radial mixin or join the native focus stack.
 - `Blizzard_Gamepad/UI/Radials/GamepadRadial.xml:119–123,152–155` places the
-  radial artwork 312 `UIParent` units right and 10 up from screen center.
-  A separate, unscaled anchor preserves that offset for all shared wheels
-  when fitting labels and prompts to the screen.
+  radial artwork 312 `UIParent` units right and 10 up from screen center, and
+  other addons may move it. Each fit, including every open, reads the current
+  center of `GamepadRadial.Background`, converts it with effective scales and
+  applies it to a separate, unscaled anchor, shifted inward only as far as
+  labels and prompts need. It only reads Blizzard's frame, and uses 312,10
+  when the frame, texture or coordinates are unavailable or secret.
 - `GamepadRadial.lua:1095–1115` hides unset segment frames, leaving the
   wheel background visible. `:78–107` applies disabled styling to occupied
   segments that have a disabled handler. DeckCentered follows the unset

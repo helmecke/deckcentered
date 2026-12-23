@@ -20,6 +20,26 @@ DeckCentered SHALL expose a public method any addon can use to open a wheel with
 - **WHEN** an addon submits malformed wheel data, such as an entry without a callback
 - **THEN** the API rejects the request without altering the current wheel or its controls
 
+### Requirement: Native radial position
+
+DeckCentered SHALL place every shared wheel's artwork where Blizzard's main gamepad radial artwork is when the wheel opens, even if another addon moved it, and SHALL only read that radial. Without a readable position it SHALL use the Forever 71619 default, 312 `UIParent` units right and 10 up from the center. Responsive scaling SHALL shift the wheel inward only as needed to fit on-screen.
+
+#### Scenario: The native position fits
+- **WHEN** Custom or an addon wheel opens and its full layout fits at the native radial position
+- **THEN** the artwork center stays at that position, including on Steam Deck
+
+#### Scenario: The native position would clip
+- **WHEN** the display size or UI scale would place part of the layout beyond an edge
+- **THEN** the wheel scales and moves inward only as needed to fit, and returns to the native position when it fits again
+
+#### Scenario: Blizzard's radial was moved
+- **WHEN** Blizzard's radial is moved, including to the center or left of it, and a wheel then opens, in or out of combat
+- **THEN** the wheel's artwork center is at the new position, subject only to the inward shift needed to fit
+
+#### Scenario: The native position is unavailable
+- **WHEN** Blizzard's radial, its artwork or its position cannot be read
+- **THEN** the wheel uses the default position
+
 ### Requirement: Cancellation and input cleanup
 
 DeckCentered SHALL cancel a wheel on B, a press of the launcher that opened it, the opening of Blizzard's wheel, or loss of eligible controller input. It SHALL release temporary input ownership on close, interruption or reload and SHALL NOT change saved bindings. It SHALL preserve native single-Menu handling and DeckCentered's eligible Menu double tap.

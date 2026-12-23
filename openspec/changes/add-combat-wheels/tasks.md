@@ -42,3 +42,4 @@ Read the [client trial](design.md#client-trial) results before starting.
 
 - [x] 6.1 Add the relied-on secure templates and restricted methods to `tools/forever-source.ps1`; verify it exits 0 against the installed build.
 - [x] 6.2 Run `powershell -NoProfile -File tools/check.ps1`; verify exit 0 and that the isolated packages contain the new files and MIT notice without either ImprovedForever addon.
+- [x] 6.3 Open every wheel where Blizzard's radial is now; verify in Lua the default, a moved and a differently scaled radial, unavailable coordinates, the inward shift on both sides and opening in combat.
