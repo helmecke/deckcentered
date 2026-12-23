@@ -7,6 +7,7 @@
 Locales.lua
 ScreenPlacement.lua
 SettingsRegistry.lua
+BindingOwner.lua
 SettingsInput.lua
 MenuDoubleTap.lua
 WheelInput.xml

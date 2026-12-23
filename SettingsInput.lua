@@ -43,8 +43,8 @@ function ns.AttachSettingsInput(window, refresh, move, activate)
     text:SetPoint("RIGHT", -10, 0)
     text:SetJustifyH("CENTER")
     footer:Hide()
-    local owner, active, failed, changingBindings
-    local targets = {}
+    local binder, failed
+    local order = {}
     local menus = {}
     local callbacks = {}
     local update
@@ -73,7 +73,7 @@ function ns.AttachSettingsInput(window, refresh, move, activate)
     end
 
     local function Handle(action)
-        if not active or not window:IsVisible() or Blocked() or not ns.GamepadModeEnabled() then
+        if not binder.Active() or not window:IsVisible() or Blocked() or not ns.GamepadModeEnabled() then
             update()
             return
         end
@@ -87,40 +87,26 @@ function ns.AttachSettingsInput(window, refresh, move, activate)
     end
 
     local function CreateBindings()
-        if owner then return true end
+        if binder then return true end
         if not GAMEPAD_DPAD_TOP or not GAMEPAD_DPAD_BOTTOM
             or not GAMEPAD_FACE_BOTTOM or not GAMEPAD_FACE_RIGHT
             or not GAMEPAD_SHOULDER_LEFT or not GAMEPAD_SHOULDER_RIGHT then return false end
-        owner = CreateFrame("Frame", nil, UIParent, "SecureHandlerStateTemplate")
-        owner:SetAttribute("_onstate-combat", [[
-            if newstate == "combat" then self:ClearBindings() end
-        ]])
-        RegisterAttributeDriver(owner, "state-combat", "[combat] combat; normal")
+        local controls = {}
         for index, entry in ipairs({
             { GAMEPAD_DPAD_TOP, "up" }, { GAMEPAD_DPAD_BOTTOM, "down" },
             { GAMEPAD_FACE_BOTTOM, "activate" }, { GAMEPAD_FACE_RIGHT, "close" },
             { GAMEPAD_SHOULDER_LEFT, "previous" }, { GAMEPAD_SHOULDER_RIGHT, "next" },
         }) do
             local action = entry[2]
-            local name = "DeckCenteredSettingsInput" .. index
-            local button = CreateFrame("Button", name, UIParent)
-            button:RegisterForClicks("AnyDown")
-            button:SetScript("OnClick", function() Handle(action) end)
-            targets[#targets + 1] = { key = entry[1], name = name, action = action }
+            order[index] = action
+            controls[index] = { key = entry[1], click = function() Handle(action) end }
         end
+        binder = ns.NewBindingOwner("DeckCenteredSettingsInput", controls)
         return true
     end
 
-    local function Release()
-        if not active then return end
-        active = false
-        changingBindings = true
-        if not InCombatLockdown() then ClearOverrideBindings(owner) end
-        changingBindings = false
-    end
-
     update = function()
-        if changingBindings then return end
+        if binder and binder.Busy() then return end
         local entry = window.deckCenteredTabs[window.deckCenteredSelectedTab]
         local rows = entry and entry.rows and #entry.rows or 0
         local tabs = #window.deckCenteredTabs > 1
@@ -128,28 +114,16 @@ function ns.AttachSettingsInput(window, refresh, move, activate)
             activate = rows > 0, close = true }
         local focused = rows > 0 and window:IsVisible()
             and ns.GamepadModeEnabled() and not Blocked() and not failed and CreateBindings()
-        if active and (active.up ~= actions.up or active.next ~= tabs) then Release() end
-        if focused and not active then
-            changingBindings = true
-            for _, target in ipairs(targets) do
-                if actions[target.action] then
-                    SetOverrideBindingClick(owner, true, target.key, target.name, "LeftButton")
-                end
-            end
-            changingBindings = false
-            active = actions
-        end
         if focused then
-            for _, target in ipairs(targets) do
-                if actions[target.action] and GetBindingAction(target.key, true) ~= "CLICK " .. target.name .. ":LeftButton" then
-                    Release()
-                    failed = true
-                    focused = false
-                    break
-                end
+            local wanted = {}
+            for index, action in ipairs(order) do wanted[index] = actions[action] end
+            -- A competing override keeps input released until the window reopens.
+            if not binder.Bind(wanted) then
+                failed = true
+                focused = false
             end
-        elseif not focused and active then
-            Release()
+        elseif binder then
+            binder.Release()
         end
         Focused(focused)
         if focused then

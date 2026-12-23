@@ -3,8 +3,8 @@ local _, ns = ...
 local AIM_SQ, CENTER_SQ = 0.25, 0.04
 local SLOTS_PER_PAGE = 8
 local bindingName = "DECKCENTERED_CUSTOM_WHEEL"
-local ring, owner, session
-local targets = {}
+local ring, binder, session
+local keys = {}
 local stickObserver = DeckCenteredWheelStickObserver
 local cameraCapture = DeckCenteredWheelCameraCapture
 local movementPending, cameraPending
@@ -81,8 +81,7 @@ function ns.CancelWheel()
     ResetStickCapture()
     stickObserver:Hide()
     ring.frame:Hide()
-    -- The state driver clears bindings itself if the lock is already active.
-    if not InCombatLockdown() then ClearOverrideBindings(owner) end
+    binder.Release()
 end
 
 local function ReadStick(state, index)
@@ -159,16 +158,16 @@ end
 local function Render()
     local current = session
     if not current then return end
-    local controls, labels = current.controls, ns.labels
+    local labels = ns.labels
     local closing = ""
-    if controls[3] == true then
-        closing = Glyph(targets[3].key, "B") .. labels.close
+    if binder.IsBound(3) then
+        closing = Glyph(keys[3], "B") .. labels.close
     elseif current.firstKey or current.secondKey then
         closing = labels.wheelLauncherClose
     end
     ring.render(current.data, current.page,
-        controls[1] == true and Glyph(targets[1].key, "LB"),
-        controls[2] == true and Glyph(targets[2].key, "RB"),
+        binder.IsBound(1) and Glyph(keys[1], "LB"),
+        binder.IsBound(2) and Glyph(keys[2], "RB"),
         closing)
 end
 
@@ -184,24 +183,6 @@ local function Press(step)
     Render()
 end
 
-local function BindAvailableControls()
-    local current = session
-    if not current then return false end
-    local changed
-    for index, target in ipairs(targets) do
-        -- If gameplay got the press, let it get the release first.
-        if current.controls[index] == "waiting" and not IsKeyDown(target.key, true) then
-            SetOverrideBindingClick(owner, true, target.key, target.name, "LeftButton")
-            current.controls[index] = true
-            changed = true
-        end
-        if current.controls[index] == true and GetBindingAction(target.key, true) ~= target.action then
-            return false
-        end
-    end
-    return true, changed
-end
-
 local function Update()
     local current = session
     if not current then return end
@@ -211,7 +192,8 @@ local function Update()
     if firstKey ~= current.firstKey or secondKey ~= current.secondKey then
         return ns.CancelWheel()
     end
-    local available, changed = BindAvailableControls()
+    -- If gameplay got a press, let it get the release first.
+    local available, changed = binder.Bind(current.wanted, true)
     if not available then return ns.CancelWheel() end
     local lengthSq = stick.x * stick.x + stick.y * stick.y
     local entries = current.data.pages[current.page].entries
@@ -251,22 +233,16 @@ end
 
 local function CreateControls()
     ring = ns.CreateWheelRing()
-    owner = CreateFrame("Frame", nil, UIParent, "SecureHandlerStateTemplate")
-    owner:SetAttribute("_onstate-combat", [[
-        if newstate == "combat" then self:ClearBindings() end
-    ]])
-    RegisterAttributeDriver(owner, "state-combat", "[combat] combat; normal")
+    local controls = {}
     for index, control in ipairs({
         { key = GAMEPAD_SHOULDER_LEFT, step = -1 },
         { key = GAMEPAD_SHOULDER_RIGHT, step = 1 },
         { key = GAMEPAD_FACE_RIGHT, step = 0 },
     }) do
-        local name = "DeckCenteredWheelControl" .. index
-        local button = CreateFrame("Button", name, UIParent)
-        button:RegisterForClicks("AnyDown")
-        button:SetScript("OnClick", function() Press(control.step) end)
-        targets[index] = { key = control.key, name = name, action = "CLICK " .. name .. ":LeftButton" }
+        keys[index] = control.key
+        controls[index] = { key = control.key, click = function() Press(control.step) end }
     end
+    binder = ns.NewBindingOwner("DeckCenteredWheelControl", controls)
     ring.frame:SetScript("OnHide", ns.CancelWheel)
     stickObserver:SetScript("OnGamePadStick", ObserveStick)
     stickObserver:SetScript("OnHide", ns.CancelWheel)
@@ -335,16 +311,16 @@ function DeckCentered:OpenWheel(spec)
     ns.CancelWheel()
     if ns.CancelMenuGesture then ns.CancelMenuGesture() end
     local firstKey, secondKey = GetBindingKey(bindingName)
+    -- The launcher's own keys keep their binding.
+    local wanted = {}
+    for i, key in ipairs(keys) do
+        wanted[i] = (i == 3 or #data.pages > 1) and key ~= firstKey and key ~= secondKey
+    end
     session = {
         data = data, device = device, stick = index, ready = IsCentered(stick),
-        page = 1, controls = {}, firstKey = firstKey, secondKey = secondKey,
+        page = 1, wanted = wanted, firstKey = firstKey, secondKey = secondKey,
     }
-    for i, target in ipairs(targets) do
-        if (i == 3 or #data.pages > 1) and target.key ~= firstKey and target.key ~= secondKey then
-            session.controls[i] = "waiting"
-        end
-    end
-    if not BindAvailableControls() then
+    if not binder.Bind(wanted, true) then
         ns.CancelWheel()
         return false, "Wheel controls unavailable"
     end

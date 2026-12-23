@@ -147,6 +147,7 @@ local function LoadHost()
     Load("Locales.lua")
     Load("SettingsRegistry.lua")
     Load("WheelRing.lua")
+    Load("BindingOwner.lua")
     Load("Wheel.lua")
     Load("CustomWheel.lua")
 end
