@@ -38,13 +38,10 @@ C_Timer = { After = function(_, callback) pending = callback end }
 local bound = false
 GamepadMode = { IsBindingGroupActive = function() return bound end }
 DeckCenteredDB = { nativeWheelSettings = true }
-local ns = {
-    SettingsWindowVisible = function() return false end,
-    WheelIsOpen = function() return false end,
-    GamepadModeEnabled = function() return true end,
-    NativeInputBlocked = function() return false end,
-    CancelMenuGesture = noop,
-}
+local ns = {}
+assert(loadfile("InputState.lua"))("DeckCentered", ns)
+ns.GamepadModeEnabled = function() return true end
+ns.NativeInputBlocked = function() return false end
 
 local right = { buttons = { "time", "calendar", [5] = "pvp" } }
 GamepadRadial = NewWidget()

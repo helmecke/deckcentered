@@ -61,11 +61,6 @@ local function BuildPages(spec)
     return { title = spec.title, pages = pages, emptyText = spec.emptyText or ns.labels.wheelEmpty }
 end
 
-local function Blocked()
-    return not UIParent:IsVisible() or ns.NativeInputBlocked() or (GamepadRadial and GamepadRadial:IsShown())
-        or ns.SettingsWindowVisible()
-end
-
 function ns.WheelIsOpen()
     return session ~= nil
 end
@@ -84,12 +79,14 @@ function ns.CancelWheel()
     binder.Release()
 end
 
+ns.AddSurface("wheel", ns.WheelIsOpen, ns.CancelWheel)
+
 local function ReadStick(state, index)
     return state and state.sticks and state.sticks[index]
 end
 
 local function CanReadController()
-    return not Blocked() and C_GamePad.IsEnabled()
+    return not ns.WheelBlocked() and C_GamePad.IsEnabled()
 end
 
 local function CurrentStick()
@@ -216,7 +213,7 @@ local function Update()
             return ns.CancelWheel()
         end
         ns.CancelWheel()
-        if not Blocked() then xpcall(entry.activate, geterrorhandler()) end
+        if not ns.WheelBlocked() then xpcall(entry.activate, geterrorhandler()) end
         return
     end
 
@@ -273,14 +270,14 @@ local function CreateControls()
     EventRegistry:RegisterCallback("Gamepad.ShowMainMenu", ns.CancelWheel, ring)
     EventRegistry:RegisterCallback("MenuProxy.OnShow", ns.CancelWheel, ring)
     EventRegistry:RegisterCallback("Gamepad.RefreshFrameFocus", function()
-        if session and Blocked() then ns.CancelWheel() end
+        if session and ns.WheelBlocked() then ns.CancelWheel() end
     end, ring)
 end
 
 function DeckCentered:OpenWheel(spec)
     local data, reason = BuildPages(spec)
     if not data then return false, reason end
-    if Blocked() then return false, "Wheel unavailable while another UI has input or in combat" end
+    if ns.WheelBlocked() then return false, "Wheel unavailable while another UI has input or in combat" end
     if not C_GamePad.IsEnabled() or #C_GamePad.GetAllDeviceIDs() == 0 then
         ns.missingController = true
         return false, "No controller available"
@@ -309,7 +306,7 @@ function DeckCentered:OpenWheel(spec)
         return false, "Wheel stick controls unavailable"
     end
     ns.CancelWheel()
-    if ns.CancelMenuGesture then ns.CancelMenuGesture() end
+    ns.ClaimInput("wheel")
     local firstKey, secondKey = GetBindingKey(bindingName)
     -- The launcher's own keys keep their binding.
     local wanted = {}

@@ -5,11 +5,7 @@ local activeDevice, mapped, connected, cameraName = device, true, true, "Camera"
 local x, y = 0, 0
 local firstKey, secondKey
 local errors, taps, printed = {}, 0, {}
-local ns = {
-    NativeInputBlocked = function() return combat or native end,
-    SettingsWindowVisible = function() return settings end,
-    CancelMenuGesture = function() taps = taps + 1 end,
-}
+local ns = {}
 
 local function noOp() end
 local function Region()
@@ -146,6 +142,10 @@ end
 local function LoadHost()
     Load("Locales.lua")
     Load("SettingsRegistry.lua")
+    Load("InputState.lua")
+    ns.NativeInputBlocked = function() return combat or native end
+    ns.AddSurface("window", function() return settings end)
+    ns.AddSurface("gesture", nil, function() taps = taps + 1 end)
     Load("WheelRing.lua")
     Load("BindingOwner.lua")
     Load("Wheel.lua")

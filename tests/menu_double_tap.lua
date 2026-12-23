@@ -13,7 +13,7 @@ assert(not press(false, 1.4))
 assert(not press(true, 1.731), "late second press")
 print("Menu press timing: ok")
 
-assert(loadfile("SettingsInput.lua"))("DeckCentered", ns)
+assert(loadfile("InputState.lua"))("DeckCentered", ns)
 local callbacks, timers, observer = {}, {}
 local now, down, shown, combat, visible, opened = 0, false, false, false, false, 0
 local native = { isUIFocused = false }
@@ -46,7 +46,8 @@ for _, name in ipairs(ns.settingsBlockers) do
     _G[name] = { HookScript = function(self, key, fn) self[key] = fn end,
         IsVisible = function(self) return self.visible end }
 end
-ns.StartMenuObserver(function() opened = opened + 1 end, function() return visible end)
+ns.AddSurface("window", function() return visible end)
+ns.StartMenuObserver(function() opened = opened + 1 end)
 local function tick()
     now = now + 0.05
     observer.OnUpdate()
@@ -135,7 +136,7 @@ assert(opened == 0, "radial still visible")
 first()
 second()
 local stale = table.remove(timers)
-ns.CancelMenuGesture()
+ns.CancelSurface("gesture")
 first()
 second()
 stale()

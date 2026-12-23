@@ -257,8 +257,8 @@ The files cited below are unchanged from 71542.
   `Macro` and the synthetic up edge. It has no secure action attributes.
 - The index lists `SetOverrideBindingClick`, `GetBindingAction`,
   `GetBindingKey`, `ClearOverrideBindings`, `RegisterAttributeDriver`, and
-  `InCombatLockdown` as runtime globals. The wheel follows `SettingsInput.lua`'s
-  secure state driver to clear overrides at combat entry;
+  `InCombatLockdown` as runtime globals. The wheel and settings window share
+  `BindingOwner.lua`'s secure state driver to clear overrides at combat entry;
   `Blizzard_RestrictedAddOnEnvironment/SecureStateDriver.lua:8` and
   `RestrictedFrames.lua:537–562` contain the matching source.
 - The index documents gamepad disconnect/configuration and activity events,

@@ -73,6 +73,7 @@ end
 local ns = {}
 function GetLocale() return "enUS" end
 assert(loadfile("Locales.lua"))("DeckCentered", ns)
+assert(loadfile("InputState.lua"))("DeckCentered", ns)
 assert(loadfile("BindingOwner.lua"))("DeckCentered", ns)
 assert(loadfile("SettingsInput.lua"))("DeckCentered", ns)
 local win = CreateFrame()

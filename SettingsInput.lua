@@ -1,26 +1,5 @@
 local _, ns = ...
 
-ns.settingsBlockers = { "SettingsPanel", "EditModeManagerFrame", "GameMenuFrame",
-    "StaticPopup1", "StaticPopup2", "StaticPopup3", "StaticPopup4" }
-
-function ns.GamepadModeEnabled()
-    return Enum.InputDeviceInterfaceType
-        and C_CVar.GetCVar("InputDeviceInterfaceStyle") == tostring(Enum.InputDeviceInterfaceType.Gamepad)
-end
-
-function ns.NativeInputBlocked()
-    if InCombatLockdown() then return true end
-    local native = GamepadMode and GamepadMode.FrameControlsManager
-    if native and native.isUIFocused then return true end
-    local manager = Menu and Menu.GetManager and Menu.GetManager()
-    if manager and manager:IsAnyMenuOpen() then return true end
-    for _, name in ipairs(ns.settingsBlockers) do
-        local frame = _G[name]
-        if frame and frame:IsVisible() then return true end
-    end
-    return false
-end
-
 -- Uses the same UI keys as Blizzard_GamepadSmartNavigation, not gameplay binds.
 -- Never join Blizzard's focus stack from addon code.
 function ns.AttachSettingsInput(window, refresh, move, activate)
@@ -45,13 +24,8 @@ function ns.AttachSettingsInput(window, refresh, move, activate)
     footer:Hide()
     local binder, failed
     local order = {}
-    local menus = {}
-    local callbacks = {}
     local update
-
-    local function Blocked()
-        return next(menus) or (GamepadRadial and GamepadRadial:IsShown()) or ns.NativeInputBlocked()
-    end
+    local Blocked = ns.WatchSettingsBlockers(function() update() end)
 
     local function Focused(value)
         value = not not value
@@ -145,24 +119,6 @@ function ns.AttachSettingsInput(window, refresh, move, activate)
     window.deckCenteredUpdateInput = update
     window:HookScript("OnShow", function() failed = false; update() end)
     window:HookScript("OnHide", update)
-
-    if EventRegistry and EventRegistry.RegisterCallback then
-        EventRegistry:RegisterCallback("MenuProxy.OnShow", function(_, frame)
-            menus[frame] = true
-            update()
-        end, callbacks)
-        EventRegistry:RegisterCallback("MenuProxy.OnHide", function(_, frame)
-            menus[frame] = nil
-            update()
-        end, callbacks)
-    end
-    for _, name in ipairs(ns.settingsBlockers) do
-        local frame = _G[name]
-        if frame then
-            frame:HookScript("OnShow", function() update() end)
-            frame:HookScript("OnHide", function() update() end)
-        end
-    end
 
     local events = CreateFrame("Frame")
     for _, event in ipairs({ "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "CVAR_UPDATE",

@@ -147,15 +147,16 @@ EventRegistry = { RegisterCallback = function(_, event, fn) menuEvents[event] = 
 C_Timer = { After = function(_, fn) timer = fn end }
 Frame.HookScript = Frame.SetScript
 local ns = {
-    GamepadModeEnabled = function() return true end,
-    NativeInputBlocked = function() return SettingsPanel:IsShown() end,
-    settingsBlockers = { "SettingsPanel" },
     StartNativeWheelSettings = function() end,
     AttachSettingsInput = function(_, _, step, press) move, activate = step, press end,
 }
 assert(loadfile("Locales.lua"))("DeckCentered", ns)
 assert(loadfile("ScreenPlacement.lua"))("DeckCentered", ns)
 assert(loadfile("SettingsRegistry.lua"))("DeckCentered", ns)
+assert(loadfile("InputState.lua"))("DeckCentered", ns)
+ns.GamepadModeEnabled = function() return true end
+ns.NativeInputBlocked = function() return SettingsPanel:IsShown() end
+ns.settingsBlockers = { "SettingsPanel" }
 assert(loadfile("MenuDoubleTap.lua"))("DeckCentered", ns)
 assert(loadfile("Wheel.lua"))("DeckCentered", ns)
 assert(loadfile("DeckCentered.lua"))("DeckCentered", ns)

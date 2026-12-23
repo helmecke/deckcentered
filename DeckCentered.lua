@@ -328,7 +328,7 @@ local function CreateWindow()
                 get = function() return DeckCenteredDB.menuDoubleTap end,
                 set = function(value)
                     DeckCenteredDB.menuDoubleTap = value
-                    ns.CancelMenuGesture()
+                    ns.CancelSurface("gesture")
                 end,
             }, {
                 source = ADDON_NAME, label = L.nativeWheelSettings,
@@ -367,9 +367,7 @@ end
 
 local windowReady
 
-function ns.SettingsWindowVisible()
-    return window and window:IsShown()
-end
+ns.AddSurface("window", function() return window and window:IsShown() end)
 
 function ns.SettingsChanged()
     if windowReady and window:IsShown() then SyncCategories() end
@@ -382,8 +380,7 @@ local function ReportOpenFailure(err)
 end
 
 local function OpenWindow()
-    ns.CancelMenuGesture()
-    ns.CancelWheel()
+    ns.ClaimInput("window")
     if not windowReady then
         local ok, created = pcall(CreateWindow)
         if not ok then
@@ -467,7 +464,7 @@ loader:SetScript("OnEvent", function(self, _, addonName)
     DeckCenteredDB = type(DeckCenteredDB) == "table" and DeckCenteredDB or {}
     DeckCenteredDB.menuDoubleTap = DeckCenteredDB.menuDoubleTap ~= false
     DeckCenteredDB.nativeWheelSettings = DeckCenteredDB.nativeWheelSettings ~= false
-    ns.StartMenuObserver(OpenWindow, function() return ns.SettingsWindowVisible() or ns.WheelIsOpen() end)
+    ns.StartMenuObserver(OpenWindow)
     ns.StartNativeWheelSettings(OpenWindow)
     RegisterSettingsLauncher()
 end)

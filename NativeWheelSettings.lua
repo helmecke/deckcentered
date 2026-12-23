@@ -15,8 +15,8 @@ function ns.StartNativeWheelSettings(open)
     end
 
     local function Eligible()
-        return DeckCenteredDB.nativeWheelSettings and not ns.SettingsWindowVisible()
-            and not ns.WheelIsOpen() and ns.GamepadModeEnabled() and not ns.NativeInputBlocked()
+        return DeckCenteredDB.nativeWheelSettings and not ns.AnySurfaceOpen()
+            and ns.GamepadModeEnabled() and not ns.NativeInputBlocked()
     end
 
     local function Dismiss(radial)
@@ -84,7 +84,7 @@ function ns.StartNativeWheelSettings(open)
             ---@diagnostic disable-next-line: undefined-field
             if radial:IsForbidden() or not radial.inputBindings
                 or not (GamepadMode and GamepadMode.IsBindingGroupActive) then return end
-            ns.CancelMenuGesture()
+            ns.CancelSurface("gesture")
             if pcall(Dismiss, radial) and not radial:IsShown() then
                 C_Timer.After(0, function()
                     ---@diagnostic disable-next-line: undefined-field

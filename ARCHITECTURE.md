@@ -31,6 +31,12 @@ where practical. The core may still have private implementation details.
 Develop common infrastructure from real needs rather than building a general
 framework before its first consumers exist.
 
+Temporary controller input has two private modules.
+[BindingOwner](BindingOwner.lua) is the only place that takes override
+bindings; it releases them safely around combat and on conflicts.
+[InputState](InputState.lua) decides when input is blocked and which of the
+settings window, wheel or Menu gesture cancels the others.
+
 ## Extension interface
 
 The first public prototype is `DeckCentered:RegisterSettings(spec)`.

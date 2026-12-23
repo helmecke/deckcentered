@@ -26,16 +26,16 @@ local function MenuKey()
     if second and second:match("^PAD") and IsKeyDown(second) then return second end
 end
 
-function ns.StartMenuObserver(open, visible)
+function ns.StartMenuObserver(open)
     local observer = CreateFrame("Frame")
     local pair, firstKey, pending
     local function Cancel()
         pair, firstKey, pending = nil, nil, nil
     end
-    ns.CancelMenuGesture = Cancel
+    ns.AddSurface("gesture", nil, Cancel)
 
     local function Eligible()
-        return DeckCenteredDB.menuDoubleTap and not visible() and ns.GamepadModeEnabled()
+        return DeckCenteredDB.menuDoubleTap and not ns.AnySurfaceOpen() and ns.GamepadModeEnabled()
             and GamepadRadial and GamepadMode and GamepadMode.FrameControlsManager
             and not ns.NativeInputBlocked()
     end
@@ -43,7 +43,7 @@ function ns.StartMenuObserver(open, visible)
     -- Only a clear, released gameplay sample can arm the first native show.
     observer:SetScript("OnUpdate", function()
         if not Eligible() then return Cancel() end
-        if GamepadRadial:IsShown() then
+        if ns.RadialShown() then
             if not firstKey then return Cancel() end
         elseif firstKey then
             return Cancel()
@@ -69,7 +69,7 @@ function ns.StartMenuObserver(open, visible)
         C_Timer.After(0, function()
             if pending ~= token then return end
             Cancel()
-            if Eligible() and not GamepadRadial:IsShown() then open() end
+            if Eligible() and not ns.RadialShown() then open() end
         end)
     end, observer)
 
@@ -77,10 +77,7 @@ function ns.StartMenuObserver(open, visible)
         if not Eligible() then Cancel() end
     end, observer)
     EventRegistry:RegisterCallback("MenuProxy.OnShow", Cancel, observer)
-    for _, name in ipairs(ns.settingsBlockers) do
-        local frame = _G[name]
-        if frame then frame:HookScript("OnShow", Cancel) end
-    end
+    ns.HookBlockers("OnShow", Cancel)
     for _, event in ipairs({ "PLAYER_REGEN_DISABLED", "PLAYER_ENTERING_WORLD", "CVAR_UPDATE",
         "GAME_PAD_ACTIVE_CHANGED", "GAME_PAD_CONNECTED", "GAME_PAD_DISCONNECTED",
         "GAME_PAD_CONFIGS_CHANGED", "UPDATE_BINDINGS" }) do
