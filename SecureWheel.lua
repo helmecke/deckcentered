@@ -371,7 +371,6 @@ guard:Hide()
 
 local held = {}  -- direction keys down, as far as their events tell
 local rest, checked = 0, 0
-local untouched  -- a rejected launch: the player's setting is not written
 
 local function Capturing()
     return lost and C_CVar.GetCVar(AXIS) ~= "0" and next(held) ~= nil
@@ -398,8 +397,8 @@ function Unshield()
     shield:Hide()
 end
 
-local function Shield(rejected)
-    untouched, rest, checked = rejected, 0, 0
+local function Shield()
+    rest, checked = 0, 0
     if Capturing() then shield:Show() end
     guard:Show()
 end
@@ -408,7 +407,7 @@ guard:SetScript("OnUpdate", function(_, delta)
     checked, rest = checked + delta, rest + delta
     if checked < 0.016 then return end
     checked = 0
-    if not untouched then SwitchAxis("0") end
+    SwitchAxis("0")
     if C_CVar.GetCVar(AXIS) == "0" then return Unshield() end
     -- A release can go missing; a stick long at rest holds no direction.
     local state = C_GamePad.GetDeviceMappedState(device)
@@ -423,10 +422,9 @@ end)
 
 -- The capture frames are ordinary ones, so this works in combat too.
 local capture
--- A rejected launch, one made while another UI already had the input, is
--- lost from the start. Snippets have taken its buttons already; B, its
--- launcher, Menu or the end of the fight gives them back.
-local function Lose(rejected)
+-- Takes the wheel out of use: it lost its input, or was launched while another
+-- UI had it.
+local function Lose()
     DropPick()
     if not ring:IsShown() then return end
     if not InCombatLockdown() then
@@ -436,14 +434,13 @@ local function Lose(rejected)
     if lost then return end
     -- Addon code cannot hide the ring now, and snippets cannot see its alpha:
     -- draw nothing and take the direction keys away, even from a player who
-    -- had the setting on. Closing the wheel restores it. A rejected launch
-    -- never changed the setting, so it leaves it and captures the keys.
+    -- had the setting on. Closing the wheel restores it.
     lost = true
     ns.StopStickCapture(capture)
     visual.frame:Hide()
     RestoreAxis()
-    if not rejected then SwitchAxis("0") end
-    if C_CVar.GetCVar(AXIS) ~= "0" then Shield(rejected) end
+    SwitchAxis("0")
+    if C_CVar.GetCVar(AXIS) ~= "0" then Shield() end
 end
 
 capture = {
@@ -505,7 +502,7 @@ ring:HookScript("OnShow", function()
     wipe(held)
     watcher:Show()
     device = C_GamePad.GetActiveDeviceID()
-    if ns.WheelInputTaken() then return Lose(true) end
+    if ns.WheelInputTaken() then return Lose() end
     ns.ClaimInput("securewheel")
     SwitchAxis("1")
     visual.fit()
@@ -648,11 +645,11 @@ for _, event in ipairs({ "PLAYER_LOGIN", "PLAYER_LOGOUT",
     events:RegisterEvent(event)
 end
 events:SetScript("OnEvent", function(_, event)
-    -- Retry a refused restore, and recover one an exit interrupted.
-    if event == "PLAYER_LOGOUT" or not ring:IsShown() then RestoreAxis() end
     if event == "GAME_PAD_DISCONNECTED" or event == "PLAYER_LOGOUT" or event == "PLAYER_ENTERING_WORLD" then
         Lose()
     end
+    -- Retry a refused restore, and recover one an exit interrupted.
+    if event == "PLAYER_LOGOUT" or not ring:IsShown() then RestoreAxis() end
     if event == "DISPLAY_SIZE_CHANGED" or event == "UI_SCALE_CHANGED" then
         if visual then visual.fit() end
     elseif event == "GROUP_ROSTER_UPDATE" or event == "UNIT_NAME_UPDATE" then

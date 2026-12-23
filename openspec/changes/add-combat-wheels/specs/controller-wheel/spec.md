@@ -35,12 +35,17 @@ DeckCentered SHALL cancel a wheel on B, a press of the launcher that opened it, 
 
 #### Scenario: Launch in combat while another UI owns input
 - **WHEN** the player presses the launcher of a combat-safe wheel or Custom in combat while another UI owns input
-- **THEN** nothing is drawn or picked, the stick setting keeps the player's value, and the wheel does not appear or become usable when the other UI closes
-- **AND** the buttons the wheel takes stay taken until one press of B, the same launcher or Menu, or the end of the fight releases all of them
+- **THEN** nothing is drawn or picked, and the wheel does not appear or become usable when the other UI closes
+- **AND** the buttons the wheel takes stay taken, with the stick setting off, until one press of B, the same launcher or Menu, or the end of the fight releases all of them and restores the player's value
 
 #### Scenario: Launch outside combat while another UI owns input
 - **WHEN** the player presses that launcher outside combat while another UI owns input
 - **THEN** no control is captured
+
+#### Scenario: The game refuses to switch the setting off for a hidden wheel
+- **WHEN** a combat-safe wheel becomes invisible in combat and the game keeps the stick setting on
+- **THEN** it still cannot pick
+- **AND** while a stick direction is held, the pad's buttons, including B and Menu, do nothing; releasing the stick frees them
 
 #### Scenario: Disconnect reports a neutral stick
 - **WHEN** disconnecting the opening controller while aimed at a callback entry produces a neutral sample before the disconnect notification
@@ -123,7 +128,7 @@ DeckCentered SHALL keep at most one shared wheel open. Opening a different wheel
 
 ### Requirement: Menu closes a combat-safe wheel in combat
 
-While a combat-safe wheel or Custom is open in combat, the first Menu press SHALL only close that wheel and return all its controls. The next Menu press SHALL open Blizzard's wheel as usual.
+While a combat-safe wheel or Custom is open in combat, the first Menu press SHALL only close that wheel and return all its controls. The next Menu press SHALL open Blizzard's wheel as usual. A shoulder or Menu key held when the wheel opens or the fight starts is taken only after its release, within about 0.2 seconds; until then its presses reach gameplay.
 
 #### Scenario: Press Menu twice in combat
 - **WHEN** the player presses Menu twice while a combat-safe wheel is open in combat
@@ -133,6 +138,11 @@ While a combat-safe wheel or Custom is open in combat, the first Menu press SHAL
 #### Scenario: The fight started with the wheel open
 - **WHEN** a combat-safe wheel was opened before the fight and the player presses Menu during it
 - **THEN** the press closes the wheel in the same way
+
+#### Scenario: A held key is pressed again at once
+- **WHEN** a shoulder or Menu key was held at open or combat start and is pressed again within about 0.2 seconds of its release
+- **THEN** that press reaches gameplay, and a later press reaches the wheel
+- **AND** for Menu, Blizzard's wheel opens and the combat-safe wheel becomes invisible and cannot pick
 
 ### Requirement: Contents are fixed during combat
 
@@ -194,7 +204,7 @@ DeckCentered SHALL let addons mark any wheel entry or registered window as disab
 
 ### Requirement: Temporary stick setting
 
-DeckCentered SHALL switch on the game's stick-as-buttons setting only while a combat-safe wheel or Custom is open and SHALL restore the player's previous value when it closes. If restoring is refused or interrupted, it SHALL retry after combat and at the next login. It SHALL change no other game setting.
+DeckCentered SHALL switch on the game's stick-as-buttons setting only while a combat-safe wheel or Custom is open and SHALL restore the player's previous value when it closes. While an invisible wheel still holds controls in combat, the setting SHALL be off, also for a player who keeps it on. If restoring is refused or interrupted, it SHALL retry after combat and at the next login. It SHALL change no other game setting.
 
 #### Scenario: Normal close
 - **WHEN** a combat-safe wheel closes through a pick or cancellation

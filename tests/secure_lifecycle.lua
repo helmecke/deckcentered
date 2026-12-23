@@ -384,13 +384,14 @@ for _, own in ipairs({ "0", "1" }) do
         assert(mock.cvars[AXIS] == own and not shield:IsShown() and Cast() == "")
     end
 end
--- With no direction down, the first press of a cancel key gets through: a
--- rejected launch and a refused write, with the capture's first moment too.
+-- With no direction down, the first press of a cancel key gets through, after
+-- a refused write mid-fight and at a rejected launch.
 for _, key in ipairs({ "PAD2", MENU[1], MENU[2] }) do
-    for _, how in ipairs({ "rejected", "refused" }) do
+    for _, how in ipairs({ "rejected", "lost" }) do
         mock.cvars[AXIS] = how == "rejected" and "1" or "0"
         mock.SetCombat(true)
         if how == "rejected" then
+            mock.refused[AXIS] = true
             mock.Engine(H.blocker.Show, H.blocker)
             H.Open("A")
         else
@@ -423,9 +424,10 @@ mock.Event("PLAYER_ENTERING_WORLD")
 H.Closed()
 assert(mock.cvars[AXIS] == "0")
 
--- A launch in combat while another UI has the input is rejected: nothing is
--- drawn or picked and the stick setting is not written. The ring holds its
--- buttons until B, the same launcher, Menu or the end of the fight.
+-- A launch in combat while another UI has the input is lost from the start:
+-- nothing is drawn or picked, the stick setting is off while the ring holds its
+-- buttons, and B, the same launcher, Menu or the end of the fight gives back
+-- the buttons and the player's value.
 local CLOSE = "CLICK DeckCenteredWheelClose:LeftButton"
 local releases = {
     B = function() mock.Tap("PAD2") end,
@@ -457,7 +459,12 @@ for _, own in ipairs({ "0", "1" }) do
             -- The whole flick between two frames.
             Flick()
             assert(Cast() == "", name .. " picked from a rejected wheel")
-            assert(mock.cvars[AXIS] == own and #mock.writes == 0, table.concat(mock.writes, " "))
+            assert(mock.cvars[AXIS] == "0", name)
+            for _, write in ipairs(mock.writes) do
+                assert(write == AXIS .. "=0" or write == AXIS .. "=1", write)
+            end
+            assert(DeckCenteredDB.stickSetting == (own == "1" and "1" or nil), name)
+            assert(not DeckCenteredWheelShield:IsShown(), "no capture while the setting is off")
         end
         Unusable()
         -- What it holds in the meantime.
@@ -474,7 +481,7 @@ for _, own in ipairs({ "0", "1" }) do
         release()
         H.Closed()
         assert(Menu(MENU[1]) and Menu(MENU[2]) and mock.cvars[AXIS] == own, name)
-        assert(not DeckCenteredWheelShield:IsShown())
+        assert(DeckCenteredDB.stickSetting == nil and not DeckCenteredWheelShield:IsShown())
 
         -- The next launch is an ordinary one.
         Stick(0, 0)
@@ -502,6 +509,87 @@ for _, own in ipairs({ "0", "1" }) do
     mock.SetCombat(false)
     H.Closed()
     assert(#mock.writes == 0)
+end
+mock.cvars[AXIS] = "0"
+
+-- A player who keeps the setting on: the first B press works at once, nothing
+-- can be picked, and the setting is on again afterwards.
+for _, how in ipairs({ "rejected", "lost" }) do
+    mock.cvars[AXIS], mock.writes = "1", {}
+    Stick(0, 0)
+    mock.SetCombat(true)
+    if how == "rejected" then
+        mock.Engine(H.blocker.Show, H.blocker)
+        H.Open("A")
+    else
+        H.Open("A")
+        Press()
+        H.Trigger("MenuProxy.OnShow")
+        Release()
+    end
+    Flick()
+    assert(Cast() == "" and mock.cvars[AXIS] == "0" and not shield:IsShown(), how)
+    mock.Tap("PAD2")
+    H.Closed()
+    assert(mock.cvars[AXIS] == "1" and DeckCenteredDB.stickSetting == nil, how)
+    mock.Engine(H.blocker.Hide, H.blocker)
+    mock.SetCombat(false)
+
+    -- A logout or reload with the lost ring still up gives it back too.
+    mock.SetCombat(true)
+    mock.Engine(H.blocker.Show, H.blocker)
+    H.Open("A")
+    mock.Event("PLAYER_LOGOUT")
+    assert(mock.cvars[AXIS] == "1" and DeckCenteredDB.stickSetting == nil, how)
+    mock.Tap("PAD2")
+    mock.cvars[AXIS], DeckCenteredDB.stickSetting = "0", "1"
+    mock.Event("PLAYER_LOGIN")
+    assert(mock.cvars[AXIS] == "1" and DeckCenteredDB.stickSetting == nil, how)
+    mock.Engine(H.blocker.Hide, H.blocker)
+    mock.SetCombat(false)
+end
+-- An exit in combat with a visible wheel writes the player's value last.
+mock.cvars[AXIS] = "1"
+mock.SetCombat(true)
+H.Open("A")
+mock.Event("PLAYER_LOGOUT")
+assert(mock.cvars[AXIS] == "1" and DeckCenteredDB.stickSetting == nil)
+mock.Tap("PAD2")
+mock.SetCombat(false)
+H.Closed()
+
+-- The accepted limit: a button held at open or at combat start is taken by the
+-- ring's tick, so a press faster than that still reaches gameplay. For Menu,
+-- Blizzard's wheel opens and ours turns invisible and cannot pick.
+for _, own in ipairs({ "0", "1" }) do
+    mock.cvars[AXIS] = own
+    Stick(0, 0)
+    mock.SetCombat(true)
+    mock.held.PADRSHOULDER = true
+    H.Open("A")
+    mock.Release("PADRSHOULDER")
+    mock.Tap("PADRSHOULDER")
+    assert(ring:GetAttribute("page") == 1, "gameplay had the fast press")
+    mock.Tick()
+    mock.Tap("PADRSHOULDER")
+    assert(ring:GetAttribute("page") == 2)
+    mock.Tap("PAD2")
+    mock.SetCombat(false)
+
+    H.Open("A")
+    mock.held[MENU[1]] = true
+    mock.SetCombat(true)
+    mock.held[MENU[1]] = nil
+    assert(GetBindingAction(MENU[1]) == "OPENRADIAL", "not taken before the tick")
+    H.Trigger("Gamepad.ShowMainMenu")
+    assert(not H.Drawn() and mock.cvars[AXIS] == "0")
+    mock.Tick()
+    Flick()
+    assert(Cast() == "")
+    mock.Tap("PAD2")
+    H.Closed()
+    assert(mock.cvars[AXIS] == own)
+    mock.SetCombat(false)
 end
 mock.cvars[AXIS] = "0"
 
