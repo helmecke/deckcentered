@@ -34,3 +34,11 @@ consumer. Decided by the author:
 
 - [Lua mocks cannot show secure behaviour] → keep the same frame template,
   state driver and call order.
+
+Recorded after implementation (author):
+
+- When the settings window's wanted set only grows (a second row or tab), the
+  missing controls are now added without first clearing the others. A shrinking
+  set still releases and rebinds. The resulting bindings are the same as before.
+- The settings window's menu tracking moved into `InputState.lua` as
+  `WatchSettingsBlockers`.
