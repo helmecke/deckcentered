@@ -1,4 +1,7 @@
 local ns = {}
+function GetLocale() return "enUS" end
+assert(loadfile("Locales.lua"))("DeckCentered", ns)
+assert(loadfile("SettingsRegistry.lua"))("DeckCentered", ns)
 assert(loadfile("MenuDoubleTap.lua"))("DeckCentered", ns)
 local press = ns.NewMenuPair()
 assert(not press(false, 0))

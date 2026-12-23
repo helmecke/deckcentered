@@ -26,6 +26,10 @@ between modules must be explicit; unrelated modules should remain independent.
 Disabling a module should undo its changes where the game permits it. If a
 change requires a reload or cannot be safely undone, the UI should say so.
 
+A built-in module registers its own General row, account-wide default and start
+with the private `ns.AddFeature` in [SettingsRegistry](SettingsRegistry.lua).
+TOC order is row order.
+
 Internal modules and external extensions should use the same public mechanisms
 where practical. The core may still have private implementation details.
 Develop common infrastructure from real needs rather than building a general

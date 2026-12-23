@@ -323,18 +323,7 @@ local function CreateWindow()
 
     window.deckCenteredTabs = {
         { button = tab, page = page, panelTemplate = window.deckCenteredSideTabFallback,
-            cursor = 1, buttons = {}, rows = { {
-                source = ADDON_NAME, label = L.menuDoubleTap,
-                get = function() return DeckCenteredDB.menuDoubleTap end,
-                set = function(value)
-                    DeckCenteredDB.menuDoubleTap = value
-                    ns.CancelSurface("gesture")
-                end,
-            }, {
-                source = ADDON_NAME, label = L.nativeWheelSettings,
-                get = function() return DeckCenteredDB.nativeWheelSettings end,
-                set = function(value) DeckCenteredDB.nativeWheelSettings = value end,
-            } } },
+            cursor = 1, buttons = {}, rows = ns.categories.general },
     }
     if not window.deckCenteredSelectedTab then
         window.deckCenteredSelectedTab = 1
@@ -462,9 +451,9 @@ loader:SetScript("OnEvent", function(self, _, addonName)
     end
     self:UnregisterEvent("ADDON_LOADED")
     DeckCenteredDB = type(DeckCenteredDB) == "table" and DeckCenteredDB or {}
-    DeckCenteredDB.menuDoubleTap = DeckCenteredDB.menuDoubleTap ~= false
-    DeckCenteredDB.nativeWheelSettings = DeckCenteredDB.nativeWheelSettings ~= false
-    ns.StartMenuObserver(OpenWindow)
-    ns.StartNativeWheelSettings(OpenWindow)
+    for _, feature in ipairs(ns.features) do
+        if type(DeckCenteredDB[feature.key]) ~= "boolean" then DeckCenteredDB[feature.key] = feature.default end
+        feature.start(OpenWindow)
+    end
     RegisterSettingsLauncher()
 end)

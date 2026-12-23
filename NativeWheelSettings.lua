@@ -129,3 +129,8 @@ function ns.StartNativeWheelSettings(open)
         Clear()
     end)
 end
+
+ns.AddFeature({
+    key = "nativeWheelSettings", default = true, label = ns.labels.nativeWheelSettings,
+    start = ns.StartNativeWheelSettings,
+})

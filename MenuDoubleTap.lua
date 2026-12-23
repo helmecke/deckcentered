@@ -87,3 +87,9 @@ function ns.StartMenuObserver(open)
         if event ~= "CVAR_UPDATE" or name == "InputDeviceInterfaceStyle" then Cancel() end
     end)
 end
+
+ns.AddFeature({
+    key = "menuDoubleTap", default = true, label = ns.labels.menuDoubleTap,
+    start = ns.StartMenuObserver,
+    changed = function() ns.CancelSurface("gesture") end,
+})

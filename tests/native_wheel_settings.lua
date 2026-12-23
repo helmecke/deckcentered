@@ -39,6 +39,9 @@ local bound = false
 GamepadMode = { IsBindingGroupActive = function() return bound end }
 DeckCenteredDB = { nativeWheelSettings = true }
 local ns = {}
+function GetLocale() return "enUS" end
+assert(loadfile("Locales.lua"))("DeckCentered", ns)
+assert(loadfile("SettingsRegistry.lua"))("DeckCentered", ns)
 assert(loadfile("InputState.lua"))("DeckCentered", ns)
 ns.GamepadModeEnabled = function() return true end
 ns.NativeInputBlocked = function() return false end

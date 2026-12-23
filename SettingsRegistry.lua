@@ -1,6 +1,23 @@
-local _, ns = ...
+local ADDON_NAME, ns = ...
 local providers = {}
-ns.categories = { display = {}, extensions = {} }
+ns.categories = { general = {}, display = {}, extensions = {} }
+ns.features = {}
+
+-- A built-in module: its account-wide key and default, its General row and the
+-- start that receives the settings opener. changed runs after the row is set.
+function ns.AddFeature(feature)
+    ns.features[#ns.features + 1] = feature
+    local key, changed = feature.key, feature.changed
+    local rows = ns.categories.general
+    rows[#rows + 1] = {
+        source = ADDON_NAME, label = feature.label,
+        get = function() return DeckCenteredDB[key] end,
+        set = function(value)
+            DeckCenteredDB[key] = value
+            if changed then changed() end
+        end,
+    }
+end
 
 local function text(value)
     return type(value) == "string" and value:find("%S")
