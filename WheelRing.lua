@@ -189,11 +189,11 @@ function ns.CreateWheelRing()
     local function Render(data, position, previous, following, close)
         local page = data.pages[position]
         header:SetText(data.title)
-    groupLabel:SetText(page.title .. (page.of > 1 and ("  " .. page.number .. "/" .. page.of) or ""))
-    for index, slot in ipairs(slots) do
-        local entry = page.entries[index]
-        -- Like Blizzard's unset segments, leave just the wheel background.
-        slot.icon:SetShown(entry ~= nil)
+        groupLabel:SetText(page.title .. (page.of > 1 and ("  " .. page.number .. "/" .. page.of) or ""))
+        for index, slot in ipairs(slots) do
+            local entry = page.entries[index]
+            -- Like Blizzard's unset segments, leave just the wheel background.
+            slot.icon:SetShown(entry ~= nil)
             slot.label:SetShown(entry ~= nil)
             if entry then
                 SetSlotIcon(slot.icon, entry.icon)

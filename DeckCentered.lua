@@ -377,8 +377,7 @@ end
 
 local function ReportOpenFailure(err)
     if DEFAULT_CHAT_FRAME then
-        DEFAULT_CHAT_FRAME:AddMessage(
-            "DeckCentered: could not open its window. Retry with /dc; if it repeats, report: " .. tostring(err))
+        DEFAULT_CHAT_FRAME:AddMessage(L.openFailed .. tostring(err))
     end
 end
 
@@ -444,7 +443,7 @@ local function RegisterSettingsLauncher()
     local button = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
     button:SetSize(180, 26)
     button:SetPoint("TOPLEFT", panel, "TOPLEFT", 16, -16)
-    button:SetText("Open DeckCentered")
+    button:SetText(L.openWindow)
     button:SetScript("OnClick", function()
         if not OpenWindow() then
             return

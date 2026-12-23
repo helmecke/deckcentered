@@ -18,6 +18,10 @@ ns.labels = {
     y = de and "Vertikaler Randabstand" or "Vertical inset",
     centeredAxis = de and "Zentriert" or "Centered",
     resetPlacement = de and "Position zurücksetzen" or "Reset placement",
+    openWindow = de and "DeckCentered öffnen" or "Open DeckCentered",
+    openFailed = de and "DeckCentered: Das Fenster konnte nicht geöffnet werden. Versuche es mit /dc erneut; "
+        .. "melde bei wiederholtem Auftreten: "
+        or "DeckCentered: could not open its window. Retry with /dc; if it repeats, report: ",
     wheelCustom = de and "Benutzerdefiniert" or "Custom",
     wheelBinding = de and "DeckCentered: Benutzerrad öffnen" or "DeckCentered: Open Custom wheel",
     wheelAddonWindows = de and "Addon-Fenster" or "Addon windows",
