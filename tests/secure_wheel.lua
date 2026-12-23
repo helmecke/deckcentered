@@ -275,4 +275,24 @@ Closed()
 assert(DeckCentered:UpdateWheel(Spec("Tools", "Fourth", Entries("Fourth ", 1))))
 assert(Slot(1, 1, 1, "kind") == "activate" and Slot(1, 1, 2, "kind") == nil)
 
-print("secure wheel: ok")
+-- The documented registration, key binding and macro work as written.
+local docs = assert(io.open("DEVELOPMENT.md", "r")):read("*a"):gsub("\r", "")
+local section = assert(docs:match("\n### Combat%-safe wheels\n(.-)\n### "))
+local snippet = assert(section:match("```lua\n(.-)\n```"))
+local declared = assert(section:match('<Binding name="(.-)"'))
+local macro = assert(section:match("\n/click (%S+) Macro\n"))
+local printed
+print = function(message) printed = message end
+assert(loadstring(snippet))()
+assert(DeckCenteredWheel_MyAddonTools and declared == "CLICK DeckCenteredWheel_MyAddonTools:LeftButton"
+    and macro == "DeckCenteredWheel_MyAddonTools" and _G["BINDING_NAME_" .. declared] == "My tools wheel")
+assert(printed == nil)
+mock.saved.F2 = declared
+for _, open in ipairs({ function() mock.Tap("F2") end, function() mock.Macro(macro) end }) do
+    open()
+    assert(Shown("My tools") and Shown("Hearthstone") and Shown("Dance") and Shown("Name of party1"))
+    mock.Tap("PAD2")
+    Closed()
+end
+
+io.write("secure wheel: ok\n")

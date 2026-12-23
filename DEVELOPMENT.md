@@ -184,7 +184,78 @@ DeckCentered snapshots the accepted values. A successful new open replaces an
 existing wheel and starts a fresh gesture. The wheel closes and releases its
 controls before calling `activate()` without arguments. Callbacks run under
 ordinary WoW addon restrictions. A thrown error goes to WoW's error handler.
-There is no spell, item, macro, or secure action type.
+`OpenWheel` has no spell, item, macro, unit or other secure action type; those
+need a [combat-safe wheel](#combat-safe-wheels).
+
+### Combat-safe wheels
+
+A wheel that has to open during a fight, or whose entries cast, use items or
+target, is registered ahead of time. WoW only lets prepared secure buttons do
+that in combat. Declare `## OptionalDeps: DeckCentered`, feature-detect the
+method and register from your own addon:
+
+```lua
+if DeckCentered and type(DeckCentered.RegisterWheel) == "function" then
+    local registered, reason = DeckCentered:RegisterWheel({
+        version = 1,
+        id = "MyAddonTools",
+        title = "My tools",
+        groups = {
+            { title = "Actions", entries = {
+                { title = "Hearthstone", icon = 134414, item = 6948 },
+                { title = "Dance", icon = 134400, macro = "/dance" },
+                { title = "My window", icon = 134400, activate = function() print("My window") end },
+                { icon = 132212, unit = "party1" },
+            } },
+        },
+    })
+    _G["BINDING_NAME_CLICK DeckCenteredWheel_MyAddonTools:LeftButton"] = "My tools wheel"
+end
+```
+
+`RegisterWheel(spec)` takes the `OpenWheel` shape plus `id`, which must match
+`^[%w_%-]+$` and be unique among registered wheels.
+`UpdateWheel(spec)` replaces a registered wheel's contents. Both return `true`
+or `false, reason`; a rejected request changes nothing. In combat they validate
+and return `true`, but the wheel, including a first registration, changes only
+when the fight ends, and only the latest spec applies. Outside combat an update
+closes that wheel if it is open. Registering adds nothing to Custom.
+
+Each entry has an `icon` and exactly one action:
+
+| Field | Action |
+| --- | --- |
+| `activate` | A Lua function, run under ordinary addon restrictions. |
+| `spell` | A spell name or ID. |
+| `item` | An item name or ID. |
+| `macro` | Macro text. |
+| `unit` | `player` or `party1` to `party4`. Targets the unit; add `spell` to cast on it instead. |
+
+`title` is required except on unit entries, which then show the unit's name.
+`disabled` works as on ordinary wheels.
+
+Each wheel gets its own launcher, the secure button
+`DeckCenteredWheel_<id>`. It starts unbound, and DeckCentered never creates a
+key binding, macro or action-bar slot. A further press of the same launcher
+closes the wheel; another wheel's launcher switches to that wheel. B closes it
+and the shoulders turn its pages.
+
+To let players assign a key, add a `Bindings.xml` beside your TOC (WoW loads it
+automatically) and set its label as above:
+
+```xml
+<Bindings>
+    <Binding name="CLICK DeckCenteredWheel_MyAddonTools:LeftButton" category="ADDONS">
+    </Binding>
+</Bindings>
+```
+
+For the gamepad crossbar, a player creates a macro with this line and places it
+in a slot. The `Macro` word is required:
+
+```
+/click DeckCenteredWheel_MyAddonTools Macro
+```
 
 ### Register a window in Custom
 

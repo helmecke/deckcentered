@@ -13,7 +13,7 @@ Read the [client trial](design.md#client-trial) results before starting.
 - [x] 2.1 Extend the test mocks with secure buttons, attributes, wrapped snippets and combat lockdown, so insecure protected calls fail in combat; verify with a test that deliberately makes such a call.
 - [x] 2.2 Add `SecureWheel.lua` with the protected ring, launcher buttons, paging, close and key cleanup, adapting `Ring.lua` with its source ranges recorded in `DEVELOPMENT.md`; verify open, page, B and launcher cancel in and out of combat, and that held shoulders are taken only after release.
 - [x] 2.3 Add `RegisterWheel` and `UpdateWheel`; verify invalid and duplicate requests change nothing, and that two updates in combat apply only the second when it ends.
-- [ ] 2.4 Document registration, launchers, key bindings and crossbar macros in `DEVELOPMENT.md`; verify the documented snippet runs in a Lua test.
+- [x] 2.4 Document registration, launchers, key bindings and crossbar macros in `DEVELOPMENT.md`; verify the documented snippet runs in a Lua test.
 
 ## 3. Picking entries
 
