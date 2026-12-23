@@ -18,6 +18,8 @@ local function Region()
         SetSize = function(self, width, height) self.width, self.height = width, height end,
         SetTexture = function(self, icon) self.icon = icon end,
         SetAtlas = function(self, atlas) self.atlas = atlas end,
+        SetDesaturated = function(self, grey) self.desaturated = grey end,
+        SetTextColor = function(self, red) self.red = red end,
     }, { __index = function() return noOp end })
 end
 
@@ -666,6 +668,59 @@ Recenter()
 assert(ns.WheelIsOpen() and hits == 1)
 ns.CancelWheel()
 assert(taps > 0 and hits == 1)
+
+-- A disabled entry keeps its slot, greyed out, and can never be picked.
+local function GreySlots()
+    local icons, labels = 0, 0
+    for _, item in ipairs(textures) do
+        if item.frame == Ring() and item.region.shown and rawget(item.region, "desaturated") then icons = icons + 1 end
+    end
+    for _, item in ipairs(strings) do
+        if item.frame == Ring() and item.region.shown and rawget(item.region, "red") == 0.5 then labels = labels + 1 end
+    end
+    return icons, labels
+end
+local used = 0
+local function Use() used = used + 1 end
+assert(not DeckCentered:OpenWheel({ version = 1, title = "Bad", groups = { { title = "Group",
+    entries = { { title = "Bad", icon = 1, activate = Use, disabled = "yes" } } } } }))
+assert(DeckCentered:OpenWheel({ version = 1, title = "Disabled", groups = {
+    { title = "First page", entries = {
+        { title = "Off", icon = 1, activate = Use, disabled = true },
+        { title = "On", icon = 1, activate = Use },
+    } },
+    { title = "Second page", entries = { { title = "Reused", icon = 1, activate = Use } } },
+} }))
+CheckSlotArt(2, false)
+assert(GreySlots() == 1 and select(2, GreySlots()) == 1)
+Aim(0, 1)
+CheckSlotArt(2, false)
+assert(select(2, GreySlots()) == 1)
+Recenter()
+Recenter()
+assert(ns.WheelIsOpen() and used == 0, "a disabled entry neither activates nor closes the wheel")
+Click(GAMEPAD_SHOULDER_RIGHT)
+assert(Text("Reused") and GreySlots() == 0 and select(2, GreySlots()) == 0, "a reused slot is enabled again")
+Click(GAMEPAD_SHOULDER_LEFT)
+assert(Text("Off") and GreySlots() == 1)
+Aim(0, 1)
+Aim(0.7, 0.7)
+Aim(0, 1)
+Recenter()
+assert(ns.WheelIsOpen() and used == 0, "moving back onto a disabled entry drops the pick")
+ns.CancelWheel()
+
+assert(not DeckCentered:RegisterWindow({ version = 1, id = "Off", title = "A off", icon = 1,
+    open = Use, disabled = 1 }))
+assert(DeckCentered:RegisterWindow({ version = 1, id = "Off", title = "A off", icon = 1,
+    open = Use, disabled = true }))
+PressLauncher()
+assert(Text("A off") and Text("Deck Notes") and GreySlots() == 1)
+Aim(0, 1)
+Recenter()
+assert(ns.WheelIsOpen() and used == 0)
+PressLauncher()
+Released()
 
 -- Only registered wheels take secure actions.
 for _, action in ipairs({ { spell = 1 }, { item = 1 }, { macro = "/sit" }, { unit = "player" },

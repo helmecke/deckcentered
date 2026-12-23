@@ -12,6 +12,7 @@ local SLOT_RADIUS = 150  -- highlight wedge
 local ICON_SIZE = 38     -- as the native menu's (texture) icons
 local SLOTS_PER_PAGE = 8
 local GOLD = { 1, 0.82, 0 }
+local GREY = { 0.5, 0.5, 0.5 }  -- disabled, as the native menu's labels
 
 -- A slot's icon and label, as Forever's radial lays its segments out
 -- (GamepadRadial): segments 150 out (112, 112 on a diagonal), an icon 20
@@ -180,8 +181,9 @@ function ns.CreateWheelRing()
         end
         -- The picked entry's label turns white, like the native menu.
         for index, other in ipairs(slots) do
-            if entries[index] then
-                other.label:SetTextColor(unpack(index == pick and { 1, 1, 1 } or GOLD))
+            local entry = entries[index]
+            if entry then
+                other.label:SetTextColor(unpack(entry.disabled and GREY or index == pick and { 1, 1, 1 } or GOLD))
             end
         end
     end
@@ -197,6 +199,7 @@ function ns.CreateWheelRing()
             slot.label:SetShown(entry ~= nil)
             if entry then
                 SetSlotIcon(slot.icon, entry.icon)
+                slot.icon:SetDesaturated(entry.disabled == true)
                 slot.label:SetText(entry.title)
             end
         end

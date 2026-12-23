@@ -5,9 +5,11 @@ function DeckCentered:RegisterWindow(spec)
     if type(spec) ~= "table" or spec.version ~= 1 then return false, "Unsupported version" end
     if type(spec.id) ~= "string" or not spec.id:match("^[%w_%-]+$")
         or not ns.WheelText(spec.title) or not ns.WheelIcon(spec.icon)
+        or (spec.disabled ~= nil and type(spec.disabled) ~= "boolean")
         or type(spec.open) ~= "function" then return false, "Invalid window" end
     if windows[spec.id] then return false, "Duplicate window" end
-    windows[spec.id] = { id = spec.id, title = spec.title, icon = spec.icon, activate = spec.open }
+    windows[spec.id] = { id = spec.id, title = spec.title, icon = spec.icon,
+        activate = spec.open, disabled = spec.disabled }
     return true
 end
 

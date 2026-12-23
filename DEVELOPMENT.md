@@ -171,7 +171,9 @@ end
 `title`, group titles, entry titles and optional `emptyText` must be nonblank
 strings. `groups` is a nonempty dense array; each group's `entries` is a dense
 array, possibly empty. Entries take an atlas name, texture path or positive
-integer texture file ID as `icon`, and a function as `activate`. The renderer
+integer texture file ID as `icon`, and a function as `activate`. An optional
+boolean `disabled` greys the entry out: it keeps its slot, cannot be selected
+and never activates. DeckCentered never disables entries itself. The renderer
 puts the first entry at the top, then fills clockwise. Each group starts on a
 new page and overflows at eight entries. An empty group has one nonselectable
 page; `emptyText` replaces the default empty message on those pages.
@@ -201,8 +203,8 @@ end
 ```
 
 IDs must match `^[%w_%-]+$` and be unique across registered addons. The same
-title and icon rules apply. `open()` takes no arguments and should show your
-addon's window. Registration returns `true` or `false, reason`; rejection keeps
+title and icon rules apply, and `disabled = true` shows the window greyed out in
+its slot. `open()` takes no arguments and should show your addon's window. Registration returns `true` or `false, reason`; rejection keeps
 earlier registrations intact. Custom reads the registry each time it opens
 and sorts by case-insensitive title, with ID as the tie-breaker. Registrations
 are session-local; register again when your addon loads after a reload.
@@ -288,7 +290,8 @@ The files cited below are unchanged from 71542.
 - `GamepadRadial.lua:1095–1115` hides unset segment frames, leaving the
   wheel background visible. `:78–107` applies disabled styling to occupied
   segments that have a disabled handler. DeckCentered follows the unset
-  rendering and has no disabled-entry state.
+  rendering. For disabled entries it follows that styling's desaturated icon
+  and grey label, without the disabled wedge.
 
 ## Check the checkout
 

@@ -32,7 +32,8 @@ local VALID = {
 
 local function Entry(entry, kinds)
     if type(entry) ~= "table" or not Icon(entry.icon) then return end
-    local copy, count = { title = entry.title, icon = entry.icon }, 0
+    if entry.disabled ~= nil and type(entry.disabled) ~= "boolean" then return end
+    local copy, count = { title = entry.title, icon = entry.icon, disabled = entry.disabled }, 0
     for _, kind in ipairs(ACTIONS) do
         local value = entry[kind]
         if value ~= nil then
@@ -248,7 +249,7 @@ local function Update()
     current.centerPending = nil
     if current.ready and lengthSq >= AIM_SQ then
         local index = ring.pick(stick.x, stick.y)
-        local pick = entries[index] and index or nil
+        local pick = entries[index] and not entries[index].disabled and index or nil
         if pick ~= current.pick then
             current.pick = pick
             ring.highlight(entries, pick, current.data.emptyText)
