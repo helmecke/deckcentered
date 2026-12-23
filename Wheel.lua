@@ -94,9 +94,11 @@ local function CanReadController()
 end
 
 local function CurrentStick()
+    local current = session
+    if not current then return end
     if not CanReadController() then return end
     -- Mouse activity can change the active input without disconnecting this pad.
-    return ReadStick(C_GamePad.GetDeviceMappedState(session.device), session.stick)
+    return ReadStick(C_GamePad.GetDeviceMappedState(current.device), current.stick)
 end
 
 local function ObserveStick(_, stick, x, y)
@@ -137,8 +139,10 @@ local function IsCentered(stick)
 end
 
 local function OpeningDeviceConnected()
+    local current = session
+    if not current then return false end
     for _, device in ipairs(C_GamePad.GetAllDeviceIDs()) do
-        if device == session.device then return true end
+        if device == current.device then return true end
     end
     return false
 end
@@ -153,14 +157,16 @@ local function Glyph(key, fallback)
 end
 
 local function Render()
-    local controls, labels = session.controls, ns.labels
+    local current = session
+    if not current then return end
+    local controls, labels = current.controls, ns.labels
     local closing = ""
     if controls[3] == true then
         closing = Glyph(targets[3].key, "B") .. labels.close
-    elseif session.firstKey or session.secondKey then
+    elseif current.firstKey or current.secondKey then
         closing = labels.wheelLauncherClose
     end
-    ring.render(session.data, session.page,
+    ring.render(current.data, current.page,
         controls[1] == true and Glyph(targets[1].key, "LB"),
         controls[2] == true and Glyph(targets[2].key, "RB"),
         closing)
@@ -179,15 +185,17 @@ local function Press(step)
 end
 
 local function BindAvailableControls()
+    local current = session
+    if not current then return false end
     local changed
     for index, target in ipairs(targets) do
         -- If gameplay got the press, let it get the release first.
-        if session.controls[index] == "waiting" and not IsKeyDown(target.key, true) then
+        if current.controls[index] == "waiting" and not IsKeyDown(target.key, true) then
             SetOverrideBindingClick(owner, true, target.key, target.name, "LeftButton")
-            session.controls[index] = true
+            current.controls[index] = true
             changed = true
         end
-        if session.controls[index] == true and GetBindingAction(target.key, true) ~= target.action then
+        if current.controls[index] == true and GetBindingAction(target.key, true) ~= target.action then
             return false
         end
     end
@@ -195,32 +203,34 @@ local function BindAvailableControls()
 end
 
 local function Update()
+    local current = session
+    if not current then return end
     local stick = CurrentStick()
     if not stick then return ns.CancelWheel() end
     local firstKey, secondKey = GetBindingKey(bindingName)
-    if firstKey ~= session.firstKey or secondKey ~= session.secondKey then
+    if firstKey ~= current.firstKey or secondKey ~= current.secondKey then
         return ns.CancelWheel()
     end
     local available, changed = BindAvailableControls()
     if not available then return ns.CancelWheel() end
     local lengthSq = stick.x * stick.x + stick.y * stick.y
-    local entries = session.data.pages[session.page].entries
+    local entries = current.data.pages[current.page].entries
     if changed then
         Render()
-        ring.highlight(entries, session.pick, session.data.emptyText)
+        ring.highlight(entries, current.pick, current.data.emptyText)
     end
     if lengthSq <= CENTER_SQ then
-        local entry = session.pick and entries[session.pick]
-        session.ready = true
+        local entry = current.pick and entries[current.pick]
+        current.ready = true
         if not entry then return end
         -- A disconnect can look like neutral before the event or device list changes.
         -- Let the next stick poll confirm while the session is still cancelable.
-        if not session.centerPending then
-            session.centerPending = true
+        if not current.centerPending then
+            current.centerPending = true
             return
         end
         if not OpeningDeviceConnected()
-            or C_GamePad.StickIndexToConfigName(session.stick - 1) ~= "Camera" then
+            or C_GamePad.StickIndexToConfigName(current.stick - 1) ~= "Camera" then
             return ns.CancelWheel()
         end
         ns.CancelWheel()
@@ -228,13 +238,13 @@ local function Update()
         return
     end
 
-    session.centerPending = nil
-    if session.ready and lengthSq >= AIM_SQ then
+    current.centerPending = nil
+    if current.ready and lengthSq >= AIM_SQ then
         local index = ring.pick(stick.x, stick.y)
         local pick = entries[index] and index or nil
-        if pick ~= session.pick then
-            session.pick = pick
-            ring.highlight(entries, pick, session.data.emptyText)
+        if pick ~= current.pick then
+            current.pick = pick
+            ring.highlight(entries, pick, current.data.emptyText)
         end
     end
 end

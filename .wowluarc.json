@@ -1,5 +1,6 @@
 {
   "flavors": ["forever"],
+  "ignore": ["tests/"],
   "diagnostics": {
     "enable": ["need-check-nil"]
   }
