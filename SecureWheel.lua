@@ -7,6 +7,8 @@ local _, ns = ...
 
 local KINDS = { activate = true, spell = true, item = true, macro = true, unit = true }
 local SLOTS_PER_PAGE = 8
+-- Makes the game send stick directions as keys, which snippets can bind.
+local AXIS = "GamePadStickAxisButtons"
 
 local wheels, order = {}, {}  -- by ID, and by the number the attributes use
 local visual
@@ -95,6 +97,28 @@ SecureButton("DeckCenteredWheelPage", [[
     ring:SetAttribute("page", (ring:GetAttribute("page") - 1 + step) % pages + 1)
 ]], "AnyDown")
 
+-- The previous value is saved before a change, so a reload or a crash with a
+-- wheel open can be repaired at the next login.
+local function SetAxis(value)
+    pcall(C_CVar.SetCVar, AXIS, value)
+    return C_CVar.GetCVar(AXIS) == value
+end
+
+local function SwitchAxis(value)
+    local current = C_CVar.GetCVar(AXIS)
+    if current == value then return end
+    if DeckCenteredDB.stickSetting == nil then DeckCenteredDB.stickSetting = current end
+    SetAxis(value)
+    if C_CVar.GetCVar(AXIS) == DeckCenteredDB.stickSetting then DeckCenteredDB.stickSetting = nil end
+end
+
+local function RestoreAxis()
+    local saved = DeckCenteredDB and DeckCenteredDB.stickSetting
+    if saved and (C_CVar.GetCVar(AXIS) == saved or SetAxis(saved)) then
+        DeckCenteredDB.stickSetting = nil
+    end
+end
+
 local function Render()
     local wheel = order[ring:GetAttribute("active")]
     local function Prompt(index, fallback)
@@ -146,12 +170,14 @@ ring:HookScript("OnShow", function()
         return
     end
     ns.ClaimInput("securewheel")
+    SwitchAxis("1")
     visual.fit()
     Render()
     visual.frame:Show()
 end)
 ring:HookScript("OnHide", function()
     if visual then visual.frame:Hide() end
+    RestoreAxis()
 end)
 ring:HookScript("OnAttributeChanged", function(_, name)
     if (name == "page" or name:match("^bound")) and visual and visual.frame:IsShown() and ring:IsShown() then
@@ -255,12 +281,15 @@ function DeckCentered:UpdateWheel(spec)
 end
 
 local events = CreateFrame("Frame")
-for _, event in ipairs({ "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD",
+for _, event in ipairs({ "PLAYER_LOGIN", "PLAYER_LOGOUT",
+    "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD",
     "GAME_PAD_CONNECTED", "GAME_PAD_ACTIVE_CHANGED", "GAME_PAD_CONFIGS_CHANGED",
     "DISPLAY_SIZE_CHANGED", "UI_SCALE_CHANGED" }) do
     events:RegisterEvent(event)
 end
 events:SetScript("OnEvent", function(_, event)
+    -- Retry a refused restore, and recover one an exit interrupted.
+    if event == "PLAYER_LOGOUT" or not ring:IsShown() then RestoreAxis() end
     if event == "DISPLAY_SIZE_CHANGED" or event == "UI_SCALE_CHANGED" then
         if visual then visual.fit() end
     elseif event == "PLAYER_REGEN_ENABLED" then

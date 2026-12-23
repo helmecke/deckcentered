@@ -2,6 +2,7 @@
 -- Simulation only: see tests/lib/secure_mock.lua.
 local mock = assert(loadfile("tests/lib/secure_mock.lua"))()
 local ns = {}
+DeckCenteredDB = {}
 
 local function noOp() end
 function GetLocale() return "enUS" end

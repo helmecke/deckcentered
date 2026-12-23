@@ -6,6 +6,9 @@
 local M = {
     combat = false, secure = 0, pad = true, stick = { x = 0, y = 0 },
     held = {}, saved = {}, named = {}, frames = {}, drivers = {}, overrides = {},
+    -- CVars, the writes made to them and names the game refuses to change.
+    cvars = { GamePadStickAxisButtons = "0" }, writes = {}, refused = {},
+    units = { player = true }, actions = {}, device = 1,
 }
 
 local function noOp() end
@@ -74,6 +77,14 @@ function Handle(frame)
             SetOverrideBindingClick(F(), priority, key, name, button)
         end,
         ClearBindings = function() ClearOverrideBindings(F()) end,
+        ClearBinding = function(_, key)
+            local owner = F()
+            Blocked(nil, "ClearBinding")
+            for index = #M.overrides, 1, -1 do
+                local override = M.overrides[index]
+                if override.owner == owner and override.key == key then table.remove(M.overrides, index) end
+            end
+        end,
         RunAttribute = function(_, name, ...) return Run(F(), "self,...", F():GetAttribute(name), ...) end,
     }
     return frame.handle
@@ -169,6 +180,22 @@ function Frame:CreateFontString() return Region(self) end
 function Frame:CreateTexture() return Region(self) end
 function Frame:CreateMaskTexture() return Region(self) end
 
+-- Forever's SecureActionButton_OnClick for the action types the wheel uses,
+-- acting on release as useOnKeyDown = false asks. Actions are recorded.
+local function ActionClick(self, button, down)
+    local get = function(name) return self:GetAttribute(name) end
+    assert(get("useOnKeyDown") == false, "Unmodelled key-down action")
+    if down then return end
+    local kind, unit = get("type"), get("unit")
+    if not kind or (unit and not M.units[unit]) then return end
+    local value
+    if kind == "spell" then value = get("spell")
+    elseif kind == "item" then value = get("item")
+    elseif kind == "macro" then value = get("macrotext")
+    else assert(kind == "target", "Unmodelled action " .. kind) end
+    M.actions[#M.actions + 1] = { kind = kind, value = value, unit = unit }
+end
+
 function CreateFrame(_, name, parent, template)
     template = template or ""
     local frame = {
@@ -185,6 +212,7 @@ function CreateFrame(_, name, parent, template)
             if body then Run(self, "self,button,down", body, button, down) end
         end
     end
+    if template:find("SecureActionButtonTemplate") then frame.scripts.OnClick = ActionClick end
     M.frames[#M.frames + 1] = frame
     if name then M.named[name], _G[name] = frame, frame end
     return frame
@@ -257,7 +285,9 @@ function GetBindingKey(command)
 end
 
 function M.Click(name, button, down)
-    Fire(assert(M.named[name], name), "OnClick", button or "LeftButton", down or false)
+    local frame = assert(M.named[name], name)
+    Fire(frame, "OnClick", button or "LeftButton", down or false)
+    Fire(frame, "PostClick", button or "LeftButton", down or false)
 end
 -- A crossbar macro's "/click name Macro": one synthetic up click.
 function M.Macro(name) M.Click(name, "Macro", false) end
@@ -304,8 +334,8 @@ end
 
 local buttons = { PAD1 = 0, PAD2 = 1, PADLSHOULDER = 8, PADRSHOULDER = 9 }
 local sticks = { "Movement", "Camera" }
-local function PadState()
-    if not M.pad then return end
+local function PadState(device)
+    if not M.pad or (device and device ~= 1) then return end
     local pressed = {}
     for key, index in pairs(buttons) do pressed[index + 1] = M.held[key] and true or false end
     return { stickCount = 2, buttons = pressed,
@@ -319,17 +349,28 @@ env = {
     GetGamePadState = PadState,
     IsGamePadEnabled = function() return M.pad end,
     GetBindingKey = GetBindingKey,
+    UnitExists = function(unit) return M.units[unit] or false end,
     PlayerInCombat = function() return M.combat end,
 }
 
 C_GamePad = {
     IsEnabled = function() return M.pad end,
     GetAllDeviceIDs = function() return M.pad and { 1 } or {} end,
-    GetActiveDeviceID = function() return 1 end,
+    GetActiveDeviceID = function() return M.device end,
     GetDeviceMappedState = PadState,
     StickIndexToConfigName = function(index) return sticks[index + 1] end,
     ButtonBindingToIndex = function(key) return buttons[key] end,
 }
+C_CVar = {
+    GetCVar = function(name) return M.cvars[name] end,
+    SetCVar = function(name, value)
+        if M.refused[name] then return end
+        M.cvars[name] = value
+        M.writes[#M.writes + 1] = name .. "=" .. value
+        return true
+    end,
+}
+Enum = { BindingContext = { GamepadModeInGameCore = 9 } }
 function InCombatLockdown() return M.combat end
 function IsKeyDown(key) return M.held[key] or false end
 
