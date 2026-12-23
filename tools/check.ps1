@@ -4,6 +4,7 @@
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 $result = 0
+. (Join-Path $PSScriptRoot 'packages.ps1')
 
 function Find-Lua51($name) {
     foreach ($candidate in "${name}5.1", "${name}51", $name) {
@@ -31,27 +32,14 @@ function Invoke-Lua($program, [string[]]$arguments) {
     }
 }
 
-function Copy-Package($name, $folder, [string[]]$sidecars = @(), $addOns = $staging) {
-    $toc = Join-Path $folder "$name.toc"
-    $lines = Get-Content -LiteralPath $toc -Encoding UTF8
-    if (!($lines -match '^##\s*Interface:\s*16001\s*$')) { throw "$toc requires Interface 16001" }
-    $files = @($lines | ForEach-Object { $_.Trim().Replace('\', '/') } |
-        Where-Object { $_ -and !$_.StartsWith('#') })
-    if ($files -cnotcontains "$name.lua") { throw "$toc missing entry point $name.lua" }
-    $target = Join-Path $addOns $name
-    $seen = @{}
-    foreach ($file in @("$name.toc") + $files + $sidecars) {
-        if ($file -match '(^/|:|(^|/)\.\.?(/|$))' -or $seen[$file]) {
-            throw "Invalid or duplicate path in ${toc}: $file"
-        }
-        $seen[$file] = $true
-        $source = Join-Path $folder $file
-        if (!(Test-Path -LiteralPath $source -PathType Leaf)) { throw "$toc references missing $source" }
-        $dest = Join-Path $target $file
+function Copy-Package($package, $addOns) {
+    $files = @(Get-PackageFiles $package $PWD.Path)
+    foreach ($file in $files) {
+        $dest = Join-Path (Join-Path $addOns $package.Name) $file
         [IO.Directory]::CreateDirectory((Split-Path $dest)) | Out-Null
-        Copy-Item -LiteralPath $source -Destination $dest
+        Copy-Item -LiteralPath (Join-Path (Join-Path $PWD.Path $package.Folder) $file) -Destination $dest
     }
-    Write-Host "[PASS] $toc ($($files.Count) TOC entries; sidecars: $($sidecars -join ', '))"
+    Write-Host "[PASS] $($package.Name) package ($($files.Count) files)"
 }
 
 function Find-WowAddons {
@@ -99,7 +87,7 @@ function Invoke-WowAddons($command, $folder) {
                     @($report.problems | Where-Object { $_ -isnot [string] -or !$_.Trim() }).Count) {
                     throw "Unexpected check response: exit $code, error=$($report.error), ok=$($report.ok)"
                 }
-                $own = @($report.problems | Where-Object { $_ -match '\b(DeckCentered|DeckClock|DeckTooltip|DeckWheelExample|DeckNotes|DeckStatus)\b' })
+                $own = @($report.problems | Where-Object { $_ -match $ownPattern })
                 $other = $report.problems.Count - $own.Count
                 if ($other) { Write-Host "[WARN] $label ($other unrelated findings)" }
                 if (!$own.Count) { return }
@@ -123,6 +111,7 @@ function Invoke-WowAddons($command, $folder) {
     }
 }
 
+$ownPattern = '\b(' + (($AddonPackages | ForEach-Object { $_.Name }) -join '|') + ')\b'
 Push-Location -LiteralPath (Split-Path $PSScriptRoot)
 $staging = Join-Path ([IO.Path]::GetTempPath()) "DeckCentered-$([guid]::NewGuid())\AddOns"
 $standalone = Join-Path (Split-Path $staging) 'Standalone'
@@ -138,12 +127,8 @@ try {
     Invoke-Lua $lua @('tests/settings_sync.lua', 'cold')
 
     try {
-        # WoW loads Bindings.xml automatically; the MIT notice is distributed data.
-        Copy-Package DeckCentered . @('Bindings.xml', 'IMPROVEDFOREVER-MIT.txt')
-        Copy-Package DeckClock examples/DeckClock
-        Copy-Package DeckTooltip addons/DeckTooltip @('IMPROVEDFOREVER-MIT.txt', 'README.md') $standalone
-        foreach ($example in 'DeckWheelExample', 'DeckNotes', 'DeckStatus') {
-            Copy-Package $example "examples/$example"
+        foreach ($package in $AddonPackages) {
+            Copy-Package $package $(if ($package.Standalone) { $standalone } else { $staging })
         }
     } catch {
         $result = 1
@@ -153,11 +138,8 @@ try {
     Invoke-WowAddons 'check'
     Invoke-WowAddons 'check' $staging
     Invoke-WowAddons 'check' $standalone
-    Invoke-WowAddons 'try DeckTooltip' $standalone
-    Invoke-WowAddons 'try DeckCentered' $staging
-    Invoke-WowAddons 'try DeckClock' $staging
-    foreach ($example in 'DeckWheelExample', 'DeckNotes', 'DeckStatus') {
-        Invoke-WowAddons "try $example" $staging
+    foreach ($package in $AddonPackages) {
+        Invoke-WowAddons "try $($package.Name)" $(if ($package.Standalone) { $standalone } else { $staging })
     }
 } catch {
     if (!$result) { $result = 2 }
