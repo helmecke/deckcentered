@@ -22,12 +22,13 @@ local function OpenCustom()
         return a.id < b.id
     end)
     local labels = ns.labels
-    local _, _, noController = ns.OpenWheel({
+    ns.missingController = nil
+    DeckCentered:OpenWheel({
         version = 1, title = labels.wheelCustom, emptyText = labels.wheelNoWindows,
         groups = { { title = labels.wheelAddonWindows, entries = entries } },
     })
     -- Combat and another UI owning input stay quiet.
-    if noController and DEFAULT_CHAT_FRAME then
+    if ns.missingController and DEFAULT_CHAT_FRAME then
         DEFAULT_CHAT_FRAME:AddMessage(labels.wheelNoController)
     end
 end

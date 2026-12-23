@@ -307,6 +307,27 @@ cameraName = "Camera"
 Released()
 assert(#chat == 2 and chat[2] == ns.labels.wheelNoController, "a pad without a right stick is reported")
 
+-- Custom opens through the public method, which keeps one success result.
+local openWheel, results = DeckCentered.OpenWheel, {}
+local function Record(...)
+    results[#results + 1] = { n = select("#", ...) }
+    return ...
+end
+DeckCentered.OpenWheel = function(...) return Record(openWheel(...)) end
+PressLauncher()
+assert(#results == 1 and results[1].n == 1 and ns.WheelIsOpen() and #chat == 2,
+    "Custom uses the public method; success returns only true")
+PressLauncher()
+Released()
+pad = false
+PressLauncher()
+pad = true
+assert(#results == 2 and results[2].n == 2 and #chat == 3, "refusal returns false and a reason")
+DeckCentered.OpenWheel = function() return false, "Replaced" end
+PressLauncher()
+assert(#chat == 3, "an earlier missing controller does not leak into a later refusal")
+DeckCentered.OpenWheel = openWheel
+
 native = true
 SlashCmdList.DECKWHEELEXAMPLE("2", chatBox)
 assert(printed[#printed] == "Deck Wheel Example: Choice 2" and #timers == 0)

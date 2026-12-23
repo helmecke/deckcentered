@@ -301,13 +301,13 @@ local function CreateControls()
     end, ring)
 end
 
--- The third result tells the Custom launcher that a controller is what's missing.
-function ns.OpenWheel(spec)
+function DeckCentered:OpenWheel(spec)
     local data, reason = BuildPages(spec)
     if not data then return false, reason end
     if Blocked() then return false, "Wheel unavailable while another UI has input or in combat" end
     if not C_GamePad.IsEnabled() or #C_GamePad.GetAllDeviceIDs() == 0 then
-        return false, "No controller available", true
+        ns.missingController = true
+        return false, "No controller available"
     end
     local device = C_GamePad.GetActiveDeviceID()
     local state = C_GamePad.GetDeviceMappedState(device)
@@ -321,7 +321,10 @@ function ns.OpenWheel(spec)
         end
     end
     local stick = index and ReadStick(state, index)
-    if not stick then return false, "No right stick available", true end
+    if not stick then
+        ns.missingController = true
+        return false, "No right stick available"
+    end
 
     if not stickObserver or not cameraCapture then return false, "Wheel stick frames unavailable" end
     if not ring then CreateControls() end
@@ -350,9 +353,4 @@ function ns.OpenWheel(spec)
     ring.frame:Show()
     stickObserver:Show()
     return true
-end
-
-function DeckCentered:OpenWheel(spec)
-    local opened, reason = ns.OpenWheel(spec)
-    return opened, reason
 end
