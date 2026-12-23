@@ -5,7 +5,7 @@ $AddonPackages = @(
     @{ Name = 'DeckCentered'; Folder = '.'; Sidecars = @('Bindings.xml', 'IMPROVEDFOREVER-MIT.txt') }
     @{ Name = 'DeckClock'; Folder = 'examples/DeckClock' }
     @{ Name = 'DeckTooltip'; Folder = 'addons/DeckTooltip'; Sidecars = @('IMPROVEDFOREVER-MIT.txt', 'README.md'); Standalone = $true }
-    @{ Name = 'DeckWheelExample'; Folder = 'examples/DeckWheelExample' }
+    @{ Name = 'DeckWheelExample'; Folder = 'examples/DeckWheelExample'; Sidecars = @('Bindings.xml') }
     @{ Name = 'DeckNotes'; Folder = 'examples/DeckNotes' }
     @{ Name = 'DeckStatus'; Folder = 'examples/DeckStatus' }
 )
