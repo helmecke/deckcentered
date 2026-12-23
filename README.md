@@ -57,7 +57,9 @@ an error.
 
 A dialog, menu or Blizzard's wheel that appears during a fight leaves the wheel
 invisible and unable to pick. B, the launcher or Menu then returns its buttons,
-as does the end of the fight. A launcher pressed in combat while such a dialog
+as does the end of the fight. If you were holding or aiming the stick when it
+appeared, B and Menu do nothing until the stick has rested in the center for a
+moment. A launcher pressed in combat while such a dialog
 is already open does the same: nothing shows, and one press of B returns the
 buttons. If you hold a shoulder or Menu while a wheel opens, wait a moment after
 letting go before pressing it again.

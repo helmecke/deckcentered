@@ -147,18 +147,39 @@ Refused()
 mock.Engine(H.blocker.Hide, H.blocker)
 assert(#chat == 1, "quiet refusals take precedence over a missing controller")
 mock.pad = true
+-- The mapping loses its Camera stick while the old index still holds another
+-- one: neither launcher may use the index it had before.
+Bind("F8")
 local name = C_GamePad.StickIndexToConfigName
 C_GamePad.StickIndexToConfigName = function() return "Movement" end
-Launch()
+mock.Event("GAME_PAD_CONFIGS_CHANGED")
+for said, launch in ipairs({ Launch, function() mock.Tap("F8") end }) do
+    local writes = #mock.writes
+    launch()
+    assert(not ring:IsShown() and not H.Drawn(), "opened without a right stick")
+    assert(#mock.overrides == 1 and mock.Override("F8") == route, "a control was taken")
+    assert(#mock.writes == writes and mock.cvars[AXIS] == "0")
+    assert(#chat == 1 + said, "a pad without a right stick is reported")
+end
+-- A fight starting with no mapped state to read leaves the last answer alone.
 C_GamePad.StickIndexToConfigName = name
-assert(#chat == 2, "a pad without a right stick is reported")
-Cancel()
+mock.Event("GAME_PAD_CONFIGS_CHANGED")
+local state = C_GamePad.GetDeviceMappedState
+C_GamePad.GetDeviceMappedState = function() end
+mock.SetCombat(true)
+C_GamePad.GetDeviceMappedState = state
+Launch()
+assert(ring:IsShown(), "the right stick is back")
+Launch()
+mock.SetCombat(false)
+Bind(nil)
+H.Closed()
 -- A key press sends two clicks; one message.
 Bind("F8")
 mock.pad = false
 mock.Tap("F8")
 mock.pad = true
-assert(#chat == 3)
+assert(#chat == 4)
 Bind(nil)
 H.Closed()
 

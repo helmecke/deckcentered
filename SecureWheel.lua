@@ -523,12 +523,15 @@ local function RefreshPad()
         ring:SetAttribute("key" .. index, key)
         ring:SetAttribute("button" .. index, button and button + 1)
     end
+    -- With no mapped state there is nothing to judge by. A mapping without a
+    -- right stick clears the old index, so no launcher can use it.
     local state = C_GamePad.GetDeviceMappedState(C_GamePad.GetActiveDeviceID())
-    for index = 1, state and state.stickCount or 0 do
-        if C_GamePad.StickIndexToConfigName(index - 1) == "Camera" then
-            ring:SetAttribute("stick", index)
-        end
+    if not state then return end
+    local camera
+    for index = 1, state.stickCount do
+        if C_GamePad.StickIndexToConfigName(index - 1) == "Camera" then camera = index end
     end
+    ring:SetAttribute("stick", camera)
 end
 
 local function Action(entry)

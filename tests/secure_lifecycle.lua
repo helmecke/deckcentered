@@ -643,7 +643,7 @@ for _, own in ipairs({ "0", "1" }) do
                 elseif keyUp == "next frame" then
                     mock.Update()
                 elseif keyUp == "after a long frame" then
-                    -- Longer than the rest timeout, and only one secure tick.
+                    -- One long frame, in which only one secure tick runs.
                     Stick(0, 0)
                     mock.Update(0.55)
                 end
