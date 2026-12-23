@@ -13,7 +13,6 @@ local AXIS = "GamePadStickAxisButtons"
 local wheels, order = {}, {}  -- by ID, and by the number the attributes use
 local visual
 local highlighted  -- the slot the drawing shows as aimed
-local Unshield  -- drops the capture a lost wheel may need
 local lost  -- shown, but invisible: another UI or a disconnect took the input
 
 local ring = CreateFrame("Frame", "DeckCenteredSecureRing", UIParent, "SecureHandlerStateTemplate")
@@ -115,25 +114,25 @@ ring:SetAttribute("_onstate-tick", [[
     if not self:GetAttribute("aimed") then return end
     local state = GetGamePadState()
     local stick = state and state.sticks and state.sticks[self:GetAttribute("stick")]
-    if stick and stick.x * stick.x + stick.y * stick.y < 0.04 then
-        -- Centered for two ticks: whatever release is still to come is too
-        -- late to pick.
-        if not self:GetAttribute("resting") then
-            self:SetAttribute("resting", true)
-            return
-        end
+    if stick and stick.x * stick.x + stick.y * stick.y >= 0.04 then
         self:SetAttribute("resting", nil)
-        self:SetAttribute("aimed", nil)
-        self:SetAttribute("sticky", nil)
-        for index = 1, 4 do self:SetAttribute("held" .. index, nil) end
+        if self:GetAttribute("held1") or self:GetAttribute("held2")
+            or self:GetAttribute("held3") or self:GetAttribute("held4") then
+            -- Only a stick held out; one on its way back says nothing new.
+            self:RunAttribute("follow", 0.25)
+        end
+        return
+    end
+    -- Centered for two ticks, or no stick to read: whatever release is still
+    -- to come is too late to pick.
+    if stick and not self:GetAttribute("resting") then
+        self:SetAttribute("resting", true)
         return
     end
     self:SetAttribute("resting", nil)
-    if self:GetAttribute("held1") or self:GetAttribute("held2")
-        or self:GetAttribute("held3") or self:GetAttribute("held4") then
-        -- Only a stick held out; one on its way back says nothing new.
-        self:RunAttribute("follow", 0.25)
-    end
+    self:SetAttribute("aimed", nil)
+    self:SetAttribute("sticky", nil)
+    for index = 1, 4 do self:SetAttribute("held" .. index, nil) end
 ]])
 RegisterAttributeDriver(ring, "state-tick", "tick")
 
@@ -378,62 +377,19 @@ local function Render()
     highlighted = nil
 end
 
--- Snippets cannot be told in combat that a wheel is lost, and switching the
--- stick setting off can itself release a held direction, if the game takes the
--- write at all. The shield takes the pad's buttons while a direction is down,
--- from the loss or from a later press, so the release that would pick never
--- reaches its button: until that release, or until the stick has rested long
--- enough for the ring's tick to have disarmed. Otherwise the other UI and B
--- keep their presses.
-local shield, watcher = DeckCenteredWheelShield, DeckCenteredWheelKeyObserver
-local guard = CreateFrame("Frame")
-guard:Hide()
+-- A lost wheel must not pick. Snippets cannot be told it is lost in combat,
+-- and the stick setting may stay on, or release a held direction as it
+-- changes. But only an armed ring picks: the shield takes the pad's buttons
+-- exactly while the wheel is lost and the ring is armed, so no release reaches
+-- its button. Only the ring disarms, by its tick or by closing.
+local shield = DeckCenteredWheelShield
+local function Ignore() end
+shield:SetScript("OnGamePadButtonDown", Ignore)
+shield:SetScript("OnGamePadButtonUp", Ignore)
 
-local held = {}  -- direction keys down, as far as their events tell
-local rest, checked = 0, 0
-
-local function KeyDown(_, key)
-    if not key:match("^PADRSTICK%u") then return end
-    held[key], rest = true, 0
-    if lost and C_CVar.GetCVar(AXIS) ~= "0" then shield:Show() end
+local function UpdateShield()
+    shield:SetShown(lost and ring:GetAttribute("aimed") and true or false)
 end
-
-local function KeyUp(_, key)
-    held[key] = nil
-    if not next(held) then shield:Hide() end
-end
-
-for _, frame in ipairs({ watcher, shield }) do
-    frame:SetScript("OnGamePadButtonDown", KeyDown)
-    frame:SetScript("OnGamePadButtonUp", KeyUp)
-end
-
-function Unshield()
-    guard:Hide()
-    shield:Hide()
-end
-
-local function Shield()
-    rest, checked = 0, 0
-    if next(held) then shield:Show() end
-    guard:Show()
-end
-
-guard:SetScript("OnUpdate", function(_, delta)
-    checked, rest = checked + delta, rest + delta
-    if checked < 0.016 then return end
-    checked = 0
-    SwitchAxis("0")
-    -- A release can go missing; a stick long at rest holds no direction.
-    local state = C_GamePad.GetDeviceMappedState(device)
-    local stick = state and state.sticks[ring:GetAttribute("stick")]
-    if stick and stick.x * stick.x + stick.y * stick.y >= 0.04 then
-        rest = 0
-    elseif rest >= 0.5 then
-        wipe(held)
-        shield:Hide()
-    end
-end)
 
 -- The capture frames are ordinary ones, so this works in combat too.
 local capture
@@ -452,7 +408,7 @@ local function Lose()
     -- had the setting on. Closing the wheel restores it.
     lost = true
     -- Before any write: one can release a held direction at once.
-    Shield()
+    UpdateShield()
     ns.StopStickCapture(capture)
     visual.frame:Hide()
     RestoreAxis()
@@ -499,6 +455,7 @@ SecureHandlerWrapScript(ring, "OnHide", ring, [[
     -- Hidden with its parent, the ring must not come back with it.
     self:Hide()
     self:ClearBindings()
+    self:SetAttribute("aimed", nil)
     self:SetAttribute("waiting", nil)
     for index = 1, 5 do
         self:SetAttribute("bound" .. index, nil)
@@ -514,9 +471,6 @@ SecureHandlerWrapScript(ring, "OnHide", ring, [[
 ring:HookScript("OnShow", function()
     DropPick()
     lost = false
-    Unshield()
-    wipe(held)
-    watcher:Show()
     device = C_GamePad.GetActiveDeviceID()
     if ns.WheelInputTaken() then return Lose() end
     ns.ClaimInput("securewheel")
@@ -527,13 +481,13 @@ ring:HookScript("OnShow", function()
     ns.StartStickCapture(capture)
 end)
 ring:HookScript("OnHide", function()
-    Unshield()
-    watcher:Hide()
     ns.StopStickCapture(capture)
     if visual then visual.frame:Hide() end
     RestoreAxis()
 end)
 ring:HookScript("OnAttributeChanged", function(_, name)
+    -- A direction press arms a ring already lost in the click itself.
+    if name == "aimed" then UpdateShield() end
     if not (visual and visual.frame:IsShown() and ring:IsShown()) then return end
     if name == "page" or name:match("^bound") then
         Render()

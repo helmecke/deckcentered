@@ -399,10 +399,6 @@ C_CVar = {
     end,
 }
 Enum = { BindingContext = { GamepadModeInGameCore = 9 } }
-function wipe(t)
-    for key in pairs(t) do t[key] = nil end
-    return t
-end
 function InCombatLockdown() return M.combat end
 function IsKeyDown(key) return M.held[key] or false end
 

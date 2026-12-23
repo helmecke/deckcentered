@@ -15,7 +15,6 @@ UIParent = CreateFrame("Frame")
 UIParent:SetSize(1280, 800)
 local blocker = CreateFrame("Frame", "GameMenuFrame", UIParent)
 CreateFrame("Frame", "DeckCenteredWheelShield", UIParent):Hide()
-CreateFrame("Frame", "DeckCenteredWheelKeyObserver", UIParent):Hide()
 blocker:Hide()
 for _, path in ipairs({ "Locales.lua", "SettingsRegistry.lua", "InputState.lua", "BindingOwner.lua",
     "WheelRing.lua", "Wheel.lua", "SecureWheel.lua", "CustomWheel.lua" }) do

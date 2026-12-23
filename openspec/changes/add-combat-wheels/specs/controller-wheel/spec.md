@@ -45,7 +45,7 @@ DeckCentered SHALL cancel a wheel on B, a press of the launcher that opened it, 
 #### Scenario: A direction is held when the wheel becomes invisible
 - **WHEN** a combat-safe wheel becomes invisible in combat while a stick direction is held, and that direction's release arrives at once, later or never
 - **THEN** it picks nothing
-- **AND** the pad's buttons, including B and Menu, do nothing until the release or about 0.5 seconds with the stick at rest
+- **AND** the pad's buttons, including B and Menu, do nothing until the wheel has dropped its aim, normally within about 0.4 seconds of the stick centering and longer in a stutter
 
 #### Scenario: A release arrives long after the stick has rested
 - **WHEN** a direction's release arrives after the stick has stayed centered for about 0.4 seconds
@@ -54,7 +54,7 @@ DeckCentered SHALL cancel a wheel on B, a press of the launcher that opened it, 
 #### Scenario: The game refuses to switch the setting off for a hidden wheel
 - **WHEN** a combat-safe wheel becomes invisible in combat and the game keeps the stick setting on
 - **THEN** it still cannot pick
-- **AND** while a stick direction is held, the pad's buttons, including B and Menu, do nothing; releasing the stick frees them
+- **AND** from a stick direction's press until the wheel drops its aim, the pad's buttons, including B and Menu, do nothing; letting the stick rest frees them
 
 #### Scenario: Disconnect reports a neutral stick
 - **WHEN** disconnecting the opening controller while aimed at a callback entry produces a neutral sample before the disconnect notification

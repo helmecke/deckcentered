@@ -9,6 +9,25 @@ H.Load()
 local ring = H.ring
 local observer, camera = DeckCenteredWheelStickObserver, DeckCenteredWheelCameraCapture
 
+-- After every step: the shield is shown exactly while the wheel is lost (the
+-- ring up and nothing drawn) and the ring is armed. A closed ring never is.
+local shield = DeckCenteredWheelShield
+local function Checked(owner, name)
+    local step = owner[name]
+    owner[name] = function(...)
+        step(...)
+        local lost = ring:IsShown() and not H.Drawn()
+        local armed = ring:GetAttribute("aimed") == true
+        assert(shield:IsShown() == (lost and armed), ("shield %s, lost %s, armed %s"):format(
+            tostring(shield:IsShown()), tostring(lost), tostring(armed)))
+        assert(ring:IsShown() or not armed, "a closed ring stayed armed")
+    end
+end
+for _, name in ipairs({ "Press", "Release", "Update", "Tick", "SetCombat", "Event", "Macro", "Engine" }) do
+    Checked(mock, name)
+end
+Checked(H, "Trigger")
+
 local entries = {}
 for slot = 1, 10 do entries[slot] = { title = "Slot " .. slot, icon = slot, spell = slot } end
 assert(DeckCentered:RegisterWheel(H.Spec("A", entries)))
@@ -337,10 +356,8 @@ for _, combat in ipairs({ false, true }) do
 end
 mock.SetCombat(false)
 
--- If the game keeps the stick setting on, a lost wheel captures from the
--- moment a direction key goes down until it is up again. Nothing has to run
--- in between, and the dialog keeps the other buttons otherwise.
-local shield = DeckCenteredWheelShield
+-- If the game keeps the stick setting on, a press on a lost wheel arms the ring
+-- and shows the shield in that same event.
 local function Flick(length, key)
     Stick(0, length or 1)
     mock.Press("PADRSTICK" .. (key or "UP"))
@@ -348,61 +365,32 @@ local function Flick(length, key)
     mock.Release("PADRSTICK" .. (key or "UP"))
 end
 for _, own in ipairs({ "0", "1" }) do
-    for _, when in ipairs({ "aimed", "idle" }) do
-        mock.cvars[AXIS] = own
-        mock.SetCombat(true)
-        H.Open("A")
-        if when == "aimed" then Press() end
-        mock.refused[AXIS] = true
-        H.Trigger("MenuProxy.OnShow")
-        assert(not H.Drawn() and mock.cvars[AXIS] == "1")
-        if when == "aimed" then
-            assert(shield:IsShown(), "a direction already down")
-            Release()
-            assert(Cast() == "", "an invisible wheel cast")
-            Stick(0, 0)
-        end
-        assert(not shield:IsShown(), "nothing held")
-        for _ = 1, 8 do mock.Update() end
-        -- A whole flick between two frames, a slow push, and two directions.
-        Flick()
-        Flick(0.15)
-        Stick(0, 0.15)
-        mock.Update()
-        assert(not shield:IsShown(), "a slightly tipped stick takes no button")
-        Stick(1, 1)
-        mock.Press("PADRSTICKRIGHT")
-        mock.Press("PADRSTICKUP")
-        for _ = 1, 8 do mock.Update() end
-        mock.Release("PADRSTICKRIGHT")
-        assert(shield:IsShown(), "one direction is still down")
-        Stick(0, 0)
-        mock.Release("PADRSTICKUP")
-        assert(not shield:IsShown() and Cast() == "")
-        -- A release that never arrives lets go of the buttons at rest.
-        Stick(0, 1)
-        mock.Press("PADRSTICKUP")
-        Stick(0, 0)
-        mock.held.PADRSTICKUP = nil
-        for _ = 1, 8 do mock.Update() end
-        assert(shield:IsShown(), "not before the rest timeout")
-        for _ = 1, 22 do mock.Update() end
-        assert(not shield:IsShown() and Cast() == "")
-        -- A write the game takes later does not free a held direction early.
-        Stick(0, 1)
-        mock.Press("PADRSTICKUP")
-        mock.refused[AXIS] = nil
-        mock.Update()
-        assert(mock.cvars[AXIS] == "0" and shield:IsShown())
-        Stick(0, 0)
-        for _ = 1, 30 do mock.Update() end
-        assert(not shield:IsShown())
-        mock.held = {}
-        mock.SetCombat(false)
-        H.Closed()
-        assert(mock.cvars[AXIS] == own and not shield:IsShown() and Cast() == "")
-    end
+    mock.cvars[AXIS] = own
+    mock.SetCombat(true)
+    H.Open("A")
+    mock.refused[AXIS] = true
+    H.Trigger("MenuProxy.OnShow")
+    assert(not H.Drawn() and mock.cvars[AXIS] == "1" and not shield:IsShown())
+    -- A whole flick between two frames, a slow push, and two directions.
+    Flick()
+    assert(shield:IsShown() and Cast() == "")
+    Flick(0.15)
+    Stick(1, 1)
+    mock.Press("PADRSTICKRIGHT")
+    mock.Press("PADRSTICKUP")
+    for _ = 1, 8 do mock.Update() end
+    mock.Release("PADRSTICKRIGHT")
+    Stick(0, 0)
+    mock.Release("PADRSTICKUP")
+    assert(shield:IsShown() and Cast() == "", "a release frees nothing")
+    for _ = 1, 8 do mock.Update() end
+    assert(not shield:IsShown(), "disarmed at rest")
+    mock.refused[AXIS] = nil
+    mock.SetCombat(false)
+    H.Closed()
+    assert(mock.cvars[AXIS] == own)
 end
+
 -- With no direction down, the first press of a cancel key gets through, after
 -- a refused write mid-fight and at a rejected launch.
 for _, key in ipairs({ "PAD2", MENU[1], MENU[2] }) do
@@ -545,6 +533,8 @@ for _, how in ipairs({ "rejected", "lost" }) do
         Press()
         H.Trigger("MenuProxy.OnShow")
         LateRelease()
+        Stick(0, 0)
+        for _ = 1, 3 do mock.Update() end
     end
     Flick()
     assert(Cast() == "" and mock.cvars[AXIS] == "0" and not shield:IsShown(), how)
@@ -618,7 +608,8 @@ mock.cvars[AXIS] = "0"
 local set = C_CVar.SetCVar
 for _, own in ipairs({ "0", "1" }) do
     for _, write in ipairs({ "accepted", "refused" }) do
-        for _, keyUp in ipairs({ "inside the change", "next frame", "late", "much later", "never" }) do
+        for _, keyUp in ipairs({ "inside the change", "next frame", "after a long frame", "late",
+            "much later", "never" }) do
             local case = ("%s, %s, own %s"):format(write, keyUp, own)
             mock.cvars[AXIS] = own
             Stick(0, 0)
@@ -651,6 +642,10 @@ for _, own in ipairs({ "0", "1" }) do
                     Update(keyUp == "late" and 0.3 or 1.2)
                 elseif keyUp == "next frame" then
                     mock.Update()
+                elseif keyUp == "after a long frame" then
+                    -- Longer than the rest timeout, and only one secure tick.
+                    Stick(0, 0)
+                    mock.Update(0.55)
                 end
                 if keyUp ~= "never" then
                     LateRelease()
@@ -670,7 +665,43 @@ for _, own in ipairs({ "0", "1" }) do
     end
 end
 
+-- However long the ticks take, the armed ring stays shielded; a pad that goes
+-- away disarms it at the next one.
 mock.cvars[AXIS] = "0"
+for _, ending in ipairs({ "release", "disconnect" }) do
+    mock.SetCombat(true)
+    H.Open("A")
+    Press()
+    H.Trigger("MenuProxy.OnShow")
+    local tick = mock.Tick
+    mock.Tick = function() end
+    Stick(0, 0)
+    for _ = 1, 5 do mock.Update(1) end
+    assert(shield:IsShown())
+    if ending == "release" then
+        LateRelease()
+        assert(shield:IsShown() and Cast() == "")
+        Stick(0, 0)
+        mock.Tick = tick
+        mock.Update()
+        mock.Update()
+    else
+        mock.pad = false
+        mock.Event("GAME_PAD_DISCONNECTED")
+        assert(shield:IsShown())
+        mock.Tick = tick
+        mock.Update()
+        assert(not shield:IsShown(), "no pad to read disarms at once")
+        mock.pad = true
+        LateRelease()
+        assert(Cast() == "")
+    end
+    assert(not shield:IsShown(), ending)
+    mock.held = {}
+    mock.Tap("PAD2")
+    H.Closed()
+    mock.SetCombat(false)
+end
 
 -- The ring disarms after two ticks with the stick centered, not after one.
 for _, combat in ipairs({ false, true }) do
