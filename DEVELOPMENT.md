@@ -336,7 +336,7 @@ Package [the full MIT notice](IMPROVEDFOREVER-MIT.txt) beside the TOC.
 | 1099–1103, 1123–1151, 1175–1182, 1216–1221, 1243–1248 | `WheelRing.lua` carries icon and label visibility, dots, shoulder prompt placement, dot-product aiming, wedge rotation and selected-label emphasis. Dots show pages with a bounded visible range; aim checks all eight directions before testing occupancy. |
 | 121–149, 1409–1421, 1509–1525 | `Wheel.lua` adapts mapped state sampling and page slicing. It identifies Forever's `Camera` stick with the documented index-to-name call and gives every named group its own pages. |
 | 171–175, 383–406, `SecureButton`, `MakeOpenButton` | The named, off-screen launcher and `Macro` click identifier; since combat-safe wheels, `SecureWheel.lua` creates Custom's launcher. ImprovedForever `Native.lua:132–136` supplies the macro convention. DeckCentered does not manage macros or slots. |
-| 171–706, 778–866, 892–917, 923–1054, 1065–1091, 1185–1209, 1252–1704 except the ranges above | Secure action types, recent-action replay, R3 combos, global CVar changes, crossbar slot management, editor data, unit/cooldown and reagent UI, vibration, and dependency glue apply to ImprovedForever's content and input model. DeckCentered uses its own temporary control owner and ordinary Lua callbacks. |
+| 171–706, 778–866, 892–917, 923–1054, 1065–1091, 1185–1209, 1252–1704 except the ranges above | Secure action types, recent-action replay, R3 combos, global CVar changes, crossbar slot management, editor data, unit/cooldown and reagent UI, vibration, and dependency glue apply to ImprovedForever's content and input model. Ordinary wheels use DeckCentered's own temporary control owner and Lua callbacks; the secure path's adaptations are listed below. |
 
 `SecureWheel.lua` adapts the secure model from a later installed copy, which
 identifies version `0.13.7`; the ranges below are from that copy.
@@ -374,8 +374,11 @@ The files cited below are unchanged from 71542.
   the native slot action on physical down. `Blizzard_ChatFrameBase/Shared/SlashCommands.lua:726–743`
   resolves the named button and defaults the synthetic click's `down` argument
   to false. `SimpleButtonAPI:Click` accepts the supplied button identifier and
-  does not depend on physical click registration. The launcher filters for
-  `Macro` and the synthetic up edge. It has no secure action attributes.
+  does not depend on physical click registration. The secure launchers act on
+  that synthetic up edge for `Macro`, and on the press for a key.
+- A binding's script is ordinary code and cannot open a wheel in combat, so
+  `CustomWheel.lua` routes the keys assigned to `DECKCENTERED_CUSTOM_WHEEL` to
+  the secure launcher with override bindings, refreshed outside combat.
 - The index lists `SetOverrideBindingClick`, `GetBindingAction`,
   `GetBindingKey`, `ClearOverrideBindings`, `RegisterAttributeDriver`, and
   `InCombatLockdown` as runtime globals. The wheel and settings window share

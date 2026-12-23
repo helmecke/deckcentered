@@ -7,7 +7,8 @@ DeckCentered adds a shared addon wheel and a controller-friendly settings window
 - Opens the same settings window from Blizzard’s gamepad wheel, with a Menu double tap, `/dc` or the AddOns settings page.
 - Starts closed with a General side tab. Participating addons contribute switches to Display or Extensions. Each switch shows its source when focused.
 - Lets you change the General switches and close the window with the controller even when no extensions are installed.
-- Opens opted-in addon windows from one alphabetized **Custom** controller wheel.
+- Opens opted-in addon windows from one alphabetized **Custom** controller wheel, also in combat.
+- Lets addons register their own wheels that work in combat and can cast, use items, run macros or target party members.
 
 ## How to use the addon
 
@@ -40,12 +41,34 @@ Custom opens where WoW shows its main gamepad radial, with room for the
 wheel and its prompts on smaller displays.
 
 1. In WoW's Keybindings, under AddOns, assign **DeckCentered: Open Custom wheel** to a controller button or keyboard key. It starts unbound.
-2. With a controller connected and out of combat, press your binding to open Custom. Windows appear automatically when their addons opt in.
+2. With a controller connected, press your binding to open Custom, in or out of combat. Windows appear automatically when their addons opt in. A greyed entry is disabled by its addon.
 3. Use the shoulders to page. Aim with the right stick and let it return to center to open the highlighted window. Use **B** or press the launcher again to cancel. Release of the launcher alone does nothing.
 
 Avoid assigning the launcher to a shoulder you want to use for paging: the
 launcher takes precedence on that binding. Keyboard and mouse do not select
 wheel entries.
+
+#### In combat
+
+Custom, and wheels that addons register for combat, stay open when a fight
+starts. While one is open in a fight, the first press of Menu only closes it;
+the next opens Blizzard's wheel. A window that cannot open in combat may show
+an error.
+
+A dialog, menu or Blizzard's wheel that appears during a fight leaves the wheel
+invisible and unable to pick. B, the launcher or Menu then returns its buttons,
+as does the end of the fight. A launcher pressed in combat while such a dialog
+is already open does the same: nothing shows, and one press of B returns the
+buttons. If you hold a shoulder or Menu while a wheel opens, wait a moment after
+letting go before pressing it again.
+
+#### The stick setting
+
+While Custom or an addon's combat wheel is open, DeckCentered switches the game's
+`GamePadStickAxisButtons` setting on, so that letting go of the stick can pick,
+and restores your value when the wheel closes. If the game exits or reloads
+first, it is restored at the next login. DeckCentered changes no other game
+setting.
 
 #### Launch from a controller action-bar slot
 
@@ -65,7 +88,9 @@ To try the examples, install `examples/DeckWheelExample`, `examples/DeckNotes`
 and `examples/DeckStatus` as separate folders under `Interface/AddOns` and
 restart WoW. With only DeckCentered and Deck Wheel Example enabled, Custom
 reports that no addon windows are registered. `/deckwheel` opens its own
-two-group wheel, with ten entries split across the first two pages. Enable
+two-group wheel, with ten entries split across the first two pages. The example
+also registers a combat wheel: assign **Deck Wheel Example: combat wheel** in
+Keybindings, or use `/click DeckCenteredWheel_DeckWheelExample Macro`. Enable
 Deck Notes and Deck Status and check that Custom lists both in that order.
 With DeckCentered disabled, `/decknotes` and `/deckstatus` still open their
 own windows, and `/deckwheel 1` runs a standalone example action.

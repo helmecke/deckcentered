@@ -35,20 +35,37 @@ where practical. The core may still have private implementation details.
 Develop common infrastructure from real needs rather than building a general
 framework before its first consumers exist.
 
-Temporary controller input has two private modules.
+Temporary controller input outside the secure ring has two private modules.
 [BindingOwner](BindingOwner.lua) is the only place that takes override
 bindings; it releases them safely around combat and on conflicts.
 [InputState](InputState.lua) decides when input is blocked and which of the
 settings window, wheel or Menu gesture cancels the others.
 
+## Wheels in and out of combat
+
+Ordinary addon code may not take bindings, cast or target during a fight, so
+there are two input paths sharing one renderer and validation.
+[Wheel](Wheel.lua) serves `OpenWheel`: it polls the stick, runs Lua callbacks
+and closes when combat begins. [SecureWheel](SecureWheel.lua) serves
+registered wheels and Custom: a protected ring whose contents are written
+before a fight and which restricted snippets open, page and pick from, in and
+out of combat.
+
+Picking by letting go of the stick needs the game to send stick directions as
+keys. The secure path therefore switches `GamePadStickAxisButtons` on while its
+wheel is open and restores the player's value afterwards. It is the only game
+setting DeckCentered changes. Snippets cannot see other UI, so a wheel that
+loses its input in combat stays shown but invisible and unable to pick.
+
 ## Extension interface
 
 The first public prototype is `DeckCentered:RegisterSettings(spec)`.
 See [DeckClock](examples/DeckClock/DeckClock.lua) for the independent consumer.
-`DeckCentered:OpenWheel(spec)` and `DeckCentered:RegisterWindow(spec)` are the
-experimental v1 [wheel and window contracts](DEVELOPMENT.md#controller-wheels-v1).
+`DeckCentered:OpenWheel(spec)`, `DeckCentered:RegisterWheel(spec)` and
+`DeckCentered:RegisterWindow(spec)` are the experimental v1
+[wheel and window contracts](DEVELOPMENT.md#controller-wheels-v1).
 DeckCentered owns presentation and temporary input; addons own callbacks and
-windows. Custom feeds opted-in windows through the same wheel API. Module
+windows. Custom is a registered wheel built from the opted-in windows. Module
 lifecycle and general-purpose action registration remain future options.
 
 Two integration cases should be possible:
