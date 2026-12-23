@@ -8,6 +8,7 @@ local keys = {}
 local stickObserver = DeckCenteredWheelStickObserver
 local cameraCapture = DeckCenteredWheelCameraCapture
 local movementPending, cameraPending
+local captureOwner, captureScripted
 
 local function Text(value)
     return type(value) == "string" and value:find("%S")
@@ -99,37 +100,10 @@ local function ResetStickCapture()
     cameraCapture:Hide()
 end
 
-function ns.CancelWheel()
-    if not session then return end
-    session = nil
-    ResetStickCapture()
-    stickObserver:Hide()
-    ring.frame:Hide()
-    binder.Release()
-end
-
-ns.AddSurface("wheel", ns.WheelIsOpen, ns.CancelWheel)
-
-local function ReadStick(state, index)
-    return state and state.sticks and state.sticks[index]
-end
-
-local function CanReadController()
-    return not ns.WheelBlocked() and C_GamePad.IsEnabled()
-end
-
-local function CurrentStick()
-    local current = session
-    if not current then return end
-    if not CanReadController() then return end
-    -- Mouse activity can change the active input without disconnecting this pad.
-    return ReadStick(C_GamePad.GetDeviceMappedState(current.device), current.stick)
-end
-
 local function ObserveStick(_, stick, x, y)
-    if not session then return true end
-    if not CanReadController() then
-        ns.CancelWheel()
+    if not captureOwner then return true end
+    if not captureOwner.readable() then
+        captureOwner.cancel()
         return true
     end
     if stick == "Left" then
@@ -151,12 +125,74 @@ local function CaptureCamera(_, stick)
     local armed = cameraPending and not movementPending
     cameraPending = false
     cameraCapture:Hide()
-    if not session or not armed then return true end
-    if stick ~= "Camera" or not CanReadController() then
-        ns.CancelWheel()
+    if not captureOwner or not armed then return true end
+    if stick ~= "Camera" or not captureOwner.readable() then
+        captureOwner.cancel()
         return true
     end
     return false
+end
+
+-- Whether WheelInput.xml's frames can capture selectively.
+function ns.StickCaptureAvailable()
+    if not stickObserver or not cameraCapture then return false end
+    if not captureScripted then
+        captureScripted = true
+        stickObserver:SetScript("OnGamePadStick", ObserveStick)
+        stickObserver:SetScript("OnHide", function()
+            if captureOwner then captureOwner.cancel() end
+        end)
+        stickObserver:SetScript("OnUpdate", function(_, delta)
+            ResetStickCapture()
+            if captureOwner and captureOwner.update then captureOwner.update(delta) end
+        end)
+        cameraCapture:SetScript("OnGamePadStick", CaptureCamera)
+    end
+    return stickObserver:IsGamePadStickEnabled() and stickObserver:GetPropagateKeyboardInput()
+        and cameraCapture:IsGamePadStickEnabled() and not cameraCapture:GetPropagateKeyboardInput()
+end
+
+-- Keeps the camera still for the one open wheel, ordinary or combat-safe.
+-- owner: readable() and cancel(), optionally update(elapsed) each frame.
+function ns.StartStickCapture(owner)
+    if not ns.StickCaptureAvailable() then return end
+    captureOwner = owner
+    stickObserver:Show()
+end
+
+function ns.StopStickCapture(owner)
+    if captureOwner ~= owner then return end
+    captureOwner = nil
+    ResetStickCapture()
+    stickObserver:Hide()
+end
+
+local ordinary
+
+function ns.CancelWheel()
+    if not session then return end
+    session = nil
+    ns.StopStickCapture(ordinary)
+    ring.frame:Hide()
+    binder.Release()
+end
+
+ns.AddSurface("wheel", ns.WheelIsOpen, ns.CancelWheel)
+
+local function ReadStick(state, index)
+    return state and state.sticks and state.sticks[index]
+end
+
+local function CanReadController()
+    return not ns.WheelBlocked() and C_GamePad.IsEnabled()
+end
+
+local function CurrentStick()
+    local current = session
+    if not current then return end
+    if not CanReadController() then return end
+    -- Mouse activity can change the active input without disconnecting this pad.
+    return ReadStick(C_GamePad.GetDeviceMappedState(current.device), current.stick)
 end
 
 local function IsCentered(stick)
@@ -270,17 +306,13 @@ local function CreateControls()
     end
     binder = ns.NewBindingOwner("DeckCenteredWheelControl", controls)
     ring.frame:SetScript("OnHide", ns.CancelWheel)
-    stickObserver:SetScript("OnGamePadStick", ObserveStick)
-    stickObserver:SetScript("OnHide", ns.CancelWheel)
-    cameraCapture:SetScript("OnGamePadStick", CaptureCamera)
     local elapsed = 0
-    stickObserver:SetScript("OnUpdate", function(_, delta)
-        ResetStickCapture()
+    ordinary = { readable = CanReadController, cancel = ns.CancelWheel, update = function(delta)
         elapsed = elapsed + delta
         if elapsed < 0.016 then return end
         elapsed = 0
         Update()
-    end)
+    end }
 
     local events = CreateFrame("Frame")
     for _, event in ipairs({ "PLAYER_REGEN_DISABLED", "PLAYER_ENTERING_WORLD", "PLAYER_LOGOUT",
@@ -330,10 +362,7 @@ function DeckCentered:OpenWheel(spec)
 
     if not stickObserver or not cameraCapture then return false, "Wheel stick frames unavailable" end
     if not ring then CreateControls() end
-    if not stickObserver:IsGamePadStickEnabled() or not stickObserver:GetPropagateKeyboardInput()
-        or not cameraCapture:IsGamePadStickEnabled() or cameraCapture:GetPropagateKeyboardInput() then
-        return false, "Wheel stick controls unavailable"
-    end
+    if not ns.StickCaptureAvailable() then return false, "Wheel stick controls unavailable" end
     ns.CancelWheel()
     ns.ClaimInput("wheel")
     local firstKey, secondKey = GetBindingKey(bindingName)
@@ -353,6 +382,6 @@ function DeckCentered:OpenWheel(spec)
     ring.fit()
     Render()
     ring.frame:Show()
-    stickObserver:Show()
+    ns.StartStickCapture(ordinary)
     return true
 end

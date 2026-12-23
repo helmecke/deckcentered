@@ -303,6 +303,12 @@ local function Render()
     visual.render(wheel.data, ring:GetAttribute("page"), Prompt(1, "LB"), Prompt(2, "RB"), close)
 end
 
+-- The capture frames are ordinary ones, so this works in combat too.
+local capture = {
+    readable = function() return C_GamePad.IsEnabled() and not ns.WheelInputTaken() end,
+    cancel = function() ns.CancelSurface("securewheel") end,
+}
+
 local function CreateVisual()
     visual = ns.CreateWheelRing()
     -- Only a snippet can take a released button in combat. Outside it, do not
@@ -350,8 +356,10 @@ ring:HookScript("OnShow", function()
     visual.fit()
     Render()
     visual.frame:Show()
+    ns.StartStickCapture(capture)
 end)
 ring:HookScript("OnHide", function()
+    ns.StopStickCapture(capture)
     if visual then visual.frame:Hide() end
     RestoreAxis()
 end)
