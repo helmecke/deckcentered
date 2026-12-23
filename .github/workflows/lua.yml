@@ -1,0 +1,29 @@
+name: Lua
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install Lua 5.1
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y lua5.1
+      - name: Check syntax
+        run: git ls-files -z '*.lua' | xargs -0 -n1 luac5.1 -p
+      - name: Run tests
+        run: |
+          for test in tests/*.lua; do
+            lua5.1 "$test"
+          done
+          lua5.1 tests/settings_sync.lua cold

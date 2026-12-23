@@ -311,6 +311,7 @@ warnings. Report project addon
 findings and unexpected process failures separately, even if the isolated run
 passes. Exit `0` means checkout success, `1`
 a failed check and `2` incomplete coverage. This does not deploy to the game.
+[GitHub Actions](.github/workflows/lua.yml) runs only the syntax check and tests; it does not replace this script.
 
 ## Verify in game
 
