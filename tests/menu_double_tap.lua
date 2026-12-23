@@ -151,4 +151,12 @@ first()
 second()
 flush()
 assert(opened == 1, "never reopen visible settings")
+visible = false
+combat = true
+first()
+second()
+flush()
+assert(opened == 1 and #timers == 0, "combat blocks the gesture")
+assert(ns.NativeInputBlocked() and not ns.OtherUIOwnsInput(), "combat is not another UI")
+combat = false
 print("native Menu handoff: ok")

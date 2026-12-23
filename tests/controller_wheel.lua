@@ -145,6 +145,7 @@ local function LoadHost()
     Load("Locales.lua")
     Load("SettingsRegistry.lua")
     Load("InputState.lua")
+    ns.RealNativeInputBlocked = ns.NativeInputBlocked
     ns.NativeInputBlocked = function() return combat or native end
     ns.AddSurface("window", function() return settings end)
     ns.AddSurface("gesture", nil, function() taps = taps + 1 end)
@@ -720,6 +721,14 @@ Aim(0, 1)
 Recenter()
 assert(ns.WheelIsOpen() and used == 0)
 PressLauncher()
+Released()
+
+-- Ordinary wheels refuse combat through the real input check, not only the stub.
+local stubbed = ns.NativeInputBlocked
+ns.NativeInputBlocked, combat = ns.RealNativeInputBlocked, true
+assert(not DeckCentered:OpenWheel(data))
+assert(ns.WheelBlocked() and not ns.WheelInputTaken(), "combat alone leaves input with gameplay")
+ns.NativeInputBlocked, combat = stubbed, false
 Released()
 
 -- Only registered wheels take secure actions.

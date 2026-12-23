@@ -10,10 +10,10 @@ function ns.GamepadModeEnabled()
         and C_CVar.GetCVar("InputDeviceInterfaceStyle") == tostring(Enum.InputDeviceInterfaceType.Gamepad)
 end
 
--- Combat, native focus, menus and blocking windows. The native radial is not
--- included: the Menu gesture and its shortcut have to observe while it shows.
-function ns.NativeInputBlocked()
-    if InCombatLockdown() then return true end
+-- Native focus, menus and blocking windows, in or out of combat. The native
+-- radial is not included: the Menu gesture and its shortcut have to observe
+-- while it shows.
+function ns.OtherUIOwnsInput()
     local native = GamepadMode and GamepadMode.FrameControlsManager
     if native and native.isUIFocused then return true end
     local manager = Menu and Menu.GetManager and Menu.GetManager()
@@ -23,6 +23,10 @@ function ns.NativeInputBlocked()
         if frame and frame:IsVisible() then return true end
     end
     return false
+end
+
+function ns.NativeInputBlocked()
+    return InCombatLockdown() or ns.OtherUIOwnsInput()
 end
 
 function ns.RadialShown()
@@ -66,9 +70,18 @@ function ns.ClaimInput(name)
     end
 end
 
+local function WheelCovered()
+    return not UIParent:IsVisible() or ns.RadialShown() or SurfaceOpen("window")
+end
+
+-- For ordinary wheels, which refuse combat.
 function ns.WheelBlocked()
-    return not UIParent:IsVisible() or ns.NativeInputBlocked() or ns.RadialShown()
-        or SurfaceOpen("window")
+    return ns.NativeInputBlocked() or WheelCovered()
+end
+
+-- For combat-safe wheels: another UI has the input, combat aside.
+function ns.WheelInputTaken()
+    return ns.OtherUIOwnsInput() or WheelCovered()
 end
 
 -- The settings window also yields to menus it has seen open. Calls changed when

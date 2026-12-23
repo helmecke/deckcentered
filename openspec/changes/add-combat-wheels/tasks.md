@@ -6,7 +6,7 @@ Read the [client trial](design.md#client-trial) results before starting.
 
 - [x] 1.1 Extract page building and validation so each caller states which entry kinds it accepts; verify the existing `tests/controller_wheel.lua` passes unchanged and `OpenWheel` still rejects spell, item, macro and unit entries.
 - [x] 1.2 Add `disabled` to wheel entries and `RegisterWindow`, draw it greyed out, and document it in `DEVELOPMENT.md`; verify in Lua that a disabled entry keeps its slot, never activates, leaves the wheel open and resets when its slot is reused on another page.
-- [ ] 1.3 Split the combat check from the "another UI owns input" check in `InputState.lua`; verify the settings window, Menu double tap and ordinary wheels still refuse combat in their existing tests.
+- [x] 1.3 Split the combat check from the "another UI owns input" check in `InputState.lua`; verify the settings window, Menu double tap and ordinary wheels still refuse combat in their existing tests.
 
 ## 2. Secure ring and registration
 
