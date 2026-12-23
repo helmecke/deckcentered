@@ -249,7 +249,8 @@ that cannot be read, drops the aim on any wheel. While an invisible wheel still
 has an aim (from a direction held at that moment, or pressed later if the game
 refuses to switch the stick setting off), it takes the pad's buttons, so it
 cannot pick. Opening another wheel replaces the open one without a pick.
-A launcher pressed in combat while another UI has the input is treated the same:
+So does a controller mapping that moves or removes the right stick during a
+fight. A launcher pressed in combat while another UI has the input is treated the same:
 it draws and picks nothing, and holds the wheel's buttons with the setting off
 until B, the same launcher, Menu or the end of the fight restores the player's
 value. A shoulder or Menu key held at open or combat start is taken within about

@@ -300,6 +300,73 @@ Launch()
 assert(H.Shown("Aardvark") and Grey() == 0)
 Cancel()
 
+-- A mapping that changes during a fight cannot be written to the ring any more:
+-- a launch whose stick index went stale draws and picks nothing.
+assert(DeckCentered:RegisterWheel(H.Spec("Spells", { { title = "Spell", icon = 1, spell = 7 } })))
+Bind("F8")
+local stickName = C_GamePad.StickIndexToConfigName
+local function Remap(camera)
+    C_GamePad.StickIndexToConfigName = function(index)
+        if camera == "kept" then return stickName(index) end
+        return index + 1 == camera and "Camera" or "Movement"
+    end
+    mock.Event("GAME_PAD_CONNECTED")
+    mock.Event("GAME_PAD_CONFIGS_CHANGED")
+end
+-- Pushes right and lets go; returns how many windows and actions came of it.
+local function Flick()
+    local before, cast = #opened, #mock.actions
+    local notes = rawget(_G, "DeckNotesExampleWindow")
+    Stick(1, 0)
+    mock.Press("PADRSTICKRIGHT")
+    Stick(0.9, 0)
+    mock.Update()
+    LetGo("PADRSTICKRIGHT")
+    mock.Update()
+    return #opened - before + #mock.actions - cast + (notes and notes:IsShown() and 1 or 0)
+end
+local launchers = { Launch, function() mock.Tap("F8") end,
+    function() mock.Macro("DeckCenteredWheel_Spells") end }
+for _, camera in ipairs({ false, 1 }) do
+    for index, launch in ipairs(launchers) do
+        local case = ("launcher %d, camera %s"):format(index, tostring(camera))
+        mock.SetCombat(true)
+        mock.pad = false
+        mock.Event("GAME_PAD_DISCONNECTED")
+        mock.pad = true
+        Remap(camera)
+        launch()
+        assert(not H.Drawn(), "drew " .. case)
+        assert(mock.cvars[AXIS] == "0", case)
+        assert(Flick() == 0, "picked " .. case)
+        mock.Tap("PAD2")
+        assert(not ring:IsShown() and #mock.overrides == 1, case)
+        mock.SetCombat(false)
+        Remap("kept")
+    end
+end
+-- An open wheel loses its input the same way, with or without the event.
+for _, notify in ipairs({ true, false }) do
+    mock.SetCombat(true)
+    Launch()
+    assert(H.Drawn())
+    local camera = C_GamePad.StickIndexToConfigName
+    C_GamePad.StickIndexToConfigName = function() return "Movement" end
+    if notify then mock.Event("GAME_PAD_CONFIGS_CHANGED") else mock.Update() end
+    assert(ring:IsShown() and not H.Drawn() and mock.cvars[AXIS] == "0")
+    assert(Flick() == 0)
+    C_GamePad.StickIndexToConfigName = camera
+    mock.Tap("PAD2")
+    assert(not ring:IsShown())
+    -- With the mapping back, the next launch works, still in the same fight.
+    Launch()
+    assert(H.Drawn())
+    mock.Tap("PAD2")
+    mock.SetCombat(false)
+end
+assert(#H.errors == 0, H.errors[1])
+Bind(nil)
+
 -- The launcher's own key is not taken from it as a wheel control.
 for index = 1, 8 do assert(Window("Page" .. index)) end
 Bind("PADRSHOULDER")

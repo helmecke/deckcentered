@@ -270,6 +270,20 @@ local function SecureButton(name, snippet, ...)
     return button
 end
 
+-- The index the mapping gives the right stick now; nil without one.
+local function CameraStick(state)
+    for index = 1, state.stickCount do
+        if C_GamePad.StickIndexToConfigName(index - 1) == "Camera" then return index end
+    end
+end
+
+-- The snippets read the index written before the fight, which a changed
+-- mapping can leave on another stick. Only addon code can tell.
+local function StickStale(id)
+    local state = C_GamePad.GetDeviceMappedState(id)
+    return not state or CameraStick(state) ~= ring:GetAttribute("stick")
+end
+
 -- A callback waits one stick poll: a disconnect can look like a release
 -- before its event or the device list says so.
 local device, pending, seen
@@ -441,7 +455,7 @@ local function CreateVisual()
         elapsed = elapsed + delta
         if elapsed < 0.016 then return end
         elapsed = 0
-        if not Connected(device) or ns.WheelInputTaken() then return Lose() end
+        if not Connected(device) or StickStale(device) or ns.WheelInputTaken() then return Lose() end
         Aim()
     end)
 end
@@ -472,7 +486,7 @@ ring:HookScript("OnShow", function()
     DropPick()
     lost = false
     device = C_GamePad.GetActiveDeviceID()
-    if ns.WheelInputTaken() then return Lose() end
+    if ns.WheelInputTaken() or StickStale(device) then return Lose() end
     ns.ClaimInput("securewheel")
     SwitchAxis("1")
     visual.fit()
@@ -526,12 +540,7 @@ local function RefreshPad()
     -- With no mapped state there is nothing to judge by. A mapping without a
     -- right stick clears the old index, so no launcher can use it.
     local state = C_GamePad.GetDeviceMappedState(C_GamePad.GetActiveDeviceID())
-    if not state then return end
-    local camera
-    for index = 1, state.stickCount do
-        if C_GamePad.StickIndexToConfigName(index - 1) == "Camera" then camera = index end
-    end
-    ring:SetAttribute("stick", camera)
+    if state then ring:SetAttribute("stick", CameraStick(state)) end
 end
 
 local function Action(entry)
@@ -629,7 +638,10 @@ for _, event in ipairs({ "PLAYER_LOGIN", "PLAYER_LOGOUT",
     events:RegisterEvent(event)
 end
 events:SetScript("OnEvent", function(_, event)
-    if event == "GAME_PAD_DISCONNECTED" or event == "PLAYER_LOGOUT" or event == "PLAYER_ENTERING_WORLD" then
+    -- In combat a remap cannot be written to the ring; do not wait for a frame.
+    local stale = event == "GAME_PAD_CONFIGS_CHANGED" and InCombatLockdown() and ring:IsShown()
+        and StickStale(device)
+    if stale or event == "GAME_PAD_DISCONNECTED" or event == "PLAYER_LOGOUT" or event == "PLAYER_ENTERING_WORLD" then
         Lose()
     end
     -- Retry a refused restore, and recover one an exit interrupted.

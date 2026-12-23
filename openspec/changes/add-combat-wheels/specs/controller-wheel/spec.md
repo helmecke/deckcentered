@@ -38,6 +38,12 @@ DeckCentered SHALL cancel a wheel on B, a press of the launcher that opened it, 
 - **THEN** nothing is drawn or picked, and the wheel does not appear or become usable when the other UI closes
 - **AND** the buttons the wheel takes stay taken, with the stick setting off, until one press of B, the same launcher or Menu, or the end of the fight releases all of them and restores the player's value
 
+#### Scenario: The controller mapping changes during combat
+- **WHEN** the mapping loses or moves the right stick during combat
+- **THEN** an open combat-safe wheel or Custom becomes invisible and cannot pick
+- **AND** a launch is rejected like one made while another UI owns input: nothing is drawn or picked
+- **AND** with the right stick mapped as before, or after the fight, a new launch works
+
 #### Scenario: Launch outside combat while another UI owns input
 - **WHEN** the player presses that launcher outside combat while another UI owns input
 - **THEN** no control is captured
