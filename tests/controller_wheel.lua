@@ -667,6 +667,15 @@ assert(ns.WheelIsOpen() and hits == 1)
 ns.CancelWheel()
 assert(taps > 0 and hits == 1)
 
+-- Only registered wheels take secure actions.
+for _, action in ipairs({ { spell = 1 }, { item = 1 }, { macro = "/sit" }, { unit = "player" },
+    { activate = noOp, spell = 1 } }) do
+    action.title, action.icon = "Secure", 1
+    assert(not DeckCentered:OpenWheel({ version = 1, title = "Test",
+        groups = { { title = "Group", entries = { action } } } }))
+end
+Released()
+
 DeckCentered = nil
 SlashCmdList.DECKNOTES()
 SlashCmdList.DECKSTATUS()

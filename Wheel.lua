@@ -20,6 +20,32 @@ end
 ns.WheelText = Text
 ns.WheelIcon = Icon
 
+-- Each entry has exactly one action; a unit may also name the spell to cast.
+local ACTIONS = { "activate", "spell", "item", "macro", "unit" }
+local UNITS = { player = true, party1 = true, party2 = true, party3 = true, party4 = true }
+---@type table<string, fun(value: any): any>
+local VALID = {
+    activate = function(value) return type(value) == "function" end,
+    spell = Icon, item = Icon, macro = Text,
+    unit = function(value) return UNITS[value] end,
+}
+
+local function Entry(entry, kinds)
+    if type(entry) ~= "table" or not Icon(entry.icon) then return end
+    local copy, count = { title = entry.title, icon = entry.icon }, 0
+    for _, kind in ipairs(ACTIONS) do
+        local value = entry[kind]
+        if value ~= nil then
+            if not kinds[kind] or not VALID[kind](value) then return end
+            copy[kind] = value
+            count = count + 1
+        end
+    end
+    if count ~= 1 and not (count == 2 and copy.unit and copy.spell) then return end
+    -- Only a unit entry may leave its title to the renderer.
+    if entry.title == nil and copy.unit or Text(entry.title) then return copy end
+end
+
 local function ListLength(list)
     if type(list) ~= "table" then return end
     local length = #list
@@ -31,7 +57,9 @@ local function ListLength(list)
     if count == length then return count end
 end
 
-local function BuildPages(spec)
+-- Validates a version 1 wheel and snapshots it into pages. kinds names the
+-- entry actions the caller accepts.
+function ns.BuildWheelPages(spec, kinds)
     if type(spec) ~= "table" or spec.version ~= 1 then return nil, "Unsupported version" end
     if not Text(spec.title) or (spec.emptyText ~= nil and not Text(spec.emptyText)) then
         return nil, "Invalid wheel text"
@@ -44,9 +72,9 @@ local function BuildPages(spec)
         if not length or not Text(group.title) then return nil, "Invalid group" end
         local entries = {}
         for _, entry in ipairs(group.entries) do
-            if type(entry) ~= "table" or not Text(entry.title) or not Icon(entry.icon)
-                or type(entry.activate) ~= "function" then return nil, "Invalid wheel entry" end
-            entries[#entries + 1] = { title = entry.title, icon = entry.icon, activate = entry.activate }
+            local copy = Entry(entry, kinds)
+            if not copy then return nil, "Invalid wheel entry" end
+            entries[#entries + 1] = copy
         end
         -- ImprovedForever_Wheel Ring.lua: each group starts a page of its own.
         local total = math.max(1, math.ceil(length / SLOTS_PER_PAGE))
@@ -275,7 +303,7 @@ local function CreateControls()
 end
 
 function DeckCentered:OpenWheel(spec)
-    local data, reason = BuildPages(spec)
+    local data, reason = ns.BuildWheelPages(spec, { activate = true })
     if not data then return false, reason end
     if ns.WheelBlocked() then return false, "Wheel unavailable while another UI has input or in combat" end
     if not C_GamePad.IsEnabled() or #C_GamePad.GetAllDeviceIDs() == 0 then
