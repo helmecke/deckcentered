@@ -299,14 +299,18 @@ local function KeyClick(key, down)
     local edge = down and "Down" or "Up"
     if frame.clicks["Any" .. edge] or frame.clicks[button .. edge] then M.Click(name, button, down) end
 end
+-- Stick directions are keys only while the stick-as-buttons setting is on.
+local function IsKey(key)
+    return not key:match("^PADRSTICK%u%u") or M.cvars.GamePadStickAxisButtons == "1"
+end
 -- A key's release goes where its binding points by then.
 function M.Press(key)
     M.held[key] = true
-    KeyClick(key, true)
+    if IsKey(key) then KeyClick(key, true) end
 end
 function M.Release(key)
     M.held[key] = nil
-    KeyClick(key, false)
+    if IsKey(key) then KeyClick(key, false) end
 end
 function M.Tap(key)
     M.Press(key)

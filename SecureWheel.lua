@@ -12,6 +12,8 @@ local AXIS = "GamePadStickAxisButtons"
 
 local wheels, order = {}, {}  -- by ID, and by the number the attributes use
 local visual
+local highlighted  -- the slot the drawing shows as aimed
+local lost  -- shown, but invisible: another UI or a disconnect took the input
 
 local ring = CreateFrame("Frame", "DeckCenteredSecureRing", UIParent, "SecureHandlerStateTemplate")
 ring:SetSize(1, 1)
@@ -251,6 +253,7 @@ local function Picked()
     local picks = ring:GetAttribute("picks")
     if picks == seen then return end
     seen = picks
+    if lost then return end
     local data = order[ring:GetAttribute("active")].data
     local entry = data.pages[ring:GetAttribute("page")].entries[ring:GetAttribute("slot")]
     pending = { activate = entry.activate, device = device }
@@ -320,13 +323,53 @@ local function Render()
         close = GetBindingKey(wheel.command) and ns.labels.wheelLauncherClose or ""
     end
     visual.render(wheel.data, ring:GetAttribute("page"), Prompt(1, "LB"), Prompt(2, "RB"), close)
+    highlighted = nil
 end
 
 -- The capture frames are ordinary ones, so this works in combat too.
-local capture = {
+local capture
+local function Lose()
+    DropPick()
+    if not ring:IsShown() then return end
+    if not InCombatLockdown() then
+        ring:Hide()
+        return
+    end
+    -- Addon code cannot hide the ring now, and snippets cannot see its alpha:
+    -- draw nothing and take the direction keys away, even from a player who
+    -- had the setting on. Closing the wheel restores it.
+    lost = true
+    ns.StopStickCapture(capture)
+    visual.frame:Hide()
+    RestoreAxis()
+    SwitchAxis("0")
+end
+
+capture = {
     readable = function() return C_GamePad.IsEnabled() and not ns.WheelInputTaken() end,
-    cancel = function() ns.CancelSurface("securewheel") end,
+    cancel = function()
+        if not InCombatLockdown() or not capture.readable() then Lose() end
+    end,
 }
+
+-- The drawn aim follows the stick between the keys the snippets see.
+local function Aim()
+    local state = C_GamePad.GetDeviceMappedState(device)
+    local stick = state and state.sticks[ring:GetAttribute("stick")]
+    local pick = ring:GetAttribute("sticky")
+    if pick and stick and stick.x * stick.x + stick.y * stick.y >= 0.25 then
+        local live = visual.pick(stick.x, stick.y)
+        local turned = (live - pick) % 8
+        if turned <= 1 or turned == 7 then pick = live end
+    end
+    local data = order[ring:GetAttribute("active")].data
+    local entries = data.pages[ring:GetAttribute("page")].entries
+    if not entries[pick] or entries[pick].disabled then pick = nil end
+    if pick ~= highlighted then
+        highlighted = pick
+        visual.highlight(entries, pick, data.emptyText)
+    end
+end
 
 local function CreateVisual()
     visual = ns.CreateWheelRing()
@@ -337,9 +380,11 @@ local function CreateVisual()
         elapsed = elapsed + delta
         if elapsed < 0.016 then return end
         elapsed = 0
+        if not Connected(device) or ns.WheelInputTaken() then return Lose() end
         if ring:GetAttribute("waiting") and not InCombatLockdown() then
             SecureHandlerExecute(ring, [[ self:RunAttribute("take") ]])
         end
+        Aim()
     end)
 end
 
@@ -365,11 +410,9 @@ SecureHandlerWrapScript(ring, "OnHide", ring, [[
 -- hooks cannot touch the protected ring.
 ring:HookScript("OnShow", function()
     DropPick()
+    lost = false
     device = C_GamePad.GetActiveDeviceID()
-    if ns.WheelInputTaken() then
-        if not InCombatLockdown() then ring:Hide() end
-        return
-    end
+    if ns.WheelInputTaken() then return Lose() end
     ns.ClaimInput("securewheel")
     SwitchAxis("1")
     visual.fit()
@@ -388,10 +431,15 @@ ring:HookScript("OnAttributeChanged", function(_, name)
     end
 end)
 
-ns.AddSurface("securewheel", function() return ring:IsShown() end, function()
-    DropPick()
-    if not InCombatLockdown() then ring:Hide() end
-end)
+ns.AddSurface("securewheel", function() return ring:IsShown() end, Lose)
+
+-- Blizzard's wheel, a menu, a dialog or native focus takes the input.
+EventRegistry:RegisterCallback("Gamepad.ShowMainMenu", function() Lose() end, ring)
+EventRegistry:RegisterCallback("MenuProxy.OnShow", function() Lose() end, ring)
+EventRegistry:RegisterCallback("Gamepad.RefreshFrameFocus", function()
+    if ring:IsShown() and ns.WheelInputTaken() then Lose() end
+end, ring)
+ns.HookBlockers("OnShow", function() Lose() end)
 
 -- What the snippets cannot ask for: the buttons' keys and indices, the Menu
 -- keys (looked up as MenuDoubleTap.lua does) and the right stick's index.
@@ -504,7 +552,7 @@ events:SetScript("OnEvent", function(_, event)
     -- Retry a refused restore, and recover one an exit interrupted.
     if event == "PLAYER_LOGOUT" or not ring:IsShown() then RestoreAxis() end
     if event == "GAME_PAD_DISCONNECTED" or event == "PLAYER_LOGOUT" or event == "PLAYER_ENTERING_WORLD" then
-        DropPick()
+        Lose()
     end
     if event == "DISPLAY_SIZE_CHANGED" or event == "UI_SCALE_CHANGED" then
         if visual then visual.fit() end
@@ -512,6 +560,8 @@ events:SetScript("OnEvent", function(_, event)
         -- Untitled unit entries show whoever holds the position now.
         if visual and visual.frame:IsShown() then Render() end
     elseif event == "PLAYER_REGEN_ENABLED" then
+        -- The fight's end clears what a lost wheel still holds.
+        if lost then ring:Hide() end
         Flush()
     else
         -- PLAYER_REGEN_DISABLED still precedes the lockdown.

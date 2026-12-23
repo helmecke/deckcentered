@@ -159,4 +159,133 @@ mock.saved.PAD6 = nil
 mock.saved[MENU[1]], mock.saved[MENU[2]] = "OPENRADIAL", "OPENRADIAL"
 mock.Event("UPDATE_BINDINGS")
 
+-- The drawn aim follows the stick, and skips what cannot be picked.
+local function Highlighted(text)
+    for _, frame in ipairs(mock.frames) do
+        if frame:IsVisible() then
+            for _, region in ipairs(frame.regions) do
+                if region.width == 169 and region.shown then return H.Shown(text) end
+            end
+        end
+    end
+    return false
+end
+H.Open("A")
+Press()
+mock.Update()
+assert(Highlighted("Slot 1"))
+Stick(0.7, 0.7)
+mock.Update()
+assert(Highlighted("Slot 2"), "between key events")
+Stick(0, -0.5)
+mock.Update()
+assert(Highlighted("Slot 1"), "a spring back past center keeps the aim")
+Stick(0, 0)
+mock.Release("PADRSTICKUP")
+Cast()
+
+-- 4.4: outside combat, losing the input hides the wheel.
+local losses = {
+    menu = { function() H.Trigger("MenuProxy.OnShow") end },
+    radial = { function() H.Trigger("Gamepad.ShowMainMenu") end },
+    dialog = { function() mock.Engine(H.blocker.Show, H.blocker) end,
+        function() mock.Engine(H.blocker.Hide, H.blocker) end },
+    focus = { function()
+        GamepadMode = { FrameControlsManager = { isUIFocused = true } }
+        H.Trigger("Gamepad.RefreshFrameFocus")
+    end, function() GamepadMode = nil end },
+    unseen = { function()
+        GamepadMode = { FrameControlsManager = { isUIFocused = true } }
+        mock.Update()
+    end, function() GamepadMode = nil end },
+    disconnect = { function() mock.Event("GAME_PAD_DISCONNECTED") end },
+    ["no pad"] = { function() mock.pad = false mock.Update() end, function() mock.pad = true end },
+    loading = { function() mock.Event("PLAYER_ENTERING_WORLD") end },
+    surface = { function() ns.ClaimInput("window") end },
+}
+for name, loss in pairs(losses) do
+    for _, setting in ipairs({ "0", "1" }) do
+        mock.cvars[AXIS] = setting
+        -- Outside combat.
+        H.Open("A")
+        Press()
+        loss[1]()
+        H.Closed()
+        assert(mock.cvars[AXIS] == setting, name)
+        if loss[2] then loss[2]() end
+        mock.Update()
+        H.Closed()
+        Release()
+        assert(Cast() == "", name)
+
+        -- In combat: invisible, unable to pick, and it does not come back.
+        -- B still closes it.
+        for _, clear in ipairs({ "B", "launcher", "fight ends" }) do
+            mock.SetCombat(true)
+            H.Open("A")
+            Press()
+            loss[1]()
+            assert(ring:IsShown() and not H.Drawn() and not observer:IsShown(), name)
+            assert(mock.cvars[AXIS] == "0", name)
+            Release()
+            Press()
+            Release()
+            assert(Cast() == "", name)
+            if loss[2] then loss[2]() end
+            mock.Update()
+            assert(not H.Drawn() and mock.cvars[AXIS] == "0", name .. " reappeared")
+            if clear == "B" then
+                mock.Tap("PAD2")
+                H.Closed()
+                assert(mock.cvars[AXIS] == setting)
+                mock.SetCombat(false)
+            elseif clear == "launcher" then
+                H.Open("A")
+                H.Closed()
+                assert(mock.cvars[AXIS] == setting)
+                mock.SetCombat(false)
+            else
+                mock.SetCombat(false)
+            end
+            H.Closed()
+            assert(mock.cvars[AXIS] == setting, name)
+        end
+    end
+end
+mock.cvars[AXIS] = "0"
+
+-- A launcher pressed while another UI has the input opens nothing usable.
+for _, combat in ipairs({ false, true }) do
+    mock.SetCombat(combat)
+    mock.Engine(H.blocker.Show, H.blocker)
+    H.Open("A")
+    assert(not H.Drawn() and mock.cvars[AXIS] == "0" and ring:IsShown() == combat)
+    Press()
+    Release()
+    assert(Cast() == "")
+    mock.Engine(H.blocker.Hide, H.blocker)
+    mock.Update()
+    assert(not H.Drawn())
+    if combat then mock.Tap("PAD2") end
+    H.Closed()
+end
+mock.SetCombat(false)
+
+-- A lost wheel drops a callback even if the setting cannot be taken back.
+local calls = 0
+assert(DeckCentered:RegisterWheel(H.Spec("C", { { title = "Call", icon = 1,
+    activate = function() calls = calls + 1 end } })))
+mock.SetCombat(true)
+H.Open("C")
+Press()
+mock.refused[AXIS] = true
+H.Trigger("MenuProxy.OnShow")
+Release()
+mock.Update()
+assert(calls == 0)
+mock.refused[AXIS] = nil
+mock.SetCombat(false)
+assert(mock.cvars[AXIS] == "0")
+H.Closed()
+
 io.write("secure lifecycle: ok\n")
