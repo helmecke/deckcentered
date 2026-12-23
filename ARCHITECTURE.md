@@ -69,6 +69,11 @@ settings inaccessible. WoW runtime restrictions may limit isolation.
 
 ## Shared settings UI
 
+[SettingsWindow](SettingsWindow.lua) builds and lays out the window and keeps
+its state private. [SettingsInput](SettingsInput.lua) drives it through a small
+view interface. [DeckCentered](DeckCentered.lua) only starts the modules and
+opens the window from `/dc` and the AddOns launcher.
+
 Modules and participating addons should describe ordinary settings
 declaratively. The shared UI renders the controls and handles layout, scrolling,
 focus, controller navigation, contextual prompts, and mouse and keyboard

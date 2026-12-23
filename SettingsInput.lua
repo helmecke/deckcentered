@@ -2,10 +2,11 @@ local _, ns = ...
 
 -- Uses the same UI keys as Blizzard_GamepadSmartNavigation, not gameplay binds.
 -- Never join Blizzard's focus stack from addon code.
-function ns.AttachSettingsInput(window, refresh, move, activate)
-    if window.deckCenteredInputAttached then return end
-    window.deckCenteredInputAttached = true
-    window.deckCenteredFocused = false
+-- view: rows() and tabs() give the selected tab's row count and the tab count;
+-- refresh, move(direction), activate and step(direction) drive the window.
+-- Returns Update() and Focused() for the window.
+function ns.AttachSettingsInput(window, view)
+    local focusedNow = false
 
     local footer = CreateFrame("Frame", nil, window)
     footer:SetSize(400, 40)
@@ -29,9 +30,9 @@ function ns.AttachSettingsInput(window, refresh, move, activate)
 
     local function Focused(value)
         value = not not value
-        if window.deckCenteredFocused ~= value then
-            window.deckCenteredFocused = value
-            refresh()
+        if focusedNow ~= value then
+            focusedNow = value
+            view.refresh()
         end
     end
 
@@ -51,11 +52,11 @@ function ns.AttachSettingsInput(window, refresh, move, activate)
             update()
             return
         end
-        if action == "up" then move(-1)
-        elseif action == "down" then move(1)
-        elseif action == "previous" then window.deckCenteredStepTab(-1)
-        elseif action == "next" then window.deckCenteredStepTab(1)
-        elseif action == "activate" then activate()
+        if action == "up" then view.move(-1)
+        elseif action == "down" then view.move(1)
+        elseif action == "previous" then view.step(-1)
+        elseif action == "next" then view.step(1)
+        elseif action == "activate" then view.activate()
         elseif action == "close" then window:Hide() end
         update()
     end
@@ -81,9 +82,8 @@ function ns.AttachSettingsInput(window, refresh, move, activate)
 
     update = function()
         if binder and binder.Busy() then return end
-        local entry = window.deckCenteredTabs[window.deckCenteredSelectedTab]
-        local rows = entry and entry.rows and #entry.rows or 0
-        local tabs = #window.deckCenteredTabs > 1
+        local rows = view.rows()
+        local tabs = view.tabs() > 1
         local actions = { up = rows > 1, down = rows > 1, previous = tabs, next = tabs,
             activate = rows > 0, close = true }
         local focused = rows > 0 and window:IsVisible()
@@ -116,7 +116,6 @@ function ns.AttachSettingsInput(window, refresh, move, activate)
         end
     end
 
-    window.deckCenteredUpdateInput = update
     window:HookScript("OnShow", function() failed = false; update() end)
     window:HookScript("OnHide", update)
 
@@ -133,4 +132,5 @@ function ns.AttachSettingsInput(window, refresh, move, activate)
         elapsed = elapsed + delta
         if elapsed >= 0.1 then elapsed = 0; update() end
     end)
+    return { Update = update, Focused = function() return focusedNow end }
 end

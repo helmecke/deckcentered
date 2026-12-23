@@ -16,4 +16,5 @@ WheelRing.lua
 Wheel.lua
 CustomWheel.lua
 NativeWheelSettings.lua
+SettingsWindow.lua
 DeckCentered.lua

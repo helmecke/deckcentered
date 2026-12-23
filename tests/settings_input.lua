@@ -77,14 +77,20 @@ assert(loadfile("InputState.lua"))("DeckCentered", ns)
 assert(loadfile("BindingOwner.lua"))("DeckCentered", ns)
 assert(loadfile("SettingsInput.lua"))("DeckCentered", ns)
 local win = CreateFrame()
-win.deckCenteredTabs, win.deckCenteredSelectedTab = { {} }, 1
-win.deckCenteredStepTab = function(delta) win.deckCenteredSelectedTab = win.deckCenteredSelectedTab + delta end
+local tabs, selected = { {} }, 1
 local changes, row = 0, 1
-ns.AttachSettingsInput(win, noop, function(delta) row = row + delta end, function() changes = changes + 1 end)
+local input = ns.AttachSettingsInput(win, {
+    rows = function() return tabs[selected].rows and #tabs[selected].rows or 0 end,
+    tabs = function() return #tabs end,
+    refresh = noop,
+    step = function(delta) selected = selected + delta end,
+    move = function(delta) row = row + delta end,
+    activate = function() changes = changes + 1 end,
+})
 win:Show()
 assert(not next(bindings) and not manager.isUIFocused)
-win.deckCenteredTabs[1].rows = { {} }
-win.deckCenteredUpdateInput()
+tabs[1].rows = { {} }
+input.Update()
 assert(bindings.OK and bindings.BACK and not bindings.UP and not bindings.DOWN)
 assert(not bindings.LB and not bindings.RB and not hints:find("Tabs"))
 press("OK")
@@ -93,33 +99,33 @@ press("BACK")
 assert(not win:IsVisible() and not next(bindings))
 changes = 0
 win:Show()
-win.deckCenteredTabs[2] = { rows = { {}, {} } }
-win.deckCenteredUpdateInput()
+tabs[2] = { rows = { {}, {} } }
+input.Update()
 assert(bindings.LB and bindings.RB and hints:find("Tabs"))
-assert(win.deckCenteredFocused)
+assert(input.Focused())
 press("RB")
 press("DOWN")
 assert(row == 2)
 press("UP")
 assert(row == 1)
 press("OK")
-assert(changes == 1 and win.deckCenteredSelectedTab == 2)
+assert(changes == 1 and selected == 2)
 manager.isUIFocused = true
 press("OK")
 assert(changes == 1, "native focus blocks activation even before next update")
-assert(not next(bindings) and not win.deckCenteredFocused)
+assert(not next(bindings) and not input.Focused())
 manager.isUIFocused = false
 events.scripts.OnUpdate(events, 0.2)
 assert(bindings.OK)
 local function released()
-    assert(not next(bindings) and not win.deckCenteredFocused and not footer:IsVisible())
+    assert(not next(bindings) and not input.Focused() and not footer:IsVisible())
 end
 style = "0"
 fire("CVAR_UPDATE", "InputDeviceInterfaceStyle")
 released()
 style = "1"
 fire("CVAR_UPDATE", "InputDeviceInterfaceStyle")
-assert(bindings.OK and win.deckCenteredFocused and footer:IsVisible())
+assert(bindings.OK and input.Focused() and footer:IsVisible())
 -- Disconnect is the only notification here. The model assumes the style has
 -- already changed; disconnect with gamepad style retained needs a client check.
 style = "0"
@@ -141,7 +147,7 @@ StaticPopup1:Hide()
 callbacks["MenuProxy.OnHide"](a)
 released()
 callbacks["MenuProxy.OnHide"](b)
-assert(bindings.OK and win.deckCenteredSelectedTab == 2)
+assert(bindings.OK and selected == 2)
 GamepadRadial:Show()
 press("OK")
 assert(changes == 1, "radial blocks pending activation")
@@ -160,13 +166,13 @@ events.scripts.OnUpdate(events, 0.2)
 released()
 win:Hide()
 win:Show()
-assert(bindings.OK and win.deckCenteredSelectedTab == 2)
+assert(bindings.OK and selected == 2)
 combat, bindings = true, {} -- secure state driver releases the overrides
 fire("PLAYER_REGEN_DISABLED")
 released()
 combat = false
 fire("PLAYER_REGEN_ENABLED")
-assert(bindings.OK and win.deckCenteredFocused and footer:IsVisible())
+assert(bindings.OK and input.Focused() and footer:IsVisible())
 combat, bindings = true, {}
 fire("PLAYER_REGEN_DISABLED")
 win:Hide()
