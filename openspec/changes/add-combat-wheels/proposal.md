@@ -12,6 +12,7 @@ Shared wheels refuse to open in combat and close when a fight starts, so control
 - Open **Custom** in combat with every registered window.
 - Keep an open combat-safe wheel, including the current aim, when a fight starts.
 - Keep the aim-and-release gesture. While a combat-safe wheel is open, temporarily switch on the game's stick-as-buttons setting and restore it afterwards.
+- Let only one wheel stay open: opening another DeckCentered wheel replaces it, and opening Blizzard's wheel cancels it. In combat, the first Menu press closes the open wheel and the next opens Blizzard's.
 - Keep `OpenWheel` blocked in combat. Registered contents and disabled states stay fixed until a fight ends.
 
 Out of scope: a built-in party wheel, an in-game wheel editor, cooldown or health display, and picking up spells from action bars.

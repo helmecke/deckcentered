@@ -1,6 +1,6 @@
 # Tasks
 
-Before starting, read the assumptions in [design.md](design.md#assumptions). A failed client experiment changes the design.
+Read the [client trial](design.md#client-trial) results before starting.
 
 ## 1. Shared wheel data and disabled entries
 
@@ -18,7 +18,7 @@ Before starting, read the assumptions in [design.md](design.md#assumptions). A f
 ## 3. Picking entries
 
 - [ ] 3.1 Save, switch and restore `GamePadStickAxisButtons`; verify normal close, refused change, refused restore retried after combat, and recovery at login.
-- [ ] 3.2 Implement aim and release with the opposite-slot protection; verify one pick per release, no pick without aim, none on empty or disabled slots, and correct results for a flick that springs past center.
+- [ ] 3.2 Implement aim and release with one button per stick direction and the opposite-slot protection; verify one pick per release, including the diagonal and rolling sequences the trial missed, no pick without aim, none on empty or disabled slots, and correct results for a flick that springs past center.
 - [ ] 3.3 Run spell, item and macro entries from the commit click; verify the exact secure attributes, one action per pick, and no attributes left over from the previous pick.
 - [ ] 3.4 Run callbacks after the one-poll confirmation; verify an error leaves the wheel usable and a disconnect before confirmation discards the pick.
 - [ ] 3.5 Add player and party entries with live names; verify target, cast on member, replaced member and empty position, including that an empty position never affects another unit.
@@ -27,7 +27,9 @@ Before starting, read the assumptions in [design.md](design.md#assumptions). A f
 
 - [ ] 4.1 Keep combat-safe wheels open at combat start while ordinary wheels close; verify page and aim survive and the aimed entry activates once.
 - [ ] 4.2 Capture the camera stick on the secure path; verify the existing mouse, walking and camera cases pass there with no setting changed besides the stick setting.
-- [ ] 4.3 Handle focus loss, the native radial and disconnects; verify the ring hides outside combat, and that in combat it is invisible, shielded and unable to pick.
+- [ ] 4.3 Close the ring on Menu during combat; verify the first press only closes it and clears every binding, the binding also appears when a fight starts with the ring open, and Menu is untouched outside combat.
+- [ ] 4.4 Handle other UI taking focus and disconnects; verify the ring hides outside combat, and that in combat it turns invisible, restores the stick setting, cannot pick and does not reappear.
+- [ ] 4.5 Replace the open wheel when another opens; verify every combination of ordinary wheel, registered wheel and Custom, no pick from the cancelled wheel, and that an ineligible request leaves the open wheel alone.
 
 ## 5. Custom and examples
 

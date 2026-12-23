@@ -22,16 +22,16 @@ DeckCentered SHALL expose a public method any addon can use to open a wheel with
 
 ### Requirement: Cancellation and input cleanup
 
-DeckCentered SHALL cancel a wheel on B, either Custom launcher while a wheel is open, or loss of eligible controller input. It SHALL release temporary input ownership on close, interruption or reload and SHALL NOT change saved bindings. It SHALL preserve native single-Menu handling and DeckCentered's eligible Menu double tap.
+DeckCentered SHALL cancel a wheel on B, a press of the launcher that opened it, the opening of Blizzard's wheel, or loss of eligible controller input. It SHALL release temporary input ownership on close, interruption or reload and SHALL NOT change saved bindings. It SHALL preserve native single-Menu handling and DeckCentered's eligible Menu double tap.
 
 #### Scenario: Cancel while aimed
-- **WHEN** a player aims at an entry and presses B or the Custom launcher binding before returning the stick to center
+- **WHEN** a player aims at an entry and presses B or the launcher that opened the wheel before returning the stick to center
 - **THEN** the wheel closes and returning the stick to center does not invoke the callback
 
 #### Scenario: Focus changes or UI reloads
 - **WHEN** a higher-priority UI takes input focus, the controller disconnects or the UI reloads while the wheel is open
 - **THEN** no wheel callback or combat action runs and the temporary wheel controls and selection do not persist
-- **AND** during combat, where addon code cannot close a combat-safe wheel, that wheel is at least invisible and unable to pick until it closes
+- **AND** if another UI takes focus during combat, a combat-safe wheel becomes invisible, cannot pick and does not reappear when that UI closes
 
 #### Scenario: Disconnect reports a neutral stick
 - **WHEN** disconnecting the opening controller while aimed at a callback entry produces a neutral sample before the disconnect notification
@@ -71,7 +71,7 @@ DeckCentered SHALL expose a named click target for a player-created macro placed
 - **WHEN** the player activates the slot containing the Custom launcher macro during eligible gameplay
 - **THEN** Custom opens once on the native slot activation
 - **AND** releasing the physical control neither toggles the wheel nor activates an entry
-- **AND** a later activation of either launcher cancels the open wheel
+- **AND** a later activation of either launcher cancels Custom while it is open
 
 #### Scenario: Activate a crossbar slot in combat
 - **WHEN** the player activates the slot during combat with a usable controller and no other UI owning input
@@ -95,6 +95,35 @@ DeckCentered SHALL expose a public method to register a combat-safe wheel under 
 #### Scenario: Invalid or duplicate registration
 - **WHEN** an addon registers malformed data or an ID that is already registered
 - **THEN** the method reports a reason and leaves existing wheels unchanged
+
+### Requirement: One wheel at a time
+
+DeckCentered SHALL keep at most one shared wheel open. Opening a different wheel SHALL cancel the open one without activating its selection. Opening Blizzard's wheel SHALL also cancel it.
+
+#### Scenario: Open another DeckCentered wheel
+- **WHEN** the player presses the launcher of a different wheel while one is open, in or out of combat
+- **THEN** the open wheel is cancelled and the requested wheel opens on its first page with no aim
+
+#### Scenario: The other wheel is not eligible
+- **WHEN** a request for a different wheel is rejected while one is open
+- **THEN** the open wheel stays open
+
+#### Scenario: Open Blizzard's wheel outside combat
+- **WHEN** the player presses Menu while a shared wheel is open outside combat
+- **THEN** Blizzard's wheel opens and the shared wheel closes without a pick
+
+### Requirement: Menu closes a combat-safe wheel in combat
+
+While a combat-safe wheel or Custom is open in combat, the first Menu press SHALL only close that wheel and return all its controls. The next Menu press SHALL open Blizzard's wheel as usual.
+
+#### Scenario: Press Menu twice in combat
+- **WHEN** the player presses Menu twice while a combat-safe wheel is open in combat
+- **THEN** the first press closes it without a pick, and B, the shoulders and the right stick work normally again
+- **AND** the second press opens Blizzard's wheel
+
+#### Scenario: The fight started with the wheel open
+- **WHEN** a combat-safe wheel was opened before the fight and the player presses Menu during it
+- **THEN** the press closes the wheel in the same way
 
 ### Requirement: Contents are fixed during combat
 
