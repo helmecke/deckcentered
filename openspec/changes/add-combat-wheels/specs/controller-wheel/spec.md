@@ -42,6 +42,15 @@ DeckCentered SHALL cancel a wheel on B, a press of the launcher that opened it, 
 - **WHEN** the player presses that launcher outside combat while another UI owns input
 - **THEN** no control is captured
 
+#### Scenario: A direction is held when the wheel becomes invisible
+- **WHEN** a combat-safe wheel becomes invisible in combat while a stick direction is held, and that direction's release arrives at once, later or never
+- **THEN** it picks nothing
+- **AND** the pad's buttons, including B and Menu, do nothing until the release or about 0.5 seconds with the stick at rest
+
+#### Scenario: A release arrives long after the stick has rested
+- **WHEN** a direction's release arrives after the stick has stayed centered for about 0.4 seconds
+- **THEN** nothing is picked, and a new aim picks as usual
+
 #### Scenario: The game refuses to switch the setting off for a hidden wheel
 - **WHEN** a combat-safe wheel becomes invisible in combat and the game keeps the stick setting on
 - **THEN** it still cannot pick

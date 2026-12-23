@@ -160,6 +160,16 @@ mock.saved[MENU[1]], mock.saved[MENU[2]] = "OPENRADIAL", "OPENRADIAL"
 mock.Event("UPDATE_BINDINGS")
 
 -- The drawn aim follows the stick, and skips what cannot be picked.
+local function Update(seconds)
+    for _ = 1, seconds / 0.02 do mock.Update() end
+end
+-- A key-up as the client would send it, whatever the setting reads by now.
+local function LateRelease()
+    local now = mock.cvars[AXIS]
+    mock.cvars[AXIS] = "1"
+    Release()
+    mock.cvars[AXIS] = now
+end
 local function Highlighted(text)
     local wedge, drawn = false, 0
     for _, frame in ipairs(mock.frames) do
@@ -285,6 +295,11 @@ for name, loss in pairs(losses) do
             if loss[2] then loss[2]() end
             mock.Update()
             assert(not H.Drawn() and mock.cvars[AXIS] == "0", name .. " reappeared")
+            -- The direction held at the loss lets go of the buttons once the
+            -- stick rests, as no key-up arrives with the setting off.
+            Stick(0, 0)
+            mock.held = {}
+            for _ = 1, 30 do mock.Update() end
             if clear == "B" then
                 mock.Tap("PAD2")
                 H.Closed()
@@ -370,15 +385,19 @@ for _, own in ipairs({ "0", "1" }) do
         Stick(0, 0)
         mock.held.PADRSTICKUP = nil
         for _ = 1, 8 do mock.Update() end
+        assert(shield:IsShown(), "not before the rest timeout")
+        for _ = 1, 22 do mock.Update() end
         assert(not shield:IsShown() and Cast() == "")
-        -- Once the game takes the write, the capture is not needed.
+        -- A write the game takes later does not free a held direction early.
         Stick(0, 1)
         mock.Press("PADRSTICKUP")
         mock.refused[AXIS] = nil
         mock.Update()
-        assert(mock.cvars[AXIS] == "0" and not shield:IsShown())
-        mock.held = {}
+        assert(mock.cvars[AXIS] == "0" and shield:IsShown())
         Stick(0, 0)
+        for _ = 1, 30 do mock.Update() end
+        assert(not shield:IsShown())
+        mock.held = {}
         mock.SetCombat(false)
         H.Closed()
         assert(mock.cvars[AXIS] == own and not shield:IsShown() and Cast() == "")
@@ -525,7 +544,7 @@ for _, how in ipairs({ "rejected", "lost" }) do
         H.Open("A")
         Press()
         H.Trigger("MenuProxy.OnShow")
-        Release()
+        LateRelease()
     end
     Flick()
     assert(Cast() == "" and mock.cvars[AXIS] == "0" and not shield:IsShown(), how)
@@ -593,6 +612,102 @@ for _, own in ipairs({ "0", "1" }) do
 end
 mock.cvars[AXIS] = "0"
 
+-- A direction held as the wheel is lost: its key-up may arrive late, from
+-- inside the setting change, a frame later or never. A protected spell is
+-- never cast, whether the game takes the write or not.
+local set = C_CVar.SetCVar
+for _, own in ipairs({ "0", "1" }) do
+    for _, write in ipairs({ "accepted", "refused" }) do
+        for _, keyUp in ipairs({ "inside the change", "next frame", "late", "much later", "never" }) do
+            local case = ("%s, %s, own %s"):format(write, keyUp, own)
+            mock.cvars[AXIS] = own
+            Stick(0, 0)
+            mock.SetCombat(true)
+            H.Open("A")
+            Press()
+            local sent
+            if keyUp == "inside the change" then
+                -- The game releases the key while the addon is still writing.
+                C_CVar.SetCVar = function(name, value)
+                    local result = set(name, value)
+                    if not sent then
+                        sent = true
+                        LateRelease()
+                        assert(Cast() == "", "cast from inside the change: " .. case)
+                    end
+                    return result
+                end
+            end
+            mock.refused[AXIS] = write == "refused" or nil
+            H.Trigger("MenuProxy.OnShow")
+            C_CVar.SetCVar = set
+            assert(write == "refused" or mock.cvars[AXIS] == "0", case)
+            if keyUp == "inside the change" then
+                assert(sent, case)
+            else
+                assert(shield:IsShown(), "not captured: " .. case)
+                if keyUp == "late" or keyUp == "much later" then
+                    Stick(0, 0)
+                    Update(keyUp == "late" and 0.3 or 1.2)
+                elseif keyUp == "next frame" then
+                    mock.Update()
+                end
+                if keyUp ~= "never" then
+                    LateRelease()
+                end
+            end
+            assert(Cast() == "", "an invisible wheel cast: " .. case)
+            Stick(0, 0)
+            mock.held = {}
+            Update(0.6)
+            assert(not shield:IsShown(), "the buttons stay taken: " .. case)
+            mock.Tap("PAD2")
+            H.Closed()
+            mock.refused[AXIS] = nil
+            mock.SetCombat(false)
+            assert(mock.cvars[AXIS] == own, case)
+        end
+    end
+end
+
+mock.cvars[AXIS] = "0"
+
+-- The ring disarms after two ticks with the stick centered, not after one.
+for _, combat in ipairs({ false, true }) do
+    mock.SetCombat(combat)
+    local tick = mock.Tick
+    mock.Tick = function() end
+    H.Open("A")
+    Press()
+    Stick(0, 0.15)
+    tick()
+    Stick(0, 0.9)
+    tick()
+    Stick(0, 0.15)
+    tick()
+    assert(ring:GetAttribute("aimed"), "one centered tick at a time")
+    tick()
+    for _, name in ipairs({ "aimed", "sticky", "held1" }) do
+        assert(not ring:GetAttribute(name), name)
+    end
+    mock.Update()
+    assert(not Highlighted("Slot 1"))
+    mock.Release("PADRSTICKUP")
+    assert(Cast() == "" and ring:IsShown())
+    mock.Tick = tick
+    -- A quick pick and a slow one each fire once.
+    Press()
+    Release()
+    assert(Cast() == "1")
+    H.Open("A")
+    Press()
+    Update(2)
+    Release()
+    assert(Cast() == "1")
+    H.Closed()
+end
+mock.SetCombat(false)
+
 -- A lost wheel drops a callback even if the setting cannot be taken back.
 local calls = 0
 assert(DeckCentered:RegisterWheel(H.Spec("C", { { title = "Call", icon = 1,
@@ -608,7 +723,7 @@ assert(calls == 0)
 -- A flick faster than the capture can show reaches the button all the same.
 mock.held = {}
 Stick(0, 0)
-for _ = 1, 8 do mock.Update() end
+Update(0.6)
 assert(not shield:IsShown())
 Press()
 Release()

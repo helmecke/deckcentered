@@ -65,6 +65,7 @@ ring:SetAttribute("take", [[
 
 -- Forget any aim. A stick already pushed counts only once it has been let go.
 ring:SetAttribute("arm", [[
+    self:SetAttribute("resting", nil)
     self:SetAttribute("aimed", nil)
     self:SetAttribute("sticky", nil)
     local state = GetGamePadState()
@@ -111,8 +112,25 @@ ring:SetAttribute("_onstate-tick", [[
     if newstate ~= "tick" or not self:IsShown() then return end
     self:SetAttribute("state-tick", nil)
     if self:GetAttribute("waiting") then self:RunAttribute("take") end
-    if self:GetAttribute("aimed") and (self:GetAttribute("held1") or self:GetAttribute("held2")
-        or self:GetAttribute("held3") or self:GetAttribute("held4")) then
+    if not self:GetAttribute("aimed") then return end
+    local state = GetGamePadState()
+    local stick = state and state.sticks and state.sticks[self:GetAttribute("stick")]
+    if stick and stick.x * stick.x + stick.y * stick.y < 0.04 then
+        -- Centered for two ticks: whatever release is still to come is too
+        -- late to pick.
+        if not self:GetAttribute("resting") then
+            self:SetAttribute("resting", true)
+            return
+        end
+        self:SetAttribute("resting", nil)
+        self:SetAttribute("aimed", nil)
+        self:SetAttribute("sticky", nil)
+        for index = 1, 4 do self:SetAttribute("held" .. index, nil) end
+        return
+    end
+    self:SetAttribute("resting", nil)
+    if self:GetAttribute("held1") or self:GetAttribute("held2")
+        or self:GetAttribute("held3") or self:GetAttribute("held4") then
         -- Only a stick held out; one on its way back says nothing new.
         self:RunAttribute("follow", 0.25)
     end
@@ -160,6 +178,7 @@ local AIM = [[
     end
 
     if down then
+        ring:SetAttribute("resting", nil)
         ring:SetAttribute("aimed", true)
         ring:SetAttribute("sticky", ring:RunAttribute("steer") or direction * 2 - 1)
         return false
@@ -359,12 +378,13 @@ local function Render()
     highlighted = nil
 end
 
--- Snippets cannot be told in combat that a wheel is lost, except through the
--- stick setting. If the game keeps that on, the shield takes the pad's buttons
--- from the press of a direction key until the last one is released, so the
--- release that would pick never reaches its button. It is shown by the press
--- itself: a release can follow in the same frame. Otherwise the other UI and
--- B keep their presses.
+-- Snippets cannot be told in combat that a wheel is lost, and switching the
+-- stick setting off can itself release a held direction, if the game takes the
+-- write at all. The shield takes the pad's buttons while a direction is down,
+-- from the loss or from a later press, so the release that would pick never
+-- reaches its button: until that release, or until the stick has rested long
+-- enough for the ring's tick to have disarmed. Otherwise the other UI and B
+-- keep their presses.
 local shield, watcher = DeckCenteredWheelShield, DeckCenteredWheelKeyObserver
 local guard = CreateFrame("Frame")
 guard:Hide()
@@ -372,14 +392,10 @@ guard:Hide()
 local held = {}  -- direction keys down, as far as their events tell
 local rest, checked = 0, 0
 
-local function Capturing()
-    return lost and C_CVar.GetCVar(AXIS) ~= "0" and next(held) ~= nil
-end
-
 local function KeyDown(_, key)
     if not key:match("^PADRSTICK%u") then return end
     held[key], rest = true, 0
-    if Capturing() then shield:Show() end
+    if lost and C_CVar.GetCVar(AXIS) ~= "0" then shield:Show() end
 end
 
 local function KeyUp(_, key)
@@ -399,7 +415,7 @@ end
 
 local function Shield()
     rest, checked = 0, 0
-    if Capturing() then shield:Show() end
+    if next(held) then shield:Show() end
     guard:Show()
 end
 
@@ -408,13 +424,12 @@ guard:SetScript("OnUpdate", function(_, delta)
     if checked < 0.016 then return end
     checked = 0
     SwitchAxis("0")
-    if C_CVar.GetCVar(AXIS) == "0" then return Unshield() end
     -- A release can go missing; a stick long at rest holds no direction.
     local state = C_GamePad.GetDeviceMappedState(device)
     local stick = state and state.sticks[ring:GetAttribute("stick")]
-    if stick and stick.x * stick.x + stick.y * stick.y >= 0.01 then
+    if stick and stick.x * stick.x + stick.y * stick.y >= 0.04 then
         rest = 0
-    elseif rest >= 0.1 then
+    elseif rest >= 0.5 then
         wipe(held)
         shield:Hide()
     end
@@ -436,11 +451,12 @@ local function Lose()
     -- draw nothing and take the direction keys away, even from a player who
     -- had the setting on. Closing the wheel restores it.
     lost = true
+    -- Before any write: one can release a held direction at once.
+    Shield()
     ns.StopStickCapture(capture)
     visual.frame:Hide()
     RestoreAxis()
     SwitchAxis("0")
-    if C_CVar.GetCVar(AXIS) ~= "0" then Shield() end
 end
 
 capture = {

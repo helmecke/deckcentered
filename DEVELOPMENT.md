@@ -244,9 +244,10 @@ A combat-safe wheel stays open when a fight starts. In combat, the first press
 of the Menu button only closes it. Blizzard's wheel, a menu, a dialog or a
 disconnect also takes it out of use: it is hidden, or in combat turned
 invisible and unable to pick until B, its launcher or the end of the fight
-clears it. If the game refuses to switch the stick setting off then, DeckCentered
-takes the pad's buttons from a direction's press until its release, so the hidden
-wheel cannot pick. Opening another wheel replaces the open one without a pick.
+clears it. A direction held at that moment takes
+the pad's buttons until its release or about 0.5 seconds at rest, so the hidden
+wheel cannot pick; if the game refuses to switch the stick setting off, so does
+every later press. A stick centered for two ticks drops the aim on any wheel. Opening another wheel replaces the open one without a pick.
 A launcher pressed in combat while another UI has the input is treated the same:
 it draws and picks nothing, and holds the wheel's buttons with the setting off
 until B, the same launcher, Menu or the end of the fight restores the player's
