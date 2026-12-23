@@ -247,6 +247,9 @@ invisible and unable to pick until B, its launcher or the end of the fight
 clears it. If the game refuses to switch the stick setting off then, DeckCentered
 takes the pad's buttons while the right stick is off center, so the hidden wheel
 cannot pick. Opening another wheel replaces the open one without a pick.
+A launcher pressed in combat while another UI has the input draws and picks
+nothing and does not write the stick setting, but holds the wheel's buttons
+until B, the same launcher, Menu or the end of the fight.
 
 `title` is required except on unit entries, which then show the unit's name.
 `disabled` works as on ordinary wheels.

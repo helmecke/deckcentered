@@ -56,6 +56,12 @@ Not covered: spells, items, macros, party targets, disconnects, reloads with a w
 | Menu in combat | The first press closes our wheel; the second opens Blizzard's. | Chosen over opening Blizzard's wheel at once, which would leave B and the shoulders captured until B is pressed. Accepted cost: one extra press in this case. |
 | Scope summary | Confirmed, including registration before the fight, `OpenWheel` refused in combat, contents fixed until it ends, and the existing Custom key and macro kept working. | The first three follow from WoW's combat rules. |
 
+### Lead decisions
+
+| Topic | Decision | Reason and bounds |
+| --- | --- | --- |
+| Launch in combat while another UI owns input | The launch is rejected but still holds the buttons the ring takes. Extends the accepted behavior for a wheel that loses focus mid-fight. | Snippets cannot see a dialog, menu or native focus, and ordinary code cannot unbind in combat. The rejected ring stays invisible, never picks, never becomes visible or usable when the other UI closes, and leaves the stick setting at the player's value. One press of B, the same launcher or Menu, or the end of the fight releases every key. Outside combat a rejected launch captures nothing. Taking the buttons only after the first stick movement was rejected: eligible wheels take them at once. |
+
 ### Implementation choices
 
 - **Registration API.** Add `DeckCentered:RegisterWheel(spec)` and `DeckCentered:UpdateWheel(spec)`, taking the `OpenWheel` version 1 shape plus `id`. Registering marks the wheel as combat-safe, so no separate flag is needed. An `OpenWheel` flag was rejected: contents must reach secure attributes before the fight. Both return `true` or `false, reason`; in combat they validate, queue the latest spec and return `true`.
@@ -72,7 +78,7 @@ Not covered: spells, items, macros, party targets, disconnects, reloads with a w
 - **Camera and movement.** Reuse the selective capture frames in `WheelInput.xml`, which worked in the trial. Do not adopt ImprovedForever's camera-speed setting changes; the user approved only one setting.
 - **Replacing a wheel.** All combat-safe wheels share one ring, so a launcher snippet can cancel and switch to another wheel in combat. Outside combat, opening an ordinary wheel closes the secure ring and the reverse.
 - **Menu key.** During combat, the ring also binds the keys assigned to `OPENRADIAL`, looked up as `MenuDoubleTap.lua` does, to the secure close button. A state driver adds this when a fight starts with the ring open and removes it when the fight ends. Opening Blizzard's wheel from our own code was rejected because it could taint that wheel.
-- **Other UI taking focus.** Outside combat, hide the ring. In combat, ordinary code cannot hide it, and WoW deliberately keeps snippets from seeing its transparency. Make it invisible and restore the stick setting, which stops picks, and do not bring it back. B, a launcher press or the end of the fight then clears the remaining key captures. The input shield was rejected because it also takes B from the other UI.
+- **Other UI taking focus.** Outside combat, hide the ring. In combat, ordinary code cannot hide it, and WoW deliberately keeps snippets from seeing its transparency. Make it invisible and restore the stick setting, which stops picks, and do not bring it back. B, a launcher press or the end of the fight then clears the remaining key captures. The input shield was rejected because it also takes B from the other UI. It remains only as a fallback where the setting stays on (the game refuses the write, or a rejected launch by a player who keeps it on): it takes the pad's buttons while the right stick is off center, so nothing can be picked.
 - **Shared code.** Move page building and validation behind one function that takes the allowed entry kinds. `WheelRing.lua` gains the disabled look and live unit names. `InputState.lua` separates "combat" from "another UI owns input" so each path asks the right question.
 
 ## Risks / Trade-offs
@@ -80,6 +86,8 @@ Not covered: spells, items, macros, party targets, disconnects, reloads with a w
 - [A later client build may refuse the stick setting in combat] → Nothing can then be picked, but B and the launcher still close the wheel. The confirm button the user declined is the known alternative.
 - [Releases can still be missed] → Cover the recorded diagonal and rolling sequences in tests, and suggest diagonal aiming as an in-game check.
 - [A dialog opening mid-fight leaves B and the shoulders captured] → One B press returns them. Menu, the common case, closes the wheel properly.
+- [A launch in combat with a dialog already open takes B, the shoulders and Menu from it] → Accepted. One press of B, the launcher or Menu returns them, as does the end of the fight.
+- [A player who keeps the stick setting on loses other pad buttons while the right stick is pushed during such a rejected launch] → Accepted as the price of not writing their setting; a resting stick leaves the buttons alone.
 - [A disconnect that looks like a stick release could fire a protected action] → Require the pad state to be readable in the snippet. The one-poll confirmation cannot apply here; the spec limits that guarantee to callback entries.
 - [Moving Custom to the secure path could regress it] → Keep the existing Custom tests and run them against the new path before removing the old one.
 - [Lua mocks cannot prove taint safety or real input order] → Report them as simulation only.

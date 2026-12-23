@@ -370,13 +370,14 @@ shield:SetScript("OnGamePadButtonDown", Ignore)
 shield:SetScript("OnGamePadButtonUp", Ignore)
 
 local rest, checked = 0, 0
+local untouched  -- a rejected launch: the player's setting is not written
 function Unshield()
     guard:Hide()
     shield:Hide()
 end
 
-local function Shield()
-    rest, checked = 0, 0
+local function Shield(rejected)
+    untouched, rest, checked = rejected, 0, 0
     shield:Show()
     guard:Show()
 end
@@ -385,7 +386,7 @@ guard:SetScript("OnUpdate", function(_, delta)
     checked, rest = checked + delta, rest + delta
     if checked < 0.016 then return end
     checked = 0
-    SwitchAxis("0")
+    if not untouched then SwitchAxis("0") end
     if C_CVar.GetCVar(AXIS) == "0" then return Unshield() end
     local state = C_GamePad.GetDeviceMappedState(device)
     local stick = state and state.sticks[ring:GetAttribute("stick")]
@@ -399,22 +400,27 @@ end)
 
 -- The capture frames are ordinary ones, so this works in combat too.
 local capture
-local function Lose()
+-- A rejected launch, one made while another UI already had the input, is
+-- lost from the start. Snippets have taken its buttons already; B, its
+-- launcher, Menu or the end of the fight gives them back.
+local function Lose(rejected)
     DropPick()
     if not ring:IsShown() then return end
     if not InCombatLockdown() then
         ring:Hide()
         return
     end
+    if lost then return end
     -- Addon code cannot hide the ring now, and snippets cannot see its alpha:
     -- draw nothing and take the direction keys away, even from a player who
-    -- had the setting on. Closing the wheel restores it.
+    -- had the setting on. Closing the wheel restores it. A rejected launch
+    -- never changed the setting, so it leaves it and captures the keys.
     lost = true
     ns.StopStickCapture(capture)
     visual.frame:Hide()
     RestoreAxis()
-    SwitchAxis("0")
-    if C_CVar.GetCVar(AXIS) ~= "0" then Shield() end
+    if not rejected then SwitchAxis("0") end
+    if C_CVar.GetCVar(AXIS) ~= "0" then Shield(rejected) end
 end
 
 capture = {
@@ -474,7 +480,7 @@ ring:HookScript("OnShow", function()
     lost = false
     Unshield()
     device = C_GamePad.GetActiveDeviceID()
-    if ns.WheelInputTaken() then return Lose() end
+    if ns.WheelInputTaken() then return Lose(true) end
     ns.ClaimInput("securewheel")
     SwitchAxis("1")
     visual.fit()

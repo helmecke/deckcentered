@@ -33,6 +33,15 @@ DeckCentered SHALL cancel a wheel on B, a press of the launcher that opened it, 
 - **THEN** no wheel callback or combat action runs and the temporary wheel controls and selection do not persist
 - **AND** if another UI takes focus during combat, a combat-safe wheel becomes invisible, cannot pick and does not reappear when that UI closes
 
+#### Scenario: Launch in combat while another UI owns input
+- **WHEN** the player presses the launcher of a combat-safe wheel or Custom in combat while another UI owns input
+- **THEN** nothing is drawn or picked, the stick setting keeps the player's value, and the wheel does not appear or become usable when the other UI closes
+- **AND** the buttons the wheel takes stay taken until one press of B, the same launcher or Menu, or the end of the fight releases all of them
+
+#### Scenario: Launch outside combat while another UI owns input
+- **WHEN** the player presses that launcher outside combat while another UI owns input
+- **THEN** no control is captured
+
 #### Scenario: Disconnect reports a neutral stick
 - **WHEN** disconnecting the opening controller while aimed at a callback entry produces a neutral sample before the disconnect notification
 - **THEN** DeckCentered does not treat the first neutral sample alone as an intentional release

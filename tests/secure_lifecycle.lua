@@ -371,6 +371,86 @@ for _, close in ipairs({ function() mock.Tap("PAD2") end, function() mock.SetCom
     assert(mock.cvars[AXIS] == "0")
 end
 
+-- A launch in combat while another UI has the input is rejected: nothing is
+-- drawn or picked and the stick setting is not written. The ring holds its
+-- buttons until B, the same launcher, Menu or the end of the fight.
+local CLOSE = "CLICK DeckCenteredWheelClose:LeftButton"
+local releases = {
+    B = function() mock.Tap("PAD2") end,
+    launcher = function() H.Open("A") end,
+    view = function() mock.Tap(MENU[1]) end,
+    menu = function() mock.Tap(MENU[2]) end,
+    ["fight end"] = function() mock.SetCombat(false) end,
+}
+for _, own in ipairs({ "0", "1" }) do
+    for name, release in pairs(releases) do
+        mock.cvars[AXIS], mock.writes = own, {}
+        Stick(0, 0)
+        mock.SetCombat(true)
+        mock.Engine(H.blocker.Show, H.blocker)
+        H.Open("A")
+        local function Unusable()
+            assert(not H.Drawn() and not observer:IsShown(), name .. " drew a rejected wheel")
+            for _, direction in ipairs({ { "UP", 0, 1 }, { "RIGHT", 1, 0 } }) do
+                for _, length in ipairs({ 1, 0.15 }) do
+                    Stick(direction[2] * length, direction[3] * length)
+                    mock.Update()
+                    mock.Press("PADRSTICK" .. direction[1])
+                    mock.Update()
+                    Stick(0, 0)
+                    mock.Release("PADRSTICK" .. direction[1])
+                    for _ = 1, 8 do mock.Update() end
+                end
+            end
+            assert(Cast() == "", name .. " picked from a rejected wheel")
+            assert(mock.cvars[AXIS] == own and #mock.writes == 0, table.concat(mock.writes, " "))
+        end
+        Unusable()
+        -- What it holds in the meantime.
+        assert(mock.Override("PAD2") == CLOSE and mock.Override(MENU[1]) == CLOSE
+            and mock.Override(MENU[2]) == CLOSE and mock.Override("PADRSHOULDER"))
+        -- A further blocker changes nothing, and closing them revives nothing.
+        H.Trigger("MenuProxy.OnShow")
+        ns.ClaimInput("window")
+        mock.Engine(H.blocker.Hide, H.blocker)
+        H.Trigger("Gamepad.RefreshFrameFocus")
+        for _ = 1, 8 do mock.Update() end
+        Unusable()
+
+        release()
+        H.Closed()
+        assert(Menu(MENU[1]) and Menu(MENU[2]) and mock.cvars[AXIS] == own, name)
+        assert(not DeckCenteredWheelShield:IsShown())
+
+        -- The next launch is an ordinary one.
+        Stick(0, 0)
+        H.Open("A")
+        assert(H.Drawn() and mock.cvars[AXIS] == "1")
+        assert(mock.Override("PAD2") == CLOSE and mock.Override("PADRSHOULDER"), "taken at once")
+        Press()
+        Release()
+        assert(Cast() == "1", name)
+        H.Closed()
+        assert(mock.cvars[AXIS] == own)
+        mock.SetCombat(false)
+    end
+
+    -- Outside combat a rejected launch keeps nothing, also into a fight.
+    mock.cvars[AXIS], mock.writes = own, {}
+    mock.Engine(H.blocker.Show, H.blocker)
+    H.Open("A")
+    H.Closed()
+    assert(Menu(MENU[1]) and Menu(MENU[2]) and #mock.writes == 0 and mock.cvars[AXIS] == own)
+    mock.SetCombat(true)
+    for _ = 1, 8 do mock.Update() end
+    H.Closed()
+    mock.Engine(H.blocker.Hide, H.blocker)
+    mock.SetCombat(false)
+    H.Closed()
+    assert(#mock.writes == 0)
+end
+mock.cvars[AXIS] = "0"
+
 -- A lost wheel drops a callback even if the setting cannot be taken back.
 local calls = 0
 assert(DeckCentered:RegisterWheel(H.Spec("C", { { title = "Call", icon = 1,
@@ -383,6 +463,15 @@ H.Trigger("MenuProxy.OnShow")
 Release()
 mock.Update()
 assert(calls == 0)
+-- A flick faster than the capture can show reaches the button all the same.
+mock.held = {}
+Stick(0, 0)
+for _ = 1, 8 do mock.Update() end
+assert(not shield:IsShown())
+Press()
+Release()
+mock.Update()
+assert(calls == 0, "a lost wheel ran its callback")
 mock.refused[AXIS] = nil
 mock.SetCombat(false)
 assert(mock.cvars[AXIS] == "0")
