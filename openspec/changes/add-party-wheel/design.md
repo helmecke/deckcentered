@@ -10,7 +10,7 @@ Static evidence, from Forever `1.60.1 (71619)`, revision `2b3f09328bec9bc7ccc08a
 
 - A gamepad slot runs `PressActionButton` → `Click` → `OnClick` (`Blizzard_GamepadActionBars/MainActionBarFrame.lua:690`). Its action slot is the button's ID with `actionpage` 1 (`ActionBarButton.lua:1059–1095`).
 - `SecureHandlerWrapScript` runs a snippet before a protected button's click, and returning `false` stops the click (`SecureHandlers.lua`, `Wrapped_Click`).
-- Snippets have `GetActionInfo`, `IsSpellHelpful`, `IsSpellHarmful`, `UnitCanAttack`, `UnitExists`, `UnitPlayerOrPetInParty` and `PlayerInGroup`. They have no range check, unit comparison or unit name (`RestrictedEnvironment.lua`).
+- Snippets have `GetActionInfo`, `IsSpellHelpful`, `IsSpellHarmful`, `PlayerCanAttack`, `UnitExists`, `UnitPlayerOrPetInParty` and `PlayerInGroup`. They have no range check, unit comparison or unit name (`RestrictedEnvironment.lua`).
 - `StatusBar:SetMinMaxValues` and `SetValue` are documented as accepting secret values from addon code. `UnitHealth` and `UnitHealthMax` may return them.
 - ControllerForever wraps the same native buttons for the same purpose. Its license prohibits copying, so it is evidence only.
 
