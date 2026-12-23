@@ -100,3 +100,7 @@ Use the [wheel and window contracts](DEVELOPMENT.md#controller-wheels-v1) for
 an addon-owned controller wheel or to opt a window into Custom.
 See the [development guide](DEVELOPMENT.md) for build checks and in-game tests,
 and [Architecture](ARCHITECTURE.md) for design decisions.
+
+## License
+
+[MIT](LICENSE). Parts of the wheel and tooltip code derive from ImprovedForever; see [its notice](IMPROVEDFOREVER-MIT.txt).

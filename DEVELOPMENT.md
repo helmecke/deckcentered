@@ -111,15 +111,38 @@ Resolve both builds anew after updates.
 ### Optional WoW Lua diagnostics
 
 Run `wowlua_ls check .` from the repository root with
-[wowlua-ls](https://github.com/TradeSkillMaster/wowlua-ls/releases). The root
-`.wowluarc.json` targets Forever and enables nil checking. Use the root scan
-for DeckClock as well: a standalone scan of `examples/DeckClock` skips the root
+[wowlua-ls](https://github.com/TradeSkillMaster/wowlua-ls/releases) on PATH. The
+root `.wowluarc.json` targets Forever, enables nil checking and excludes
+`tests/`, whose client mocks are not real API use. Use the root scan for
+DeckClock as well: a standalone scan of `examples/DeckClock` skips the root
 config and cannot see the `DeckCentered` provider global.
 
-Review diagnostics in the changed code against the matching Forever API and
-FrameXML. Existing warnings from test mocks, optional addon globals and nil
-inference make this an advisory check. Continue to run the required Lua 5.1,
-regression and package checks.
+`tools/check.ps1` compares the findings with `tools/wowlua-baseline.txt`, counted
+per file and code, and reports increases without failing. Review them against
+the matching Forever API and FrameXML. After accepting or fixing findings,
+refresh the baseline with `tools/check.ps1 -UpdateLintBaseline`.
+
+### Local agent setup
+
+`.opencode/opencode.json` is not tracked. For a fresh clone, run
+`ghq get https://github.com/JBurlison/WoWAddonAPIAgents` and create it (adjust
+the path if your ghq root differs):
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "skills": ["~/Git/github.com/JBurlison/WoWAddonAPIAgents/plugins/wow-addon-dev/skills"],
+  "permissions": [
+    { "action": "skill", "resource": "wow-addon-development", "effect": "deny" },
+    { "action": "skill", "resource": "wow-curseforge-packaging", "effect": "deny" }
+  ],
+  "mcp": {
+    "servers": {
+      "wowaddons": { "type": "remote", "url": "https://wowaddons.gg/mcp" }
+    }
+  }
+}
+```
 
 ## Controller wheels (v1)
 
@@ -244,8 +267,9 @@ by `tools/forever-source.ps1`). WowAddons `addon_guide` and queried API index:
   the frame attributes; `InputBindingStack/InputAxisBinding.lua:31–57` shows
   mapped `Movement` and `Camera` events. The wheel verifies registration
   and propagation at open, and doesn't call the protected `EnableGamePadStick`
-  method. The selective capture behavior comes from the independent live
-  canary on 71542; its event ordering isn't a documented API contract.
+  method. The selective capture behavior comes from an independent live
+  canary on 71542; its event ordering isn't a documented API contract. The
+  canary's source was not kept, so a new client build needs a new experiment.
   Polling by itself only reads the analog sample. Neither capture frame
   changes game settings or replaces native character movement.
 - `Blizzard_Gamepad/UI/Radials/GamepadRadial.lua:996–1058` is a behavior
@@ -269,14 +293,14 @@ From the repository root with Windows PowerShell 5.1+, Lua 5.1 (`lua` and
 powershell -NoProfile -File tools/check.ps1
 ```
 
-The script runs `luac -p`, each `tests/*.lua` in a separate process and
-`tests/settings_sync.lua cold`. It checks all manifests and copies their listed
-files into separate temporary addon folders, with DeckCentered's `Bindings.xml`
-and `IMPROVEDFOREVER-MIT.txt` beside its TOC. It runs
+The script runs `luac -p`, each `tests/*.lua` in a separate process,
+`tests/settings_sync.lua cold` and the advisory lint comparison. It checks all
+manifests in `tools/packages.ps1` and copies their files, including unlisted
+sidecars such as `Bindings.xml` and MIT notices, into temporary addon folders.
+It runs
 `wowaddons check --json` against the configured AddOns directory and again with `WOWADDONS_DIR`
-pointing to the isolated packages, then `wowaddons try DeckCentered --json`
-and the dry runs for `DeckClock`, `DeckWheelExample`, `DeckNotes` and `DeckStatus`
-there. Report both scopes. Treat findings for unrelated installed addons as
+pointing to the isolated packages, then `wowaddons try <package> --json` for
+every package there. Report both scopes. Treat findings for unrelated installed addons as
 warnings. Report project addon
 findings and unexpected process failures separately, even if the isolated run
 passes. Exit `0` means checkout success, `1`
@@ -284,17 +308,26 @@ a failed check and `2` incomplete coverage. This does not deploy to the game.
 
 ## Verify in game
 
-1. One deployment owner copies the integrated TOC, all referenced files and
-   assets, `Bindings.xml` and `IMPROVEDFOREVER-MIT.txt` to
-   `<Forever>/_forever_/Interface/AddOns/DeckCentered/` after each
-   relevant change. Create the folder if needed. For settings or registration,
-   install `examples/DeckClock` alongside it as `DeckClock`. Verify the files
-   before asking the player to restart for new folders or `/reload` for edits.
+1. One deployment owner deploys after each relevant change:
+
+   ```powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File .openchamber/copy-to-forever.ps1 -WhatIf
+   powershell -NoProfile -ExecutionPolicy Bypass -File .openchamber/copy-to-forever.ps1
+   ```
+
+   This updates DeckCentered and every other package already installed, and
+   deletes files those packages do not contain. Install another package with
+   `-Command "& .openchamber/copy-to-forever.ps1 -Package DeckCentered,DeckClock"`;
+   settings or registration changes need DeckClock. Ask the player to restart
+   the client for new folders or files, or `/reload` for edits.
 2. Follow the [clock test](README.md#try-the-optional-clock) for providers.
    Check both load orders and each addon alone; mark any simulation-only case.
    For controller changes use the [Steam Deck checks](.opencode/skills/wow-controller-style/references/steam-deck-acceptance.md).
    Close `/dc`, change interaction targets and loot before the saving reload.
 3. After reproducing, ask the player to `/reload` again to save the session.
+   The app's CLI is usually not on PATH; use
+   `"$env:LOCALAPPDATA\WowAddons\WowAddons.exe"` wherever these docs say
+   `wowaddons`, and pipe it to `Out-String` in PowerShell so it waits.
    Run `wowaddons errors DeckCentered --json` and, if involved,
    `wowaddons errors DeckClock --json`. Compare `saved_seconds_ago` with the
    reload time and prior capture. Report missing or stale evidence as

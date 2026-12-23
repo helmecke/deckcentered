@@ -11,6 +11,16 @@
 
 - Keep player in-game tests out of OpenSpec changes, including tasks, checklists, and playtest logs. Use agent-runnable verification for completion. After all tasks are done, give the player a short optional “Recommended in-game checks” list in the final reply.
 
+## Verification and deployment
+
+- Run `powershell -NoProfile -File tools/check.ps1` before committing code or tooling changes.
+- Deploy with `.openchamber/copy-to-forever.ps1`; preview with `-WhatIf`. It deletes files a package does not contain.
+- Add new addon packages to `tools/packages.ps1`.
+
+## Skills
+
+- Where upstream `wow-*` skills differ from this file, the specs, `DEVELOPMENT.md` or the skills in `.opencode/skills`, follow the project's own guidance.
+
 ## Commits
 
 - Commit each completed task or meaningful milestone separately. Stage only files belonging to that task or milestone, and preserve unrelated worktree changes.

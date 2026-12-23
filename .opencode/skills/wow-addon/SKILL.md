@@ -13,9 +13,9 @@ features include first use without saved data; for fixes identify the failing
 path. Load `wow-controller-style` for controller UI and check local focus for all
 controller changes.
 
-For general implementation patterns, use `wow-addon-development` and the
-relevant upstream domain skill when available. Apply this project's specs,
-verification and publishing workflow where upstream guidance differs.
+For general implementation patterns, use the relevant upstream domain skill
+when available. This project disables the upstream `wow-addon-development` and
+`wow-curseforge-packaging` workflow skills; ignore upstream links to them.
 
 Read WowAddons MCP `addon_guide` once or use [the guide](https://wowaddons.gg/agents.md).
 Check new or uncertain calls and events with `forever_api` before relying on
@@ -68,8 +68,8 @@ in a nearby code comment. Mark estimates as estimates.
 
 ### Localization
 
-Follow the localization guidance in `wow-addon-development` and the existing
-`Locales.lua` convention. Use in-game names or localized Wowhead tooltip data.
+Follow the existing `Locales.lua` convention with a complete English fallback.
+Use in-game names or localized Wowhead tooltip data; do not guess translations.
 Lua 5.1 `string.format` has no positional `%1$s` arguments.
 
 ### New package or player documentation
