@@ -27,7 +27,7 @@ Read the [client trial](design.md#client-trial) results before starting.
 
 - [x] 4.1 Keep combat-safe wheels open at combat start while ordinary wheels close; verify page and aim survive and the aimed entry activates once.
 - [x] 4.2 Capture the camera stick on the secure path; verify the existing mouse, walking and camera cases pass there with no setting changed besides the stick setting.
-- [ ] 4.3 Close the ring on Menu during combat; verify the first press only closes it and clears every binding, the binding also appears when a fight starts with the ring open, and Menu is untouched outside combat.
+- [x] 4.3 Close the ring on Menu during combat; verify the first press only closes it and clears every binding, the binding also appears when a fight starts with the ring open, and Menu is untouched outside combat.
 - [ ] 4.4 Handle other UI taking focus and disconnects; verify the ring hides outside combat, and that in combat it turns invisible, restores the stick setting, cannot pick and does not reappear.
 - [ ] 4.5 Replace the open wheel when another opens; verify every combination of ordinary wheel, registered wheel and Custom, no pick from the cancelled wheel, and that an ineligible request leaves the open wheel alone.
 

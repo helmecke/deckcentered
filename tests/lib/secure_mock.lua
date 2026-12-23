@@ -332,7 +332,7 @@ function M.SetCombat(combat)
     if not combat then M.Event("PLAYER_REGEN_ENABLED") end
 end
 
-local buttons = { PAD1 = 0, PAD2 = 1, PADLSHOULDER = 8, PADRSHOULDER = 9 }
+local buttons = { PAD1 = 0, PAD2 = 1, PADBACK = 4, PADFORWARD = 6, PAD6 = 5, PADLSHOULDER = 8, PADRSHOULDER = 9 }
 local sticks = { "Movement", "Camera" }
 local function PadState(device)
     if not M.pad or (device and device ~= 1) then return end

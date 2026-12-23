@@ -13,14 +13,15 @@ local AXIS = "GamePadStickAxisButtons"
 local wheels, order = {}, {}  -- by ID, and by the number the attributes use
 local visual
 
-local ring = CreateFrame("Frame", "DeckCenteredSecureRing", UIParent, "SecureHandlerBaseTemplate")
+local ring = CreateFrame("Frame", "DeckCenteredSecureRing", UIParent, "SecureHandlerStateTemplate")
 ring:SetSize(1, 1)
 ring:SetPoint("CENTER")
 ring:Hide()
 
--- Take B and, with more than one page, the shoulders. A button still held
--- stays with gameplay until a later run finds it released, so gameplay gets
--- its release too. The launcher's own keys keep their binding.
+-- Take B and, with more than one page, the shoulders, and during combat the
+-- Menu keys (4 and 5), so the first press closes the wheel. A button still
+-- held stays with gameplay until a later run finds it released, so gameplay
+-- gets its release too. The launcher's own keys keep their binding.
 ring:SetAttribute("take", [[
     if not self:IsShown() then return end
     local state = GetGamePadState()
@@ -28,15 +29,17 @@ ring:SetAttribute("take", [[
     local first, second = GetBindingKey(self:GetAttribute("command"))
     local pages = self:GetAttribute("w" .. self:GetAttribute("active") .. "-pages")
     local waiting
-    for index = 1, 3 do
+    local combat = self:GetAttribute("state-combat") == "combat"
+    for index = 1, 5 do
         local key = self:GetAttribute("key" .. index)
-        if key ~= first and key ~= second and (index == 3 or pages > 1)
+        local wanted = index == 3 or (index < 3 and pages > 1) or (index > 3 and combat)
+        if wanted and key and key ~= first and key ~= second
             and not self:GetAttribute("bound" .. index) then
             local button = self:GetAttribute("button" .. index)
             if buttons and button and buttons[button] then
                 waiting = true
             else
-                if index == 3 then
+                if index >= 3 then
                     self:SetBindingClick(true, key, "DeckCenteredWheelClose", "LeftButton")
                 else
                     self:SetBindingClick(true, key, "DeckCenteredWheelPage", index == 1 and "previous" or "next")
@@ -161,6 +164,22 @@ local AIM = [[
     self:SetAttribute("unit", unit)
     self:SetAttribute("type", kind)
 ]]
+
+-- A fight starting with the wheel open adds the Menu keys; its end returns
+-- them.
+ring:SetAttribute("_onstate-combat", [[
+    if newstate == "combat" then
+        self:RunAttribute("take")
+        return
+    end
+    for index = 4, 5 do
+        if self:GetAttribute("bound" .. index) then
+            self:ClearBinding(self:GetAttribute("key" .. index))
+            self:SetAttribute("bound" .. index, nil)
+        end
+    end
+]])
+RegisterAttributeDriver(ring, "state-combat", "[combat] combat; normal")
 
 -- A launcher acts on a key's press, and on the one up click of a macro's
 -- "/click <name> Macro".
@@ -333,7 +352,7 @@ SecureHandlerWrapScript(ring, "OnHide", ring, [[
     self:Hide()
     self:ClearBindings()
     self:SetAttribute("waiting", nil)
-    for index = 1, 3 do
+    for index = 1, 5 do
         self:SetAttribute("bound" .. index, nil)
     end
     self:SetAttribute("sticks", nil)
@@ -374,11 +393,19 @@ ns.AddSurface("securewheel", function() return ring:IsShown() end, function()
     if not InCombatLockdown() then ring:Hide() end
 end)
 
--- What the snippets cannot ask for: the buttons' and the right stick's indices.
+-- What the snippets cannot ask for: the buttons' keys and indices, the Menu
+-- keys (looked up as MenuDoubleTap.lua does) and the right stick's index.
 local function RefreshPad()
     if InCombatLockdown() then return end
-    for index, key in ipairs({ GAMEPAD_SHOULDER_LEFT, GAMEPAD_SHOULDER_RIGHT, GAMEPAD_FACE_RIGHT }) do
-        local button = C_GamePad.ButtonBindingToIndex(key)
+    local context = Enum.BindingContext.GamepadModeInGameCore
+    -- The linter stub lacks the context argument that Blizzard_Keybindings.lua passes.
+    ---@diagnostic disable-next-line: redundant-parameter
+    local first, second = GetBindingKey("OPENRADIAL", nil, context)
+    local keys = { GAMEPAD_SHOULDER_LEFT, GAMEPAD_SHOULDER_RIGHT, GAMEPAD_FACE_RIGHT, first, second }
+    for index = 1, 5 do
+        local key = keys[index]
+        if key and index > 3 and not key:match("^PAD") then key = nil end
+        local button = key and C_GamePad.ButtonBindingToIndex(key)
         ring:SetAttribute("key" .. index, key)
         ring:SetAttribute("button" .. index, button and button + 1)
     end
@@ -469,7 +496,7 @@ local events = CreateFrame("Frame")
 for _, event in ipairs({ "PLAYER_LOGIN", "PLAYER_LOGOUT",
     "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD",
     "GAME_PAD_CONNECTED", "GAME_PAD_ACTIVE_CHANGED", "GAME_PAD_CONFIGS_CHANGED",
-    "GAME_PAD_DISCONNECTED", "GROUP_ROSTER_UPDATE", "UNIT_NAME_UPDATE",
+    "GAME_PAD_DISCONNECTED", "GROUP_ROSTER_UPDATE", "UNIT_NAME_UPDATE", "UPDATE_BINDINGS",
     "DISPLAY_SIZE_CHANGED", "UI_SCALE_CHANGED" }) do
     events:RegisterEvent(event)
 end

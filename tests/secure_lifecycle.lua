@@ -100,4 +100,63 @@ for _, combat in ipairs({ false, true }) do
 end
 mock.SetCombat(false)
 
+-- 4.3: in combat the first Menu press only closes the wheel and gives every
+-- control back; the second reaches Blizzard's wheel.
+local function Menu(key)
+    return GetBindingAction(key) == "OPENRADIAL", mock.Override(key)
+end
+for _, how in ipairs({ "opened in combat", "fight started" }) do
+    for _, key in ipairs(MENU) do
+        if how == "opened in combat" then
+            mock.SetCombat(true)
+            H.Open("A")
+        else
+            H.Open("A")
+            for _, other in ipairs(MENU) do
+                assert(Menu(other), "Menu is untouched outside combat")
+            end
+            mock.SetCombat(true)
+        end
+        assert(mock.Override(MENU[1]) == "CLICK DeckCenteredWheelClose:LeftButton", how)
+        assert(mock.Override(MENU[2]) == "CLICK DeckCenteredWheelClose:LeftButton", how)
+        Press()
+        mock.Tap(key)
+        H.Closed()
+        assert(mock.cvars[AXIS] == "0" and Menu(key))
+        mock.held.PADRSTICKUP = nil
+        Release()
+        assert(Cast() == "")
+        mock.SetCombat(false)
+    end
+end
+-- The fight ending with the wheel open returns Menu and keeps the wheel.
+mock.SetCombat(true)
+H.Open("A")
+mock.SetCombat(false)
+assert(ring:IsShown() and Menu(MENU[1]) and Menu(MENU[2]) and mock.Override("PAD2"))
+Reset()
+H.Closed()
+-- A Menu key held as the fight starts is taken only once released.
+H.Open("A")
+mock.held[MENU[1]] = true
+mock.SetCombat(true)
+assert(Menu(MENU[1]) and mock.Override(MENU[2]))
+mock.held[MENU[1]] = nil
+mock.Tap("PADRSHOULDER")
+assert(mock.Override(MENU[1]))
+Reset()
+mock.SetCombat(false)
+-- A rebound Menu key is followed.
+mock.saved.PAD6 = "OPENRADIAL"
+mock.saved[MENU[1]], mock.saved[MENU[2]] = nil, nil
+mock.Event("UPDATE_BINDINGS")
+mock.SetCombat(true)
+H.Open("A")
+assert(mock.Override("PAD6") and not mock.Override(MENU[1]))
+Reset()
+mock.SetCombat(false)
+mock.saved.PAD6 = nil
+mock.saved[MENU[1]], mock.saved[MENU[2]] = "OPENRADIAL", "OPENRADIAL"
+mock.Event("UPDATE_BINDINGS")
+
 io.write("secure lifecycle: ok\n")
