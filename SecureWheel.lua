@@ -145,7 +145,12 @@ local AIM = [[
     ring:Hide()
     -- An empty party position must not fall back to another target.
     if unit and not UnitExists(unit) then return false end
-    if kind == "activate" then return false end
+    if kind == "activate" then
+        -- The callback is addon code; it follows the click.
+        ring:SetAttribute("slot", pick)
+        ring:SetAttribute("picks", (ring:GetAttribute("picks") or 0) + 1)
+        return false
+    end
     if kind == "spell" then
         self:SetAttribute("spell", value)
     elseif kind == "item" then
@@ -193,6 +198,47 @@ local function SecureButton(name, snippet, ...)
     return button
 end
 
+-- A callback waits one stick poll: a disconnect can look like a release
+-- before its event or the device list says so.
+local device, pending, seen
+local confirm = CreateFrame("Frame")
+confirm:Hide()
+
+local function DropPick()
+    pending = nil
+    confirm:Hide()
+end
+
+local function Connected(id)
+    if not C_GamePad.IsEnabled() or not C_GamePad.GetDeviceMappedState(id) then return false end
+    for _, other in ipairs(C_GamePad.GetAllDeviceIDs()) do
+        if other == id then return true end
+    end
+    return false
+end
+
+local elapsed = 0
+confirm:SetScript("OnUpdate", function(_, delta)
+    elapsed = elapsed + delta
+    if elapsed < 0.016 then return end
+    local pick = pending
+    DropPick()
+    if pick and Connected(pick.device) and not ns.WheelInputTaken() then
+        xpcall(pick.activate, geterrorhandler())
+    end
+end)
+
+local function Picked()
+    local picks = ring:GetAttribute("picks")
+    if picks == seen then return end
+    seen = picks
+    local data = order[ring:GetAttribute("active")].data
+    local entry = data.pages[ring:GetAttribute("page")].entries[ring:GetAttribute("slot")]
+    pending = { activate = entry.activate, device = device }
+    elapsed = 0
+    confirm:Show()
+end
+
 for direction, name in ipairs({ "Up", "Right", "Down", "Left" }) do
     local button = CreateFrame("Button", "DeckCenteredWheelStick" .. name, UIParent, "SecureActionButtonTemplate")
     button:SetSize(1, 1)
@@ -203,6 +249,7 @@ for direction, name in ipairs({ "Up", "Right", "Down", "Left" }) do
     button:SetAttribute("direction", direction)
     SecureHandlerSetFrameRef(button, "ring", ring)
     SecureHandlerWrapScript(button, "OnClick", ring, AIM)
+    button:SetScript("PostClick", Picked)
 end
 
 SecureButton("DeckCenteredWheelClose", [[
@@ -292,6 +339,8 @@ SecureHandlerWrapScript(ring, "OnHide", ring, [[
 -- Draw from addon code, hooked after the wraps so both stay. In combat these
 -- hooks cannot touch the protected ring.
 ring:HookScript("OnShow", function()
+    DropPick()
+    device = C_GamePad.GetActiveDeviceID()
     if ns.WheelInputTaken() then
         if not InCombatLockdown() then ring:Hide() end
         return
@@ -313,6 +362,7 @@ ring:HookScript("OnAttributeChanged", function(_, name)
 end)
 
 ns.AddSurface("securewheel", function() return ring:IsShown() end, function()
+    DropPick()
     if not InCombatLockdown() then ring:Hide() end
 end)
 
@@ -411,14 +461,21 @@ local events = CreateFrame("Frame")
 for _, event in ipairs({ "PLAYER_LOGIN", "PLAYER_LOGOUT",
     "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD",
     "GAME_PAD_CONNECTED", "GAME_PAD_ACTIVE_CHANGED", "GAME_PAD_CONFIGS_CHANGED",
+    "GAME_PAD_DISCONNECTED", "GROUP_ROSTER_UPDATE", "UNIT_NAME_UPDATE",
     "DISPLAY_SIZE_CHANGED", "UI_SCALE_CHANGED" }) do
     events:RegisterEvent(event)
 end
 events:SetScript("OnEvent", function(_, event)
     -- Retry a refused restore, and recover one an exit interrupted.
     if event == "PLAYER_LOGOUT" or not ring:IsShown() then RestoreAxis() end
+    if event == "GAME_PAD_DISCONNECTED" or event == "PLAYER_LOGOUT" or event == "PLAYER_ENTERING_WORLD" then
+        DropPick()
+    end
     if event == "DISPLAY_SIZE_CHANGED" or event == "UI_SCALE_CHANGED" then
         if visual then visual.fit() end
+    elseif event == "GROUP_ROSTER_UPDATE" or event == "UNIT_NAME_UPDATE" then
+        -- Untitled unit entries show whoever holds the position now.
+        if visual and visual.frame:IsShown() then Render() end
     elseif event == "PLAYER_REGEN_ENABLED" then
         Flush()
     else

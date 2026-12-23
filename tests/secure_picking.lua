@@ -226,4 +226,112 @@ for _, combat in ipairs({ false, true }) do
     assert(#mock.actions == 0 and ring:IsShown())
 end
 
+-- Callbacks run once, one stick poll after the release.
+mock.SetCombat(false)
+local calls, fail = 0, false
+assert(DeckCentered:RegisterWheel(H.Spec("Calls", { { title = "Call", icon = 1, activate = function()
+    H.Closed()
+    calls = calls + 1
+    if fail then error("callback failed") end
+end } })))
+local function Release()
+    Open("Calls")
+    Gesture({ "+UP 1", "-UP 1 0.3" })
+    H.Closed()
+    assert(#mock.actions == 0)
+end
+for _, combat in ipairs({ false, true }) do
+    mock.SetCombat(combat)
+    local before = calls
+    Release()
+    assert(calls == before, "the callback waits for the confirming poll")
+    mock.Update()
+    mock.Update()
+    assert(calls == before + 1)
+
+    fail = true
+    Release()
+    mock.Update()
+    fail = false
+    assert(calls == before + 2 and #H.errors > 0 and H.errors[#H.errors]:find("callback failed"))
+    Release()
+    mock.Update()
+    assert(calls == before + 3, "an error leaves the wheel usable")
+
+    -- A disconnect, or anything that takes the input, discards the pick.
+    for name, interrupt in pairs({
+        notification = function() mock.Event("GAME_PAD_DISCONNECTED") end,
+        device = function() mock.pad = false end,
+        logout = function() mock.Event("PLAYER_LOGOUT") end,
+        loading = function() mock.Event("PLAYER_ENTERING_WORLD") end,
+        menu = function() mock.Engine(H.blocker.Show, H.blocker) end,
+        another = function() H.Open("Full") end,
+        surface = function() ns.ClaimInput("window") end,
+    }) do
+        Release()
+        interrupt()
+        mock.Update()
+        mock.pad = true
+        mock.Engine(H.blocker.Hide, H.blocker)
+        mock.Update()
+        assert(calls == before + 3, name)
+    end
+end
+-- A fight starting before the confirmation does not discard a combat-safe pick.
+mock.SetCombat(false)
+local before = calls
+Release()
+mock.SetCombat(true)
+mock.Update()
+assert(calls == before + 1)
+mock.SetCombat(false)
+
+-- Party positions act on whoever holds them at the time of the pick.
+H.names = { player = "Me", party1 = "Ann" }
+mock.units = { player = true, party1 = true }
+assert(DeckCentered:RegisterWheel(H.Spec("Party", {
+    { icon = 1, unit = "party1" },
+    { icon = 1, unit = "party1", spell = "Renew" },
+    { icon = 1, unit = "party2" },
+    { icon = 1, unit = "party2", spell = "Renew" },
+    { title = "Self", icon = 1, unit = "player" },
+})))
+local function Pick(slot)
+    Open("Party")
+    Gesture({ "+RIGHT " .. slot, "-RIGHT " .. slot .. " 0.3" })
+    H.Closed()
+    local actions = mock.actions
+    mock.actions = {}
+    return actions
+end
+local function Acts(slot, kind, unit, value)
+    local actions = Pick(slot)
+    assert(#actions == 1 and actions[1].kind == kind and actions[1].unit == unit
+        and actions[1].value == value, "slot " .. slot)
+end
+for _, combat in ipairs({ false, true }) do
+    mock.SetCombat(combat)
+    H.names.party1, mock.units.party2 = "Ann", nil
+    Open("Party")
+    assert(H.Shown("Ann") and H.Shown("Self"))
+    -- A different player takes the position while the wheel is open.
+    H.names.party1 = "Bob"
+    mock.Event("GROUP_ROSTER_UPDATE")
+    assert(H.Shown("Bob") and not H.Shown("Ann"))
+    H.names.party1 = "Cat"
+    mock.Event("UNIT_NAME_UPDATE", "party1")
+    assert(H.Shown("Cat"))
+    Acts(1, "target", "party1")
+    Acts(2, "spell", "party1", "Renew")
+    Acts(5, "target", "player")
+    -- Empty positions close the wheel and touch no other unit.
+    for _, slot in ipairs({ 3, 4 }) do
+        assert(#Pick(slot) == 0, "empty position " .. slot)
+        assert(DeckCenteredWheelStickRight:GetAttribute("type") == nil)
+    end
+    mock.units.party2 = true
+    Acts(3, "target", "party2")
+    Acts(4, "spell", "party2", "Renew")
+end
+
 io.write("secure picking: ok\n")

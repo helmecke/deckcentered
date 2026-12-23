@@ -231,6 +231,13 @@ Each entry has an `icon` and exactly one action:
 | `macro` | Macro text. |
 | `unit` | `player` or `party1` to `party4`. Targets the unit; add `spell` to cast on it instead. |
 
+The player picks as on other wheels: aim with the right stick and let go.
+`spell`, `item`, `macro` and `unit` run from that release under the game's own
+rules; `activate` runs one stick poll later, and is dropped if the controller
+goes away first. A pick of an empty party position only closes the wheel. While
+such a wheel is open, DeckCentered switches the game's
+`GamePadStickAxisButtons` setting on and restores it afterwards.
+
 `title` is required except on unit entries, which then show the unit's name.
 `disabled` works as on ordinary wheels.
 
@@ -315,7 +322,7 @@ identifies version `0.13.7`; the ranges below are from that copy.
 | 786–816 and 828–833, page and close buttons | Paging cycles the open wheel's pages only; B hides the ring. |
 | 838–872, ring `OnShow` and `OnHide` wraps | Take the keys on show and clear every binding on hide. DeckCentered's ring also hides itself when its parent hides. |
 | 874–881, `takeWatch` | Outside combat, takes a released button without waiting for another press. |
-| 540–657, the `aim` button's snippet | `AIM`, on one secure button per stick direction instead of one shared button. It keeps the letting-go rule and the guard against a stick springing past center; it picks the nearest of eight slots, leaves empty and disabled slots without action, clears an opposite direction whose release went missing, and waits for a stick pushed at opening or paging to be let go. |
+| 539–660, the `aim` button's snippet | `AIM`, on one secure button per stick direction instead of one shared button. It keeps the letting-go rule and the guard against a stick springing past center; it picks the nearest of eight slots, leaves empty and disabled slots without action, clears an opposite direction whose release went missing, and waits for a stick pushed at opening or paging to be let go. |
 
 The art and masks are client assets referenced by their stock atlas names and
 texture path. DeckCentered does not load either ImprovedForever addon.
