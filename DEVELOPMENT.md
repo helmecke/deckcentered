@@ -121,6 +121,11 @@ The checkout has no warnings, and `tools/check.ps1` prints any finding without
 failing. Fix it, or suppress it with `---@diagnostic disable-next-line: <code>`
 when the matching Forever source shows the linter is wrong.
 
+OpenCode 2 runs no language servers. The project plugin
+`.opencode/plugins/wowlua-lint.ts` instead appends findings to the result of an
+agent's `edit`, `write` or `patch` call on a `.lua` or `.toc` file. It does not
+see edits made through the shell.
+
 ### Local agent setup
 
 `.opencode/opencode.json` is not tracked. For a fresh clone, run
