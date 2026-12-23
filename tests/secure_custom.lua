@@ -205,6 +205,52 @@ for _, combat in ipairs({ false, true }) do
 end
 mock.SetCombat(false)
 
+-- The third slot is the other enabled window.
+mock.SetCombat(true)
+Launch()
+Aim(1, 0)
+LetGo("PADRSTICKRIGHT")
+mock.Update()
+assert(#H.errors == 0 and DeckStatusExampleWindow:IsShown())
+mock.Engine(DeckStatusExampleWindow.Hide, DeckStatusExampleWindow)
+H.Closed()
+mock.SetCombat(false)
+
+-- A fight starting with Custom open keeps the aim; letting go opens it once.
+local function NotesAimed()
+    Launch()
+    Aim(0.7, 0.7)
+end
+NotesAimed()
+mock.SetCombat(true)
+assert(ring:IsShown() and H.Shown("Deck Notes"))
+LetGo("PADRSTICKRIGHT")
+mock.Update()
+assert(DeckNotesExampleWindow:IsShown())
+mock.Engine(DeckNotesExampleWindow.Hide, DeckNotesExampleWindow)
+H.Closed()
+-- B or the launcher while aimed: letting go picks nothing.
+for _, cancel in ipairs({ function() mock.Tap("PAD2") end, Launch }) do
+    NotesAimed()
+    cancel()
+    LetGo("PADRSTICKRIGHT")
+    mock.Update()
+    H.Closed()
+    assert(not DeckNotesExampleWindow:IsShown())
+end
+-- Launched in combat with a dialog already open: nothing drawn or picked.
+mock.Engine(H.blocker.Show, H.blocker)
+NotesAimed()
+assert(ring:IsShown() and not H.Drawn())
+mock.Engine(H.blocker.Hide, H.blocker)
+LetGo("PADRSTICKRIGHT")
+mock.Update()
+assert(not H.Drawn() and not DeckNotesExampleWindow:IsShown())
+mock.Tap("PAD2")
+H.Closed()
+assert(mock.cvars[AXIS] == "0")
+mock.SetCombat(false)
+
 -- Changes apply at once outside combat...
 assert(DeckCentered:SetWindowDisabled("Alpha", false))
 assert(Titles() == "activate activate activate")
