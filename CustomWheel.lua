@@ -13,6 +13,8 @@ function DeckCentered:RegisterWindow(spec)
     return true
 end
 
+local custom  -- the wheel session Custom opened
+
 local function OpenCustom()
     local entries = {}
     for _, window in pairs(windows) do
@@ -25,10 +27,10 @@ local function OpenCustom()
     end)
     local labels = ns.labels
     ns.missingController = nil
-    DeckCentered:OpenWheel({
+    if DeckCentered:OpenWheel({
         version = 1, title = labels.wheelCustom, emptyText = labels.wheelNoWindows,
         groups = { { title = labels.wheelAddonWindows, entries = entries } },
-    })
+    }) then custom = ns.WheelSession() end
     -- Combat and another UI owning input stay quiet.
     if ns.missingController and DEFAULT_CHAT_FRAME then
         DEFAULT_CHAT_FRAME:AddMessage(labels.wheelNoController)
@@ -36,7 +38,8 @@ local function OpenCustom()
 end
 
 local function ToggleCustom()
-    if ns.WheelIsOpen() then ns.CancelWheel() else OpenCustom() end
+    -- Its own wheel closes; any other open wheel is replaced.
+    if custom and ns.WheelSession() == custom then ns.CancelWheel() else OpenCustom() end
 end
 
 BINDING_NAME_DECKCENTERED_CUSTOM_WHEEL = ns.labels.wheelBinding

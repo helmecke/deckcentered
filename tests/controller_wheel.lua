@@ -529,6 +529,9 @@ assert(DeckCentered:OpenWheel(data))
 assert(not bindings[firstKey] and bindings[GAMEPAD_SHOULDER_LEFT])
 Launcher("down")
 Launcher("up")
+assert(ns.WheelIsOpen() and Text("Deck Notes"), "another wheel is replaced by Custom")
+Launcher("down")
+Launcher("up")
 Released()
 firstKey = nil
 held[GAMEPAD_SHOULDER_RIGHT] = true
@@ -630,7 +633,14 @@ end)
 Interrupt(function() Event("PLAYER_LOGOUT") end)
 Interrupt(function() Ring():Hide() end)
 Interrupt(function() Click(GAMEPAD_FACE_RIGHT) end)
-Interrupt(function() PressLauncher() end)
+assert(DeckCentered:OpenWheel(data))
+Aim(0, 1)
+PressLauncher()
+assert(ns.WheelIsOpen() and Text("Deck Notes"))
+Recenter()
+assert(ns.WheelIsOpen() and #errors == 1, "no pick from the replaced wheel")
+PressLauncher()
+Released()
 
 -- Cancel during the confirmation window, including interruptions without
 -- another stick event and a replacement session using the same controller.

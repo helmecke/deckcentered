@@ -95,6 +95,11 @@ function ns.WheelIsOpen()
     return session ~= nil
 end
 
+-- Identifies the open wheel, so a launcher can tell its own apart.
+function ns.WheelSession()
+    return session
+end
+
 local function ResetStickCapture()
     movementPending, cameraPending = false, false
     cameraCapture:Hide()

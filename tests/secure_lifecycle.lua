@@ -161,14 +161,17 @@ mock.Event("UPDATE_BINDINGS")
 
 -- The drawn aim follows the stick, and skips what cannot be picked.
 local function Highlighted(text)
+    local wedge, drawn = false, 0
     for _, frame in ipairs(mock.frames) do
         if frame:IsVisible() then
             for _, region in ipairs(frame.regions) do
-                if region.width == 169 and region.shown then return H.Shown(text) end
+                if region.width == 169 and region.shown then wedge = true end
+                if region.shown and region.text == text then drawn = drawn + 1 end
             end
         end
     end
-    return false
+    -- The slot's label and the footer's name.
+    return wedge and drawn == 2
 end
 H.Open("A")
 Press()
@@ -287,5 +290,100 @@ mock.refused[AXIS] = nil
 mock.SetCombat(false)
 assert(mock.cvars[AXIS] == "0")
 H.Closed()
+
+-- 4.5: opening another wheel replaces the open one, with no pick from it.
+Reset()
+local picked = 0
+local function OpenOrdinary()
+    assert(DeckCentered:OpenWheel({ version = 1, title = "Ordinary", groups = { { title = "Group",
+        entries = { { title = "Plain", icon = 1, activate = function() picked = picked + 1 end } } } } }))
+end
+local windows = 0
+assert(DeckCentered:RegisterWindow({ version = 1, id = "Window", title = "Window", icon = 1,
+    open = function() windows = windows + 1 end }))
+local function OpenCustom() mock.Macro("DeckCenteredCustomWheelLauncher") end
+local function Drawing()
+    local which = {}
+    if H.Shown("Plain") then which[#which + 1] = "ordinary" end
+    if H.Shown("Slot 1") then which[#which + 1] = "A" end
+    if H.Shown("Only B") then which[#which + 1] = "B" end
+    if H.Shown("Window") then which[#which + 1] = "custom" end
+    return table.concat(which, " ")
+end
+local open = { ordinary = OpenOrdinary, A = function() H.Open("A") end,
+    B = function() H.Open("B") end, custom = OpenCustom }
+-- Aim at the top entry the way each kind of wheel reads it.
+local function Aimed(first)
+    if first == "A" or first == "B" then
+        Press()
+    else
+        Stick(0, 0)
+        mock.Update()
+        Stick(0, 1)
+        mock.Update()
+    end
+end
+local function LetGo()
+    Stick(0, 0.3)
+    mock.Release("PADRSTICKUP")
+    Stick(0, 0)
+    mock.Update()
+    mock.Update()
+    mock.Update()
+end
+for first, openFirst in pairs(open) do
+    for second, openSecond in pairs(open) do
+        -- A launcher cancels its own wheel; that is not a replacement.
+        if first ~= second or first == "ordinary" then
+            openFirst()
+            assert(Drawing() == first, first)
+            Aimed(first)
+            openSecond()
+            assert(Drawing() == second, first .. " then " .. second .. " shows " .. Drawing())
+            LetGo()
+            assert(Cast() == "" and picked == 0 and windows == 0 and Drawing() == second,
+                "a pick from the cancelled wheel: " .. first .. " then " .. second)
+            mock.Tap("PAD2")
+            H.Closed()
+            assert(mock.cvars[AXIS] == "0")
+        end
+    end
+end
+
+-- A replacement opens on its own first page; a request that is not eligible
+-- leaves the open wheel alone.
+for _, combat in ipairs({ false, true }) do
+    mock.SetCombat(combat)
+    H.Open("A")
+    mock.Tap("PADRSHOULDER")
+    H.Open("B")
+    H.Open("A")
+    assert(Drawing() == "A" and ring:GetAttribute("page") == 1)
+    assert(not DeckCentered:OpenWheel({ version = 1 }))
+    if combat then
+        assert(not DeckCentered:OpenWheel({ version = 1, title = "No", groups = {
+            { title = "Group", entries = {} } } }))
+        OpenCustom()
+    end
+    mock.pad = false
+    H.Open("B")
+    OpenCustom()
+    mock.pad = true
+    assert(Drawing() == "A", Drawing())
+    Press()
+    Release()
+    assert(Cast() == "1")
+    H.Closed()
+end
+mock.SetCombat(false)
+for _, first in ipairs({ "ordinary", "custom" }) do
+    open[first]()
+    mock.pad = false
+    H.Open("A")
+    mock.pad = true
+    assert(Drawing() == first, first)
+    mock.Tap("PAD2")
+    H.Closed()
+end
 
 io.write("secure lifecycle: ok\n")
