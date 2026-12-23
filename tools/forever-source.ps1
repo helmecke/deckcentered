@@ -64,11 +64,13 @@ $settings = 'AddOns/Blizzard_Settings_Shared'
 $edit = 'AddOns/Blizzard_EditMode'
 $tooltip = 'AddOns/Blizzard_GameTooltip'
 $tooltipData = 'AddOns/Blizzard_SharedXMLGame'
+$restricted = 'AddOns/Blizzard_RestrictedAddOnEnvironment'
+$secure = 'AddOns/Blizzard_FrameXML/SecureTemplates'
 if ($Since) {
     Write-Output "Changed files in watched areas since $Since (review with git diff):"
     git -C $Source diff --name-status $Since $rev -- "Interface/$api" "Interface/$pad*" `
         "Interface/$settings" "Interface/$edit" "Interface/$tooltip" `
-        "Interface/$tooltipData/Tooltip" Interface/ui-code-list.txt
+        "Interface/$tooltipData/Tooltip" "Interface/$restricted" "Interface/$secure*" Interface/ui-code-list.txt
     if ($LASTEXITCODE -ne 0) { throw 'Snapshot comparison failed.' }
 }
 
@@ -126,4 +128,21 @@ Trace-Source "$shared/Blizzard_GamepadSharedUtility.toc" '## Dep: Blizzard_Gamep
 Trace-Source "$shared/FrameControlsManager.lua" 'self.isUIFocused =', 'TriggerEvent("Gamepad.RefreshFrameFocus")'
 Trace-Source "$edit/Blizzard_EditMode.toc" 'Shared\EditModeManager.xml'
 Trace-Source "$edit/Shared/EditModeManager.xml" '<Frame name="EditModeManagerFrame"'
+# Combat-safe wheels: secure templates, restricted snippets and their methods.
+Trace-Source "$secure.xml" 'name="SecureActionButtonTemplate"'
+Trace-Source "$secure.lua" 'SECURE_ACTIONS.spell =', 'SECURE_ACTIONS.item =', 'SECURE_ACTIONS.macro =',
+    'SECURE_ACTIONS.target =', 'SecureButton_GetAttribute(self, "useOnKeyDown")',
+    'local clickAction = (down and useOnKeyDown) or (not down and not useOnKeyDown);'
+Trace-Source "$restricted/SecureHandlerTemplates.xml" 'name="SecureHandlerBaseTemplate"',
+    'name="SecureHandlerStateTemplate"', 'name="SecureHandlerClickTemplate"', 'SecureHandler_OnClick(self, "_onclick", button, down)'
+Trace-Source "$restricted/SecureHandlers.lua" 'self:GetAttribute("_onstate-" .. stateid)',
+    'function SecureHandlerWrapScript(frame, script, header, preBody, postBody)', 'function SecureHandlerSetFrameRef('
+Trace-Source "$restricted/SecureStateDriver.lua" 'function RegisterAttributeDriver(frame, attribute, values)'
+Trace-Source "$restricted/RestrictedEnvironment.lua" '"UnitExists",', 'ENV.GetBindingKey = GetBindingKey;',
+    'function ENV.IsGamePadEnabled()', 'function ENV.GetGamePadState()'
+Trace-Source "$restricted/RestrictedFrames.lua" 'function HANDLE:IsShown()', 'function HANDLE:IsVisible()',
+    'function HANDLE:GetAttribute(name)', 'function HANDLE:GetFrameRef(label)', 'function HANDLE:Show(',
+    'function HANDLE:Hide(', 'function HANDLE:SetAttribute(name, value)', 'function HANDLE:ClearBindings()',
+    'function HANDLE:ClearBinding(key)', 'function HANDLE:SetBindingClick(priority, key, name, button)',
+    'function HANDLE:RunAttribute(snippetAttr, ...)'
 Write-Output 'Static evidence only. Verify API contracts, runtime loading, input delivery and taint separately.'
