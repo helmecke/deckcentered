@@ -11,6 +11,13 @@ const installed = join(homedir(), ".local", "bin", "wowlua_ls.exe")
 const command = existsSync(installed) ? installed : "wowlua_ls"
 const editors = new Set(["edit", "write", "patch"])
 
+// The edited files: the path of edit and write, or the file headers of a patch.
+function paths(input: any): string[] {
+  if (typeof input?.path === "string") return [input.path]
+  const headers = String(input?.patchText ?? "").matchAll(/^\*\*\* (?:(?:Add|Update) File|Move to): (.+?)\s*$/gm)
+  return [...headers].map((match) => match[1])
+}
+
 // Resolves to "" when the checkout is clean or the linter is not installed.
 function lint(): Promise<string> {
   return new Promise((resolve) => {
@@ -30,7 +37,7 @@ export default {
   async setup(ctx: any) {
     await ctx.tool.hook("execute.after", async (event: any) => {
       if (event.status !== "completed" || !editors.has(event.tool)) return
-      if (!/\.(lua|toc)\b/i.test(JSON.stringify(event.input))) return
+      if (!paths(event.input).some((path) => /\.(lua|toc)$/i.test(path))) return
       const report = await lint()
       if (!report) return
       const { content, output } = event.result
