@@ -1,0 +1,42 @@
+# Tasks
+
+Before starting, read the assumptions in [design.md](design.md#assumptions). A failed client experiment changes the design.
+
+## 1. Shared wheel data and disabled entries
+
+- [ ] 1.1 Extract page building and validation so each caller states which entry kinds it accepts; verify the existing `tests/controller_wheel.lua` passes unchanged and `OpenWheel` still rejects spell, item, macro and unit entries.
+- [ ] 1.2 Add `disabled` to wheel entries and `RegisterWindow`, draw it greyed out, and document it in `DEVELOPMENT.md`; verify in Lua that a disabled entry keeps its slot, never activates, leaves the wheel open and resets when its slot is reused on another page.
+- [ ] 1.3 Split the combat check from the "another UI owns input" check in `InputState.lua`; verify the settings window, Menu double tap and ordinary wheels still refuse combat in their existing tests.
+
+## 2. Secure ring and registration
+
+- [ ] 2.1 Extend the test mocks with secure buttons, attributes, wrapped snippets and combat lockdown, so insecure protected calls fail in combat; verify with a test that deliberately makes such a call.
+- [ ] 2.2 Add `SecureWheel.lua` with the protected ring, launcher buttons, paging, close and key cleanup, adapting `Ring.lua` with its source ranges recorded in `DEVELOPMENT.md`; verify open, page, B and launcher cancel in and out of combat, and that held shoulders are taken only after release.
+- [ ] 2.3 Add `RegisterWheel` and `UpdateWheel`; verify invalid and duplicate requests change nothing, and that two updates in combat apply only the second when it ends.
+- [ ] 2.4 Document registration, launchers, key bindings and crossbar macros in `DEVELOPMENT.md`; verify the documented snippet runs in a Lua test.
+
+## 3. Picking entries
+
+- [ ] 3.1 Save, switch and restore `GamePadStickAxisButtons`; verify normal close, refused change, refused restore retried after combat, and recovery at login.
+- [ ] 3.2 Implement aim and release with the opposite-slot protection; verify one pick per release, no pick without aim, none on empty or disabled slots, and correct results for a flick that springs past center.
+- [ ] 3.3 Run spell, item and macro entries from the commit click; verify the exact secure attributes, one action per pick, and no attributes left over from the previous pick.
+- [ ] 3.4 Run callbacks after the one-poll confirmation; verify an error leaves the wheel usable and a disconnect before confirmation discards the pick.
+- [ ] 3.5 Add player and party entries with live names; verify target, cast on member, replaced member and empty position, including that an empty position never affects another unit.
+
+## 4. Lifecycle in combat
+
+- [ ] 4.1 Keep combat-safe wheels open at combat start while ordinary wheels close; verify page and aim survive and the aimed entry activates once.
+- [ ] 4.2 Capture the camera stick on the secure path; verify the existing mouse, walking and camera cases pass there with no setting changed besides the stick setting.
+- [ ] 4.3 Handle focus loss, the native radial and disconnects; verify the ring hides outside combat, and that in combat it is invisible, shielded and unable to pick.
+
+## 5. Custom and examples
+
+- [ ] 5.1 Move Custom to the secure path with its existing button name and binding; verify the existing Custom tests pass, assigned keys are rerouted after a binding change, and it opens in combat with every window.
+- [ ] 5.2 Add `SetWindowDisabled`; verify changes apply at once outside combat and after the fight otherwise.
+- [ ] 5.3 Add a registered combat wheel with callback, spell, item, macro, party and disabled entries to `DeckWheelExample`, including its binding file in `tools/packages.ps1`; verify it loads with and without DeckCentered.
+- [ ] 5.4 Update `README.md`, `ARCHITECTURE.md` and the source lineage in `DEVELOPMENT.md`; verify no text still says that wheels never open in combat or that DeckCentered never changes a game setting.
+
+## 6. Integration verification
+
+- [ ] 6.1 Add the relied-on secure templates and restricted methods to `tools/forever-source.ps1`; verify it exits 0 against the installed build.
+- [ ] 6.2 Run `powershell -NoProfile -File tools/check.ps1`; verify exit 0 and that the isolated packages contain the new files and MIT notice without either ImprovedForever addon.

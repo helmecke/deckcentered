@@ -1,0 +1,171 @@
+# Spec Delta
+
+## RENAMED Requirements
+
+- FROM: `### Requirement: Combat blocks wheels`
+- TO: `### Requirement: Only combat-safe wheels work in combat`
+
+## MODIFIED Requirements
+
+### Requirement: Addons can open their own wheels
+
+DeckCentered SHALL expose a public method any addon can use to open a wheel with a title, named page groups and ordered entries. Each entry SHALL supply a display title, an icon and a Lua callback that runs under normal WoW restrictions. Using the method SHALL require no Custom registration. This method SHALL NOT accept spell, item, macro or unit actions; those require a registered combat-safe wheel.
+
+#### Scenario: An independent addon opens a wheel
+- **WHEN** an independent addon opens an eligible wheel with two named groups and ordered entries
+- **THEN** DeckCentered renders the supplied wheel, group title, entry titles and icons and preserves the supplied group and entry order
+- **AND** opening it does not add any entries to Custom
+
+#### Scenario: An invalid request
+- **WHEN** an addon submits malformed wheel data, such as an entry without a callback
+- **THEN** the API rejects the request without altering the current wheel or its controls
+
+### Requirement: Cancellation and input cleanup
+
+DeckCentered SHALL cancel a wheel on B, either Custom launcher while a wheel is open, or loss of eligible controller input. It SHALL release temporary input ownership on close, interruption or reload and SHALL NOT change saved bindings. It SHALL preserve native single-Menu handling and DeckCentered's eligible Menu double tap.
+
+#### Scenario: Cancel while aimed
+- **WHEN** a player aims at an entry and presses B or the Custom launcher binding before returning the stick to center
+- **THEN** the wheel closes and returning the stick to center does not invoke the callback
+
+#### Scenario: Focus changes or UI reloads
+- **WHEN** a higher-priority UI takes input focus, the controller disconnects or the UI reloads while the wheel is open
+- **THEN** no wheel callback or combat action runs and the temporary wheel controls and selection do not persist
+- **AND** during combat, where addon code cannot close a combat-safe wheel, that wheel is at least invisible and unable to pick until it closes
+
+#### Scenario: Disconnect reports a neutral stick
+- **WHEN** disconnecting the opening controller while aimed at a callback entry produces a neutral sample before the disconnect notification
+- **THEN** DeckCentered does not treat the first neutral sample alone as an intentional release
+- **AND** a disconnect notification or loss of the opening device before confirmation discards the pending selection without invoking it
+
+#### Scenario: Existing Menu interaction
+- **WHEN** the player presses Menu from normal gameplay with the wheel closed
+- **THEN** a single press reaches WoW normally and an eligible double tap still opens the DeckCentered settings window
+
+### Requirement: Only combat-safe wheels work in combat
+
+DeckCentered SHALL let registered combat-safe wheels and Custom open, page, cancel and activate entries during combat. It SHALL reject every other wheel request during combat, cancel any other open wheel when combat begins and never invoke that wheel's callbacks in combat.
+
+#### Scenario: Combat starts while aiming
+- **WHEN** combat begins between an aim and its return to center on a wheel opened with the open method
+- **THEN** the wheel closes, releases its temporary controls and never invokes the selection, even after combat ends
+
+#### Scenario: Combat starts with a combat-safe wheel open
+- **WHEN** combat begins while the player aims at an entry on a combat-safe wheel or Custom
+- **THEN** the wheel stays open on the same page with the same aim
+- **AND** returning the stick to center activates that entry once
+
+#### Scenario: Open a combat-safe wheel in combat
+- **WHEN** the player presses the launcher of a registered combat-safe wheel or Custom during combat
+- **THEN** the wheel opens and accepts aiming, paging, cancellation and one pick
+
+#### Scenario: Attempt to open in combat
+- **WHEN** an addon requests a wheel through the open method during combat
+- **THEN** no wheel opens and the request is not replayed after combat
+
+### Requirement: Optional crossbar Custom launcher
+
+DeckCentered SHALL expose a named click target for a player-created macro placed in a native gamepad crossbar slot. This launcher SHALL use the same wheel, controller eligibility, combat and focus rules as the WoW binding. DeckCentered SHALL NOT create or modify any macro, action-bar slot, or saved binding.
+
+#### Scenario: Activate and release a crossbar slot
+- **WHEN** the player activates the slot containing the Custom launcher macro during eligible gameplay
+- **THEN** Custom opens once on the native slot activation
+- **AND** releasing the physical control neither toggles the wheel nor activates an entry
+- **AND** a later activation of either launcher cancels the open wheel
+
+#### Scenario: Activate a crossbar slot in combat
+- **WHEN** the player activates the slot during combat with a usable controller and no other UI owning input
+- **THEN** Custom opens as it does outside combat
+
+#### Scenario: Crossbar launch is ineligible
+- **WHEN** the slot is activated while another UI owns input or without a usable controller
+- **THEN** no usable wheel opens and the request is not replayed later
+
+## ADDED Requirements
+
+### Requirement: Combat-safe wheel registration
+
+DeckCentered SHALL expose a public method to register a combat-safe wheel under a unique ID and to replace its contents later. Each registered wheel SHALL have its own launcher that starts unbound and works from a player-assigned key binding or a player-created crossbar macro. Registration SHALL NOT add entries to Custom.
+
+#### Scenario: Register and launch
+- **WHEN** an addon registers a valid wheel outside combat and the player presses the launcher they assigned
+- **THEN** the wheel opens with the registered groups and entries in order
+- **AND** a further press of that launcher cancels it
+
+#### Scenario: Invalid or duplicate registration
+- **WHEN** an addon registers malformed data or an ID that is already registered
+- **THEN** the method reports a reason and leaves existing wheels unchanged
+
+### Requirement: Contents are fixed during combat
+
+DeckCentered SHALL keep the contents, order and disabled states of combat-safe wheels and Custom unchanged during combat. It SHALL accept registrations and updates made in combat and apply the latest one when combat ends.
+
+#### Scenario: Update during combat
+- **WHEN** an addon replaces a wheel's contents twice during combat
+- **THEN** the wheel keeps its earlier contents until combat ends
+- **AND** afterwards it shows only the second replacement
+
+#### Scenario: Register during combat
+- **WHEN** an addon registers a wheel or window for the first time during combat
+- **THEN** it becomes available after combat ends
+
+### Requirement: Combat action entries
+
+A combat-safe wheel SHALL accept entries that cast a spell, use an item or run a macro, as well as ordinary callbacks. A pick SHALL perform exactly the registered action once, under the game's own rules for range, cooldown and target. Each entry SHALL have exactly one action.
+
+#### Scenario: Pick a combat action
+- **WHEN** the player aims at a spell, item or macro entry and returns the stick to center in combat
+- **THEN** the wheel closes and the game attempts that action once
+
+#### Scenario: Pick a callback in combat
+- **WHEN** the player picks an entry with an ordinary callback in combat
+- **THEN** the wheel closes and the callback runs once under normal WoW restrictions
+- **AND** an error in it leaves the wheel usable on the next open
+
+#### Scenario: Ambiguous entry
+- **WHEN** an addon supplies an entry with no action, or with both a spell and a callback
+- **THEN** the registration is rejected with a reason
+
+### Requirement: Party member entries
+
+A combat-safe wheel SHALL accept entries for the player or a party position that either target that member or cast a given spell on them. The entry SHALL act on whoever holds the position at the time of the pick. An entry without its own title SHALL show that member's current name.
+
+#### Scenario: Target or cast on a member
+- **WHEN** the player picks an entry for an occupied party position
+- **THEN** the game targets that member, or attempts the given spell on them without changing the target
+
+#### Scenario: The group changes during combat
+- **WHEN** a different player takes a party position during combat
+- **THEN** the entry acts on the new member and an untitled entry shows the new name
+
+#### Scenario: The position is empty
+- **WHEN** the player picks an entry whose party position is empty
+- **THEN** the wheel closes and no target change or cast on another unit results
+
+### Requirement: Disabled entries
+
+DeckCentered SHALL let addons mark any wheel entry or registered window as disabled. A disabled entry SHALL keep its slot, appear greyed out and never activate. DeckCentered SHALL NOT disable or hide entries on its own because of combat.
+
+#### Scenario: Aim at a disabled entry
+- **WHEN** the player aims at a disabled entry and returns the stick to center
+- **THEN** nothing activates and the wheel stays open
+
+#### Scenario: Custom in combat
+- **WHEN** the player opens Custom in combat with three registered windows, one disabled by its addon
+- **THEN** all three keep their slots, one is greyed out and the other two can be picked
+
+### Requirement: Temporary stick setting
+
+DeckCentered SHALL switch on the game's stick-as-buttons setting only while a combat-safe wheel or Custom is open and SHALL restore the player's previous value when it closes. If restoring is refused or interrupted, it SHALL retry after combat and at the next login. It SHALL change no other game setting.
+
+#### Scenario: Normal close
+- **WHEN** a combat-safe wheel closes through a pick or cancellation
+- **THEN** the setting returns to the value it had before the wheel opened
+
+#### Scenario: Interrupted session
+- **WHEN** the game exits or reloads while such a wheel is open
+- **THEN** the previous value is restored at the next login or reload
+
+#### Scenario: The game refuses the change
+- **WHEN** the game rejects switching the setting on
+- **THEN** no entry activates by accident, and B or the launcher still closes the wheel
