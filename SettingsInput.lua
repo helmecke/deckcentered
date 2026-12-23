@@ -9,6 +9,7 @@ function ns.AttachSettingsInput(window, view)
     local focusedNow = false
 
     local footer = CreateFrame("Frame", nil, window)
+    footer:Hide()
     footer:SetSize(400, 40)
     footer:SetPoint("TOP", window, "BOTTOM", 0, 7)
     footer:SetClampedToScreen(true)
@@ -22,8 +23,10 @@ function ns.AttachSettingsInput(window, view)
     text:SetPoint("LEFT", 10, 0)
     text:SetPoint("RIGHT", -10, 0)
     text:SetJustifyH("CENTER")
-    footer:Hide()
     local binder, failed
+    -- Hooks cannot be removed, so they stay inert unless attaching finishes.
+    -- A retry after a failed attempt then has the window to itself.
+    local attached = false
     local order = {}
     local update
     local Blocked = ns.WatchSettingsBlockers(function() update() end)
@@ -81,7 +84,7 @@ function ns.AttachSettingsInput(window, view)
     end
 
     update = function()
-        if binder and binder.Busy() then return end
+        if not attached or (binder and binder.Busy()) then return end
         local rows = view.rows()
         local tabs = view.tabs() > 1
         local actions = { up = rows > 1, down = rows > 1, previous = tabs, next = tabs,
@@ -132,5 +135,6 @@ function ns.AttachSettingsInput(window, view)
         elapsed = elapsed + delta
         if elapsed >= 0.1 then elapsed = 0; update() end
     end)
+    attached = true
     return { Update = update, Focused = function() return focusedNow end }
 end

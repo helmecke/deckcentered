@@ -15,7 +15,8 @@ end
 function frame:CreateTexture() return CreateFrame() end
 local hints
 local footer
-function frame:CreateFontString() footer = self; return CreateFrame() end
+local footers = {}
+function frame:CreateFontString() footer = self; footers[#footers + 1] = self; return CreateFrame() end
 function frame:RegisterEvent(event)
     self.registered = self.registered or {}
     self.registered[event] = true
@@ -29,7 +30,10 @@ function frame:SetScript(key, fn)
     self.scripts[key] = fn
     if key == "OnEvent" then events = self end
 end
-frame.HookScript = frame.SetScript
+function frame:HookScript(key, fn)
+    local previous = self.scripts[key]
+    self.scripts[key] = previous and function(...) previous(...); fn(...) end or fn
+end
 function frame:Show()
     self.visible = true
     if self.scripts.OnShow then self.scripts.OnShow() end
@@ -182,4 +186,34 @@ released()
 win:Show()
 press("BACK")
 assert(not next(bindings) and not win:IsVisible() and not manager.isUIFocused)
+
+-- A retry after a failed attach, early or after the window hooks, leaves one
+-- controller owner and one footer.
+local drivers, registerDriver = 0, RegisterAttributeDriver
+function RegisterAttributeDriver(...) drivers = drivers + 1; registerDriver(...) end
+for _, script in ipairs({ "OnEvent", "OnUpdate" }) do
+    local window, first, before = CreateFrame(), #footers + 1, drivers
+    local view = { rows = function() return 1 end, tabs = function() return 1 end,
+        refresh = noop, step = noop, move = noop, activate = noop }
+    local setScript = frame.SetScript
+    function frame:SetScript(key, fn)
+        if key == script then
+            frame.SetScript = setScript
+            error("injected attach failure")
+        end
+        setScript(self, key, fn)
+    end
+    assert(not pcall(ns.AttachSettingsInput, window, view), script)
+    local retried = ns.AttachSettingsInput(window, view)
+    window:Show()
+    local visible = 0
+    for i = first, #footers do
+        if footers[i]:IsVisible() then visible = visible + 1 end
+    end
+    assert(retried.Focused() and drivers == before + 1 and visible == 1,
+        script .. ": " .. (drivers - before) .. " owners, " .. visible .. " footers")
+    press("BACK")
+    assert(not window:IsVisible() and not next(bindings) and not retried.Focused())
+    for i = first, #footers do assert(not footers[i]:IsVisible()) end
+end
 print("settings input ownership: ok")
