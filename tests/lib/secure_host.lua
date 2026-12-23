@@ -36,6 +36,7 @@ for attributes in xml:gmatch("<Frame%s+([^>]+)/>") do
     function frame:GetPropagateKeyboardInput()
         return attributes:find('propagateKeyboardInput="true"', 1, true) ~= nil
     end
+    frame.captures = attributes:find('propagateKeyboardInput="false"', 1, true) ~= nil
 end
 
 function H.Load()

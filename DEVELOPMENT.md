@@ -231,7 +231,9 @@ Each entry has an `icon` and exactly one action:
 | `macro` | Macro text. |
 | `unit` | `player` or `party1` to `party4`. Targets the unit; add `spell` to cast on it instead. |
 
-The player picks as on other wheels: aim with the right stick and let go.
+The player picks as on other wheels: aim with the right stick and let go. The
+highlighted entry is the one picked. It moves with the stick's direction keys
+and, while the stick only turns under held keys, five times a second.
 `spell`, `item`, `macro` and `unit` run from that release under the game's own
 rules; `activate` runs one stick poll later, and is dropped if the controller
 goes away first. A pick of an empty party position only closes the wheel. While
@@ -242,7 +244,9 @@ A combat-safe wheel stays open when a fight starts. In combat, the first press
 of the Menu button only closes it. Blizzard's wheel, a menu, a dialog or a
 disconnect also takes it out of use: it is hidden, or in combat turned
 invisible and unable to pick until B, its launcher or the end of the fight
-clears it. Opening another wheel replaces the open one without a pick.
+clears it. If the game refuses to switch the stick setting off then, DeckCentered
+takes the pad's buttons while the right stick is off center, so the hidden wheel
+cannot pick. Opening another wheel replaces the open one without a pick.
 
 `title` is required except on unit entries, which then show the unit's name.
 `disabled` works as on ordinary wheels.
@@ -328,7 +332,7 @@ identifies version `0.13.7`; the ranges below are from that copy.
 | 786–816 and 828–833, page and close buttons | Paging cycles the open wheel's pages only; B hides the ring. |
 | 838–872, ring `OnShow` and `OnHide` wraps | Take the keys on show and clear every binding on hide. DeckCentered's ring also hides itself when its parent hides. |
 | 874–881, `takeWatch` | Outside combat, takes a released button without waiting for another press. |
-| 539–660, the `aim` button's snippet | `AIM`, on one secure button per stick direction instead of one shared button. It keeps the letting-go rule and the guard against a stick springing past center; it picks the nearest of eight slots, leaves empty and disabled slots without action, clears an opposite direction whose release went missing, and waits for a stick pushed at opening or paging to be let go. |
+| 539–660, the `aim` button's snippet | `AIM`, on one secure button per stick direction instead of one shared button. It keeps the letting-go rule and the guard against a stick springing past center, but picks the highlighted aim instead of the release's own reading; it picks the nearest of eight slots, leaves empty and disabled slots without action, clears an opposite direction whose release went missing, and waits for a stick pushed at opening or paging to be let go. |
 | 883–906, `RestoreAxisCVar` and the `OnShow`/`OnHide` hooks | Switches `GamePadStickAxisButtons` on with the wheel and restores the saved value on close or at the next login. It verifies each write by reading it back, retries a refused restore, and switches the setting off early when a wheel loses its input in combat. |
 
 The art and masks are client assets referenced by their stock atlas names and

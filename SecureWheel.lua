@@ -13,6 +13,7 @@ local AXIS = "GamePadStickAxisButtons"
 local wheels, order = {}, {}  -- by ID, and by the number the attributes use
 local visual
 local highlighted  -- the slot the drawing shows as aimed
+local Unshield  -- drops the capture a lost wheel may need
 local lost  -- shown, but invisible: another UI or a disconnect took the input
 
 local ring = CreateFrame("Frame", "DeckCenteredSecureRing", UIParent, "SecureHandlerStateTemplate")
@@ -71,11 +72,57 @@ ring:SetAttribute("arm", [[
     self:SetAttribute("ready", not stick or stick.x * stick.x + stick.y * stick.y < 0.25)
 ]])
 
+-- The aim, "sticky", is the one slot the drawing highlights and a let-go
+-- picks, so the two cannot differ. It moves with the direction keys and with
+-- the ring's tick. A spring back past center must not carry it across the
+-- wheel: without a key press it moves at most a quarter turn.
+ring:SetAttribute("steer", [[
+    local state = GetGamePadState()
+    local stick = state and state.sticks and state.sticks[self:GetAttribute("stick")]
+    if not stick then return end
+    local x, y = stick.x, stick.y
+    -- Slot 1 is at the top, then clockwise; the nearest one to the stick.
+    local slot, best
+    if x * x + y * y >= (... or 0.04) then
+        for index = 1, 8 do
+            local angle = math.pi / 2 - (index - 1) * math.pi / 4
+            local dot = x * math.cos(angle) + y * math.sin(angle)
+            if not best or dot > best then slot, best = index, dot end
+        end
+    end
+    return slot
+]])
+ring:SetAttribute("follow", [[
+    local slot = self:RunAttribute("steer", ...)
+    local before = self:GetAttribute("sticky")
+    if not slot then return end
+    if before then
+        local turned = (slot - before) % 8
+        if turned > 2 and turned < 6 then return end
+    end
+    self:SetAttribute("sticky", slot)
+]])
+
+-- A secure clock for what no key event reports: a button released while it
+-- still belonged to gameplay, and the stick turning under held directions.
+-- The state driver writes "tick" back whenever the attribute differs, five
+-- times a second, so clearing it asks for the next call.
+ring:SetAttribute("_onstate-tick", [[
+    if newstate ~= "tick" or not self:IsShown() then return end
+    self:SetAttribute("state-tick", nil)
+    if self:GetAttribute("waiting") then self:RunAttribute("take") end
+    if self:GetAttribute("aimed") and (self:GetAttribute("held1") or self:GetAttribute("held2")
+        or self:GetAttribute("held3") or self:GetAttribute("held4")) then
+        -- Only a stick held out; one on its way back says nothing new.
+        self:RunAttribute("follow", 0.25)
+    end
+]])
+RegisterAttributeDriver(ring, "state-tick", "tick")
+
 -- One button per stick direction: one shared by all four lost releases.
--- Adapted from Ring.lua's aim snippet. A press or a release reads the stick;
--- letting go (no direction held, or the stick back near center) picks. A
--- stick springing past center must not pick across the wheel, so a release
--- reading more than a quarter turn from the last aim keeps that aim.
+-- Adapted from Ring.lua's aim snippet. A press reads the stick, as does one
+-- release of two; letting go (no direction held, or the stick back near
+-- center) picks the aim.
 local AIM = [[
     local ring = self:GetFrameRef("ring")
     self:SetAttribute("type", nil)
@@ -112,35 +159,21 @@ local AIM = [[
         return false
     end
 
-    -- Slot 1 is at the top, then clockwise; the nearest one to the stick.
-    local slot, best
-    if length >= 0.04 then
-        for index = 1, 8 do
-            local angle = math.pi / 2 - (index - 1) * math.pi / 4
-            local dot = x * math.cos(angle) + y * math.sin(angle)
-            if not best or dot > best then slot, best = index, dot end
-        end
-    end
-    local before = ring:GetAttribute("sticky")
-    if slot and before and not down then
-        local angle = math.pi / 2 - (before - 1) * math.pi / 4
-        if x * math.cos(angle) + y * math.sin(angle) <= 0.01 then slot = nil end
-    end
     if down then
         ring:SetAttribute("aimed", true)
-        ring:SetAttribute("sticky", slot or direction * 2 - 1)
+        ring:SetAttribute("sticky", ring:RunAttribute("steer") or direction * 2 - 1)
         return false
     end
     if not letGo then
-        if slot then ring:SetAttribute("sticky", slot) end
+        ring:RunAttribute("follow")
         return false
     end
     local aimed = ring:GetAttribute("aimed")
+    local pick = ring:GetAttribute("sticky")
     ring:RunAttribute("arm")
     for index = 1, 4 do ring:SetAttribute("held" .. index, nil) end
     if not aimed then return false end
 
-    local pick = slot or before
     local prefix = "w" .. ring:GetAttribute("active") .. "-" .. ring:GetAttribute("page") .. "-" .. pick
     local kind = ring:GetAttribute(prefix .. "-kind")
     -- An empty or disabled slot leaves the wheel open.
@@ -326,6 +359,44 @@ local function Render()
     highlighted = nil
 end
 
+-- Snippets cannot be told in combat that a wheel is lost, except through the
+-- stick setting. If the game keeps that on, this frame takes the pad's
+-- buttons, direction keys included, while the right stick is off center or
+-- has just come back. At rest the other UI keeps its buttons.
+local shield, guard = DeckCenteredWheelShield, CreateFrame("Frame")
+guard:Hide()
+local function Ignore() end
+shield:SetScript("OnGamePadButtonDown", Ignore)
+shield:SetScript("OnGamePadButtonUp", Ignore)
+
+local rest, checked = 0, 0
+function Unshield()
+    guard:Hide()
+    shield:Hide()
+end
+
+local function Shield()
+    rest, checked = 0, 0
+    shield:Show()
+    guard:Show()
+end
+
+guard:SetScript("OnUpdate", function(_, delta)
+    checked, rest = checked + delta, rest + delta
+    if checked < 0.016 then return end
+    checked = 0
+    SwitchAxis("0")
+    if C_CVar.GetCVar(AXIS) == "0" then return Unshield() end
+    local state = C_GamePad.GetDeviceMappedState(device)
+    local stick = state and state.sticks[ring:GetAttribute("stick")]
+    if stick and stick.x * stick.x + stick.y * stick.y >= 0.01 then
+        rest = 0
+        shield:Show()
+    elseif rest >= 0.1 then
+        shield:Hide()
+    end
+end)
+
 -- The capture frames are ordinary ones, so this works in combat too.
 local capture
 local function Lose()
@@ -343,6 +414,7 @@ local function Lose()
     visual.frame:Hide()
     RestoreAxis()
     SwitchAxis("0")
+    if C_CVar.GetCVar(AXIS) ~= "0" then Shield() end
 end
 
 capture = {
@@ -352,16 +424,9 @@ capture = {
     end,
 }
 
--- The drawn aim follows the stick between the keys the snippets see.
+-- Highlight the slot the snippets would pick, never a reading of its own.
 local function Aim()
-    local state = C_GamePad.GetDeviceMappedState(device)
-    local stick = state and state.sticks[ring:GetAttribute("stick")]
     local pick = ring:GetAttribute("sticky")
-    if pick and stick and stick.x * stick.x + stick.y * stick.y >= 0.25 then
-        local live = visual.pick(stick.x, stick.y)
-        local turned = (live - pick) % 8
-        if turned <= 1 or turned == 7 then pick = live end
-    end
     local data = order[ring:GetAttribute("active")].data
     local entries = data.pages[ring:GetAttribute("page")].entries
     if not entries[pick] or entries[pick].disabled then pick = nil end
@@ -373,22 +438,18 @@ end
 
 local function CreateVisual()
     visual = ns.CreateWheelRing()
-    -- Only a snippet can take a released button in combat. Outside it, do not
-    -- wait for the next press.
     local elapsed = 0
     visual.frame:SetScript("OnUpdate", function(_, delta)
         elapsed = elapsed + delta
         if elapsed < 0.016 then return end
         elapsed = 0
         if not Connected(device) or ns.WheelInputTaken() then return Lose() end
-        if ring:GetAttribute("waiting") and not InCombatLockdown() then
-            SecureHandlerExecute(ring, [[ self:RunAttribute("take") ]])
-        end
         Aim()
     end)
 end
 
 SecureHandlerWrapScript(ring, "OnShow", ring, [[
+    self:SetAttribute("state-tick", nil)
     self:RunAttribute("take")
     self:RunAttribute("arm")
 ]])
@@ -411,6 +472,7 @@ SecureHandlerWrapScript(ring, "OnHide", ring, [[
 ring:HookScript("OnShow", function()
     DropPick()
     lost = false
+    Unshield()
     device = C_GamePad.GetActiveDeviceID()
     if ns.WheelInputTaken() then return Lose() end
     ns.ClaimInput("securewheel")
@@ -421,6 +483,7 @@ ring:HookScript("OnShow", function()
     ns.StartStickCapture(capture)
 end)
 ring:HookScript("OnHide", function()
+    Unshield()
     ns.StopStickCapture(capture)
     if visual then visual.frame:Hide() end
     RestoreAxis()

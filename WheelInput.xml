@@ -3,4 +3,7 @@
            setAllPoints="true" frameStrata="BACKGROUND" propagateKeyboardInput="true"/>
     <Frame name="DeckCenteredWheelCameraCapture" parent="UIParent" hidden="true"
            setAllPoints="true" frameStrata="TOOLTIP" propagateKeyboardInput="false"/>
+    <!-- SecureWheel.lua shows this only if the game refuses the stick setting. -->
+    <Frame name="DeckCenteredWheelShield" parent="UIParent" hidden="true"
+           setAllPoints="true" frameStrata="TOOLTIP" propagateKeyboardInput="false"/>
 </Ui>

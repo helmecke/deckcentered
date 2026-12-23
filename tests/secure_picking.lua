@@ -28,8 +28,12 @@ local function Step(step, lost)
         mock.Release(key)
     end
 end
+-- A gesture takes time: the ring ticks between its steps.
 local function Gesture(steps, lost)
-    for index, step in ipairs(steps) do Step(step, index == lost) end
+    for index, step in ipairs(steps) do
+        if index > 1 then mock.Update() end
+        Step(step, index == lost)
+    end
 end
 -- The spells cast since the last call, joined.
 local function Cast()

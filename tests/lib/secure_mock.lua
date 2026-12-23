@@ -250,10 +250,24 @@ function SecureHandlerWrapScript(frame, script, header, body)
     end
 end
 
+-- Like SecureStateDriver.lua, a driver writes its value whenever the frame's
+-- attribute differs from it: at once, and then five times a second.
+local function Resolve(driver)
+    local value = driver.rule
+    if driver.rule == "[combat] combat; normal" then value = M.combat and "combat" or "normal" end
+    if driver.frame:GetAttribute(driver.attribute) ~= value then
+        M.Engine(driver.frame.SetAttribute, driver.frame, driver.attribute, value)
+    end
+end
 function RegisterAttributeDriver(frame, attribute, rule)
     Blocked(nil, "RegisterAttributeDriver")
-    assert(attribute == "state-combat" and rule == "[combat] combat; normal", "Unmodelled driver")
-    M.drivers[#M.drivers + 1] = frame
+    assert(rule == "[combat] combat; normal" or not rule:find("[%[;]"), "Unmodelled driver")
+    local driver = { frame = frame, attribute = attribute, rule = rule }
+    M.drivers[#M.drivers + 1] = driver
+    Resolve(driver)
+end
+function M.Tick()
+    for _, driver in ipairs(M.drivers) do Resolve(driver) end
 end
 
 -- Bindings: a priority override stack per key, above the saved bindings.
@@ -293,6 +307,11 @@ end
 function M.Macro(name) M.Click(name, "Macro", false) end
 
 local function KeyClick(key, down)
+    -- A shown frame that takes pad buttons and does not pass them on keeps
+    -- them from the bindings.
+    for _, frame in ipairs(M.frames) do
+        if rawget(frame, "captures") and frame:IsVisible() and frame.scripts.OnGamePadButtonDown then return end
+    end
     local name, button = GetBindingAction(key):match("^CLICK (.-):(.+)$")
     local frame = name and M.named[name]
     if not frame then return end
@@ -323,6 +342,7 @@ function M.Event(event, ...)
     end
 end
 function M.Update(elapsed)
+    M.Tick()
     for _, frame in ipairs(M.frames) do
         if frame:IsVisible() then Fire(frame, "OnUpdate", elapsed or 0.02) end
     end
@@ -330,9 +350,7 @@ end
 function M.SetCombat(combat)
     if combat then M.Event("PLAYER_REGEN_DISABLED") end
     M.combat = combat
-    for _, frame in ipairs(M.drivers) do
-        M.Engine(frame.SetAttribute, frame, "state-combat", combat and "combat" or "normal")
-    end
+    M.Tick()
     if not combat then M.Event("PLAYER_REGEN_ENABLED") end
 end
 

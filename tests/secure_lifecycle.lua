@@ -179,13 +179,46 @@ mock.Update()
 assert(Highlighted("Slot 1"))
 Stick(0.7, 0.7)
 mock.Update()
-assert(Highlighted("Slot 2"), "between key events")
-Stick(0, -0.5)
 mock.Update()
-assert(Highlighted("Slot 1"), "a spring back past center keeps the aim")
+assert(Highlighted("Slot 2"), "between key events")
+Stick(0, -0.9)
+mock.Update()
+mock.Update()
+assert(Highlighted("Slot 2"), "a spring back past center keeps the aim")
 Stick(0, 0)
 mock.Release("PADRSTICKUP")
-Cast()
+assert(Cast() == "2", "the highlighted entry is the one picked")
+
+-- Whatever the release reads, the entry highlighted at that moment is cast.
+for _, combat in ipairs({ false, true }) do
+    mock.SetCombat(combat)
+    for _, roll in ipairs({ false, true }) do
+        for _, release in ipairs({ { 0, 0 }, { 0, 0.3 }, { 0.3, 0.3 }, { 0.3, 0 }, { 0, -0.6 } }) do
+            H.Open("A")
+            Press()
+            Stick(0.7, 0.7)
+            if roll then mock.Update() end
+            mock.Update()
+            local shown = Highlighted("Slot 2") and "2" or Highlighted("Slot 1") and "1"
+            assert(shown == "2", "the roll was followed: " .. tostring(shown))
+            Stick(release[1], release[2])
+            mock.Release("PADRSTICKUP")
+            assert(Cast() == shown)
+            H.Closed()
+        end
+        -- Released before the ring has looked again: still what is shown.
+        Stick(0, 0)
+        H.Open("A")
+        Press()
+        mock.Update()
+        Stick(0.7, 0.7)
+        assert(Highlighted("Slot 1"))
+        Stick(0, 0)
+        mock.Release("PADRSTICKUP")
+        assert(Cast() == "1")
+    end
+end
+mock.SetCombat(false)
 
 -- 4.4: outside combat, losing the input hides the wheel.
 local losses = {
@@ -273,6 +306,70 @@ for _, combat in ipairs({ false, true }) do
     H.Closed()
 end
 mock.SetCombat(false)
+
+-- If the game keeps the stick setting on, a lost wheel captures the direction
+-- keys itself. The dialog keeps the other buttons while the stick is at rest.
+local shield = DeckCenteredWheelShield
+for _, own in ipairs({ "0", "1" }) do
+    for _, when in ipairs({ "aimed", "idle" }) do
+        mock.cvars[AXIS] = own
+        mock.SetCombat(true)
+        H.Open("A")
+        if when == "aimed" then Press() end
+        mock.refused[AXIS] = true
+        H.Trigger("MenuProxy.OnShow")
+        assert(not H.Drawn() and mock.cvars[AXIS] == "1")
+        if when == "aimed" then
+            assert(shield:IsShown())
+            Release()
+            assert(Cast() == "", "an invisible wheel cast")
+            Stick(0, 0)
+        end
+        for _ = 1, 8 do mock.Update() end
+        assert(not shield:IsShown(), "a resting stick leaves the buttons alone")
+        -- A later push, and a slow one that barely leaves the center.
+        for _, length in ipairs({ 1, 0.15 }) do
+            Stick(0, length)
+            mock.Update()
+            assert(shield:IsShown())
+            mock.Press("PADRSTICKUP")
+            for _ = 1, 8 do mock.Update() end
+            Stick(0, 0)
+            mock.Release("PADRSTICKUP")
+            assert(Cast() == "")
+            for _ = 1, 8 do mock.Update() end
+            assert(not shield:IsShown())
+        end
+        -- Once the game takes the write, the capture is not needed.
+        Stick(0, 1)
+        mock.Update()
+        mock.refused[AXIS] = nil
+        mock.Update()
+        assert(mock.cvars[AXIS] == "0" and not shield:IsShown())
+        Stick(0, 0)
+        mock.SetCombat(false)
+        H.Closed()
+        assert(mock.cvars[AXIS] == own and not shield:IsShown())
+    end
+end
+-- B and the end of the fight remove the capture with the wheel.
+for _, close in ipairs({ function() mock.Tap("PAD2") end, function() mock.SetCombat(false) end }) do
+    mock.cvars[AXIS] = "0"
+    mock.SetCombat(true)
+    H.Open("A")
+    Press()
+    mock.refused[AXIS] = true
+    H.Trigger("MenuProxy.OnShow")
+    mock.held = {}
+    Stick(0, 0)
+    for _ = 1, 8 do mock.Update() end
+    close()
+    H.Closed()
+    assert(not shield:IsShown())
+    mock.refused[AXIS] = nil
+    mock.SetCombat(false)
+    assert(mock.cvars[AXIS] == "0")
+end
 
 -- A lost wheel drops a callback even if the setting cannot be taken back.
 local calls = 0
