@@ -24,6 +24,8 @@ ns.labels = {
     wheelEmpty = de and "Keine Einträge" or "No entries",
     wheelNoWindows = de and "Keine Addon-Fenster registriert" or "No addon windows are registered",
     wheelAim = de and "Rechter Stick: zielen und loslassen" or "Right stick: aim and release",
+    wheelNoController = de and "DeckCentered: Das Benutzerrad benötigt einen Controller mit rechtem Stick."
+        or "DeckCentered: The Custom wheel needs a controller with a right stick.",
     wheelLauncherClose = de and "Öffnungstaste: schließen" or "Launcher: close",
     anchors = {
         TOPLEFT = de and "Oben links" or "Top left",

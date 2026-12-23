@@ -132,6 +132,8 @@ C_Timer = { After = function(delay, callback)
     timers[#timers + 1] = callback
 end }
 local chatBox = {}
+local chat = {}
+DEFAULT_CHAT_FRAME = { AddMessage = function(_, message) chat[#chat + 1] = message end }
 
 local function Load(path, name)
     assert(loadfile(path))(name or "DeckCentered", ns)
@@ -282,11 +284,28 @@ CrossbarSlot(true)
 native = false
 CrossbarSlot(false)
 Released()
+assert(#chat == 0, "combat and another UI's input stay quiet")
 pad = false
 CrossbarSlot(true)
-pad = true
 CrossbarSlot(false)
 Released()
+assert(#chat == 1 and chat[1] == ns.labels.wheelNoController, "one message without a controller")
+combat = true
+PressLauncher()
+combat, native = false, true
+PressLauncher()
+native = false
+assert(#chat == 1, "quiet refusals take precedence over a missing controller")
+local opened, reason, extra = DeckCentered:OpenWheel({ version = 1, title = "Test",
+    groups = { { title = "Empty", entries = {} } } })
+assert(opened == false and reason == "No controller available" and extra == nil and #chat == 1,
+    "other addons' wheels keep their return values and print nothing")
+pad = true
+cameraName = "Other"
+PressLauncher()
+cameraName = "Camera"
+Released()
+assert(#chat == 2 and chat[2] == ns.labels.wheelNoController, "a pad without a right stick is reported")
 
 native = true
 SlashCmdList.DECKWHEELEXAMPLE("2", chatBox)
