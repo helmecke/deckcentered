@@ -13,6 +13,10 @@ features include first use without saved data; for fixes identify the failing
 path. Load `wow-controller-style` for controller UI and check local focus for all
 controller changes.
 
+For general implementation patterns, use `wow-addon-development` and the
+relevant upstream domain skill when available. Apply this project's specs,
+verification and publishing workflow where upstream guidance differs.
+
 Read WowAddons MCP `addon_guide` once or use [the guide](https://wowaddons.gg/agents.md).
 Check new or uncertain calls and events with `forever_api` before relying on
 them. Use `wow-api-research` for build checks, signatures, bindings or conflicting
@@ -40,20 +44,13 @@ is a substitute. Check `InCombatLockdown()` before changing secure frames.
 
 ## Package and validate addon changes
 
-Keep the existing package and namespace conventions. Align the folder, TOC
-and entry point (`DeckCentered.toc` loads `DeckCentered.lua`); list files in
-dependency order. Initialize saved variables after the addon's `ADDON_LOADED`
-or at `PLAYER_LOGIN`. Keep internals local, share `local name, ns = ...` and
-expose only intentional globals such as the public registration interface.
+Use `wow-addon-structure` for TOC ordering, SavedVariables and namespace
+patterns. Preserve the existing package layout and public provider contract.
 
-Follow `AGENTS.md` for required checks and deployment. Use Lua 5.1 `luac -p`
-on changed Lua files and run each `tests/*.lua` separately from the root.
-With the installed CLI run `wowaddons check --json` and
-`wowaddons try DeckCentered --json` against the current files. For unrelated
-findings repeat `check` with `WOWADDONS_DIR` set to an isolated AddOns folder
-containing only affected packages. Report both scopes. For settings or
-registration also run `wowaddons try DeckClock --json` with the separate
-example and follow the README clock test. Report missing tools; installing
+Follow `AGENTS.md` and the repository checks in `DEVELOPMENT.md`, including
+installed and isolated package checks and the separate DeckClock check for
+settings or registration changes. When available, run `wowlua_ls check .` from
+the repository root as an advisory check. Report missing tools; installing
 the optional WowAddons app requires permission.
 
 Compare the diff and results with the relevant specs. For client tests use
@@ -71,9 +68,9 @@ in a nearby code comment. Mark estimates as estimates.
 
 ### Localization
 
-Support the game's locales with a `Locales.lua` table and English fallback.
-Use names from the client or localized Wowhead tooltip data; do not guess
-translations. Lua 5.1 `string.format` has no positional `%1$s` arguments.
+Follow the localization guidance in `wow-addon-development` and the existing
+`Locales.lua` convention. Use in-game names or localized Wowhead tooltip data.
+Lua 5.1 `string.format` has no positional `%1$s` arguments.
 
 ### New package or player documentation
 

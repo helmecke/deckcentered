@@ -14,7 +14,7 @@ When a new reusable controller UI design pattern emerges, propose its behavior, 
 ## Workflow
 
 1. Inspect affected windows, controls, input-mode detection, `ARCHITECTURE.md` and relevant specs. Load `wow-addon` before code changes and `wow-api-research` for uncertain APIs, bindings and client-specific behavior.
-2. For each controller-focusable window, identify how it gains focus from an unfocused state, how focus moves within it, available actions, and how the player exits or returns. Account for modal dialogs, disabled actions, switching input devices, and focus restoration.
+2. Use `wow-controller-support` when available for general focus, navigation, modal and device-transition patterns. Trace how the affected window gains, moves, restores and releases focus under the DeckCentered rules below.
 3. For window hints use [the Lua state selector](references/window-hints.lua); for tabs use [the category implementation](references/right-side-tabs.md). Verify the indicated action actually reaches the window.
 4. Apply the [Steam Deck acceptance matrix](references/steam-deck-acceptance.md) to affected paths. For reviews compare supplied evidence and report gaps; for client testing use `wow-ingame-debugging`.
 
@@ -37,9 +37,7 @@ These are this skill's prescribed conventions, inspired by native Forever window
 ## Interaction and visual rules
 
 - Place tabs in a vertical bar on the right side of a tabbed window. Keep the active tab clear, make the pages accessible by controller and mouse, and preserve space for the bar at screen edges. Follow `references/right-side-tabs.md` for the existing Lua pattern and its verification limits.
-- Make every interactive element reachable and give the focused element a clear, persistent highlight distinct from selection, hover, and disabled states. Choose predictable spatial navigation and a sensible initial focus; avoid dead ends and accidental destructive actions.
-- Make primary, secondary, Back/close, tabs, pages, and scrolling discoverable where applicable. Respect the game's current mappings and the player's custom bindings rather than assuming a fixed Xbox layout. Use device-appropriate glyphs and avoid color as the only cue.
-- Return focus to a sensible prior location when a dialog closes or a window reopens. A modal owns navigation while active; background windows must not capture its input. Handle controller disconnects and input-mode transitions without leaving stale prompts or trapped focus.
+- Distinguish focus from selection, hover and disabled states. Use the player's current mappings and device glyphs, and keep actions discoverable without relying on color alone.
 - Prefer native visual language and existing player-selected UI presets. Keep text, focus indicators, spacing, and hit targets legible on a Steam Deck; test long localized labels and narrow layouts. Preserve practical keyboard-and-mouse access.
 - Do not fabricate Forever APIs, claim native focus integration exists merely because a prompt can be drawn, or represent a community reverse-engineered mechanism as a stable public contract. Recheck client-specific behavior after updates.
 
@@ -47,4 +45,4 @@ These are this skill's prescribed conventions, inspired by native Forever window
 
 - [Blizzard's Forever gamepad overview](https://news.blizzard.com/en-us/article/24316974/explore-wow-forever-with-a-gamepad) documents Change Focus Frame, device icons, and contextual footers; it says not every screen has a footer and gamepad support is in beta.
 - [Forever API index](https://wowaddons.gg/forever-api) is a starting point for verifying the current client API. Do not infer arbitrary window-focus registration from the existence of `C_GamepadUI`.
-- [Community controller support skill](https://github.com/JBurlison/WoWAddonAPIAgents/blob/main/plugins/wow-addon-dev/skills/wow-controller-support/SKILL.md) discusses focus acquisition, navigation, and testing across clients; verify its applicability to Forever.
+- If `wow-controller-support` is unavailable locally, see the [upstream controller guide](https://github.com/JBurlison/WoWAddonAPIAgents/blob/main/plugins/wow-addon-dev/skills/wow-controller-support/SKILL.md).

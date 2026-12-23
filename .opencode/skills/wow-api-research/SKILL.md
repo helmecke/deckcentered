@@ -17,6 +17,11 @@ Use only the API and source evidence supplied by the Build agent. Do not call MC
 
 ## Research with lookup permissions
 
+Use `wow-api-index` and `wow-client-targets` when useful for offline discovery,
+related symbols or cross-flavor comparisons. Check the upstream snapshot
+against the target build. Use the matching Forever API index and client
+source below for implementation evidence.
+
 1. **Identify the target.** Record the installed Forever version, numeric build and interface from the running client's `GetBuildInfo()` or player-provided build evidence. Check the actual installation when several clients exist. Interface 16001 alone cannot distinguish builds. If unknown, label the answer provisional.
 2. **Check the API contract.** Read `wowaddons` MCP `addon_guide` once. Use `forever_api_search` to find candidates and `forever_api` for each uncertain name, including replacements. Record the index build, status, arguments, returns, nil/secret values, restrictions and event payload as applicable. HTTP fallback: [Forever API](https://wowaddons.gg/forever-api). A missing lookup is evidence about that index and symbol kind only.
 3. **Match the source.** Locate [Gethe/wow-ui-source](https://github.com/Gethe/wow-ui-source/tree/forever) with `ghq`; clone only if permitted. From Bash:
@@ -30,7 +35,7 @@ Use only the API and source evidence supplied by the Build agent. Do not call MC
 
    Set `build` to the verified number first. Skip `get` for an existing clone, fetch only when needed and permitted, and stop if the path is empty. Choose the exact version/build subject and use its full SHA as `rev` without switching branches. If unavailable, identify the mismatch; a neighboring revision or branch tip is only a comparison.
 4. **Trace the active UI.** Use `git -C "$src" grep -n -F "$symbol" "$rev" -- Interface/AddOns` and `git -C "$src" show "$rev:$path"`. Check FrameXML definitions and callers, `Bindings.xml` names, contexts and handlers, relevant `.toc` game type (`camelot`), dependencies, load order and XML includes. Distinguish Blizzard-only implementation details from supported addon APIs and hardware keys from binding names.
-5. **Cross-check uncertainty.** Compare Blizzard documentation and independent Forever implementations or reports with a known build. Identify shared upstream sources; mirrors are not independent confirmation. Community examples and Retail behavior are leads. Cite stable paths and revisions; check licensing before reusing code.
+5. **Cross-check uncertainty.** Prefer ControllerForever as an independent implementation reference where relevant. Check its build and license; mirrors of Blizzard source do not independently confirm behavior.
 6. **Verify runtime claims.** Specify the smallest real-client observation that distinguishes the alternatives. Use `wow-ingame-debugging` for reproduction and captures. Simulations cannot establish binding delivery, protected behavior or taint safety.
 
 ## Example: OPENRADIAL
