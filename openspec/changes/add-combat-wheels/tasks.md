@@ -41,4 +41,4 @@ Read the [client trial](design.md#client-trial) results before starting.
 ## 6. Integration verification
 
 - [x] 6.1 Add the relied-on secure templates and restricted methods to `tools/forever-source.ps1`; verify it exits 0 against the installed build.
-- [ ] 6.2 Run `powershell -NoProfile -File tools/check.ps1`; verify exit 0 and that the isolated packages contain the new files and MIT notice without either ImprovedForever addon.
+- [x] 6.2 Run `powershell -NoProfile -File tools/check.ps1`; verify exit 0 and that the isolated packages contain the new files and MIT notice without either ImprovedForever addon.
