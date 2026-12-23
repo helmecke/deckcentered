@@ -218,6 +218,21 @@ for _, combat in ipairs({ false, true }) do
         assert(Cast() == "1")
     end
 end
+-- A direction key that moves the pick redraws it at once: what is shown when
+-- the release arrives is what is cast, with no update in between.
+mock.SetCombat(true)
+H.Open("A")
+Press()
+mock.Update()
+assert(Highlighted("Slot 1"))
+Stick(1, 0)
+mock.Press("PADRSTICKRIGHT")
+assert(Highlighted("Slot 3") and not Highlighted("Slot 1"))
+Stick(0, 0)
+mock.Release("PADRSTICKRIGHT")
+mock.Release("PADRSTICKUP")
+assert(Cast() == "3")
+H.Closed()
 mock.SetCombat(false)
 
 -- 4.4: outside combat, losing the input hides the wheel.
@@ -307,9 +322,16 @@ for _, combat in ipairs({ false, true }) do
 end
 mock.SetCombat(false)
 
--- If the game keeps the stick setting on, a lost wheel captures the direction
--- keys itself. The dialog keeps the other buttons while the stick is at rest.
+-- If the game keeps the stick setting on, a lost wheel captures from the
+-- moment a direction key goes down until it is up again. Nothing has to run
+-- in between, and the dialog keeps the other buttons otherwise.
 local shield = DeckCenteredWheelShield
+local function Flick(length, key)
+    Stick(0, length or 1)
+    mock.Press("PADRSTICK" .. (key or "UP"))
+    Stick(0, 0)
+    mock.Release("PADRSTICK" .. (key or "UP"))
+end
 for _, own in ipairs({ "0", "1" }) do
     for _, when in ipairs({ "aimed", "idle" }) do
         mock.cvars[AXIS] = own
@@ -320,56 +342,86 @@ for _, own in ipairs({ "0", "1" }) do
         H.Trigger("MenuProxy.OnShow")
         assert(not H.Drawn() and mock.cvars[AXIS] == "1")
         if when == "aimed" then
-            assert(shield:IsShown())
+            assert(shield:IsShown(), "a direction already down")
             Release()
             assert(Cast() == "", "an invisible wheel cast")
             Stick(0, 0)
         end
+        assert(not shield:IsShown(), "nothing held")
         for _ = 1, 8 do mock.Update() end
-        assert(not shield:IsShown(), "a resting stick leaves the buttons alone")
-        -- A later push, and a slow one that barely leaves the center.
-        for _, length in ipairs({ 1, 0.15 }) do
-            Stick(0, length)
-            mock.Update()
-            assert(shield:IsShown())
-            mock.Press("PADRSTICKUP")
-            for _ = 1, 8 do mock.Update() end
-            Stick(0, 0)
-            mock.Release("PADRSTICKUP")
-            assert(Cast() == "")
-            for _ = 1, 8 do mock.Update() end
-            assert(not shield:IsShown())
-        end
+        -- A whole flick between two frames, a slow push, and two directions.
+        Flick()
+        Flick(0.15)
+        Stick(0, 0.15)
+        mock.Update()
+        assert(not shield:IsShown(), "a slightly tipped stick takes no button")
+        Stick(1, 1)
+        mock.Press("PADRSTICKRIGHT")
+        mock.Press("PADRSTICKUP")
+        for _ = 1, 8 do mock.Update() end
+        mock.Release("PADRSTICKRIGHT")
+        assert(shield:IsShown(), "one direction is still down")
+        Stick(0, 0)
+        mock.Release("PADRSTICKUP")
+        assert(not shield:IsShown() and Cast() == "")
+        -- A release that never arrives lets go of the buttons at rest.
+        Stick(0, 1)
+        mock.Press("PADRSTICKUP")
+        Stick(0, 0)
+        mock.held.PADRSTICKUP = nil
+        for _ = 1, 8 do mock.Update() end
+        assert(not shield:IsShown() and Cast() == "")
         -- Once the game takes the write, the capture is not needed.
         Stick(0, 1)
-        mock.Update()
+        mock.Press("PADRSTICKUP")
         mock.refused[AXIS] = nil
         mock.Update()
         assert(mock.cvars[AXIS] == "0" and not shield:IsShown())
+        mock.held = {}
         Stick(0, 0)
         mock.SetCombat(false)
         H.Closed()
-        assert(mock.cvars[AXIS] == own and not shield:IsShown())
+        assert(mock.cvars[AXIS] == own and not shield:IsShown() and Cast() == "")
     end
 end
--- B and the end of the fight remove the capture with the wheel.
-for _, close in ipairs({ function() mock.Tap("PAD2") end, function() mock.SetCombat(false) end }) do
-    mock.cvars[AXIS] = "0"
-    mock.SetCombat(true)
-    H.Open("A")
-    Press()
-    mock.refused[AXIS] = true
-    H.Trigger("MenuProxy.OnShow")
-    mock.held = {}
-    Stick(0, 0)
-    for _ = 1, 8 do mock.Update() end
-    close()
-    H.Closed()
-    assert(not shield:IsShown())
-    mock.refused[AXIS] = nil
-    mock.SetCombat(false)
-    assert(mock.cvars[AXIS] == "0")
+-- With no direction down, the first press of a cancel key gets through: a
+-- rejected launch and a refused write, with the capture's first moment too.
+for _, key in ipairs({ "PAD2", MENU[1], MENU[2] }) do
+    for _, how in ipairs({ "rejected", "refused" }) do
+        mock.cvars[AXIS] = how == "rejected" and "1" or "0"
+        mock.SetCombat(true)
+        if how == "rejected" then
+            mock.Engine(H.blocker.Show, H.blocker)
+            H.Open("A")
+        else
+            H.Open("A")
+            mock.refused[AXIS] = true
+            H.Trigger("MenuProxy.OnShow")
+        end
+        mock.Tap(key)
+        H.Closed()
+        assert(not shield:IsShown() and Cast() == "", key .. " " .. how)
+        mock.Engine(H.blocker.Hide, H.blocker)
+        mock.refused[AXIS] = nil
+        mock.SetCombat(false)
+    end
 end
+-- The end of the fight removes the capture with the wheel.
+mock.cvars[AXIS] = "0"
+mock.SetCombat(true)
+H.Open("A")
+Press()
+mock.refused[AXIS] = true
+H.Trigger("MenuProxy.OnShow")
+assert(shield:IsShown())
+mock.SetCombat(false)
+assert(not shield:IsShown())
+mock.held = {}
+mock.refused[AXIS] = nil
+Stick(0, 0)
+mock.Event("PLAYER_ENTERING_WORLD")
+H.Closed()
+assert(mock.cvars[AXIS] == "0")
 
 -- A launch in combat while another UI has the input is rejected: nothing is
 -- drawn or picked and the stick setting is not written. The ring holds its
@@ -402,6 +454,8 @@ for _, own in ipairs({ "0", "1" }) do
                     for _ = 1, 8 do mock.Update() end
                 end
             end
+            -- The whole flick between two frames.
+            Flick()
             assert(Cast() == "", name .. " picked from a rejected wheel")
             assert(mock.cvars[AXIS] == own and #mock.writes == 0, table.concat(mock.writes, " "))
         end

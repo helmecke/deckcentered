@@ -308,10 +308,16 @@ function M.Macro(name) M.Click(name, "Macro", false) end
 
 local function KeyClick(key, down)
     -- A shown frame that takes pad buttons and does not pass them on keeps
-    -- them from the bindings.
+    -- them from everything below it; one that passes them on only sees them.
+    local script = down and "OnGamePadButtonDown" or "OnGamePadButtonUp"
+    local passing = {}
     for _, frame in ipairs(M.frames) do
-        if rawget(frame, "captures") and frame:IsVisible() and frame.scripts.OnGamePadButtonDown then return end
+        if frame:IsVisible() and frame.scripts[script] then
+            if rawget(frame, "captures") then return Fire(frame, script, key) end
+            passing[#passing + 1] = frame
+        end
     end
+    for _, frame in ipairs(passing) do Fire(frame, script, key) end
     local name, button = GetBindingAction(key):match("^CLICK (.-):(.+)$")
     local frame = name and M.named[name]
     if not frame then return end
@@ -393,6 +399,10 @@ C_CVar = {
     end,
 }
 Enum = { BindingContext = { GamepadModeInGameCore = 9 } }
+function wipe(t)
+    for key in pairs(t) do t[key] = nil end
+    return t
+end
 function InCombatLockdown() return M.combat end
 function IsKeyDown(key) return M.held[key] or false end
 

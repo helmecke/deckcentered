@@ -3,7 +3,10 @@
            setAllPoints="true" frameStrata="BACKGROUND" propagateKeyboardInput="true"/>
     <Frame name="DeckCenteredWheelCameraCapture" parent="UIParent" hidden="true"
            setAllPoints="true" frameStrata="TOOLTIP" propagateKeyboardInput="false"/>
-    <!-- SecureWheel.lua shows this only if the game refuses the stick setting. -->
+    <!-- SecureWheel.lua watches the direction keys with the first, and captures
+         with the second only while a hidden wheel could still pick. -->
+    <Frame name="DeckCenteredWheelKeyObserver" parent="UIParent" hidden="true"
+           setAllPoints="true" frameStrata="BACKGROUND" propagateKeyboardInput="true"/>
     <Frame name="DeckCenteredWheelShield" parent="UIParent" hidden="true"
            setAllPoints="true" frameStrata="TOOLTIP" propagateKeyboardInput="false"/>
 </Ui>

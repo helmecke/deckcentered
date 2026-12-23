@@ -360,17 +360,39 @@ local function Render()
 end
 
 -- Snippets cannot be told in combat that a wheel is lost, except through the
--- stick setting. If the game keeps that on, this frame takes the pad's
--- buttons, direction keys included, while the right stick is off center or
--- has just come back. At rest the other UI keeps its buttons.
-local shield, guard = DeckCenteredWheelShield, CreateFrame("Frame")
+-- stick setting. If the game keeps that on, the shield takes the pad's buttons
+-- from the press of a direction key until the last one is released, so the
+-- release that would pick never reaches its button. It is shown by the press
+-- itself: a release can follow in the same frame. Otherwise the other UI and
+-- B keep their presses.
+local shield, watcher = DeckCenteredWheelShield, DeckCenteredWheelKeyObserver
+local guard = CreateFrame("Frame")
 guard:Hide()
-local function Ignore() end
-shield:SetScript("OnGamePadButtonDown", Ignore)
-shield:SetScript("OnGamePadButtonUp", Ignore)
 
+local held = {}  -- direction keys down, as far as their events tell
 local rest, checked = 0, 0
 local untouched  -- a rejected launch: the player's setting is not written
+
+local function Capturing()
+    return lost and C_CVar.GetCVar(AXIS) ~= "0" and next(held) ~= nil
+end
+
+local function KeyDown(_, key)
+    if not key:match("^PADRSTICK%u") then return end
+    held[key], rest = true, 0
+    if Capturing() then shield:Show() end
+end
+
+local function KeyUp(_, key)
+    held[key] = nil
+    if not next(held) then shield:Hide() end
+end
+
+for _, frame in ipairs({ watcher, shield }) do
+    frame:SetScript("OnGamePadButtonDown", KeyDown)
+    frame:SetScript("OnGamePadButtonUp", KeyUp)
+end
+
 function Unshield()
     guard:Hide()
     shield:Hide()
@@ -378,7 +400,7 @@ end
 
 local function Shield(rejected)
     untouched, rest, checked = rejected, 0, 0
-    shield:Show()
+    if Capturing() then shield:Show() end
     guard:Show()
 end
 
@@ -388,12 +410,13 @@ guard:SetScript("OnUpdate", function(_, delta)
     checked = 0
     if not untouched then SwitchAxis("0") end
     if C_CVar.GetCVar(AXIS) == "0" then return Unshield() end
+    -- A release can go missing; a stick long at rest holds no direction.
     local state = C_GamePad.GetDeviceMappedState(device)
     local stick = state and state.sticks[ring:GetAttribute("stick")]
     if stick and stick.x * stick.x + stick.y * stick.y >= 0.01 then
         rest = 0
-        shield:Show()
     elseif rest >= 0.1 then
+        wipe(held)
         shield:Hide()
     end
 end)
@@ -479,6 +502,8 @@ ring:HookScript("OnShow", function()
     DropPick()
     lost = false
     Unshield()
+    wipe(held)
+    watcher:Show()
     device = C_GamePad.GetActiveDeviceID()
     if ns.WheelInputTaken() then return Lose(true) end
     ns.ClaimInput("securewheel")
@@ -490,13 +515,18 @@ ring:HookScript("OnShow", function()
 end)
 ring:HookScript("OnHide", function()
     Unshield()
+    watcher:Hide()
     ns.StopStickCapture(capture)
     if visual then visual.frame:Hide() end
     RestoreAxis()
 end)
 ring:HookScript("OnAttributeChanged", function(_, name)
-    if (name == "page" or name:match("^bound")) and visual and visual.frame:IsShown() and ring:IsShown() then
+    if not (visual and visual.frame:IsShown() and ring:IsShown()) then return end
+    if name == "page" or name:match("^bound") then
         Render()
+    elseif name == "sticky" then
+        -- A release can follow before the next frame.
+        Aim()
     end
 end)
 
