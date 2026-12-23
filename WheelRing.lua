@@ -36,6 +36,10 @@ local function HasAtlas(atlas)
     return C_Texture.GetAtlasInfo(atlas) ~= nil
 end
 
+local function Title(entry)
+    return entry.title or UnitName(entry.unit) or ""
+end
+
 local function Atlas(texture, atlas, fallback)
     if HasAtlas(atlas) then
         texture:SetAtlas(atlas)
@@ -174,7 +178,7 @@ function ns.CreateWheelRing()
             highlight:SetPoint("CENTER", ring, "CENTER", slot.dx * SLOT_RADIUS, slot.dy * SLOT_RADIUS)
             highlight:SetRotation(SlotAngle(pick) + math.pi / 2)
             highlight:Show()
-            selected:SetText(entries[pick].title)
+            selected:SetText(Title(entries[pick]))
         else
             highlight:Hide()
             selected:SetText(#entries == 0 and emptyText or "")
@@ -200,7 +204,7 @@ function ns.CreateWheelRing()
             if entry then
                 SetSlotIcon(slot.icon, entry.icon)
                 slot.icon:SetDesaturated(entry.disabled == true)
-                slot.label:SetText(entry.title)
+                slot.label:SetText(Title(entry))
             end
         end
         local total = math.min(#data.pages, 9)

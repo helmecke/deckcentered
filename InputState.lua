@@ -40,7 +40,7 @@ function ns.HookBlockers(script, handler)
     end
 end
 
--- The surfaces are "window", "wheel" and the Menu "gesture". Each owner says how
+-- The surfaces are "window", "wheel", "securewheel" and the Menu "gesture". Each owner says how
 -- to ask whether it is open and how to cancel it; either may be omitted.
 local surfaces = {}
 
@@ -55,7 +55,7 @@ end
 
 -- A visible window or wheel; the pending gesture is not a surface to protect.
 function ns.AnySurfaceOpen()
-    return SurfaceOpen("window") or SurfaceOpen("wheel")
+    return SurfaceOpen("window") or SurfaceOpen("wheel") or SurfaceOpen("securewheel")
 end
 
 function ns.CancelSurface(name)

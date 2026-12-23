@@ -233,6 +233,18 @@ Package [the full MIT notice](IMPROVEDFOREVER-MIT.txt) beside the TOC.
 | 171–175, 383–406, `SecureButton`, `MakeOpenButton` | `CustomWheel.lua` adapts the named, off-screen launcher and `Macro` click identifier. ImprovedForever `Native.lua:132–136` supplies the macro convention. DeckCentered's button only invokes the ordinary Custom toggle; it does not manage macros or slots. |
 | 171–706, 778–866, 892–917, 923–1054, 1065–1091, 1185–1209, 1252–1704 except the ranges above | Secure action types, recent-action replay, R3 combos, global CVar changes, crossbar slot management, editor data, unit/cooldown and reagent UI, vibration, and dependency glue apply to ImprovedForever's content and input model. DeckCentered uses its own temporary control owner and ordinary Lua callbacks. |
 
+`SecureWheel.lua` adapts the secure model from a later installed copy, which
+identifies version `0.13.7`; the ranges below are from that copy.
+
+| Installed `Ring.lua` 0.13.7 | `SecureWheel.lua` adaptation |
+| --- | --- |
+| 271–277, `SecureButton` | Off-screen buttons with a reference to the ring. `SecureHandlerClickTemplate` replaces the action template, as these buttons only open, page or close. |
+| 316–354, `ic-take-pad` | The `take` snippet binds B and, with several pages, the shoulders once released. It leaves the launcher's own keys alone and binds no modifier variants. |
+| 508–531, `MakeOpenButton` | One launcher per registered wheel, acting on a key's press or a macro's `/click ... Macro`. It refuses without a readable right stick and switches from another wheel. |
+| 786–816 and 828–833, page and close buttons | Paging cycles the open wheel's pages only; B hides the ring. |
+| 838–872, ring `OnShow` and `OnHide` wraps | Take the keys on show and clear every binding on hide. DeckCentered's ring also hides itself when its parent hides. |
+| 874–881, `takeWatch` | Outside combat, takes a released button without waiting for another press. |
+
 The art and masks are client assets referenced by their stock atlas names and
 texture path. DeckCentered does not load either ImprovedForever addon.
 

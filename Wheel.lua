@@ -172,7 +172,7 @@ local function OpeningDeviceConnected()
     return false
 end
 
-local function Glyph(key, fallback)
+function ns.WheelGlyph(key, fallback)
     local utility = InputIconTextureSetUtility
     local atlas = utility and utility.GetNormalActiveInputIconButtonTexture(key)
     if type(atlas) == "string" and atlas ~= "" then
@@ -187,13 +187,13 @@ local function Render()
     local labels = ns.labels
     local closing = ""
     if binder.IsBound(3) then
-        closing = Glyph(keys[3], "B") .. labels.close
+        closing = ns.WheelGlyph(keys[3], "B") .. labels.close
     elseif current.firstKey or current.secondKey then
         closing = labels.wheelLauncherClose
     end
     ring.render(current.data, current.page,
-        binder.IsBound(1) and Glyph(keys[1], "LB"),
-        binder.IsBound(2) and Glyph(keys[2], "RB"),
+        binder.IsBound(1) and ns.WheelGlyph(keys[1], "LB"),
+        binder.IsBound(2) and ns.WheelGlyph(keys[2], "RB"),
         closing)
 end
 
