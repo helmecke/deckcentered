@@ -1,7 +1,5 @@
 # Tasks
 
-Settle the row under [Awaiting the user](design.md#awaiting-the-user) before starting group 3.
-
 ## 1. Party wheel in the secure ring
 
 - [ ] 1.1 Replace the slot-number guard in `SecureWheel.lua` with the 90-degree aim-angle guard; verify `tests/secure_picking.lua` passes unchanged and a new case covers a flick springing past center.

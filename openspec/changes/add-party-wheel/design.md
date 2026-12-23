@@ -39,12 +39,7 @@ Static evidence, from Forever `1.60.1 (71619)`, revision `2b3f09328bec9bc7ccc08a
 | Member display | Name and health bar. | Accepted cost: the shared wheel has to learn to draw bars. |
 | Layout | "There should be as many compartments as party member evenly spaced, with 2 member each 50% of the wheel." The player counts as one share and stays at the top; shares are recalculated on each opening. | Supersedes the lead's fixed positions with blank slots. Accepted cost: directions change with the party's size. |
 | Scope summary | Confirmed on 2026-12-24, including: B or the same spell cancels, another party spell switches; targeting yourself counts as a party member; dead members stay selectable; only Blizzard's gamepad bars; a separate addon, on by default, with one switch; raids, range, cooldowns and a spell list left out. | Follows from the choices above and the existing wheel rules. Also keeps `add-combat-wheels`' decision that addons supply wheels. |
-
-### Awaiting the user
-
-| Topic | Proposal | Why it differs from the confirmed summary |
-| --- | --- | --- |
-| A party member's pet is targeted | Cast directly, so the spell goes to the pet. | The summary said the wheel opens. In combat, snippets can only ask whether the target is a player **or pet** in the party. Opening the wheel for pets would mean opening it for targeted members too, which contradicts an explicit choice. |
+| A party member's pet is targeted | Cast directly, so the spell goes to the pet. | Supersedes the confirmed summary, in which the wheel opened. In combat, snippets can only ask whether the target is a player **or pet** in the party. Chosen over always opening the wheel for friendly targets, which would also open it for targeted members. |
 
 ### Implementation choices
 
