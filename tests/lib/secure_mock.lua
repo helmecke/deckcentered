@@ -1,0 +1,336 @@
+-- A small model of WoW's secure environment for tests; installs globals and
+-- returns its controller. Snippets really run, in a restricted environment,
+-- and insecure code cannot touch protected frames or bindings in combat.
+-- Modelled on Forever's SecureHandlers.lua and RestrictedFrames.lua.
+
+local M = {
+    combat = false, secure = 0, pad = true, stick = { x = 0, y = 0 },
+    held = {}, saved = {}, named = {}, frames = {}, drivers = {}, overrides = {},
+}
+
+local function noOp() end
+
+local function Blocked(frame, what)
+    if M.combat and M.secure == 0 and (not frame or frame.protected) then
+        error("ADDON_ACTION_BLOCKED: " .. what, 3)
+    end
+end
+
+-- Runs fn with the security level set, restoring it even on an error.
+local function At(level, fn, ...)
+    local before = M.secure
+    M.secure = level
+    local results = { pcall(fn, ...) }
+    M.secure = before
+    if not results[1] then error(results[2], 0) end
+    return unpack(results, 2, table.maxn(results))
+end
+
+-- What the game itself does: allowed in combat.
+function M.Engine(fn, ...) return At(1, fn, ...) end
+
+-- Script handlers are addon code, so they run insecure.
+local function Fire(frame, script, ...)
+    local handler = frame.scripts[script]
+    if handler then At(0, handler, frame, ...) end
+end
+
+local env, Handle
+local function Run(frame, signature, body, ...)
+    assert(type(body) == "string", "Invalid snippet body")
+    assert(not body:match("function"), "The function keyword is not permitted")
+    assert(not body:match("[{}]"), "Direct table creation is not permitted")
+    local define = assert(loadstring("return function(" .. signature .. ") " .. body .. "\nend", body))
+    local snippet = setfenv(define(), env)
+    return At(M.secure + 1, snippet, Handle(frame), ...)
+end
+
+function Handle(frame)
+    if rawget(frame, "handle") then return frame.handle end
+    local function F()
+        assert(not M.combat or frame.protected, "Invalid frame handle")
+        return frame
+    end
+    local function Name(name)
+        assert(type(name) == "string" and not name:match("^_"), "Invalid attribute name")
+        return name
+    end
+    frame.handle = {
+        IsShown = function() return F().shown end,
+        IsVisible = function() return F():IsVisible() end,
+        Show = function() F():Show() end,
+        Hide = function() F():Hide() end,
+        GetName = function() return F().name end,
+        GetAttribute = function(_, name) return F():GetAttribute(Name(name)) end,
+        SetAttribute = function(_, name, value)
+            local kind = type(value)
+            assert(kind == "string" or kind == "number" or kind == "boolean" or kind == "nil",
+                "Invalid attribute value")
+            F():SetAttribute(Name(name), value)
+        end,
+        GetFrameRef = function(_, label) return F().refs[label] end,
+        SetBindingClick = function(_, priority, key, name, button)
+            assert(type(name) == "string" and not name:match(":"), "Invalid click target name")
+            SetOverrideBindingClick(F(), priority, key, name, button)
+        end,
+        ClearBindings = function() ClearOverrideBindings(F()) end,
+        RunAttribute = function(_, name, ...) return Run(F(), "self,...", F():GetAttribute(name), ...) end,
+    }
+    return frame.handle
+end
+
+local function Region(frame)
+    local region = setmetatable({
+        frame = frame, shown = true, text = "",
+        SetShown = function(self, shown) self.shown = shown and true or false end,
+        Show = function(self) self.shown = true end,
+        Hide = function(self) self.shown = false end,
+        SetText = function(self, text) self.text = text end,
+        SetSize = function(self, width, height) self.width, self.height = width, height end,
+        SetAtlas = function(self, atlas) self.atlas = atlas end,
+        SetTexture = function(self, texture) self.texture = texture end,
+        SetDesaturated = function(self, grey) self.desaturated = grey end,
+        SetTextColor = function(self, red) self.red = red end,
+    }, { __index = function() return noOp end })
+    frame.regions[#frame.regions + 1] = region
+    return region
+end
+
+local Frame = {}
+function Frame:IsShown() return self.shown end
+function Frame:IsVisible() return self.shown and (not self.parent or self.parent:IsVisible()) end
+function Frame:GetName() return self.name end
+function Frame:IsProtected() return self.protected, self.protected end
+
+local function Propagate(frame, script)
+    Fire(frame, script)
+    for _, child in ipairs(frame.children) do
+        if child.shown then Propagate(child, script) end
+    end
+end
+function Frame:Show()
+    Blocked(self, "Show")
+    if self.shown then return end
+    self.shown = true
+    if self:IsVisible() then Propagate(self, "OnShow") end
+end
+function Frame:Hide()
+    Blocked(self, "Hide")
+    if not self.shown then return end
+    local visible = self:IsVisible()
+    self.shown = false
+    if visible then Propagate(self, "OnHide") end
+end
+function Frame:SetShown(shown)
+    if shown then self:Show() else self:Hide() end
+end
+function Frame:SetSize(width, height)
+    Blocked(self, "SetSize")
+    self.width, self.height = width, height
+end
+function Frame:GetWidth() return self.width end
+function Frame:GetHeight() return self.height end
+function Frame:SetPoint(...)
+    Blocked(self, "SetPoint")
+    self.point = { ... }
+end
+function Frame:ClearAllPoints() Blocked(self, "ClearAllPoints") end
+function Frame:SetAllPoints() Blocked(self, "SetAllPoints") end
+function Frame:SetScale(scale)
+    Blocked(self, "SetScale")
+    self.scale = scale
+end
+function Frame:RegisterForClicks(...)
+    self.clicks = {}
+    for _, click in ipairs({ ... }) do self.clicks[click] = true end
+end
+function Frame:GetAttribute(name) return self.attributes[name:lower()] end
+function Frame:SetAttribute(name, value)
+    Blocked(self, "SetAttribute")
+    name = name:lower()
+    self.attributes[name] = value
+    local state = self.template:find("SecureHandlerStateTemplate") and name:match("^state%-(.+)")
+    local body = state and self.attributes["_onstate-" .. state]
+    if body then Run(self, "self,stateid,newstate", body, state, value) end
+    Fire(self, "OnAttributeChanged", name, value)
+end
+function Frame:RegisterEvent(event) self.events[event] = true end
+function Frame:UnregisterEvent(event) self.events[event] = nil end
+function Frame:SetScript(script, handler) self.scripts[script] = handler end
+function Frame:GetScript(script) return self.scripts[script] end
+function Frame:HookScript(script, hook)
+    local handler = self.scripts[script]
+    self.scripts[script] = function(...)
+        if handler then handler(...) end
+        hook(...)
+    end
+end
+function Frame:CreateFontString() return Region(self) end
+function Frame:CreateTexture() return Region(self) end
+function Frame:CreateMaskTexture() return Region(self) end
+
+function CreateFrame(_, name, parent, template)
+    template = template or ""
+    local frame = {
+        name = name, parent = parent or false, template = template, shown = true,
+        protected = template:find("Secure") ~= nil, clicks = { LeftButtonUp = true },
+        scripts = {}, events = {}, attributes = {}, refs = {}, regions = {}, children = {},
+    }
+    for key, method in pairs(Frame) do frame[key] = method end
+    setmetatable(frame, { __index = function() return noOp end })
+    if parent then parent.children[#parent.children + 1] = frame end
+    if template:find("SecureHandlerClickTemplate") then
+        frame.scripts.OnClick = function(self, button, down)
+            local body = self:GetAttribute("_onclick")
+            if body then Run(self, "self,button,down", body, button, down) end
+        end
+    end
+    M.frames[#M.frames + 1] = frame
+    if name then M.named[name], _G[name] = frame, frame end
+    return frame
+end
+
+function SecureHandlerSetFrameRef(frame, label, target)
+    Blocked(nil, "SecureHandlerSetFrameRef")
+    frame.refs[label] = Handle(target)
+end
+
+function SecureHandlerExecute(frame, body)
+    Blocked(nil, "SecureHandlerExecute")
+    assert(frame.protected, "Header frame must be explicitly protected")
+    Run(frame, "self", body)
+end
+
+local signatures = { OnClick = "self,button,down", OnShow = "self", OnHide = "self" }
+function SecureHandlerWrapScript(frame, script, header, body)
+    Blocked(nil, "SecureHandlerWrapScript")
+    assert(header.protected, "Header frame must be explicitly protected")
+    local signature = assert(signatures[script], "Unmodelled wrap")
+    local handler = frame.scripts[script]
+    frame.scripts[script] = function(self, button, down, ...)
+        if not M.combat or self.protected then
+            local replaced
+            if script == "OnClick" then
+                replaced = At(M.secure, Run, self, signature, body, button, down)
+            else
+                Run(self, signature, body)
+            end
+            if replaced == false then return end
+            button = replaced or button
+        end
+        if handler then At(0, handler, self, button, down, ...) end
+    end
+end
+
+function RegisterAttributeDriver(frame, attribute, rule)
+    Blocked(nil, "RegisterAttributeDriver")
+    assert(attribute == "state-combat" and rule == "[combat] combat; normal", "Unmodelled driver")
+    M.drivers[#M.drivers + 1] = frame
+end
+
+-- Bindings: a priority override stack per key, above the saved bindings.
+function SetOverrideBindingClick(owner, _, key, name, button)
+    Blocked(nil, "SetOverrideBindingClick")
+    assert(M.named[name], "unknown click target " .. name)
+    M.overrides[#M.overrides + 1] = { owner = owner, key = key,
+        action = "CLICK " .. name .. ":" .. (button or "LeftButton") }
+end
+function ClearOverrideBindings(owner)
+    Blocked(nil, "ClearOverrideBindings")
+    for index = #M.overrides, 1, -1 do
+        if M.overrides[index].owner == owner then table.remove(M.overrides, index) end
+    end
+end
+function M.Override(key)
+    for index = #M.overrides, 1, -1 do
+        if M.overrides[index].key == key then return M.overrides[index].action end
+    end
+end
+function GetBindingAction(key) return M.Override(key) or M.saved[key] or "" end
+function GetBindingKey(command)
+    local keys = {}
+    for key, action in pairs(M.saved) do
+        if action == command then keys[#keys + 1] = key end
+    end
+    table.sort(keys)
+    return unpack(keys)
+end
+
+function M.Click(name, button, down)
+    Fire(assert(M.named[name], name), "OnClick", button or "LeftButton", down or false)
+end
+-- A crossbar macro's "/click name Macro": one synthetic up click.
+function M.Macro(name) M.Click(name, "Macro", false) end
+
+local function KeyClick(key, down)
+    local name, button = GetBindingAction(key):match("^CLICK (.-):(.+)$")
+    local frame = name and M.named[name]
+    if not frame then return end
+    local edge = down and "Down" or "Up"
+    if frame.clicks["Any" .. edge] or frame.clicks[button .. edge] then M.Click(name, button, down) end
+end
+-- A key's release goes where its binding points by then.
+function M.Press(key)
+    M.held[key] = true
+    KeyClick(key, true)
+end
+function M.Release(key)
+    M.held[key] = nil
+    KeyClick(key, false)
+end
+function M.Tap(key)
+    M.Press(key)
+    M.Release(key)
+end
+
+function M.Event(event, ...)
+    for _, frame in ipairs(M.frames) do
+        if frame.events[event] then Fire(frame, "OnEvent", event, ...) end
+    end
+end
+function M.Update(elapsed)
+    for _, frame in ipairs(M.frames) do
+        if frame:IsVisible() then Fire(frame, "OnUpdate", elapsed or 0.02) end
+    end
+end
+function M.SetCombat(combat)
+    if combat then M.Event("PLAYER_REGEN_DISABLED") end
+    M.combat = combat
+    for _, frame in ipairs(M.drivers) do
+        M.Engine(frame.SetAttribute, frame, "state-combat", combat and "combat" or "normal")
+    end
+    if not combat then M.Event("PLAYER_REGEN_ENABLED") end
+end
+
+local buttons = { PAD1 = 0, PAD2 = 1, PADLSHOULDER = 8, PADRSHOULDER = 9 }
+local sticks = { "Movement", "Camera" }
+local function PadState()
+    if not M.pad then return end
+    local pressed = {}
+    for key, index in pairs(buttons) do pressed[index + 1] = M.held[key] and true or false end
+    return { stickCount = 2, buttons = pressed,
+        sticks = { { x = 0, y = 0 }, { x = M.stick.x, y = M.stick.y } } }
+end
+
+env = {
+    ipairs = ipairs, pairs = pairs, select = select, tonumber = tonumber, tostring = tostring,
+    math = math, string = string,
+    newtable = function(...) return { ... } end,
+    GetGamePadState = PadState,
+    IsGamePadEnabled = function() return M.pad end,
+    GetBindingKey = GetBindingKey,
+    PlayerInCombat = function() return M.combat end,
+}
+
+C_GamePad = {
+    IsEnabled = function() return M.pad end,
+    GetAllDeviceIDs = function() return M.pad and { 1 } or {} end,
+    GetActiveDeviceID = function() return 1 end,
+    GetDeviceMappedState = PadState,
+    StickIndexToConfigName = function(index) return sticks[index + 1] end,
+    ButtonBindingToIndex = function(key) return buttons[key] end,
+}
+function InCombatLockdown() return M.combat end
+function IsKeyDown(key) return M.held[key] or false end
+
+return M
