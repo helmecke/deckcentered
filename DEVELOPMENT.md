@@ -106,8 +106,20 @@ delivery or protected behavior.
 
 Example on 2026-12-15: installed `1.60.1 (71427)` matched
 `28a0b3411eda620d36866662e04400b8d27cdd2f`; the MCP index reported `70959`.
-Resolve both builds anew after updates. No additional MCP server or language
-server is required; `wowlua-ls` is optional editor support.
+Resolve both builds anew after updates.
+
+### Optional WoW Lua diagnostics
+
+Run `wowlua_ls check .` from the repository root with
+[wowlua-ls](https://github.com/TradeSkillMaster/wowlua-ls/releases). The root
+`.wowluarc.json` targets Forever and enables nil checking. Use the root scan
+for DeckClock as well: a standalone scan of `examples/DeckClock` skips the root
+config and cannot see the `DeckCentered` provider global.
+
+Review diagnostics in the changed code against the matching Forever API and
+FrameXML. Existing warnings from test mocks, optional addon globals and nil
+inference make this an advisory check. Continue to run the required Lua 5.1,
+regression and package checks.
 
 ## Controller wheels (v1)
 
