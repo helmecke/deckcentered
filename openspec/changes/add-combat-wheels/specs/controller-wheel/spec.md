@@ -43,6 +43,7 @@ DeckCentered SHALL cancel a wheel on B, a press of the launcher that opened it, 
 - **THEN** an open combat-safe wheel or Custom becomes invisible and cannot pick
 - **AND** a launch is rejected like one made while another UI owns input: nothing is drawn or picked
 - **AND** with the right stick mapped as before, or after the fight, a new launch works
+- **AND** a stick release handled before the game reports the change MAY still pick the entry that was aimed at
 
 #### Scenario: Launch outside combat while another UI owns input
 - **WHEN** the player presses that launcher outside combat while another UI owns input

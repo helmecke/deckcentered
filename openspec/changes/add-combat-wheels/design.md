@@ -94,6 +94,7 @@ Not covered: spells, items, macros, party targets, disconnects, reloads with a w
 - [An invisible wheel with an armed aim takes B and Menu until the aim is cleared, normally within about 0.4 seconds of the stick centering and longer in a stutter] → Accepted. Releasing the stick frees them.
 - [A shoulder or Menu press within about 0.2 seconds of releasing a held one reaches gameplay] → Accepted. A later press works; after a fast Menu press Blizzard's wheel is open and ours cannot pick.
 - [A disconnect that looks like a stick release could fire a protected action] → Require the pad state to be readable in the snippet. The one-poll confirmation cannot apply here; the spec limits that guarantee to callback entries.
+- [A stick release handled before the game reports a changed controller mapping can still pick the aimed entry] → Accepted by the lead; the final review rated it major. It needs a mapping change during a fight at the moment of release, and it picks the entry the player had aimed at on a visible wheel. Snippets get no stick names, so protected entries cannot check for it. The client's real event order is unknown.
 - [Moving Custom to the secure path could regress it] → Keep the existing Custom tests and run them against the new path before removing the old one.
 - [Lua mocks cannot prove taint safety or real input order] → Report them as simulation only.
 
