@@ -45,35 +45,48 @@ local PET_ONLY = {
     [755] = true,       -- Health Funnel
 }
 
--- Runs before a wrapped button's click; returning false stops the click. It
--- writes to its own header only.
+-- Runs before a wrapped button's click. A press the wheel takes is stopped by
+-- returning false. Its release must still reach Blizzard's handler, which
+-- resets the button's mouse state, so it runs under a button name whose action
+-- attributes are empty: it does nothing. The mark sits on the pressed button, so
+-- other buttons and page changes cannot lose it.
 local HOOK = [[
-    local slot = self:GetID()
     if not down then
-        -- A mouse click acts on release: a taken press takes its release too.
-        if control:GetAttribute("taken") == slot then
-            control:SetAttribute("taken", nil)
-            return false
+        if self:GetAttribute("deckparty-taken") then
+            self:SetAttribute("deckparty-taken", nil)
+            return "deckparty"
         end
         return
     end
-    control:SetAttribute("taken", nil)
+    if not control:GetAttribute("enabled") then return end
+    local slot = self:GetID()
     if not slot or slot == 0 then return end
     local kind, spell, subType = GetActionInfo(slot)
     if kind ~= "spell" or not spell or subType == "assistedcombat" then return end
     local wheel = control:GetFrameRef("wheel")
     if not wheel then return end
     if not wheel:RunAttribute("close", spell) then
-        if not control:GetAttribute("enabled") then return end
         local flavor = control:GetAttribute("spell" .. spell)
         if not flavor then return end
         if PlayerInGroup() ~= "party" then return end
         if flavor == "both" and PlayerCanAttack("target") then return end
         if UnitPlayerOrPetInParty("target") then return end
         if not wheel:RunAttribute("cast", spell) then return end
+        control:SetAttribute("opened", spell)
     end
-    control:SetAttribute("taken", slot)
+    self:SetAttribute("*type-deckparty", "")
+    self:SetAttribute("*typerelease-deckparty", "")
+    self:SetAttribute("deckparty-taken", true)
     return false
+]]
+-- A drag ends a mouse press without a release.
+local DRAG = [[
+    self:SetAttribute("deckparty-taken", nil)
+]]
+-- Closes the wheel a press opened.
+local SHUT = [[
+    local wheel, spell = self:GetFrameRef("wheel"), self:GetAttribute("opened")
+    if wheel and spell then wheel:RunAttribute("close", spell) end
 ]]
 
 local header
@@ -107,6 +120,7 @@ local function Wrap()
     for _, button in ipairs(NativeButtons()) do
         if not wrapped[button] then
             SecureHandlerWrapScript(button, "OnClick", header, HOOK)
+            SecureHandlerWrapScript(button, "OnDragStart", header, DRAG)
             wrapped[button] = true
         end
     end
@@ -167,7 +181,9 @@ local function RefreshSpells()
 end
 
 local function ApplySwitch()
-    if not InCombatLockdown() then header:SetAttribute("enabled", DeckPartyDB.enabled) end
+    if InCombatLockdown() then return end
+    header:SetAttribute("enabled", DeckPartyDB.enabled)
+    if not DeckPartyDB.enabled then SecureHandlerExecute(header, SHUT) end
 end
 
 -- Everything that waits for the end of a fight. Safe to repeat.

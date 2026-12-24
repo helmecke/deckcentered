@@ -249,7 +249,8 @@ function SecureHandlerExecute(frame, body)
     Run(frame, "self", body)
 end
 
-local signatures = { OnClick = "self,button,down", OnShow = "self", OnHide = "self" }
+local signatures = { OnClick = "self,button,down", OnShow = "self", OnHide = "self",
+    OnDragStart = "self,button,kind,value,..." }
 function SecureHandlerWrapScript(frame, script, header, body)
     Blocked(nil, "SecureHandlerWrapScript")
     assert(header.protected, "Header frame must be explicitly protected")
@@ -405,8 +406,12 @@ env = {
     PlayerInCombat = function() return M.combat end,
     PlayerInGroup = function() return M.group end,
     PlayerCanAttack = function(unit) return M.target[unit == "target" and "attackable" or unit] or false end,
-    -- "player" always counts; "target" as the test says.
-    UnitPlayerOrPetInParty = function(unit) return unit == "player" or M.target.inParty or false end,
+    -- The player, the party and their pets count; "target" is whoever the
+    -- test says it is.
+    UnitPlayerOrPetInParty = function(unit)
+        if unit == "target" then unit = M.target.unit end
+        return unit == "player" or (unit and unit:match("^party%a*%d$") and true) or false
+    end,
     GetActionInfo = function(slot)
         local action = M.slots[slot]
         if action then return action[1], action[2], action[3] end

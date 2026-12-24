@@ -50,8 +50,9 @@ local RECOGNIZED = {
 }
 
 local H, mock, ns, ring, book
-local presses, wraps  -- what reached Blizzard's click, and wraps per button
+local casts, releases, wraps  -- what Blizzard's click did, and wraps per button
 local buttons, others
+local mouse  -- the buttons' clickedUsingMouse, which only Blizzard touches
 
 -- A fresh client session: saved variables survive, everything else is new.
 local function World(options)
@@ -97,14 +98,33 @@ local function World(options)
     }
 
     -- MainActionBarFrame's four pageable bars, two clusters of four each.
-    presses, wraps, buttons, others = {}, {}, {}, {}
+    casts, releases, wraps, buttons, others, mouse = {}, 0, {}, {}, {}, {}
+    -- A button as Forever builds it. TriggerSecureClick and
+    -- SecureActionButton_OnClick: a gamepad press acts on the way down, a mouse
+    -- click, marked by OnMouseDown, on release. An attribute for the clicked
+    -- button's name comes before the plain one, and "" means no action.
     local function Button(name, id)
         local button = CreateFrame("CheckButton", name, UIParent, "SecureFrameTemplate")
         button:SetID(id)
-        button:RegisterForClicks("AnyUp", "LeftButtonDown")
-        button:SetScript("OnClick", function(_, _, down)
-            presses[#presses + 1] = name .. (down and " down" or " up")
+        button:RegisterForClicks("AnyUp", "LeftButtonDown", "RightButtonDown")
+        button:SetAttribute("type", "action")
+        button:SetAttribute("typerelease", "actionrelease")
+        button:SetScript("OnClick", function(self, clicked, down)
+            local keyPress = not mouse[name]
+            if mouse[name] and not down then mouse[name] = false end
+            local suffix = clicked == "LeftButton" and "1" or clicked == "RightButton" and "2" or "-" .. clicked
+            local function Modified(attribute)
+                local value = self.attributes[attribute .. suffix] or self.attributes["*" .. attribute .. suffix]
+                    or self.attributes[attribute]
+                return value ~= "" and value
+            end
+            if (down and keyPress) or (not down and not keyPress) then
+                if Modified("type") then casts[#casts + 1] = name end
+            elseif not down and Modified("typerelease") then
+                releases = releases + 1  -- with ActionButtonUseKeyHeldSpell on
+            end
         end)
+        button:SetScript("OnDragStart", function() mouse[name] = false end)
         return button
     end
     local unit, slot = {}, 0
@@ -130,9 +150,10 @@ local function World(options)
     others[#others + 1] = Button("KeyboardBarButton", 1)
 
     local wrap = SecureHandlerWrapScript
-    function SecureHandlerWrapScript(frame, ...)
-        if frame.name and presses then wraps[frame.name] = (wraps[frame.name] or 0) + 1 end
-        return wrap(frame, ...)
+    function SecureHandlerWrapScript(frame, script, ...)
+        local key = frame.name and frame.name .. " " .. script
+        if key and casts then wraps[key] = (wraps[key] or 0) + 1 end
+        return wrap(frame, script, ...)
     end
 
     mock.group = "party"
@@ -151,12 +172,26 @@ end
 local function Put(number, kind, id, subType)
     mock.slots[buttons[number]:GetID()] = { kind, id, subType }
 end
--- A gamepad press: PressActionButton clicks on the way down only. Returns true
--- if Blizzard's own click ran.
+-- PressActionButton clicks the button on the way down and again on release.
+-- True if Blizzard's click did the slot's action, which it may do once.
 local function Press(number)
-    local before = #presses
-    mock.Click(buttons[number].name, "LeftButton", true)
-    return #presses > before
+    local before, name = #casts, buttons[number].name
+    mock.Click(name, "LeftButton", true)
+    mock.Click(name, "LeftButton", false)
+    assert(#casts <= before + 1, "cast twice")
+    return #casts > before
+end
+local function MouseDown(number, clicked)
+    mouse[buttons[number].name] = true
+    mock.Click(buttons[number].name, clicked or "LeftButton", true)
+end
+local function MouseUp(number, clicked)
+    mock.Click(buttons[number].name, clicked or "LeftButton", false)
+end
+-- The mouse leaves the button held down: a drag starts and no click follows.
+local function Drag(number)
+    local button = buttons[number]
+    button:GetScript("OnDragStart")(button, "LeftButton")
 end
 local function Stick(x, y) mock.stick = { x = x, y = y } end
 -- Aim down, at the second of three people's lower-right share, and let go.
@@ -172,7 +207,7 @@ local function Flick(x, y)
 end
 local function Close()
     if ring:IsShown() then mock.Tap("PAD2") end
-    mock.held, mock.actions, presses = {}, {}, {}
+    mock.held, mock.actions, casts = {}, {}, {}
     Stick(0, 0)
 end
 -- The press was taken: the wheel is up and Blizzard saw nothing.
@@ -228,13 +263,16 @@ end
 assert(#buttons == 28)
 mock.Event("PLAYER_ENTERING_WORLD")
 mock.Event("PLAYER_REGEN_ENABLED")
-for _, button in ipairs(buttons) do assert(wraps[button.name] == 1, button.name) end
-for _, button in ipairs(others) do assert(not wraps[button.name], button.name) end
+for _, button in ipairs(buttons) do
+    assert(wraps[button.name .. " OnClick"] == 1 and wraps[button.name .. " OnDragStart"] == 1, button.name)
+end
+for _, button in ipairs(others) do assert(not wraps[button.name .. " OnClick"], button.name) end
 for _, button in ipairs(others) do
     mock.slots[button:GetID()] = { "spell", 2061 }
-    local before = #presses
+    local before = #casts
     mock.Click(button.name, "LeftButton", true)
-    assert(#presses == before + 1 and not ring:IsShown())
+    mock.Click(button.name, "LeftButton", false)
+    assert(#casts == before + 1 and not ring:IsShown())
 end
 mock.slots = {}
 
@@ -282,12 +320,20 @@ for _, combat in ipairs({ false, true }) do
     mock.group = "raid"
     Direct(1)
     mock.group = "party"
-    mock.target = { inParty = true } -- yourself, a member or a pet of the party
-    Direct(1)
-    Direct(5)
-    mock.target = {} -- a friendly player outside the party
+    for _, who in ipairs({ "player", "party1", "partypet1" }) do
+        mock.target = { unit = who }
+        Direct(1)
+        Direct(5)
+    end
+    -- A friendly player outside the party.
+    mock.target = { unit = "outsider" }
     Opens(1)
-    Close()
+    Casts(2061)
+    mock.target = {}
+    -- Alone in a party: nobody to share the wheel with.
+    mock.units = { player = true }
+    Direct(1)
+    mock.units = { player = true, party1 = true, party2 = true }
 
     -- Spells that heal or harm.
     mock.target = { attackable = true }
@@ -343,20 +389,96 @@ for _, combat in ipairs({ false, true }) do
     Casts(1243)
     mock.Engine(buttons[1].SetID, buttons[1], first)
 
-    -- A release never casts. A mouse click acts on release, so a taken press
-    -- takes it too; an untouched press keeps it.
-    local before = #presses
-    mock.Click(buttons[1].name, "LeftButton", true)
-    mock.Click(buttons[1].name, "LeftButton", false)
-    assert(#presses == before and ring:IsShown() and #mock.actions == 0, "the release cast")
-    mock.Click(buttons[1].name, "LeftButton", true)
-    mock.Click(buttons[1].name, "LeftButton", false)
-    assert(#presses == before and #mock.actions == 0, "the closing click's release cast")
-    H.Closed()
+    -- A mouse click acts on release. A taken press never does, and Blizzard's
+    -- button is back to normal afterwards.
     Close()
-    mock.Click(buttons[4].name, "LeftButton", true)
-    mock.Click(buttons[4].name, "LeftButton", false)
-    assert(table.concat(presses, ", ") == buttons[4].name .. " down, " .. buttons[4].name .. " up")
+    for _, clicked in ipairs({ "LeftButton", "RightButton" }) do
+        MouseDown(1, clicked)
+        MouseUp(1, clicked)
+        assert(#casts == 0 and ring:IsShown(), "the release cast")
+        assert(not mouse[buttons[1].name], "the button still thinks the mouse is down")
+        Close()
+    end
+    -- So a later gamepad press acts on the way down again.
+    MouseDown(1)
+    MouseUp(1)
+    Close()
+    mock.group = nil
+    mock.Click(buttons[1].name, "LeftButton", true)
+    assert(#casts == 1, "the next press waits for its release")
+    mock.Click(buttons[1].name, "LeftButton", false)
+    assert(#casts == 1)
+    mock.group = "party"
+    Close()
+    -- Also with the game releasing held spells on key up.
+    releases = 0
+    Opens(1)
+    assert(releases == 0, "the release reached the action")
+    Close()
+    -- An untouched mouse click casts once.
+    MouseDown(4)
+    MouseUp(4)
+    assert(#casts == 1 and casts[1] == buttons[4].name)
+    Close()
+
+    -- Other presses between the edges, on other buttons: they work, and the
+    -- taken one still does not cast.
+    for _, other in ipairs({ 2, 11 }) do
+        MouseDown(1)
+        Press(other)
+        MouseUp(1)
+        assert(#casts == (other == 11 and 1 or 0), "the taken press cast")
+        assert(casts[1] ~= buttons[1].name, "the taken press cast")
+        Close()
+    end
+    MouseDown(1)
+    MouseDown(4)
+    MouseUp(4)
+    MouseUp(1)
+    assert(#casts == 1 and casts[1] == buttons[4].name)
+    Close()
+    -- The same button again from the pad while the mouse is held.
+    MouseDown(1)
+    mock.group = nil
+    Press(1)
+    mock.group = "party"
+    MouseUp(1)
+    assert(#casts == 0, "the mouse press cast after the pad's")
+    Close()
+    MouseDown(1)
+    assert(not Press(1)) -- the same spell closes
+    MouseUp(1)
+    assert(#casts == 0)
+    H.Closed()
+    -- A page change between the edges.
+    local first = buttons[1]:GetID()
+    MouseDown(1)
+    mock.Engine(buttons[1].SetID, buttons[1], first + 50)
+    MouseUp(1)
+    mock.Engine(buttons[1].SetID, buttons[1], first)
+    assert(#casts == 0, "a page change let the release cast")
+    Close()
+    -- Dragged off, so no release: the next press is an ordinary one.
+    for _, later in ipairs({ "pad", "mouse" }) do
+        MouseDown(1)
+        Drag(1)
+        Close()
+        mock.group = nil
+        if later == "pad" then
+            assert(Press(1), "the press after a drag was lost")
+        else
+            MouseDown(1)
+            MouseUp(1)
+            assert(#casts == 1, "the click after a drag was lost")
+        end
+        mock.group = "party"
+        Close()
+    end
+    -- And should a release follow a drag after all, it casts nothing.
+    MouseDown(1)
+    Drag(1)
+    MouseUp(1)
+    assert(#casts == 0)
     Close()
 
     -- No right stick: the press is left alone.
@@ -365,9 +487,16 @@ for _, combat in ipairs({ false, true }) do
     mock.pad = true
 end
 
--- Nothing is written to Blizzard's buttons.
+-- On Blizzard's buttons: only the hook's own attributes, none left pending.
+local ADDED = { ["*type-deckparty"] = "", ["*typerelease-deckparty"] = "" }
 for _, button in ipairs(buttons) do
-    assert(next(button.attributes) == nil, button.name .. " got an attribute")
+    for name, value in pairs(button.attributes) do
+        assert(name == "type" or name == "typerelease" or ADDED[name] == value,
+            button.name .. " got " .. name)
+    end
+end
+for _, number in ipairs({ 4, 11, 12, 13 }) do
+    assert(not buttons[number].attributes["*type-deckparty"], "an untouched press wrote to its button")
 end
 
 mock.SetCombat(false)
@@ -397,6 +526,22 @@ table.remove(book)
 mock.Event("SPELLS_CHANGED")
 assert(Listed(70011) == nil)
 Direct(7)
+
+-- 3.4: off means off, also with its wheel open.
+Opens(1)
+assert(ns.ActivateSetting(Row()))
+H.Closed()
+assert(Press(1), "switched off, the spell did not cast")
+assert(ns.ActivateSetting(Row()))
+Close()
+mock.SetCombat(true)
+Opens(1)
+assert(ns.ActivateSetting(Row()))
+mock.SetCombat(false)
+H.Closed()
+assert(Press(1), "switched off in the fight, the spell did not cast")
+assert(ns.ActivateSetting(Row()))
+Close()
 
 -- 3.4: off at once outside combat.
 assert(ns.ActivateSetting(Row()))
@@ -428,10 +573,10 @@ Casts(2061)
 -- Loaded during a fight (a reload): everything is set up when it ends.
 World({ before = function() mock.combat = true end })
 Put(1, "spell", 2061)
-assert(not DeckCenteredWheel_DeckParty and not wraps[buttons[1].name])
+assert(not DeckCenteredWheel_DeckParty and next(wraps) == nil)
 Direct(1)
 mock.SetCombat(false)
-assert(wraps[buttons[1].name] == 1)
+assert(wraps[buttons[1].name .. " OnClick"] == 1)
 Opens(1)
 Casts(2061)
 
