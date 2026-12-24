@@ -2,6 +2,10 @@
 -- health. Simulation only: see tests/lib/secure_mock.lua.
 local H = assert(loadfile("tests/lib/secure_host.lua"))()
 local mock = H.mock
+-- Where the atlas sits in its file, as the client reports it.
+local ATLAS = { file = 1234, leftTexCoord = 0.25, rightTexCoord = 0.75,
+    topTexCoord = 0.125, bottomTexCoord = 0.625 }
+C_Texture.GetAtlasInfo = function() return ATLAS end
 H.Load()
 local ring = H.ring
 
@@ -354,7 +358,7 @@ end
 -- The addon's thin rows: gold is the highlight, black the dark band.
 local function Rows(red)
     return Regions(function(region)
-        return rawget(region, "height") == 4 and rawget(region, "point") and region.color[1] == red
+        return rawget(region, "height") == 2 and rawget(region, "point") and region.color[1] == red
     end)
 end
 local function Strips() return Rows(1) end
@@ -363,28 +367,79 @@ local function Lines()
 end
 local function Degrees(x, y) return (90 - math.deg(math.atan2(y, x))) % 360 end
 local function Near(a, b) return math.abs((a - b + 180) % 360 - 180) < 0.5 end
-local function Radius(point) return math.sqrt(point[3] * point[3] + point[4] * point[4]) end
--- Lines along a radius are spokes, the others make up the two rims.
-local function Metalwork()
-    local spokes, rims = {}, {}
-    for _, line in ipairs(Lines()) do
-        local from = Degrees(line.from[3], line.from[4])
-        local found = Near(from, Degrees(line.to[3], line.to[4])) and spokes or rims
-        found[#found + 1] = line
+-- The ring's sectors, read back from their vertices and texture coordinates.
+local WIDTH, HEIGHT = 540, 541
+local function Local(degrees) return (degrees + 22.5) % 45 - 22.5 end
+local function Sectors()
+    local found = {}
+    for _, region in ipairs(Regions(function(region) return rawget(region, "offsets") end)) do
+        assert(region.texture == ATLAS.file and region.width == WIDTH and region.height == HEIGHT)
+        local at, art, radius = {}, {}, {}
+        for vertex = 1, 4 do
+            local x = (vertex <= 2 and -1 or 1) * WIDTH / 2 + region.offsets[vertex][1]
+            local y = (vertex % 2 == 1 and 1 or -1) * HEIGHT / 2 + region.offsets[vertex][2]
+            local u, v = region.coords[2 * vertex - 1], region.coords[2 * vertex]
+            assert(u >= ATLAS.leftTexCoord and u <= ATLAS.rightTexCoord
+                and v >= ATLAS.topTexCoord and v <= ATLAS.bottomTexCoord, "art outside the atlas")
+            local artX = ((u - ATLAS.leftTexCoord) / (ATLAS.rightTexCoord - ATLAS.leftTexCoord) - 0.5) * WIDTH
+            local artY = (0.5 - (v - ATLAS.topTexCoord) / (ATLAS.bottomTexCoord - ATLAS.topTexCoord)) * HEIGHT
+            at[vertex], art[vertex] = Degrees(x, y), Degrees(artX, artY)
+            radius[vertex] = math.sqrt(x * x + y * y)
+            -- The art is only turned or mirrored, never stretched.
+            assert(math.abs(radius[vertex] - math.sqrt(artX * artX + artY * artY)) < 0.001, "stretched")
+        end
+        assert(math.abs(radius[1] - radius[2]) < 0.001 and math.abs(radius[3] - radius[4]) < 0.001)
+        assert(Near(at[1], at[3]) and Near(at[2], at[4]), "sides are not radial")
+        local width = (at[2] - at[1]) % 360
+        local turn = (art[2] - art[1] + 180) % 360 - 180
+        assert(math.abs(width - math.abs(turn)) < 0.001, "angles stretched")
+        -- Hub clear of the art; outer chord past the rim but within the atlas.
+        assert(radius[1] < 58 and radius[3] * math.cos(math.rad(width / 2)) > 240 and radius[3] < 270)
+        found[#found + 1] = { from = at[1], width = width, art = art[1], turn = turn }
     end
-    return spokes, rims
+    table.sort(found, function(a, b) return a.from < b.from end)
+    return found
 end
--- The stock eight-slot art: its ring with the spokes, wedge and slot icons.
+-- Each divider shows one stock spoke, nothing else shows one, edges show the
+-- same art on both sides and the sectors make a full circle.
+local function CheckRing(size)
+    local sectors, spokes, total = Sectors(), {}, 0
+    for index, sector in ipairs(sectors) do
+        total = total + sector.width
+        local next = sectors[index % #sectors + 1]
+        assert(Near(sector.from + sector.width, next.from), "gap or overlap")
+        assert(math.abs(Local(sector.art + sector.turn) - Local(next.art)) < 0.001, "seam at " .. next.from)
+        -- How far the art's range stays from the nearest stock spoke.
+        local low = math.min(sector.art, sector.art + sector.turn)
+        local first = 22.5 + 45 * math.ceil((low - 22.5) / 45)
+        if first <= low + math.abs(sector.turn) then
+            local angle = (sector.from + (first - sector.art) / sector.turn * sector.width) % 360
+            local divider = math.floor(angle * size / 360) + 1
+            assert(Near(angle, (divider - 0.5) * 360 / size), "stock spoke at " .. angle .. " of " .. size)
+            assert(not spokes[divider], "two spokes on a divider")
+            assert(sector.turn > 0 and math.abs(sector.width - 26) < 0.001)
+            spokes[divider] = true
+        else
+            for _, art in ipairs({ sector.art, sector.art + sector.turn }) do
+                assert(math.abs(Local(art)) <= 9.501, "a spoke's bevel at " .. sector.from)
+            end
+        end
+    end
+    for divider = 1, size do assert(spokes[divider], "no spoke on divider " .. divider .. " of " .. size) end
+    assert(math.abs(total - 360) < 0.001, "circle " .. total)
+    return sectors
+end
+-- The stock eight-slot art as the other wheels use it: whole ring, wedge, icons.
 local function SlotArt()
     return #Regions(function(region)
-        return rawget(region, "atlas") == "gamepad-radial-menu-wheelbg"
+        return not rawget(region, "offsets") and (rawget(region, "atlas") == "gamepad-radial-menu-wheelbg"
             or rawget(region, "atlas") == "gamepad-radial-menu-selected"
-            or rawget(region, "width") == 38 and rawget(region, "height") == 38
+            or rawget(region, "width") == 38 and rawget(region, "height") == 38)
     end)
 end
-local INNER, OUTER = 68, 229
 
 mock.group = "party"
+local laid = {}
 for size = 2, 5 do
     Close()
     mock.SetCombat(size % 2 == 0)
@@ -403,33 +458,17 @@ for size = 2, 5 do
         -- Within the space the fit reserves.
         assert(math.abs(x) + 60 <= 295 and y + 46 <= 350 and y - 36 >= -385)
     end
-    -- As many spokes as shares, on the shares' edges, from rim to rim.
-    local spokes, rims = Metalwork()
-    local layers = #spokes / size
-    assert(layers == 4, ("%d spoke lines for %d shares"):format(#spokes, size))
-    local at = {}
-    for _, line in ipairs(spokes) do
-        local angle = Degrees(line.to[3], line.to[4])
-        local share = math.floor(angle * size / 360 + 0.5 + 0.5)
-        assert(Near(angle, (share - 0.5) * 360 / size), "spoke at " .. angle .. " of " .. size)
-        assert(math.abs(Radius(line.from) - INNER) < 0.01 and math.abs(Radius(line.to) - OUTER) < 0.01,
-            "spoke length")
-        at[share] = (at[share] or 0) + 1
+    CheckRing(size)
+    -- Opened again with as many shares, nothing is laid out anew.
+    for _, region in ipairs(Regions(function(region) return rawget(region, "offsets") end)) do
+        laid[region] = region.coords
     end
-    for share = 1, size do assert(at[share] == layers, "spoke missing at share " .. share) end
-    local turn = { [INNER] = 0, [OUTER] = 0 }
-    for _, line in ipairs(rims) do
-        local radius = math.floor(Radius(line.from) + 0.5)
-        assert(turn[radius] and math.abs(Radius(line.to) - radius) < 0.01, "stray line")
-        turn[radius] = turn[radius] + (Degrees(line.from[3], line.from[4]) - Degrees(line.to[3], line.to[4])) % 360
+    Close()
+    Cast(2061)
+    for _, region in ipairs(Regions(function(region) return rawget(region, "offsets") end)) do
+        assert(rawequal(laid[region], region.coords), "laid out again")
     end
-    assert(math.abs(turn[INNER] - 360 * layers) < 0.1 and math.abs(turn[OUTER] - 360 * layers) < 0.1,
-        "a rim is not whole")
-    -- The dark band lies between the rims.
-    local band = 0
-    for _, row in ipairs(Rows(0)) do band = band + row.width * row.height end
-    local whole = math.pi * (OUTER * OUTER - INNER * INNER)
-    assert(math.abs(band - whole) / whole < 0.02, "band area " .. band)
+    assert(#Lines() == 0 and #Rows(0) == 0)
     -- The fill lies inside the aimed share and covers its area.
     for share = 1, size do
         Stick((share - 1) * 360 / size)
@@ -442,11 +481,13 @@ for size = 2, 5 do
                 local px = x + edge * strip.width
                 local off = (Degrees(px, y) - (share - 1) * 360 / size + 180) % 360 - 180
                 local square = px * px + y * y
-                assert(math.abs(off) <= 180 / size + 0.01 and square <= OUTER * OUTER + 1
-                    and square >= INNER * INNER - 1, "fill outside share " .. share .. " of " .. size)
+                -- Within the rims and clear of the spokes.
+                local clear = math.sqrt(square) * math.sin(math.rad(math.min(90, 180 / size - math.abs(off))))
+                assert(math.abs(off) <= 180 / size and clear >= 3.99 and square <= 226 * 226 + 1
+                    and square >= 73 * 73 - 1, "fill outside share " .. share .. " of " .. size)
             end
         end
-        local expected = math.pi * (OUTER * OUTER - INNER * INNER) / size
+        local expected = math.pi * (226 * 226 - 73 * 73) / size - 2 * 4 * (226 - 73)
         assert(math.abs(area - expected) / expected < 0.02, "fill area " .. area .. " for " .. size)
         assert(H.Shown(H.names[units[share]]))
         Close()
@@ -470,7 +511,7 @@ mock.SetCombat(false)
 
 -- An eight-slot wheel opened afterwards shows nothing left over.
 H.Open("Full")
-assert(#Lines() == 0 and #Strips() == 0 and #Rows(0) == 0 and next(Portraits()) == nil)
+assert(#Lines() == 0 and #Strips() == 0 and #Sectors() == 0 and next(Portraits()) == nil)
 -- And has its own art back: the ring and eight icons.
 assert(SlotArt() == 9, "eight-slot art: " .. SlotArt())
 assert(not H.Shown("Ann") and not H.Shown("Spell 2061") and H.Shown("Slot 1"))
@@ -479,6 +520,24 @@ for _, frame in ipairs(mock.frames) do
     assert(not (frame:IsVisible() and rawget(frame, "value")), "a health bar is left over")
 end
 Close()
+
+-- Without the atlas's data there is still a ring: a band and the dividers.
+do
+    local info = C_Texture.GetAtlasInfo
+    C_Texture.GetAtlasInfo = function() end
+    for _, size in ipairs({ 4, 2 }) do
+        Size(size)
+        Cast(2061)
+        assert(#Sectors() == 0 and #Rows(0) > 0 and #Lines() == size, "plain ring for " .. size)
+        Close()
+    end
+    C_Texture.GetAtlasInfo = info
+    Size(3)
+    Cast(2061)
+    CheckRing(3)
+    assert(#Lines() == 0 and #Rows(0) == 0)
+    Close()
+end
 
 -- 2.2: health. Restricted values are only passed on to the bar.
 local function Secret()

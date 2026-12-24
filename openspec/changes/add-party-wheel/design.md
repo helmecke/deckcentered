@@ -52,7 +52,13 @@ Static evidence, from Forever `1.60.1 (71619)`, revision `2b3f09328bec9bc7ccc08a
 - **Rank.** Pass on the slot's own spell ID, so the pressed rank is cast.
 - **Shares.** On opening, a snippet counts existing party positions, lists them clockwise after the player and stores the count. The `steer` snippet uses that count instead of eight; other wheels store eight.
 - **Aim guard.** A guard comparing slot numbers cannot work with two halves. Remember where the stick last aimed, as a direction, and refuse a turn beyond 135 degrees (a cosine below -0.7071) without a new direction press. Use it for every wheel, so there is one rule. The old guard allowed two of eight slots, turns of up to 135 degrees, so eight-slot wheels accept every turn they accepted before; a turn of exactly 135 degrees from a diagonal stays refused. A spring back past center, about 180 degrees, is refused for any number of shares.
-- **Drawing.** Lay out portrait, name and health bar from the share's angle. The stock highlight wedge fits an eighth of the circle, so fill the aimed share with thin addon-owned strips. The stock ring, atlas `gamepad-radial-menu-wheelbg` (`GamepadRadial.xml`), bakes its eight spokes into one texture with the disc and rims, and the pinned source names no variant without them. A party wheel therefore hides it and draws the dark band in strips and both rims and one spoke per share as stacked lines, with sizes and colours measured from a client screenshot. A circle mask cannot leave the hub open, and addon-shipped art was not needed. The hub is no longer highlighted. Other wheels show the stock art. The spell's name stands under the title, so a switch shows.
+- **Drawing.** Lay out portrait, name and health bar from the share's angle. The stock ring, atlas `gamepad-radial-menu-wheelbg` (`GamepadRadial.xml`), bakes eight spokes into one texture with the disc and rims, and the pinned source names no variant without them. The user wants the game's own style, so a party wheel hides the full ring and draws the same atlas in sectors, on the same draw layer. A sector is one texture: `SetVertexOffset` places its corners and the eight-value `SetTexCoord` picks the art, only turned or mirrored, never stretched.
+  - Each divider gets a 26 degree sector holding the nearest stock spoke and its bevels, turned into place.
+  - The arc up to the next one holds only art within 9.5 degrees of a stock compartment's middle, walked to and fro, so neighbouring edges show the same pixels.
+  - Sectors run from radius 50, inside the open hub, to 258, past the rim, so their straight edges never cut the round art.
+  - The file and the atlas's place in it come from `C_Texture.GetAtlasInfo`, pixel snapping is off, and the layout is redone only when the count changes. Without that data the wheel draws a dark band and one line per divider.
+  - The highlight stays a gold fill in addon-owned strips, within the rims and off the spokes. `gamepad-radial-menu-selected` is an eighth wedge whose source gives its size and place but not where the art lies inside, so cutting it could not be checked without seeing it.
+  - Rejected: imitating the ring with coloured lines and strips (the first fix, not the game's style). The spell's name stands under the title, so a switch shows.
 - **Health.** Give each share a status bar and pass `UnitHealthMax` and `UnitHealth` straight through without comparing or formatting them. Update on `UNIT_HEALTH` and `UNIT_MAXHEALTH` while the wheel is visible. Use `UnitIsDeadOrGhost` for the dead mark.
 - **Switch.** One toggle through `RegisterSettings`, stored in `DeckPartyDB`. Outside combat it writes one attribute and, switching off, closes its open wheel; in combat it waits for the end.
 
@@ -107,5 +113,7 @@ Accepted by the user, not observed:
 
 Not observed in the client:
 
-- The addon-drawn band, rims and spokes look like the stock ring and stay readable at 1280x800.
+- `GetAtlasInfo` gives a file for the ring's atlas, and the sectors show it: their edges leave no seam, and the art's light looks right when turned or mirrored.
+- The stock art is 540 by 541 around the ring's centre, with the spokes every 45 degrees and their bevels within 13 degrees of them, as measured on a screenshot.
+- The gold fill stays within the rims at 1280x800.
 - The names `DeckParty` and `layout = "party"` are proposals.

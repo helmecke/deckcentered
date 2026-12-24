@@ -507,8 +507,13 @@ values. It did not cover the wheel itself on those presses. The installed wheel
 was later tried on those presses; see the change's `design.md`.
 
 The stock ring atlas `gamepad-radial-menu-wheelbg` has its eight spokes baked
-in (`Blizzard_Gamepad/UI/Radials/GamepadRadial.xml`), so a party wheel hides it
-and draws its own band, rims and spokes (`WheelRing.lua`).
+in (`Blizzard_Gamepad/UI/Radials/GamepadRadial.xml`), so a party wheel draws it
+in sectors with one spoke per share (`WheelRing.lua`, the change's `design.md`).
+`SetVertexOffset`, `SetTexCoord`, `SetSnapToPixelGrid` and
+`SetTexelSnappingBias` are in `SimpleTextureBaseAPIDocumentation.lua`,
+`GetAtlasInfo` and its fields in `TextureUtilsDocumentation.lua`. The
+eight-value `SetTexCoord` is not documented there; Blizzard calls it in
+`Blizzard_FrameXML/EquipmentFlyout.lua`.
 
 ## Check the checkout
 
