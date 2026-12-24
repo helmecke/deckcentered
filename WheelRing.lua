@@ -91,7 +91,8 @@ end
 -- ring has a spoke every 45 degrees with plain art between them. So a party
 -- ring is that atlas again in sectors: each divider shows a stock spoke turned
 -- into place, and between the spokes only plain art, turned and mirrored so
--- that neighbouring edges show the same pixels.
+-- that neighbouring edges show matching art, as far as the stock ring repeats
+-- every 45 degrees.
 local RING_ATLAS = "gamepad-radial-menu-wheelbg"
 local SPOKE_HALF = 13     -- degrees each side of a spoke, its bevels included
 local PLAIN_HALF = 22.5 - SPOKE_HALF  -- plain art each side of a stock middle
