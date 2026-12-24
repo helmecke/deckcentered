@@ -326,14 +326,16 @@ local CAST = [[
     local wheel = self:GetAttribute("wheel")
     if not spell or not ring:GetAttribute("w" .. wheel .. "-party") then return end
     if self:RunAttribute("close", spell) then return "closed" end
+    local state = IsGamePadEnabled() and GetGamePadState()
+    local stick = ring:GetAttribute("stick")
+    if not (stick and state and state.sticks and state.sticks[stick]) then return end
     if ring:IsShown() and ring:GetAttribute("active") == wheel then
-        local state = IsGamePadEnabled() and GetGamePadState()
-        if not (state and state.sticks and state.sticks[ring:GetAttribute("stick")]) then return end
         ring:SetAttribute("spell", spell)
         ring:RunAttribute("arm")
         return "opened"
     end
     -- Written before the wheel shows, for its drawing.
+    ring:Hide()
     ring:SetAttribute("spell", spell)
     if self:RunAttribute("open") then return "opened" end
 ]]

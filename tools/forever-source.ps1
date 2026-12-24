@@ -146,4 +146,24 @@ Trace-Source "$restricted/RestrictedFrames.lua" 'function HANDLE:IsShown()', 'fu
     'function HANDLE:Hide(', 'function HANDLE:SetAttribute(name, value)', 'function HANDLE:ClearBindings()',
     'function HANDLE:ClearBinding(key)', 'function HANDLE:SetBindingClick(priority, key, name, button)',
     'function HANDLE:RunAttribute(snippetAttr, ...)'
+# DeckParty's wrap of the gamepad buttons and the party wheel's snippets.
+$bars = 'AddOns/Blizzard_GamepadActionBars'
+Trace-Source "$bars/MainActionBarFrame.lua" 'function GamepadMainActionBarFrameMixin:PressActionButton(',
+    'actionButton:Click(button, down);'
+Trace-Source "$bars/PageUnit.lua" 'actionBars.topBar = pageUnit.TopCenteredAnchor.Bar;',
+    'actionBars.leftBar = pageUnit.LeftCenteredAnchor.Bar;', 'actionBars.rightBar = pageUnit.RightCenteredAnchor.Bar;',
+    'actionBars.bottomBar = pageUnit.BottomCenteredAnchor.Bar;'
+Trace-Source "$bars/MainActionBarFrame.xml" 'name="GamepadMainActionBarFrame"', 'parentKey="PageUnit"'
+Trace-Source "$bars/ActionBarTemplates.xml" 'parentKey="ActionButton1" inherits="GamepadActionBarButtonTemplate"',
+    'parentKey="ActionButton4" inherits="GamepadActionBarButtonTemplate"'
+Trace-Source "$bars/ActionBarButton.lua" 'self:SetAttribute("actionpage", 1);', 'self:SetID(storageId or 0);',
+    'SecureActionButton_OnClick(self, button, down, isKeyPress, isSecureAction);'
+Trace-Source "$secure.lua" 'local isSecureMousePress = not isKeyPress and isSecureAction;', 'CastSpellByID(spellID, unit);'
+Trace-Source "$restricted/SecureHandlers.lua" 'local function Wrapped_Click(', 'if (newbutton == false) then'
+Trace-Source "$restricted/RestrictedEnvironment.lua" '"UnitPlayerOrPetInParty"', 'function ENV.GetActionInfo(...)',
+    'function ENV.PlayerCanAttack(unit)', 'function ENV.PlayerInGroup()'
+Trace-Source "$restricted/RestrictedFrames.lua" 'function HANDLE:GetID()'
+Trace-Source "$api/SpellDocumentation.lua" 'Name = "IsSpellHelpful"', 'Name = "IsSpellHarmful"', 'Name = "SpellHasRange"',
+    'Name = "IsSpellInRange"'
+Trace-Source "$api/SpellBookDocumentation.lua" 'Name = "GetSpellBookItemInfo"', 'Name = "GetSpellBookSkillLineInfo"'
 Write-Output 'Static evidence only. Verify API contracts, runtime loading, input delivery and taint separately.'

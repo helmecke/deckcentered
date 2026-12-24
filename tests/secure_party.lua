@@ -446,4 +446,20 @@ for _, combat in ipairs({ false, true }) do
     end
 end
 
+-- 1.5: DEVELOPMENT.md's snippet runs as written.
+mock.SetCombat(false)
+Size(3)
+local guide = assert(io.open("DEVELOPMENT.md", "r")):read("*a")
+local example
+for block in guide:gmatch("```lua\r?\n(.-)```") do
+    if block:find('RunAttribute("cast"', 1, true) then example = block end
+end
+assert(loadstring(assert(example, "no documented cast snippet")))()
+mock.Click("MyHealsButton", "LeftButton", true)
+assert(ring:IsShown() and ring:GetAttribute("spell") == 2061 and H.Shown("Party"))
+assert(Flick(120)[1].unit == "party1")
+mock.Click("MyHealsButton", "LeftButton", true)
+mock.Click("MyHealsButton", "LeftButton", true)
+H.Closed()
+
 io.write("secure party: ok\n")

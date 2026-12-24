@@ -282,6 +282,55 @@ in a slot. The `Macro` word is required:
 /click DeckCenteredWheel_MyAddonTools Macro
 ```
 
+### Party wheels
+
+A party wheel casts one spell on the player or a party member. Register it with
+`layout = "party"` instead of `groups`; DeckCentered supplies the members.
+`id` and `title` follow the rules above, and a spec with `groups`, `entries` or
+another layout is rejected. All rules for combat-safe wheels apply, with these
+differences:
+
+- The wheel opens only for a spell that your secure code names. A click on its
+  launcher, key or macro, does nothing.
+- It has one page of even shares, the player at the top and the party
+  positions clockwise: halves for two people, fifths for five. Shares are
+  worked out at each opening, also in combat, and kept until it closes. A pick
+  acts on whoever holds the position then; an empty one only closes the wheel.
+- Each share shows a portrait, the name and a health bar, and marks the dead,
+  who can still be picked.
+
+Name the spell through the launcher's `cast` snippet, from your own secure
+code. Get the reference outside combat, after `RegisterWheel` has created the
+launcher (a registration during a fight creates it when the fight ends):
+
+```lua
+if DeckCentered and DeckCentered.RegisterWheel and DeckCentered:RegisterWheel({
+    version = 1, id = "MyHeals", title = "Party", layout = "party",
+}) then
+    local button = CreateFrame("Button", "MyHealsButton", UIParent, "SecureHandlerClickTemplate")
+    button:RegisterForClicks("AnyDown")
+    SecureHandlerSetFrameRef(button, "wheel", DeckCenteredWheel_MyHeals)
+    button:SetAttribute("_onclick", [[
+        local wheel = self:GetFrameRef("wheel")
+        local answer = wheel:RunAttribute("cast", 2061) -- Flash Heal
+    ]])
+end
+```
+
+`wheel:RunAttribute("cast", spellID)` opens the wheel for that spell and
+returns `"opened"`. While the wheel is open, the same spell closes it without a
+cast and returns `"closed"`, and another spell stays open for that one, drops
+the aim and returns `"opened"`. It returns nil when the wheel cannot be used,
+such as without a controller or a mapped right stick, and captures nothing.
+`wheel:RunAttribute("close", spellID)` only closes: it returns `"closed"` if
+the wheel was open for that spell and nil otherwise, so you can ask before your
+own conditions. A pick casts the spell ID, and so that rank, on the member
+without changing the target.
+
+An older DeckCentered refuses the `layout = "party"` registration, so test the
+result of `RegisterWheel`. [DeckParty](addons/DeckParty/DeckParty.lua) uses
+this from Blizzard's gamepad action buttons.
+
 ### Register a window in Custom
 
 Opening your own wheel does not register anything in Custom. To opt in:
@@ -350,7 +399,7 @@ identifies version `0.13.7`; the ranges below are from that copy.
 | 786–816 and 828–833, page and close buttons | Paging cycles the open wheel's pages only; B hides the ring. |
 | 838–872, ring `OnShow` and `OnHide` wraps | Take the keys on show and clear every binding on hide. DeckCentered's ring also hides itself when its parent hides. |
 | 874–881, `takeWatch` | Outside combat, takes a released button without waiting for another press. |
-| 539–660, the `aim` button's snippet | `AIM`, on one secure button per stick direction instead of one shared button. It keeps the letting-go rule and the guard against a stick springing past center, but picks the highlighted aim instead of the release's own reading; it picks the nearest of eight slots, leaves empty and disabled slots without action, clears an opposite direction whose release went missing, and waits for a stick pushed at opening or paging to be let go. |
+| 539–660, the `aim` button's snippet | `AIM`, on one secure button per stick direction instead of one shared button. It keeps the letting-go rule, but picks the highlighted aim instead of the release's own reading; its guard against a stick springing past center refuses a turn of more than 90 degrees without a new direction press; it picks the nearest of eight slots, or of a party wheel's shares, leaves empty and disabled slots without action, clears an opposite direction whose release went missing, and waits for a stick pushed at opening or paging to be let go. |
 | 883–906, `RestoreAxisCVar` and the `OnShow`/`OnHide` hooks | Switches `GamePadStickAxisButtons` on with the wheel and restores the saved value on close or at the next login. It verifies each write by reading it back, retries a refused restore, and switches the setting off early when a wheel loses its input in combat. |
 
 The art and masks are client assets referenced by their stock atlas names and
@@ -420,6 +469,31 @@ methods the combat-safe wheels rely on.
   segments that have a disabled handler. DeckCentered follows the unset
   rendering. For disabled entries it follows that styling's desaturated icon
   and grey label, without the disabled wedge.
+
+### DeckParty's hook
+
+Static evidence from the same revision:
+
+- A gamepad slot runs `PressActionButton`, which calls `Click` on the way down
+  only (`Blizzard_GamepadActionBars/MainActionBarFrame.lua`). Its action slot
+  is the button's ID, with `actionpage` 1 (`ActionBarButton.lua`). A mouse
+  click acts on release instead (`SecureTemplates.lua`,
+  `SecureActionButton_OnClick`), so a taken press takes its release too.
+- `SecureHandlerWrapScript` runs a snippet before a protected button's click,
+  and returning false stops it (`SecureHandlers.lua`, `Wrapped_Click`).
+- Snippets have `GetActionInfo`, `PlayerInGroup`, `PlayerCanAttack` and
+  `UnitPlayerOrPetInParty` (`RestrictedEnvironment.lua`), and
+  `HANDLE:RunAttribute` runs another protected frame's snippet and returns its
+  results (`RestrictedFrames.lua`).
+- `StatusBar:SetMinMaxValues` and `SetValue` accept secret values from addon
+  code; `UnitHealth` and `UnitHealthMax` may return them.
+- `C_Spell.IsSpellInRange` documents nil for an invalid check, such as a
+  missing or invalid target. The player is no valid target for a resurrection,
+  so DeckParty names those, the dispels and the spells for other members only.
+
+One party fight on 71619 showed that the wrap takes on the 28 pageable buttons
+and stops presses without a logged error, and that health bars follow secret
+values. It did not cover the wheel itself on those presses.
 
 ## Check the checkout
 

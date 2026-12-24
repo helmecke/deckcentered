@@ -57,6 +57,28 @@ wheel is open and restores the player's value afterwards. It is the only game
 setting DeckCentered changes. Snippets cannot see other UI, so a wheel that
 loses its input in combat stays shown but invisible and unable to pick.
 
+## Party casting
+
+[DeckParty](addons/DeckParty/DeckParty.lua) is a separate package that depends
+on DeckCentered. DeckCentered owns the party wheel: registration, the even
+shares, the drawing and the pick. DeckParty owns when a press opens it: the
+list of party spells, the switch and the hook on Blizzard's buttons. The two
+meet only in the public
+[party wheel contract](DEVELOPMENT.md#party-wheels).
+
+The hook is the one place where an addon here touches Blizzard's own buttons.
+`SecureHandlerWrapScript` puts a restricted snippet before the click of each of
+the 28 pageable gamepad action buttons, once, outside combat. The snippet reads
+the slot at the moment of the press, so bar pages and modifier layers keep
+working. It stops the click only when it opens or closes the wheel; every other
+press reaches Blizzard unchanged. It writes attributes to its own header only,
+never to the buttons, and changes no binding, bar content or game setting. The
+wrap cannot be removed; turning DeckParty off makes the snippet pass presses
+through, and removing the addon takes effect at the next reload.
+
+ControllerForever's **Open on a Friendly Spell** option hooks the same presses.
+Use one of the two.
+
 ## Extension interface
 
 The first public prototype is `DeckCentered:RegisterSettings(spec)`.

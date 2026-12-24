@@ -45,14 +45,14 @@ Static evidence, from Forever `1.60.1 (71619)`, revision `2b3f09328bec9bc7ccc08a
 
 - **Package.** Add `addons/DeckParty` with `## Dependencies: DeckCentered`, because it does nothing alone. It owns the hook, the spell list and the switch; DeckCentered owns the wheel.
 - **Registration.** `RegisterWheel` accepts `layout = "party"` in place of `groups`. A separate method was rejected because ID, title, queueing and launcher rules are the same.
-- **Opening for a spell.** The wheel's launcher button carries a `cast` snippet. DeckParty's snippet reaches it through a frame reference and calls `launcher:RunAttribute("cast", spellID)`, which returns `"opened"`, `"closed"` or nil. An ordinary click on a party wheel's launcher does nothing, as it names no spell.
-- **Hook.** Wrap `OnClick` of the action buttons on the native pageable bars, outside combat, once each. Read the slot live, so page changes in combat work. Act on the press only; return `false` only for `"opened"` or `"closed"`. Replacing bindings was rejected because it would bypass Blizzard's paging and modifier layers.
+- **Opening for a spell.** The wheel's launcher button carries `cast` and `close` snippets. DeckParty's snippet reaches it through a frame reference and calls `launcher:RunAttribute("cast", spellID)`, which returns `"opened"`, `"closed"` or nil. `close` only closes a wheel open for that spell, so DeckParty can do that before its own conditions without reading DeckCentered's ring. An ordinary click on a party wheel's launcher does nothing, as it names no spell.
+- **Hook.** Wrap `OnClick` of the action buttons on the native pageable bars, outside combat, once each. Read the slot live, so page changes in combat work. Decide on the press; return `false` only when the wheel closed or `cast` answered. A gamepad press sends no release, but a mouse click on these buttons casts on release (`SecureActionButton_OnClick`), so the release of a taken press is stopped too. Replacing bindings was rejected because it would bypass Blizzard's paging and modifier layers.
 - **Order of checks.** Same spell while open closes first. Then: switched on, known party spell, `PlayerInGroup()` is `party`, no attackable target for a heal-or-harm spell, and no target for which `UnitPlayerOrPetInParty` is true.
-- **Spell list.** Outside combat, go through the spellbook and write one attribute per spell ID: party spell, or heal-or-harm. A party spell is helpful, has a range, and gives a range answer for the player. That excludes totem spells that count as helpful. Name resurrections and pet-only heals explicitly, since the range answer misjudges them. Refresh on `SPELLS_CHANGED` and after combat.
+- **Spell list.** Outside combat, go through the spellbook and write one attribute per spell ID: party spell, or heal-or-harm. A party spell is helpful, has a range, and gives a range answer for the player. That excludes totem spells that count as helpful. Spells that answer may misjudge are named instead, by one spell ID each, matched by localized name to cover all ranks: resurrections (also Forever's druid Revive), dispels, spells for another member only (Blessing of Sacrifice, Divine Intervention, Ritual of Summoning), and Dispel Magic and Holy Shock as heal-or-harm. Mend Pet and Health Funnel are excluded by name. IDs and texts come from Wowhead Forever. Refresh on `SPELLS_CHANGED` and after combat.
 - **Rank.** Pass on the slot's own spell ID, so the pressed rank is cast.
 - **Shares.** On opening, a snippet counts existing party positions, lists them clockwise after the player and stores the count. The `steer` snippet uses that count instead of eight; other wheels store eight.
-- **Aim guard.** The present guard against springing past center compares slot numbers, which cannot work with two halves. Remember the stick's last aim angle and refuse a turn of more than 90 degrees without a new direction press. Use it for every wheel, so there is one rule.
-- **Drawing.** Lay out icon, label and highlight from the share's angle. The stock highlight wedge fits an eighth of the circle, so draw larger shares from addon-owned textures, plus divider lines. Use the member's portrait as icon.
+- **Aim guard.** A guard comparing slot numbers cannot work with two halves. Remember where the stick last aimed, as a direction, and refuse a turn of more than 90 degrees (a negative dot product) without a new direction press. Use it for every wheel, so there is one rule.
+- **Drawing.** Lay out portrait, name and health bar from the share's angle. The stock highlight wedge fits an eighth of the circle, so fill the aimed share with thin addon-owned strips and draw divider lines. The spell's name stands under the title, so a switch shows.
 - **Health.** Give each share a status bar and pass `UnitHealthMax` and `UnitHealth` straight through without comparing or formatting them. Update on `UNIT_HEALTH` and `UNIT_MAXHEALTH` while the wheel is visible. Use `UnitIsDeadOrGhost` for the dead mark.
 - **Switch.** One toggle through `RegisterSettings`, stored in `DeckPartyDB`. It writes one attribute outside combat; in combat it waits for the end.
 
@@ -77,12 +77,12 @@ A throwaway addon ran in one party fight on 2026-12-24, on `1.60.1 (71619)`, wit
 - The wrap took on all 28 pageable buttons. In combat, one press of a party spell showed the panel and a second hid it. An attack still cast, as the player reported. No blocked action or addon error was logged.
 - `UnitHealth` was secret for every unit, and `UnitHealthMax` for party members. The bars still followed health, as the player reported.
 - `UnitPlayerOrPetInParty("player")` was true in a snippet; with an enemy or no target, `"target"` was false.
-- The spell list held heals, shields, buffs and Cure Disease, all with their ranks, plus Mind Vision. Resurrection and Dispel Magic were absent; whether the character knew them was not recorded.
+- The spell list held heals, shields, buffs and Cure Disease, all with their ranks, plus Mind Vision. Resurrection and Dispel Magic were absent; whether the character knew them was not recorded. `C_Spell.IsSpellInRange` documents nil for a missing or invalid target, and the player is no valid target for a resurrection; for dispels nothing shows what it answers. Both are therefore named (see Spell list).
 
 ## Assumptions
 
 Not observed in the client:
 
-- The wrap works together with DeckCentered's ring and its stick capture; the trial only toggled a panel.
+- The wrap works together with DeckCentered's ring and its stick capture, also while the modifier of the pressed slot is still held; the trial only toggled a panel.
 - `UnitPlayerOrPetInParty("target")` is true when the target is the player, a party member or a party pet. The trial was not run with those targets.
 - The names `DeckParty` and `layout = "party"` are proposals.

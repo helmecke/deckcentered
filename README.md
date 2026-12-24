@@ -9,6 +9,7 @@ DeckCentered adds a shared addon wheel and a controller-friendly settings window
 - Lets you change the General switches and close the window with the controller even when no extensions are installed.
 - Opens opted-in addon windows from one alphabetized **Custom** controller wheel, also in combat.
 - Lets addons register their own wheels that work in combat and can cast, use items, run macros or target party members.
+- With the optional [DeckParty](addons/DeckParty/README.md), casts a friendly spell from your gamepad bars on a party member with one press and one flick.
 
 ## How to use the addon
 
@@ -97,6 +98,22 @@ Keybindings, or use `/click DeckCenteredWheel_DeckWheelExample Macro`. Enable
 Deck Notes and Deck Status and check that Custom lists both in that order.
 With DeckCentered disabled, `/decknotes` and `/deckstatus` still open their
 own windows, and `/deckwheel 1` runs a standalone example action.
+
+## Cast on party members with DeckParty
+
+Install `addons/DeckParty` as a separate `Interface/AddOns/DeckParty` folder
+beside DeckCentered. In a party, pressing a spell on Blizzard's gamepad action
+bars that can go on a party member, such as a heal, buff, dispel or
+resurrection, opens a wheel of the party instead of casting. Aim with the right
+stick and let go to cast it on that member; your target stays. The same press
+again, or **B**, cancels, and another friendly spell switches to that one.
+
+Solo, in a raid, with a party member or their pet already targeted, or with an
+enemy targeted for a spell that can also harm, the press casts as usual. It is
+on by default for all characters; turn it off in `/dc` → **Extensions**.
+
+Do not combine it with ControllerForever's **Open on a Friendly Spell** option:
+both react to the same presses. See [DeckParty's README](addons/DeckParty/README.md).
 
 ## Try the optional clock
 
