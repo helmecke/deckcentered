@@ -1,0 +1,8 @@
+## Interface: 16001
+## Title: DeckParty
+## Notes: Press a friendly spell on the gamepad bars and flick at the party member who gets it.
+## Version: 1.0.0
+## Dependencies: DeckCentered
+## SavedVariables: DeckPartyDB
+
+DeckParty.lua

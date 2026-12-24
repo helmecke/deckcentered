@@ -15,14 +15,14 @@
 
 ## 3. DeckParty
 
-- [ ] 3.1 Create `addons/DeckParty` with its TOC, saved variable and entry in `tools/packages.ps1`; verify the package check accepts it and that it stays inactive with a DeckCentered lacking party wheels.
-- [ ] 3.2 Build the spell list from the spellbook; verify heals, helpful effects, dispels, resurrections and heal-or-harm spells are recognized, and self-only, pet-only, totem and harmful spells are not, with changes in combat applied afterwards.
-- [ ] 3.3 Wrap the native gamepad action buttons; verify in Lua every scenario of `party-casting` that casts directly, opens, closes or switches, the slot after a page change in combat, that the release never casts, and that each button is wrapped once.
-- [ ] 3.4 Add the settings switch; verify default on, account-wide storage, an immediate effect outside combat and a delayed one in combat.
+- [x] 3.1 Create `addons/DeckParty` with its TOC, saved variable and entry in `tools/packages.ps1`; verify the package check accepts it and that it stays inactive with a DeckCentered lacking party wheels.
+- [x] 3.2 Build the spell list from the spellbook; verify heals, helpful effects, dispels, resurrections and heal-or-harm spells are recognized, and self-only, pet-only, totem and harmful spells are not, with changes in combat applied afterwards.
+- [x] 3.3 Wrap the native gamepad action buttons; verify in Lua every scenario of `party-casting` that casts directly, opens, closes or switches, the slot after a page change in combat, that the release never casts, and that each button is wrapped once.
+- [x] 3.4 Add the settings switch; verify default on, account-wide storage, an immediate effect outside combat and a delayed one in combat.
 - [ ] 3.5 Describe DeckParty in its own `README.md`, the root `README.md` and `ARCHITECTURE.md`, including the ControllerForever conflict; verify the text matches the scenarios and that `ARCHITECTURE.md` covers the hook on Blizzard's buttons.
 
 ## 4. Integration verification
 
 - [ ] 4.1 Add the relied-on bar, wrap and restricted functions to `tools/forever-source.ps1`; verify it exits 0 against the installed build.
-- [ ] 4.2 Run DeckParty and DeckCentered together in one Lua test, from a slot press to the pick's secure attributes, in and out of combat; verify the cast spell, unit and unchanged target.
+- [x] 4.2 Run DeckParty and DeckCentered together in one Lua test, from a slot press to the pick's secure attributes, in and out of combat; verify the cast spell, unit and unchanged target.
 - [ ] 4.3 Run `powershell -NoProfile -File tools/check.ps1`; verify exit 0 and that the isolated packages contain DeckParty.

@@ -1,0 +1,230 @@
+-- A press of a party spell on Blizzard's gamepad bars opens DeckCentered's
+-- party wheel for it instead of casting.
+local ADDON_NAME = ...
+local ID = "DeckParty"
+
+local de = GetLocale() == "deDE"
+local text = {
+    title = de and "Gruppe" or "Party",
+    toggle = de and "Gruppenrad für Hilfszauber" or "Party wheel for friendly spells",
+}
+
+-- Spells the range check on the player below cannot be trusted with. One ID
+-- per spell: every rank shares its name. "both" may also go on an enemy.
+-- IDs and texts: Wowhead Forever tooltips, checked 2026-12-24,
+-- https://www.wowhead.com/forever/spell=<ID>
+local NAMED = {
+    -- Resurrections need a dead target, which the player is not.
+    [2006] = "party",   -- Resurrection
+    [7328] = "party",   -- Redemption
+    [2008] = "party",   -- Ancestral Spirit
+    [20484] = "party",  -- Rebirth
+    [437138] = "party", -- Revive
+    -- Dispels, whatever there is to remove.
+    [527] = "both",     -- Dispel Magic
+    [528] = "party",    -- Cure Disease (priest)
+    [552] = "party",    -- Abolish Disease
+    [1152] = "party",   -- Purify
+    [4987] = "party",   -- Cleanse
+    [2782] = "party",   -- Remove Curse
+    [8946] = "party",   -- Cure Poison (druid)
+    [2893] = "party",   -- Abolish Poison
+    [475] = "party",    -- Remove Lesser Curse
+    [526] = "party",    -- Cure Poison (shaman)
+    [2870] = "party",   -- Cure Disease (shaman)
+    -- For another party member only.
+    [6940] = "party",   -- Blessing of Sacrifice
+    [19752] = "party",  -- Divine Intervention
+    [698] = "party",    -- Ritual of Summoning
+    -- Heals or harms.
+    [20473] = "both",   -- Holy Shock
+}
+-- Helpful, but only for the caster's own pet.
+local PET_ONLY = {
+    [136] = true,       -- Mend Pet
+    [755] = true,       -- Health Funnel
+}
+
+-- Runs before a wrapped button's click; returning false stops the click. It
+-- writes to its own header only.
+local HOOK = [[
+    local slot = self:GetID()
+    if not down then
+        -- A mouse click acts on release: a taken press takes its release too.
+        if control:GetAttribute("taken") == slot then
+            control:SetAttribute("taken", nil)
+            return false
+        end
+        return
+    end
+    control:SetAttribute("taken", nil)
+    if not slot or slot == 0 then return end
+    local kind, spell, subType = GetActionInfo(slot)
+    if kind ~= "spell" or not spell or subType == "assistedcombat" then return end
+    local wheel = control:GetFrameRef("wheel")
+    if not wheel then return end
+    if not wheel:RunAttribute("close", spell) then
+        if not control:GetAttribute("enabled") then return end
+        local flavor = control:GetAttribute("spell" .. spell)
+        if not flavor then return end
+        if PlayerInGroup() ~= "party" then return end
+        if flavor == "both" and PlayerCanAttack("target") then return end
+        if UnitPlayerOrPetInParty("target") then return end
+        if not wheel:RunAttribute("cast", spell) then return end
+    end
+    control:SetAttribute("taken", slot)
+    return false
+]]
+
+local header
+local wrapped = {}
+local listed = {}  -- the spell attributes on the header
+local linked
+
+-- MainActionBarFrame.xml: the four pageable bars. The top bar's right cluster
+-- is reserved for jump, interact and the like.
+local function NativeButtons()
+    local unit = GamepadMainActionBarFrame and GamepadMainActionBarFrame.PageUnit
+    local found = {}
+    if not unit then return found end
+    for barIndex, anchor in ipairs({ "TopCenteredAnchor", "LeftCenteredAnchor",
+        "RightCenteredAnchor", "BottomCenteredAnchor" }) do
+        local bar = unit[anchor] and unit[anchor].Bar
+        for _, side in ipairs({ "Left", "Right" }) do
+            local cluster = bar and bar[side]
+            if cluster and not (barIndex == 1 and side == "Right") then
+                for index = 1, 4 do
+                    local button = cluster["ActionButton" .. index]
+                    if button then found[#found + 1] = button end
+                end
+            end
+        end
+    end
+    return found
+end
+
+local function Wrap()
+    for _, button in ipairs(NativeButtons()) do
+        if not wrapped[button] then
+            SecureHandlerWrapScript(button, "OnClick", header, HOOK)
+            wrapped[button] = true
+        end
+    end
+end
+
+-- By spell name, which covers every rank.
+local function Names(list)
+    local names = {}
+    for id, value in pairs(list) do
+        local name = C_Spell.GetSpellName(id)
+        if name then names[name] = value end
+    end
+    return names
+end
+
+-- "party", "both" (heals or harms) or nil for a spell the wheel leaves alone.
+local function Classify(id, name, named, pets)
+    if PET_ONLY[id] or pets[name] then return end
+    local flavor = NAMED[id] or named[name]
+    if not flavor then
+        if not C_Spell.IsSpellHelpful(id) or not C_Spell.SpellHasRange(id) then return end
+        -- No answer for the player: a totem, or no spell for another player.
+        local answer = C_Spell.IsSpellInRange(id, "player")
+        if not issecretvalue(answer) and answer == nil then return end
+    end
+    if flavor == "both" or C_Spell.IsSpellHarmful(id) then return "both" end
+    return "party"
+end
+
+local function RefreshSpells()
+    if InCombatLockdown() then return end
+    local named, pets = Names(NAMED), Names(PET_ONLY)
+    local found = {}
+    local bank = Enum.SpellBookSpellBank.Player
+    for line = 1, C_SpellBook.GetNumSpellBookSkillLines() or 0 do
+        local skill = C_SpellBook.GetSpellBookSkillLineInfo(line)
+        if skill then
+            for slot = skill.itemIndexOffset + 1, skill.itemIndexOffset + skill.numSpellBookItems do
+                local item = C_SpellBook.GetSpellBookItemInfo(slot, bank)
+                if item and item.itemType == Enum.SpellBookItemType.Spell
+                    and not item.isPassive and not item.isOffSpec then
+                    -- A bar may hold either ID of an overridden spell.
+                    local id = item.spellID or item.actionID
+                    local flavor = Classify(id, item.name, named, pets)
+                    found[id] = flavor
+                    if item.actionID then found[item.actionID] = flavor end
+                end
+            end
+        end
+    end
+    for id in pairs(listed) do
+        if not found[id] then header:SetAttribute("spell" .. id, nil) end
+    end
+    for id, flavor in pairs(found) do
+        header:SetAttribute("spell" .. id, flavor)
+    end
+    listed = found
+end
+
+local function ApplySwitch()
+    if not InCombatLockdown() then header:SetAttribute("enabled", DeckPartyDB.enabled) end
+end
+
+-- Everything that waits for the end of a fight. Safe to repeat.
+local function Setup()
+    if InCombatLockdown() then return end
+    -- A wheel registered in combat gets its launcher when the fight ends.
+    local launcher = _G["DeckCenteredWheel_" .. ID]
+    if launcher and not linked then
+        SecureHandlerSetFrameRef(header, "wheel", launcher)
+        linked = true
+    end
+    ApplySwitch()
+    Wrap()
+    RefreshSpells()
+end
+
+local function Start()
+    DeckPartyDB = type(DeckPartyDB) == "table" and DeckPartyDB or {}
+    DeckPartyDB.enabled = DeckPartyDB.enabled ~= false
+    -- An older DeckCentered refuses a party wheel: stay inactive.
+    if not (DeckCentered and DeckCentered.RegisterWheel and DeckCentered:RegisterWheel({
+        version = 1, id = ID, title = text.title, layout = "party",
+    })) then return end
+
+    header = CreateFrame("Frame", "DeckPartyHeader", UIParent, "SecureHandlerBaseTemplate")
+    local events = CreateFrame("Frame")
+    for _, event in ipairs({ "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED",
+        "SPELLS_CHANGED" }) do
+        events:RegisterEvent(event)
+    end
+    events:SetScript("OnEvent", function(_, event)
+        if event == "SPELLS_CHANGED" then RefreshSpells() else Setup() end
+    end)
+    Setup()
+
+    DeckCentered:RegisterSettings({
+        version = 1,
+        id = ID,
+        name = ID,
+        settings = { {
+            id = "enabled",
+            type = "toggle",
+            category = "extensions",
+            label = text.toggle,
+            get = function() return DeckPartyDB.enabled end,
+            set = function(value)
+                DeckPartyDB.enabled = value
+                ApplySwitch()
+            end,
+        } },
+    })
+end
+
+local loader = CreateFrame("Frame")
+loader:RegisterEvent("ADDON_LOADED")
+loader:SetScript("OnEvent", function(_, _, name)
+    if name ~= ADDON_NAME then return end
+    loader:UnregisterEvent("ADDON_LOADED")
+    Start()
+end)
