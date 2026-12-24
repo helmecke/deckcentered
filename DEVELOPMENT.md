@@ -296,6 +296,7 @@ differences:
   positions clockwise: halves for two people, fifths for five. Shares are
   worked out at each opening, also in combat, and kept until it closes. A pick
   acts on whoever holds the position then; an empty one only closes the wheel.
+  With no party member there, it does not open.
 - Each share shows a portrait, the name and a health bar, and marks the dead,
   who can still be picked.
 
@@ -399,7 +400,7 @@ identifies version `0.13.7`; the ranges below are from that copy.
 | 786–816 and 828–833, page and close buttons | Paging cycles the open wheel's pages only; B hides the ring. |
 | 838–872, ring `OnShow` and `OnHide` wraps | Take the keys on show and clear every binding on hide. DeckCentered's ring also hides itself when its parent hides. |
 | 874–881, `takeWatch` | Outside combat, takes a released button without waiting for another press. |
-| 539–660, the `aim` button's snippet | `AIM`, on one secure button per stick direction instead of one shared button. It keeps the letting-go rule, but picks the highlighted aim instead of the release's own reading; its guard against a stick springing past center refuses a turn of more than 90 degrees without a new direction press; it picks the nearest of eight slots, or of a party wheel's shares, leaves empty and disabled slots without action, clears an opposite direction whose release went missing, and waits for a stick pushed at opening or paging to be let go. |
+| 539–660, the `aim` button's snippet | `AIM`, on one secure button per stick direction instead of one shared button. It keeps the letting-go rule, but picks the highlighted aim instead of the release's own reading; its guard against a stick springing past center refuses a turn beyond 135 degrees without a new direction press; it picks the nearest of eight slots, or of a party wheel's shares, leaves empty and disabled slots without action, clears an opposite direction whose release went missing, and waits for a stick pushed at opening or paging to be let go. |
 | 883–906, `RestoreAxisCVar` and the `OnShow`/`OnHide` hooks | Switches `GamePadStickAxisButtons` on with the wheel and restores the saved value on close or at the next login. It verifies each write by reading it back, retries a refused restore, and switches the setting off early when a wheel loses its input in combat. |
 
 The art and masks are client assets referenced by their stock atlas names and
@@ -475,12 +476,21 @@ methods the combat-safe wheels rely on.
 Static evidence from the same revision:
 
 - A gamepad slot runs `PressActionButton`, which calls `Click` on the way down
-  only (`Blizzard_GamepadActionBars/MainActionBarFrame.lua`). Its action slot
-  is the button's ID, with `actionpage` 1 (`ActionBarButton.lua`). A mouse
-  click acts on release instead (`SecureTemplates.lua`,
-  `SecureActionButton_OnClick`), so a taken press takes its release too.
-- `SecureHandlerWrapScript` runs a snippet before a protected button's click,
-  and returning false stops it (`SecureHandlers.lua`, `Wrapped_Click`).
+  and again on release, on the same button
+  (`Blizzard_GamepadActionBars/MainActionBarFrame.lua`). Its action slot is the
+  button's ID, with `actionpage` 1 (`ActionBarButton.lua`). A mouse click acts
+  on release: `OnMouseDown` sets `clickedUsingMouse`, and only the handler
+  behind `OnClick` (`TriggerSecureClick`) or a drag clears it. So the release
+  of a taken press must reach that handler without acting. The hook marks the
+  pressed button and answers its next release with the button name
+  `deckparty`: `*type-deckparty` and `*typerelease-deckparty` are empty, which
+  `SecureButton_GetModifiedAttribute` reads as no action
+  (`SecureTemplates.lua`). A flyout acts on the way down only, and a wrap on
+  `OnDragStart` drops the mark.
+- `SecureHandlerWrapScript` runs a snippet before a protected button's click.
+  Returning false stops the click, and returning a name replaces the button
+  (`SecureHandlers.lua`, `Wrapped_Click`). It cannot wrap `OnMouseDown`, and
+  snippets get no way to tell a mouse click from a gamepad press.
 - Snippets have `GetActionInfo`, `PlayerInGroup`, `PlayerCanAttack` and
   `UnitPlayerOrPetInParty` (`RestrictedEnvironment.lua`), and
   `HANDLE:RunAttribute` runs another protected frame's snippet and returns its

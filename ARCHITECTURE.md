@@ -70,9 +70,10 @@ The hook is the one place where an addon here touches Blizzard's own buttons.
 `SecureHandlerWrapScript` puts a restricted snippet before the click of each of
 the 28 pageable gamepad action buttons, once, outside combat. The snippet reads
 the slot at the moment of the press, so bar pages and modifier layers keep
-working. It stops the click only when it opens or closes the wheel; every other
-press reaches Blizzard unchanged. It writes attributes to its own header only,
-never to the buttons, and changes no binding, bar content or game setting. The
+working. It stops the press only when it opens or closes the wheel, and lets
+that press's release through to Blizzard's handler with no action; every other
+press reaches Blizzard unchanged. On the buttons it writes three attributes of
+its own, no Lua field, and it changes no binding, bar content or game setting. The
 wrap cannot be removed; turning DeckParty off makes the snippet pass presses
 through, and removing the addon takes effect at the next reload.
 

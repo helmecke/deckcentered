@@ -2,7 +2,7 @@
 
 ## 1. Party wheel in the secure ring
 
-- [x] 1.1 Replace the slot-number guard in `SecureWheel.lua` with the 90-degree aim-angle guard; verify `tests/secure_picking.lua` passes unchanged and a new case covers a flick springing past center.
+- [x] 1.1 Replace the slot-number guard in `SecureWheel.lua` with an aim-angle guard that refuses turns beyond 135 degrees; verify `tests/secure_picking.lua` passes unchanged and a new case covers a flick springing past center.
 - [x] 1.2 Accept `layout = "party"` in `RegisterWheel` and `UpdateWheel`; verify in Lua that a mix with `groups`, a malformed spec and a duplicate ID are rejected without side effects, and that a registration in combat waits for its end.
 - [x] 1.3 Work out the shares in the opening snippet and make `steer` use their count; verify for two to five people that sampled directions around the circle each pick the expected unit, a roster change in combat counts on the next opening, and other wheels still have eight slots.
 - [x] 1.4 Add the launcher's `cast` snippet; verify opening, closing on the same spell, switching to another with the aim dropped, nil without a right stick and nothing captured, and that a pick sets exactly the named spell ID and unit in combat.
