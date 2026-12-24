@@ -131,7 +131,7 @@ for _, combat in ipairs({ false, true }) do
 
     -- 1.1: a flick picks its own side although the stick springs past center,
     -- with two shares, five and eight slots.
-    for _, size in ipairs({ 2, 5 }) do
+    for _, size in ipairs({ 2, 3, 4, 5 }) do
         Size(size)
         for _, length in ipairs({ 0.3, 0.6, 1 }) do
             for degrees = 0, 315, 45 do
@@ -170,6 +170,62 @@ for _, combat in ipairs({ false, true }) do
     Close()
     H.Closed()
 end
+
+-- The guard refuses only what the old slot guard could not have accepted: it
+-- allowed two of eight slots, so up to 135 degrees. Compared on the real
+-- snippet, over pairs of aims three degrees apart.
+mock.SetCombat(false)
+mock.Engine(ring.SetAttribute, ring, "shares", 8)
+local function Direction(degrees)
+    local angle = math.rad(90 - degrees)
+    return math.cos(angle), math.sin(angle)
+end
+-- Whether an aim at "from" moves to "to" without a new direction press.
+local function Moves(from, to)
+    local fx, fy = Direction(from)
+    local tx, ty = Direction(to)
+    for name, value in pairs({ fromx = fx, fromy = fy * 0.9, tox = tx, toy = ty * 0.9 }) do
+        mock.Engine(ring.SetAttribute, ring, name, value)
+    end
+    SecureHandlerExecute(ring, [[
+        self:SetAttribute("sticky", nil)
+        self:RunAttribute("follow", 0.04, self:GetAttribute("fromx"), self:GetAttribute("fromy"))
+        self:RunAttribute("follow", 0.04, self:GetAttribute("tox"), self:GetAttribute("toy"))
+    ]])
+    return ring:GetAttribute("aimx") == ring:GetAttribute("tox")
+        and ring:GetAttribute("aimy") == ring:GetAttribute("toy")
+end
+assert(Moves(0, 110), "straight up to 110 degrees was refused")
+-- Three eighths, from a diagonal straight across: refused before and now.
+assert(not Moves(math.deg(math.atan(0.9)), 180), "a turn of exactly 135 degrees was accepted")
+for from = 1, 358, 3 do
+    for to = 0, 357, 3 do
+        local fx, fy = Direction(from)
+        local tx, ty = Direction(to)
+        fy, ty = fy * 0.9, ty * 0.9
+        local cosine = (fx * tx + fy * ty) / math.sqrt((fx * fx + fy * fy) * (tx * tx + ty * ty))
+        local turn = math.deg(math.acos(math.max(-1, math.min(1, cosine))))
+        -- The old guard's eighth: the one nearest the same stick reading.
+        local function Eighth(x, y) return math.floor((90 - math.deg(math.atan2(y, x)) + 22.5) / 45) % 8 end
+        local a, b = Eighth(fx, fy), Eighth(tx, ty)
+        local old = (b - a) % 8 <= 2 or (b - a) % 8 >= 6
+        local new = Moves(from, to)
+        assert(new or not old, ("refused %d to %d, which was accepted before"):format(from, to))
+        if math.abs(turn - 135) > 0.01 then
+            assert(new == (turn < 135), ("turn of %f from %d to %d"):format(turn, from, to))
+        end
+    end
+end
+
+-- Alone, there is nothing to share: the wheel does not open.
+Size(1)
+mock.group = "party"
+for _, combat in ipairs({ false, true }) do
+    mock.SetCombat(combat)
+    Cast(2061, "nil")
+    H.Closed()
+end
+mock.SetCombat(false)
 
 -- A member joining in combat counts on the next opening, not before.
 mock.SetCombat(false)

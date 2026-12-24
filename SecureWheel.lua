@@ -75,7 +75,7 @@ ring:SetAttribute("arm", [[
 -- The aim, "sticky", is the one share the drawing highlights and a let-go
 -- picks, so the two cannot differ. It moves with the direction keys and with
 -- the ring's tick. A spring back past center must not carry it across the
--- wheel: without a key press it turns at most 90 degrees from where the stick
+-- wheel: without a key press it turns at most 135 degrees from where the stick
 -- last aimed, kept as "aimx" and "aimy".
 ring:SetAttribute("steer", [[
     local threshold, x, y = ...
@@ -99,10 +99,12 @@ ring:SetAttribute("steer", [[
 ring:SetAttribute("follow", [[
     local slot, x, y = self:RunAttribute("steer", ...)
     if not slot then return end
-    -- A dot product below zero is more than a quarter turn; a little slack
-    -- keeps an exact one.
-    if self:GetAttribute("sticky")
-        and x * self:GetAttribute("aimx") + y * self:GetAttribute("aimy") < -0.001 then return end
+    if self:GetAttribute("sticky") then
+        -- A cosine just under 135 degrees', so a diagonal to the far side, three
+        -- eighths away, is refused.
+        local ax, ay = self:GetAttribute("aimx"), self:GetAttribute("aimy")
+        if x * ax + y * ay < -0.7071 * math.sqrt((x * x + y * y) * (ax * ax + ay * ay)) then return end
+    end
     self:SetAttribute("sticky", slot)
     self:SetAttribute("aimx", x)
     self:SetAttribute("aimy", y)
@@ -334,6 +336,9 @@ local CAST = [[
         ring:RunAttribute("arm")
         return "opened"
     end
+    -- Alone, there is nobody to share it with.
+    if not (UnitExists("party1") or UnitExists("party2")
+        or UnitExists("party3") or UnitExists("party4")) then return end
     -- Written before the wheel shows, for its drawing.
     ring:Hide()
     ring:SetAttribute("spell", spell)
