@@ -2,16 +2,16 @@
 
 ## 1. Party wheel in the secure ring
 
-- [ ] 1.1 Replace the slot-number guard in `SecureWheel.lua` with the 90-degree aim-angle guard; verify `tests/secure_picking.lua` passes unchanged and a new case covers a flick springing past center.
-- [ ] 1.2 Accept `layout = "party"` in `RegisterWheel` and `UpdateWheel`; verify in Lua that a mix with `groups`, a malformed spec and a duplicate ID are rejected without side effects, and that a registration in combat waits for its end.
-- [ ] 1.3 Work out the shares in the opening snippet and make `steer` use their count; verify for two to five people that sampled directions around the circle each pick the expected unit, a roster change in combat counts on the next opening, and other wheels still have eight slots.
-- [ ] 1.4 Add the launcher's `cast` snippet; verify opening, closing on the same spell, switching to another with the aim dropped, nil without a right stick and nothing captured, and that a pick sets exactly the named spell ID and unit in combat.
+- [x] 1.1 Replace the slot-number guard in `SecureWheel.lua` with the 90-degree aim-angle guard; verify `tests/secure_picking.lua` passes unchanged and a new case covers a flick springing past center.
+- [x] 1.2 Accept `layout = "party"` in `RegisterWheel` and `UpdateWheel`; verify in Lua that a mix with `groups`, a malformed spec and a duplicate ID are rejected without side effects, and that a registration in combat waits for its end.
+- [x] 1.3 Work out the shares in the opening snippet and make `steer` use their count; verify for two to five people that sampled directions around the circle each pick the expected unit, a roster change in combat counts on the next opening, and other wheels still have eight slots.
+- [x] 1.4 Add the launcher's `cast` snippet; verify opening, closing on the same spell, switching to another with the aim dropped, nil without a right stick and nothing captured, and that a pick sets exactly the named spell ID and unit in combat.
 - [ ] 1.5 Document party wheels and the `cast` call in `DEVELOPMENT.md`; verify the documented snippet runs in a Lua test.
 
 ## 2. Shares and health on the ring
 
-- [ ] 2.1 Draw two to five even shares with highlight, dividers, portrait and name in `WheelRing.lua`; verify in Lua the angles for each count, the fit on a 1280×800 screen, and that an eight-slot wheel opened afterwards shows nothing left over.
-- [ ] 2.2 Add health bars and the dead mark; verify with secret-value mocks that values are only passed to the status bar, updates follow both health events while visible and stop when closed, and a dead member stays selectable.
+- [x] 2.1 Draw two to five even shares with highlight, dividers, portrait and name in `WheelRing.lua`; verify in Lua the angles for each count, the fit on a 1280×800 screen, and that an eight-slot wheel opened afterwards shows nothing left over.
+- [x] 2.2 Add health bars and the dead mark; verify with secret-value mocks that values are only passed to the status bar, updates follow both health events while visible and stop when closed, and a dead member stays selectable.
 
 ## 3. DeckParty
 

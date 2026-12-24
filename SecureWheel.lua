@@ -72,35 +72,40 @@ ring:SetAttribute("arm", [[
     self:SetAttribute("ready", not stick or stick.x * stick.x + stick.y * stick.y < 0.25)
 ]])
 
--- The aim, "sticky", is the one slot the drawing highlights and a let-go
+-- The aim, "sticky", is the one share the drawing highlights and a let-go
 -- picks, so the two cannot differ. It moves with the direction keys and with
 -- the ring's tick. A spring back past center must not carry it across the
--- wheel: without a key press it moves at most a quarter turn.
+-- wheel: without a key press it turns at most 90 degrees from where the stick
+-- last aimed, kept as "aimx" and "aimy".
 ring:SetAttribute("steer", [[
-    local state = GetGamePadState()
-    local stick = state and state.sticks and state.sticks[self:GetAttribute("stick")]
-    if not stick then return end
-    local x, y = stick.x, stick.y
-    -- Slot 1 is at the top, then clockwise; the nearest one to the stick.
-    local slot, best
-    if x * x + y * y >= (... or 0.04) then
-        for index = 1, 8 do
-            local angle = math.pi / 2 - (index - 1) * math.pi / 4
-            local dot = x * math.cos(angle) + y * math.sin(angle)
-            if not best or dot > best then slot, best = index, dot end
-        end
+    local threshold, x, y = ...
+    if not x then
+        local state = GetGamePadState()
+        local stick = state and state.sticks and state.sticks[self:GetAttribute("stick")]
+        if not stick then return end
+        x, y = stick.x, stick.y
     end
-    return slot
+    if x * x + y * y < (threshold or 0.04) then return end
+    -- Share 1 is at the top, then clockwise; the nearest one to the stick.
+    local count = self:GetAttribute("shares")
+    local slot, best
+    for index = 1, count do
+        local angle = math.pi / 2 - (index - 1) * 2 * math.pi / count
+        local dot = x * math.cos(angle) + y * math.sin(angle)
+        if not best or dot > best then slot, best = index, dot end
+    end
+    return slot, x, y
 ]])
 ring:SetAttribute("follow", [[
-    local slot = self:RunAttribute("steer", ...)
-    local before = self:GetAttribute("sticky")
+    local slot, x, y = self:RunAttribute("steer", ...)
     if not slot then return end
-    if before then
-        local turned = (slot - before) % 8
-        if turned > 2 and turned < 6 then return end
-    end
+    -- A dot product below zero is more than a quarter turn; a little slack
+    -- keeps an exact one.
+    if self:GetAttribute("sticky")
+        and x * self:GetAttribute("aimx") + y * self:GetAttribute("aimy") < -0.001 then return end
     self:SetAttribute("sticky", slot)
+    self:SetAttribute("aimx", x)
+    self:SetAttribute("aimy", y)
 ]])
 
 -- A secure clock for what no key event reports: a button released while it
@@ -179,7 +184,15 @@ local AIM = [[
     if down then
         ring:SetAttribute("resting", nil)
         ring:SetAttribute("aimed", true)
-        ring:SetAttribute("sticky", ring:RunAttribute("steer") or direction * 2 - 1)
+        local slot, atx, aty = ring:RunAttribute("steer")
+        if not slot then
+            -- Too near the center to read: the pressed direction itself.
+            local angle = math.pi / 2 - (direction - 1) * math.pi / 2
+            slot, atx, aty = ring:RunAttribute("steer", 0, math.cos(angle), math.sin(angle))
+        end
+        ring:SetAttribute("aimx", atx)
+        ring:SetAttribute("aimy", aty)
+        ring:SetAttribute("sticky", slot)
         return false
     end
     if not letGo then
@@ -192,12 +205,19 @@ local AIM = [[
     for index = 1, 4 do ring:SetAttribute("held" .. index, nil) end
     if not aimed then return false end
 
-    local prefix = "w" .. ring:GetAttribute("active") .. "-" .. ring:GetAttribute("page") .. "-" .. pick
-    local kind = ring:GetAttribute(prefix .. "-kind")
-    -- An empty or disabled slot leaves the wheel open.
-    if not kind then return false end
-    local value = ring:GetAttribute(prefix .. "-value")
-    local unit = ring:GetAttribute(prefix .. "-unit")
+    local active = ring:GetAttribute("active")
+    local kind, value, unit
+    if ring:GetAttribute("w" .. active .. "-party") then
+        kind, value = "spell", ring:GetAttribute("spell")
+        unit = ring:GetAttribute("share" .. pick)
+    else
+        local prefix = "w" .. active .. "-" .. ring:GetAttribute("page") .. "-" .. pick
+        kind = ring:GetAttribute(prefix .. "-kind")
+        -- An empty or disabled slot leaves the wheel open.
+        if not kind then return false end
+        value = ring:GetAttribute(prefix .. "-value")
+        unit = ring:GetAttribute(prefix .. "-unit")
+    end
     ring:Hide()
     -- An empty party position must not fall back to another target.
     if unit and not UnitExists(unit) then return false end
@@ -244,20 +264,78 @@ local LAUNCH = [[
     end
     local ring = self:GetFrameRef("ring")
     local wheel = self:GetAttribute("wheel")
+    -- A party wheel opens only for a spell, named by "cast".
+    if ring:GetAttribute("w" .. wheel .. "-party") then return end
     if ring:IsShown() and ring:GetAttribute("active") == wheel then
         ring:Hide()
         return
     end
+    self:RunAttribute("open")
+]]
+
+-- Shows the launcher's wheel, replacing an open one; true when it shows.
+local OPEN = [[
+    local ring = self:GetFrameRef("ring")
     local state = IsGamePadEnabled() and GetGamePadState()
     local stick = ring:GetAttribute("stick")
     if not (stick and state and state.sticks and state.sticks[stick]) then return end
     ring:Hide()
+    local wheel = self:GetAttribute("wheel")
+    local count = 8
+    if ring:GetAttribute("w" .. wheel .. "-party") then
+        -- The player, then each party member there is now.
+        ring:SetAttribute("share1", "player")
+        count = 1
+        for index = 1, 4 do
+            if UnitExists("party" .. index) then
+                count = count + 1
+                ring:SetAttribute("share" .. count, "party" .. index)
+            end
+        end
+    end
+    ring:SetAttribute("shares", count)
     ring:SetAttribute("active", wheel)
     ring:SetAttribute("page", 1)
     ring:SetAttribute("command", self:GetAttribute("command"))
     ring:Show()
     -- With the UI hidden, never leave a wheel to appear later.
-    if not ring:IsVisible() then ring:Hide() end
+    if not ring:IsVisible() then
+        ring:Hide()
+        return
+    end
+    return true
+]]
+
+-- For other addons' secure code. launcher:RunAttribute("close", spell)
+-- returns "closed" if it closed the party wheel open for that spell.
+local CLOSE = [[
+    local spell = ...
+    local ring = self:GetFrameRef("ring")
+    if ring:IsShown() and ring:GetAttribute("active") == self:GetAttribute("wheel")
+        and ring:GetAttribute("spell") == spell then
+        ring:Hide()
+        return "closed"
+    end
+]]
+
+-- launcher:RunAttribute("cast", spell) opens the party wheel for a spell, or
+-- switches the open one to it: "opened", "closed" or nil.
+local CAST = [[
+    local spell = ...
+    local ring = self:GetFrameRef("ring")
+    local wheel = self:GetAttribute("wheel")
+    if not spell or not ring:GetAttribute("w" .. wheel .. "-party") then return end
+    if self:RunAttribute("close", spell) then return "closed" end
+    if ring:IsShown() and ring:GetAttribute("active") == wheel then
+        local state = IsGamePadEnabled() and GetGamePadState()
+        if not (state and state.sticks and state.sticks[ring:GetAttribute("stick")]) then return end
+        ring:SetAttribute("spell", spell)
+        ring:RunAttribute("arm")
+        return "opened"
+    end
+    -- Written before the wheel shows, for its drawing.
+    ring:SetAttribute("spell", spell)
+    if self:RunAttribute("open") then return "opened" end
 ]]
 
 local function SecureButton(name, snippet, ...)
@@ -375,6 +453,17 @@ local function RestoreAxis()
     end
 end
 
+-- What the open wheel offers now: a page's entries, or a party's shares.
+local function Entries()
+    local data = order[ring:GetAttribute("active")].data
+    if not data.party then return data.pages[ring:GetAttribute("page")].entries, data end
+    local shares = {}
+    for index = 1, ring:GetAttribute("shares") do
+        shares[index] = { unit = ring:GetAttribute("share" .. index) }
+    end
+    return shares, data
+end
+
 local function Render()
     local wheel = order[ring:GetAttribute("active")]
     local function Prompt(index, fallback)
@@ -385,9 +474,14 @@ local function Render()
     if close then
         close = close .. ns.labels.close
     else
-        close = GetBindingKey(wheel.command) and ns.labels.wheelLauncherClose or ""
+        -- A party wheel's launcher does nothing, so it cannot close it.
+        close = not wheel.data.party and GetBindingKey(wheel.command) and ns.labels.wheelLauncherClose or ""
     end
-    visual.render(wheel.data, ring:GetAttribute("page"), Prompt(1, "LB"), Prompt(2, "RB"), close)
+    if wheel.data.party then
+        visual.party(wheel.data, (Entries()), C_Spell.GetSpellName(ring:GetAttribute("spell")), close)
+    else
+        visual.render(wheel.data, ring:GetAttribute("page"), Prompt(1, "LB"), Prompt(2, "RB"), close)
+    end
     highlighted = nil
 end
 
@@ -439,8 +533,7 @@ capture = {
 -- Highlight the slot the snippets would pick, never a reading of its own.
 local function Aim()
     local pick = ring:GetAttribute("sticky")
-    local data = order[ring:GetAttribute("active")].data
-    local entries = data.pages[ring:GetAttribute("page")].entries
+    local entries, data = Entries()
     if not entries[pick] or entries[pick].disabled then pick = nil end
     if pick ~= highlighted then
         highlighted = pick
@@ -503,7 +596,7 @@ ring:HookScript("OnAttributeChanged", function(_, name)
     -- A direction press arms a ring already lost in the click itself.
     if name == "aimed" then UpdateShield() end
     if not (visual and visual.frame:IsShown() and ring:IsShown()) then return end
-    if name == "page" or name:match("^bound") then
+    if name == "page" or name == "spell" or name:match("^bound") then
         Render()
     elseif name == "sticky" then
         -- A release can follow before the next frame.
@@ -569,12 +662,16 @@ local function Write(wheel)
         end
     end
     ring:SetAttribute(prefix .. "-pages", #pages)
+    ring:SetAttribute(prefix .. "-party", wheel.data.party)
 end
 
 local function MakeLauncher(wheel)
     local button = SecureButton(wheel.name, LAUNCH, "AnyDown", "AnyUp")
     button:SetAttribute("wheel", wheel.number)
     button:SetAttribute("command", wheel.command)
+    button:SetAttribute("open", OPEN)
+    button:SetAttribute("close", CLOSE)
+    button:SetAttribute("cast", CAST)
     wheel.launcher = button
 end
 
@@ -594,8 +691,24 @@ local function Flush()
     end
 end
 
+-- A party wheel's members and spell follow each opening; only its title is
+-- the addon's.
+local function BuildParty(spec)
+    if spec.version ~= 1 then return nil, "Unsupported version" end
+    if spec.layout ~= "party" then return nil, "Unknown layout" end
+    if not ns.WheelText(spec.title) then return nil, "Invalid wheel text" end
+    if spec.groups ~= nil or spec.entries ~= nil then return nil, "A party wheel takes no entries" end
+    return { title = spec.title, party = true,
+        pages = { { title = "", number = 1, of = 1, entries = {} } } }
+end
+
 local function Submit(spec, new)
-    local data, reason = ns.BuildWheelPages(spec, KINDS)
+    local data, reason
+    if type(spec) == "table" and spec.layout ~= nil then
+        data, reason = BuildParty(spec)
+    else
+        data, reason = ns.BuildWheelPages(spec, KINDS)
+    end
     if not data then return false, reason end
     local id = spec.id
     if type(id) ~= "string" or not id:match("^[%w_%-]+$") then return false, "Invalid wheel ID" end

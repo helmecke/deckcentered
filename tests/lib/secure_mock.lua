@@ -9,6 +9,9 @@ local M = {
     -- CVars, the writes made to them and names the game refuses to change.
     cvars = { GamePadStickAxisButtons = "0" }, writes = {}, refused = {},
     units = { player = true }, actions = {}, device = 1,
+    -- For the party wheel: the group, the target's standing, action slots,
+    -- values the game restricts and unit health.
+    group = nil, target = {}, slots = {}, secrets = {}, health = {}, maxHealth = {}, dead = {},
 }
 
 local function noOp() end
@@ -64,6 +67,7 @@ function Handle(frame)
         Show = function() F():Show() end,
         Hide = function() F():Hide() end,
         GetName = function() return F().name end,
+        GetID = function() return F().id end,
         GetAttribute = function(_, name) return F():GetAttribute(Name(name)) end,
         SetAttribute = function(_, name, value)
             local kind = type(value)
@@ -98,6 +102,9 @@ local function Region(frame)
         Hide = function(self) self.shown = false end,
         SetText = function(self, text) self.text = text end,
         SetSize = function(self, width, height) self.width, self.height = width, height end,
+        SetPoint = function(self, ...) self.point = { ... } end,
+        SetStartPoint = function(self, ...) self.from = { ... } end,
+        SetEndPoint = function(self, ...) self.to = { ... } end,
         SetAtlas = function(self, atlas) self.atlas = atlas end,
         SetTexture = function(self, texture) self.texture = texture end,
         SetDesaturated = function(self, grey) self.desaturated = grey end,
@@ -111,6 +118,10 @@ local Frame = {}
 function Frame:IsShown() return self.shown end
 function Frame:IsVisible() return self.shown and (not self.parent or self.parent:IsVisible()) end
 function Frame:GetName() return self.name end
+function Frame:GetID() return self.id end
+function Frame:SetID(id) self.id = id end
+function Frame:SetMinMaxValues(min, max) self.min, self.max = min, max end
+function Frame:SetValue(value) self.value = value end
 function Frame:IsProtected() return self.protected, self.protected end
 
 local function Propagate(frame, script)
@@ -179,6 +190,14 @@ end
 function Frame:CreateFontString() return Region(self) end
 function Frame:CreateTexture() return Region(self) end
 function Frame:CreateMaskTexture() return Region(self) end
+function Frame:CreateLine() return Region(self) end
+function SetPortraitTexture(texture, unit) texture.portrait = unit end
+function UnitExists(unit) return M.units[unit] or false end
+function UnitHealth(unit) return M.health[unit] or 100 end
+function UnitHealthMax(unit) return M.maxHealth[unit] or 100 end
+function UnitIsDeadOrGhost(unit) return M.dead[unit] or false end
+C_Spell = { GetSpellName = function(id) return "Spell " .. id end }
+function issecretvalue(value) return M.secrets[value] == true end
 
 -- Forever's SecureActionButton_OnClick for the action types the wheel uses,
 -- acting on release as useOnKeyDown = false asks. Actions are recorded.
@@ -200,7 +219,7 @@ function CreateFrame(_, name, parent, template)
     template = template or ""
     local frame = {
         name = name, parent = parent or false, template = template, shown = true,
-        protected = template:find("Secure") ~= nil, clicks = { LeftButtonUp = true },
+        protected = template:find("Secure") ~= nil, clicks = { LeftButtonUp = true }, id = 0,
         scripts = {}, events = {}, attributes = {}, refs = {}, regions = {}, children = {},
     }
     for key, method in pairs(Frame) do frame[key] = method end
@@ -239,11 +258,15 @@ function SecureHandlerWrapScript(frame, script, header, body)
     frame.scripts[script] = function(self, button, down, ...)
         if not M.combat or self.protected then
             local replaced
+            -- A wrap's "control" is its header.
+            local outer = env.control
+            env.control = Handle(header)
             if script == "OnClick" then
                 replaced = At(M.secure, Run, self, signature, body, button, down)
             else
                 Run(self, signature, body)
             end
+            env.control = outer
             if replaced == false then return end
             button = replaced or button
         end
@@ -380,6 +403,14 @@ env = {
     GetBindingKey = GetBindingKey,
     UnitExists = function(unit) return M.units[unit] or false end,
     PlayerInCombat = function() return M.combat end,
+    PlayerInGroup = function() return M.group end,
+    PlayerCanAttack = function(unit) return M.target[unit == "target" and "attackable" or unit] or false end,
+    -- "player" always counts; "target" as the test says.
+    UnitPlayerOrPetInParty = function(unit) return unit == "player" or M.target.inParty or false end,
+    GetActionInfo = function(slot)
+        local action = M.slots[slot]
+        if action then return action[1], action[2], action[3] end
+    end,
 }
 
 C_GamePad = {

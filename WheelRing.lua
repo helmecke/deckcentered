@@ -37,8 +37,15 @@ local function HasAtlas(atlas)
     return C_Texture.GetAtlasInfo(atlas) ~= nil
 end
 
+-- A restricted name may only be passed on to a font string, not tested.
+local function UnitLabel(unit)
+    local name = UnitName(unit)
+    if issecretvalue(name) then return name end
+    return name or ""
+end
+
 local function Title(entry)
-    return entry.title or UnitName(entry.unit) or ""
+    return entry.title or UnitLabel(entry.unit)
 end
 
 local function Atlas(texture, atlas, fallback)
@@ -77,6 +84,186 @@ local function RadialCenter()
         if issecretvalue(value) or not value then return RADIAL_X, RADIAL_Y end
     end
     return x * scale / parentScale - centerX, y * scale / parentScale - centerY
+end
+
+-- Party wheels: even shares of the full circle, the first centered at the top
+-- and the rest clockwise. The stock wedge only covers an eighth.
+local SHARE_RADIUS = 232  -- the wheel art's disc
+local SHARE_CENTER = 140  -- portrait, name and health bar
+local SHARE_ROW = 4       -- height of one strip of the highlight
+local DEAD = { 1, 0.3, 0.3 }
+
+local function ShareAngle(index, count)
+    return math.pi / 2 - (index - 1) * 2 * math.pi / count
+end
+
+-- Where the horizontal line at y crosses a share of at most half the disc: it
+-- lies between the two edge angles and inside the circle.
+local function ShareStrip(low, high, y)
+    local half = math.sqrt(SHARE_RADIUS * SHARE_RADIUS - y * y)
+    local left, right = -half, half
+    -- Each edge is a * x + b >= 0.
+    for _, edge in ipairs({
+        { -math.sin(low), math.cos(low) * y },
+        { math.sin(high), -math.cos(high) * y },
+    }) do
+        local a, b = edge[1], edge[2]
+        if a > 1e-6 then
+            left = math.max(left, -b / a)
+        elseif a < -1e-6 then
+            right = math.min(right, -b / a)
+        elseif b < -1e-6 then
+            return
+        end
+    end
+    if right > left then return left, right end
+end
+
+-- The party drawing on ring: show(units) lays the shares out, highlight(pick)
+-- fills one. Health is followed while it is visible.
+local function CreateShares(ring)
+    local frame = CreateFrame("Frame", nil, ring)
+    frame:SetAllPoints(ring)
+    frame:Hide()
+
+    local strips, dividers, members = {}, {}, {}
+    local units, count = {}, 0
+
+    local function Member(index)
+        if members[index] then return members[index] end
+        local member = {}
+        member.icon = frame:CreateTexture(nil, "OVERLAY", nil, 0)
+        member.icon:SetSize(48, 48)
+        local mask = frame:CreateMaskTexture()
+        mask:SetAllPoints(member.icon)
+        mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+        member.icon:AddMaskTexture(mask)
+        member.name = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        member.name:SetShadowOffset(1, -1)
+        member.name:SetSize(120, 16)
+        member.name:SetMaxLines(1)
+        member.bar = CreateFrame("StatusBar", nil, frame)
+        member.bar:SetSize(96, 12)
+        member.bar:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
+        local empty = member.bar:CreateTexture(nil, "BACKGROUND")
+        empty:SetAllPoints()
+        empty:SetColorTexture(0.2, 0.05, 0.05, 1)
+        member.dead = member.bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        member.dead:SetPoint("CENTER")
+        member.dead:SetText(ns.labels.wheelDead)
+        member.dead:SetTextColor(unpack(DEAD))
+        members[index] = member
+        return member
+    end
+
+    -- Health values go straight to the bar; they may be restricted.
+    local function Health(index)
+        local member, unit = members[index], units[index] --[[@as string]]
+        local exists = UnitExists(unit)
+        member.bar:SetShown(exists)
+        if not exists then
+            -- A member who left: the share stays until the wheel closes.
+            member.icon:SetDesaturated(false)
+            return
+        end
+        member.bar:SetMinMaxValues(0, UnitHealthMax(unit))
+        member.bar:SetValue(UnitHealth(unit))
+        local dead = UnitIsDeadOrGhost(unit)
+        if issecretvalue(dead) then dead = false end
+        member.dead:SetShown(dead)
+        member.icon:SetDesaturated(dead)
+        if dead then
+            member.bar:SetStatusBarColor(0.4, 0.4, 0.4)
+        else
+            member.bar:SetStatusBarColor(0.1, 0.8, 0.2)
+        end
+    end
+
+    frame:SetScript("OnShow", function()
+        frame:RegisterEvent("UNIT_HEALTH")
+        frame:RegisterEvent("UNIT_MAXHEALTH")
+        for index = 1, count do Health(index) end
+    end)
+    frame:SetScript("OnHide", function()
+        frame:UnregisterEvent("UNIT_HEALTH")
+        frame:UnregisterEvent("UNIT_MAXHEALTH")
+    end)
+    frame:SetScript("OnEvent", function(_, _, changed)
+        for index = 1, count do
+            if units[index] == changed then Health(index) end
+        end
+    end)
+
+    local function Show(shares)
+        count = #shares
+        for index = 1, math.max(count, #members) do
+            local entry = shares[index]
+            units[index] = entry and entry.unit
+            local member = entry and Member(index) or members[index]
+            member.icon:SetShown(entry ~= nil)
+            member.name:SetShown(entry ~= nil)
+            member.bar:SetShown(entry ~= nil)
+            if entry then
+                local angle = ShareAngle(index, count)
+                local x, y = math.cos(angle) * SHARE_CENTER, math.sin(angle) * SHARE_CENTER
+                member.icon:ClearAllPoints()
+                member.icon:SetPoint("CENTER", ring, "CENTER", x, y + 22)
+                member.name:ClearAllPoints()
+                member.name:SetPoint("CENTER", ring, "CENTER", x, y - 12)
+                member.bar:ClearAllPoints()
+                member.bar:SetPoint("CENTER", ring, "CENTER", x, y - 30)
+                SetPortraitTexture(member.icon, entry.unit)
+                member.name:SetText(UnitLabel(entry.unit))
+                Health(index)
+            end
+        end
+        -- One divider on each share's clockwise edge.
+        for index = 1, math.max(count, #dividers) do
+            local line = dividers[index]
+            if not line then
+                line = frame:CreateLine(nil, "OVERLAY", nil, -1)
+                line:SetThickness(3)
+                line:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.6)
+                dividers[index] = line
+            end
+            line:SetShown(index <= count)
+            if index <= count then
+                local angle = ShareAngle(index, count) - math.pi / count
+                line:SetStartPoint("CENTER", ring, math.cos(angle) * 40, math.sin(angle) * 40)
+                line:SetEndPoint("CENTER", ring, math.cos(angle) * SHARE_RADIUS, math.sin(angle) * SHARE_RADIUS)
+            end
+        end
+        frame:Show()
+    end
+
+    local function Highlight(pick)
+        local middle = pick and ShareAngle(pick, count)
+        local used = 0
+        if pick then
+            for y = -SHARE_RADIUS + SHARE_ROW / 2, SHARE_RADIUS, SHARE_ROW do
+                local left, right = ShareStrip(middle - math.pi / count, middle + math.pi / count, y)
+                if left then
+                    used = used + 1
+                    local strip = strips[used]
+                    if not strip then
+                        strip = frame:CreateTexture(nil, "OVERLAY", nil, -2)
+                        strip:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.25)
+                        strips[used] = strip
+                    end
+                    strip:SetSize(right - left, SHARE_ROW)
+                    strip:ClearAllPoints()
+                    strip:SetPoint("CENTER", ring, "CENTER", (left + right) / 2, y)
+                    strip:Show()
+                end
+            end
+        end
+        for index = used + 1, #strips do strips[index]:Hide() end
+        for index = 1, count do
+            members[index].name:SetTextColor(unpack(index == pick and { 1, 1, 1 } or GOLD))
+        end
+    end
+
+    return { frame = frame, show = Show, highlight = Highlight }
 end
 
 function ns.CreateWheelRing()
@@ -188,7 +375,15 @@ function ns.CreateWheelRing()
         return best
     end
 
+    local shares  -- built with the first party wheel
+    local sharing = false
+
     local function Highlight(entries, pick, emptyText)
+        if sharing then
+            shares.highlight(pick)
+            selected:SetText(pick and Title(entries[pick]) or "")
+            return
+        end
         local slot = pick and slots[pick]
         if slot and entries[pick] then
             highlight:ClearAllPoints()
@@ -209,7 +404,32 @@ function ns.CreateWheelRing()
         end
     end
 
+    -- One page of even shares: no slots, dots or page prompts.
+    local function Party(data, entries, spellName, close)
+        shares = shares or CreateShares(ring)
+        sharing = true
+        highlight:Hide()
+        for _, slot in ipairs(slots) do
+            slot.icon:Hide()
+            slot.label:Hide()
+        end
+        for _, dot in ipairs(dots) do
+            dot:Hide()
+        end
+        pageLeft:SetText("")
+        pageRight:SetText("")
+        header:SetText(data.title)
+        groupLabel:SetText(spellName or "")
+        prompts:SetText(ns.labels.wheelAim .. "     " .. close)
+        shares.show(entries)
+        Highlight(entries, nil)
+    end
+
     local function Render(data, position, previous, following, close)
+        if sharing then
+            sharing = false
+            shares.frame:Hide()
+        end
         local page = data.pages[position]
         header:SetText(data.title)
         groupLabel:SetText(page.title .. (page.of > 1 and ("  " .. page.number .. "/" .. page.of) or ""))
@@ -254,5 +474,5 @@ function ns.CreateWheelRing()
         Highlight(page.entries, nil, data.emptyText)
     end
 
-    return { frame = ring, fit = Fit, render = Render, highlight = Highlight, pick = Pick }
+    return { frame = ring, fit = Fit, render = Render, party = Party, highlight = Highlight, pick = Pick }
 end

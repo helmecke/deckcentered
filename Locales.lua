@@ -26,6 +26,7 @@ ns.labels = {
     wheelBinding = de and "DeckCentered: Benutzerrad öffnen" or "DeckCentered: Open Custom wheel",
     wheelAddonWindows = de and "Addon-Fenster" or "Addon windows",
     wheelEmpty = de and "Keine Einträge" or "No entries",
+    wheelDead = de and "Tot" or "Dead",
     wheelNoWindows = de and "Keine Addon-Fenster registriert" or "No addon windows are registered",
     wheelAim = de and "Rechter Stick: zielen und loslassen" or "Right stick: aim and release",
     wheelNoController = de and "DeckCentered: Das Benutzerrad benötigt einen Controller mit rechtem Stick."

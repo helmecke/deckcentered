@@ -1,0 +1,449 @@
+-- Party wheels: registration, even shares, casting by spell, drawing and
+-- health. Simulation only: see tests/lib/secure_mock.lua.
+local H = assert(loadfile("tests/lib/secure_host.lua"))()
+local mock = H.mock
+H.Load()
+local ring = H.ring
+
+local function Spec(more)
+    local spec = { version = 1, id = "Party", title = "Party", layout = "party" }
+    for key, value in pairs(more or {}) do spec[key] = value end
+    return spec
+end
+
+-- Refused requests change nothing.
+local function Refused(method, spec)
+    local frames, attributes = #mock.frames, 0
+    for _ in pairs(ring.attributes) do attributes = attributes + 1 end
+    local ok, reason = DeckCentered[method](DeckCentered, spec)
+    assert(ok == false and type(reason) == "string", "accepted a bad request")
+    local after = 0
+    for _ in pairs(ring.attributes) do after = after + 1 end
+    assert(#mock.frames == frames and after == attributes, "a refused request changed state")
+end
+for _, more in ipairs({
+    { groups = { { title = "Main", entries = {} } } },
+    { entries = {} },
+    { layout = "grid" },
+    { layout = false },
+    { version = 2 },
+    { title = " " },
+    { title = false },
+    { id = "bad id" },
+}) do
+    Refused("RegisterWheel", Spec(more))
+end
+Refused("UpdateWheel", Spec())
+
+-- Registered in combat, the wheel and its launcher wait for the fight's end.
+mock.SetCombat(true)
+assert(DeckCentered:RegisterWheel(Spec()))
+assert(not DeckCenteredWheel_Party)
+mock.SetCombat(false)
+local launcher = assert(DeckCenteredWheel_Party)
+Refused("RegisterWheel", Spec())
+assert(DeckCentered:UpdateWheel(Spec({ title = "Friends" })))
+for _, window in ipairs(H.ring.children) do assert(window.name ~= "DeckCenteredWheel_Party") end
+
+local eight = {}
+for slot = 1, 8 do eight[slot] = { title = "Slot " .. slot, icon = slot, spell = 100 + slot } end
+assert(DeckCentered:RegisterWheel(H.Spec("Full", eight)))
+assert(DeckCentered:RegisterWheel(H.Spec("Other", { { title = "Other", icon = 1, spell = 9 } })))
+
+-- An addon's secure code: it names the spell and reads the answer.
+local addon = CreateFrame("Button", "Addon", UIParent, "SecureHandlerClickTemplate")
+addon:RegisterForClicks("AnyDown")
+SecureHandlerSetFrameRef(addon, "wheel", launcher)
+addon:SetAttribute("_onclick", [[
+    local wheel = self:GetFrameRef("wheel")
+    local call = self:GetAttribute("call")
+    self:SetAttribute("answer", wheel:RunAttribute(call, self:GetAttribute("spell")) or "nil")
+]])
+local function Call(call, spell)
+    mock.Engine(addon.SetAttribute, addon, "call", call)
+    mock.Engine(addon.SetAttribute, addon, "spell", spell)
+    mock.Click("Addon", "LeftButton", true)
+    return addon:GetAttribute("answer")
+end
+local function Cast(spell, answer)
+    local got = Call("cast", spell)
+    assert(got == (answer or "opened"), "cast answered " .. got)
+end
+
+local function Size(size)
+    mock.group = size > 1 and "party" or nil
+    mock.units = { player = true }
+    for index = 1, size - 1 do mock.units["party" .. index] = true end
+    H.names = { player = "Me", party1 = "Ann", party2 = "Bob", party3 = "Cat", party4 = "Dee" }
+end
+local function Close()
+    if ring:IsShown() then mock.Tap("PAD2") end
+    mock.held, mock.stick = {}, { x = 0, y = 0 }
+    mock.actions = {}
+end
+-- Degrees clockwise from the top.
+local function Stick(degrees, length)
+    local angle = math.rad(90 - degrees)
+    mock.stick = { x = math.cos(angle) * (length or 1), y = math.sin(angle) * (length or 1) }
+end
+local keys = { "UP", "RIGHT", "DOWN", "LEFT" }
+local function Key(degrees)
+    return "PADRSTICK" .. keys[math.floor((degrees + 45) / 90) % 4 + 1]
+end
+-- Aim at an angle and let go, the stick springing back to the other angle.
+local function Flick(degrees, spring, length)
+    Stick(degrees)
+    mock.Press(Key(degrees))
+    mock.Update()
+    Stick(spring or degrees, length or 0.3)
+    mock.Release(Key(degrees))
+    local actions = mock.actions
+    mock.actions = {}
+    return actions
+end
+
+-- 1.3: two to five people, sampled around the circle, in and out of combat.
+-- Share k of n is centered k-1 times 360/n degrees clockwise from the top.
+local units = { "player", "party1", "party2", "party3", "party4" }
+for _, combat in ipairs({ false, true }) do
+    mock.SetCombat(combat)
+    for size = 2, 5 do
+        Size(size)
+        for degrees = 1, 359, 2 do
+            local share = math.floor((degrees + 180 / size) / (360 / size)) % size + 1
+            -- Straight down is a border for three and five people.
+            if math.abs((degrees + 180 / size) % (360 / size)) > 0.5 then
+                Close()
+                Cast(2061)
+                assert(ring:GetAttribute("shares") == size)
+                local actions = Flick(degrees)
+                assert(#actions == 1 and actions[1].kind == "spell" and actions[1].value == 2061
+                    and actions[1].unit == units[share],
+                    ("%d people, %d degrees: %s"):format(size, degrees, tostring(actions[1] and actions[1].unit)))
+                H.Closed()
+            end
+        end
+    end
+
+    -- 1.1: a flick picks its own side although the stick springs past center,
+    -- with two shares, five and eight slots.
+    for _, size in ipairs({ 2, 5 }) do
+        Size(size)
+        for _, length in ipairs({ 0.3, 0.6, 1 }) do
+            for degrees = 0, 315, 45 do
+                Close()
+                Cast(2061)
+                Stick(degrees)
+                mock.Press(Key(degrees))
+                local aimed = ring:GetAttribute("sticky")
+                Stick(degrees + 180, length)
+                mock.Update()
+                mock.Update()
+                mock.Release(Key(degrees))
+                assert(#mock.actions == 1 and mock.actions[1].unit == units[aimed], "sprang to the other side")
+                mock.actions = {}
+            end
+        end
+    end
+    for _, turn in ipairs({ { 0, 180 }, { 90, 270 }, { 10, 110 }, { 200, 300 } }) do
+        Close()
+        H.Open("Full")
+        local actions = Flick(turn[1], turn[2], 0.6)
+        assert(#actions == 1 and actions[1].value == 101 + math.floor((turn[1] + 22.5) / 45) % 8,
+            "eight slots sprang from " .. turn[1])
+    end
+    -- Turning under a held direction moves the aim on, a quarter turn at a time.
+    Size(5)
+    Close()
+    Cast(2061)
+    Stick(0)
+    mock.Press("PADRSTICKUP")
+    for _, degrees in ipairs({ 80, 160, 215 }) do
+        Stick(degrees)
+        mock.Update()
+    end
+    assert(ring:GetAttribute("sticky") == 4)
+    Close()
+    H.Closed()
+end
+
+-- A member joining in combat counts on the next opening, not before.
+mock.SetCombat(false)
+Size(2)
+mock.SetCombat(true)
+Close()
+Cast(2061)
+mock.units.party2 = true
+mock.Event("GROUP_ROSTER_UPDATE")
+assert(ring:GetAttribute("shares") == 2)
+Cast(2062) -- another spell keeps the shares
+assert(ring:GetAttribute("shares") == 2)
+Cast(2062, "closed")
+H.Closed()
+Cast(2061)
+assert(ring:GetAttribute("shares") == 3)
+-- The last position empties while open: its pick closes and casts nothing.
+mock.units.party2 = nil
+mock.Event("GROUP_ROSTER_UPDATE")
+assert(#Flick(240) == 0)
+H.Closed()
+Cast(2061)
+assert(ring:GetAttribute("shares") == 2)
+Close()
+
+-- A gap in the positions leaves no empty share.
+mock.units = { player = true, party2 = true }
+Cast(2061)
+assert(ring:GetAttribute("shares") == 2)
+assert(Flick(180)[1].unit == "party2")
+
+-- Other wheels still have eight slots afterwards.
+H.Open("Full")
+assert(ring:GetAttribute("shares") == 8)
+local actions = Flick(45)
+assert(actions[1].value == 102 and actions[1].unit == nil)
+
+-- 1.4: the launcher's own click names no spell and does nothing.
+mock.SetCombat(false)
+Size(3)
+H.Open("Party")
+H.Closed()
+mock.saved.F1 = "CLICK DeckCenteredWheel_Party:LeftButton"
+mock.Tap("F1")
+H.Closed()
+assert(Call("cast", nil) == "nil")
+assert(Call("close", 2061) == "nil")
+for _, combat in ipairs({ false, true }) do
+    mock.SetCombat(combat)
+    Cast(2061)
+    assert(ring:IsShown() and H.Drawn() and H.Shown("Friends") and H.Shown("Spell 2061"))
+    assert(not H.Shown("Launcher: close"), "the party launcher cannot close its wheel")
+    mock.Tap("F1")
+    H.Open("Party")
+    assert(ring:IsShown() and ring:GetAttribute("spell") == 2061)
+
+    -- The same spell closes.
+    assert(Call("close", 999) == "nil" and ring:IsShown())
+    Cast(2061, "closed")
+    H.Closed()
+    assert(#mock.actions == 0)
+
+    -- Another spell switches and drops the aim: the stick must be let go.
+    Cast(2061)
+    Stick(120)
+    mock.Press("PADRSTICKDOWN")
+    assert(ring:GetAttribute("aimed"))
+    Cast(139)
+    assert(ring:IsShown() and not ring:GetAttribute("aimed") and not ring:GetAttribute("sticky"))
+    assert(H.Shown("Spell 139") and not H.Shown("Spell 2061"))
+    Stick(0, 0)
+    mock.Release("PADRSTICKDOWN")
+    assert(ring:IsShown() and #mock.actions == 0, "a dropped aim picked")
+    local picked = Flick(120)
+    assert(#picked == 1 and picked[1].value == 139 and picked[1].unit == "party1")
+    local button = DeckCenteredWheelStickRight
+    assert(button:GetAttribute("type") == "spell" and button:GetAttribute("spell") == 139
+        and button:GetAttribute("unit") == "party1" and not button:GetAttribute("item")
+        and not button:GetAttribute("macrotext"))
+    H.Closed()
+
+    -- Another wheel's launcher replaces it, and a spell replaces that one.
+    Cast(2061)
+    H.Open("Full")
+    assert(ring:GetAttribute("shares") == 8 and Call("close", 2061) == "nil")
+    Cast(2061)
+    assert(ring:GetAttribute("shares") == 3)
+    Close()
+
+    -- Without a controller or a right stick: nil, nothing captured.
+    mock.pad = false
+    Cast(2061, "nil")
+    H.Closed()
+    mock.pad = true
+end
+mock.SetCombat(false)
+mock.Engine(ring.SetAttribute, ring, "stick", nil)
+Cast(2061, "nil")
+H.Closed()
+mock.Event("GAME_PAD_CONFIGS_CHANGED")
+-- With the UI hidden nothing opens later.
+mock.Engine(UIParent.Hide, UIParent)
+Cast(2061, "nil")
+mock.Engine(UIParent.Show, UIParent)
+H.Closed()
+
+-- 2.1: the drawing. A share's parts sit at its angle; the fill covers it.
+local function Regions(test)
+    local found = {}
+    for _, frame in ipairs(mock.frames) do
+        if frame:IsVisible() then
+            for _, region in ipairs(frame.regions) do
+                if region.shown and test(region) then found[#found + 1] = region end
+            end
+        end
+    end
+    return found
+end
+local function Portraits()
+    local found = {}
+    for _, region in ipairs(Regions(function(region) return rawget(region, "portrait") end)) do
+        found[region.portrait] = region
+    end
+    return found
+end
+local function Strips()
+    return Regions(function(region) return rawget(region, "height") == 4 and rawget(region, "point") end)
+end
+local function Lines()
+    return Regions(function(region) return rawget(region, "from") end)
+end
+local function Degrees(x, y) return (90 - math.deg(math.atan2(y, x))) % 360 end
+local function Near(a, b) return math.abs((a - b + 180) % 360 - 180) < 0.5 end
+
+mock.group = "party"
+for size = 2, 5 do
+    Close()
+    Size(size)
+    Cast(2061)
+    local portraits = Portraits()
+    local count = 0
+    for _ in pairs(portraits) do count = count + 1 end
+    assert(count == size and #Lines() == size and #Strips() == 0, "shares for " .. size)
+    for share = 1, size do
+        local icon = portraits[units[share]]
+        local x, y = icon.point[4], icon.point[5] - 22
+        assert(Near(Degrees(x, y), (share - 1) * 360 / size), "share angle " .. share .. " of " .. size)
+        assert(H.Shown(H.names[units[share]]))
+        -- Within the space the fit reserves.
+        assert(math.abs(x) + 60 <= 295 and y + 46 <= 350 and y - 36 >= -385)
+    end
+    for share, line in ipairs(Lines()) do
+        assert(Near(Degrees(line.to[3], line.to[4]), (share - 0.5) * 360 / size), "divider " .. share)
+    end
+    -- The fill lies inside the aimed share and covers its area.
+    for share = 1, size do
+        Stick((share - 1) * 360 / size)
+        mock.Press(Key((share - 1) * 360 / size))
+        local area = 0
+        for _, strip in ipairs(Strips()) do
+            local x, y = strip.point[4], strip.point[5]
+            area = area + strip.width * strip.height
+            for _, edge in ipairs({ -0.49, 0, 0.49 }) do
+                local px = x + edge * strip.width
+                local off = (Degrees(px, y) - (share - 1) * 360 / size + 180) % 360 - 180
+                assert(math.abs(off) <= 180 / size + 0.01 and px * px + y * y <= 232 * 232 + 1,
+                    "fill outside share " .. share .. " of " .. size)
+            end
+        end
+        local expected = math.pi * 232 * 232 / size
+        assert(math.abs(area - expected) / expected < 0.02, "fill area " .. area .. " for " .. size)
+        assert(H.Shown(H.names[units[share]]))
+        Close()
+        Cast(2061)
+    end
+end
+-- It fits a 1280x800 screen: the whole layout stays inside, unscaled or not.
+local fitted = 0
+for _, frame in ipairs(mock.frames) do
+    if frame:IsVisible() and rawget(frame, "scale") then
+        fitted = fitted + 1
+        assert(frame.scale <= 1 and 735 * frame.scale <= 800)
+        local anchor = frame.parent.point
+        assert(math.abs(anchor[4]) + 295 * frame.scale <= 640)
+        assert(anchor[5] + 350 * frame.scale <= 400 and anchor[5] - 385 * frame.scale >= -400)
+    end
+end
+
+assert(fitted == 1, "no fitted wheel to measure")
+
+-- An eight-slot wheel opened afterwards shows nothing left over.
+H.Open("Full")
+assert(#Lines() == 0 and #Strips() == 0 and next(Portraits()) == nil)
+assert(not H.Shown("Ann") and not H.Shown("Spell 2061") and H.Shown("Slot 1"))
+assert(#Regions(function(region) return rawget(region, "portrait") end) == 0)
+for _, frame in ipairs(mock.frames) do
+    assert(not (frame:IsVisible() and rawget(frame, "value")), "a health bar is left over")
+end
+Close()
+
+-- 2.2: health. Restricted values are only passed on to the bar.
+local function Secret()
+    local value = newproxy(true)
+    local meta = getmetatable(value)
+    for _, name in ipairs({ "__add", "__sub", "__mul", "__div", "__mod", "__unm", "__lt", "__le",
+        "__concat", "__len", "__index", "__call", "__tostring" }) do
+        meta[name] = function() error("restricted value used: " .. name) end
+    end
+    mock.secrets[value] = true
+    return value
+end
+local function Bars()
+    local bars = {}
+    for _, frame in ipairs(mock.frames) do
+        if frame:IsVisible() and rawget(frame, "value") then bars[#bars + 1] = frame end
+    end
+    return bars
+end
+local function Listening()
+    for _, frame in ipairs(mock.frames) do
+        if frame.events.UNIT_HEALTH or frame.events.UNIT_MAXHEALTH then return true end
+    end
+    return false
+end
+for _, combat in ipairs({ false, true }) do
+    mock.SetCombat(combat)
+    Size(3)
+    assert(not Listening())
+    local health, max = Secret(), Secret()
+    mock.health, mock.maxHealth = { party1 = health }, { party1 = max }
+    Cast(2061)
+    assert(Listening() and #Bars() == 3)
+    local bar = Bars()[2]
+    assert(rawequal(bar.value, health) and rawequal(bar.max, max))
+    mock.health.party1 = Secret()
+    mock.Event("UNIT_HEALTH", "party1")
+    assert(rawequal(bar.value, mock.health.party1))
+    mock.maxHealth.party1 = Secret()
+    mock.Event("UNIT_MAXHEALTH", "party1")
+    assert(rawequal(bar.max, mock.maxHealth.party1))
+    mock.health.player = 40
+    mock.Event("UNIT_HEALTH", "player")
+    assert(Bars()[1].value == 40)
+    mock.Event("UNIT_HEALTH", "target")
+
+    -- Dead members are marked and stay selectable.
+    assert(not H.Shown("Dead"))
+    mock.dead.party1 = true
+    mock.Event("UNIT_HEALTH", "party1")
+    assert(H.Shown("Dead") and Portraits().party1.desaturated)
+    local picked = Flick(120)
+    assert(#picked == 1 and picked[1].unit == "party1")
+
+    -- Closed, nothing is followed; a new opening reads afresh.
+    assert(not Listening())
+    mock.dead.party1 = nil
+    Cast(2061)
+    assert(Listening() and not H.Shown("Dead") and not Portraits().party1.desaturated)
+    Close()
+    assert(not Listening())
+    -- A withheld death state is left out.
+    local state = Secret()
+    mock.dead.party1 = state
+    Cast(2061)
+    assert(not H.Shown("Dead"))
+    Close()
+    mock.dead, mock.health, mock.maxHealth = {}, {}, {}
+    -- Another UI takes the input in combat: nothing is followed or drawn.
+    if combat then
+        Cast(2061)
+        mock.Engine(H.blocker.Show, H.blocker)
+        H.Trigger("Gamepad.ShowMainMenu")
+        assert(ring:IsShown() and not H.Drawn() and not Listening())
+        assert(#Flick(120) == 0)
+        Cast(2061, "closed")
+        mock.Engine(H.blocker.Hide, H.blocker)
+        H.Closed()
+    end
+end
+
+io.write("secure party: ok\n")
