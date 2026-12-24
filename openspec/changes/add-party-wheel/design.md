@@ -52,13 +52,13 @@ Static evidence, from Forever `1.60.1 (71619)`, revision `2b3f09328bec9bc7ccc08a
 - **Rank.** Pass on the slot's own spell ID, so the pressed rank is cast.
 - **Shares.** On opening, a snippet counts existing party positions, lists them clockwise after the player and stores the count. The `steer` snippet uses that count instead of eight; other wheels store eight.
 - **Aim guard.** A guard comparing slot numbers cannot work with two halves. Remember where the stick last aimed, as a direction, and refuse a turn beyond 135 degrees (a cosine below -0.7071) without a new direction press. Use it for every wheel, so there is one rule. The old guard allowed two of eight slots, turns of up to 135 degrees, so eight-slot wheels accept every turn they accepted before; a turn of exactly 135 degrees from a diagonal stays refused. A spring back past center, about 180 degrees, is refused for any number of shares.
-- **Drawing.** Lay out portrait, name and health bar from the share's angle. The stock highlight wedge fits an eighth of the circle, so fill the aimed share with thin addon-owned strips and draw divider lines. The spell's name stands under the title, so a switch shows.
+- **Drawing.** Lay out portrait, name and health bar from the share's angle. The stock highlight wedge fits an eighth of the circle, so fill the aimed share with thin addon-owned strips. The stock ring, atlas `gamepad-radial-menu-wheelbg` (`GamepadRadial.xml`), bakes its eight spokes into one texture with the disc and rims, and the pinned source names no variant without them. A party wheel therefore hides it and draws the dark band in strips and both rims and one spoke per share as stacked lines, with sizes and colours measured from a client screenshot. A circle mask cannot leave the hub open, and addon-shipped art was not needed. The hub is no longer highlighted. Other wheels show the stock art. The spell's name stands under the title, so a switch shows.
 - **Health.** Give each share a status bar and pass `UnitHealthMax` and `UnitHealth` straight through without comparing or formatting them. Update on `UNIT_HEALTH` and `UNIT_MAXHEALTH` while the wheel is visible. Use `UnitIsDeadOrGhost` for the dead mark.
 - **Switch.** One toggle through `RegisterSettings`, stored in `DeckPartyDB`. Outside combat it writes one attribute and, switching off, closes its open wheel; in combat it waits for the end.
 
 ## Risks / Trade-offs
 
-- [Wrapping Blizzard's buttons may cause taint or blocked actions] → Wrap only outside combat, write no Lua fields or attributes on those buttons, and let every unhandled press through unchanged. Lua mocks cannot prove this.
+- [Wrapping Blizzard's buttons may cause taint or blocked actions] → Wrap only outside combat, write no Lua fields on those buttons, only the three attributes of a taken press from the secure snippet, and let every unhandled press through unchanged. Lua mocks cannot prove this.
 - [Another UI may own input when the wheel is asked for in combat] → The existing lost-wheel rule applies: the press is used up, nothing is cast, and one press of B frees the controls.
 - [With three or five people, straight down is the border between two shares] → Follows from the player at the top and even shares. The highlight shows who is aimed at before letting go.
 - [Directions change when the party's size changes] → Accepted by the user with the layout.
@@ -82,12 +82,30 @@ A throwaway addon ran in one party fight on 2026-12-24, on `1.60.1 (71619)`, wit
 - The wrap took on all 28 pageable buttons. In combat, one press of a party spell showed the panel and a second hid it. An attack still cast, as the player reported. No blocked action or addon error was logged.
 - `UnitHealth` was secret for every unit, and `UnitHealthMax` for party members. The bars still followed health, as the player reported.
 - `UnitPlayerOrPetInParty("player")` was true in a snippet; with an enemy or no target, `"target"` was false.
+- ControllerForever may have been running during this trial: its saved state was enabled when the session ended. As it wraps the same buttons, the trial does not show the wrap working alone.
 - The spell list held heals, shields, buffs and Cure Disease, all with their ranks, plus Mind Vision. Resurrection and Dispel Magic were absent; whether the character knew them was not recorded. `C_Spell.IsSpellInRange` documents nil for a missing or invalid target, and the player is no valid target for a resurrection; for dispels nothing shows what it answers. Both are therefore named (see Spell list).
+
+## In-game result
+
+The user tried the installed party wheel on 2026-12-24, with ControllerForever off, and reported:
+
+- Casting works while the bar-switching trigger is held.
+- The heal lands on the picked member, and the enemy target stays.
+- With yourself, a party member or a pet targeted, the heal casts directly.
+- Dispel Magic without an enemy target works.
+- Names, health bars and highlight are readable.
+- Aiming in the existing wheels feels the same.
+- No blocked-action message appeared while attacking and changing bars in combat.
+
+One fault: with three people, the stock ring's eight spokes showed behind the three shares, so the wheel read as eight compartments. The user's decision is as many evenly spaced compartments as party members (see Drawing).
 
 ## Assumptions
 
+Accepted by the user, not observed:
+
+- A resurrection works through the wheel. It was not tried, because nobody died.
+
 Not observed in the client:
 
-- The wrap works together with DeckCentered's ring and its stick capture, also while the modifier of the pressed slot is still held; the trial only toggled a panel.
-- `UnitPlayerOrPetInParty("target")` is true when the target is the player, a party member or a party pet. The trial was not run with those targets.
+- The addon-drawn band, rims and spokes look like the stock ring and stay readable at 1280x800.
 - The names `DeckParty` and `layout = "party"` are proposals.

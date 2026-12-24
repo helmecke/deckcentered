@@ -87,10 +87,21 @@ local function RadialCenter()
 end
 
 -- Party wheels: even shares of the full circle, the first centered at the top
--- and the rest clockwise. The stock wedge only covers an eighth.
-local SHARE_RADIUS = 232  -- the wheel art's disc
+-- and the rest clockwise. The stock wedge only covers an eighth, and the stock
+-- ring (gamepad-radial-menu-wheelbg) has its eight spokes baked in, so a party
+-- wheel draws its own dark band, rims and spokes, sized like that art.
+local RIM_INNER = 68      -- middle of the inner rim; the hub inside stays open
+local RIM_OUTER = 229     -- middle of the outer rim
+local RIM_SEGMENTS = 72
 local SHARE_CENTER = 140  -- portrait, name and health bar
-local SHARE_ROW = 4       -- height of one strip of the highlight
+local SHARE_ROW = 4       -- height of one strip of the band and highlight
+-- The stock metalwork from below: frame, groove, metal and its light edge.
+local STROKES = {
+    { 16, 0.2, 0.18, 0.13 },
+    { 10, 0.03, 0.03, 0.02 },
+    { 6, 0.38, 0.34, 0.26 },
+    { 2, 0.55, 0.5, 0.39 },
+}
 local DEAD = { 1, 0.3, 0.3 }
 
 local function ShareAngle(index, count)
@@ -100,7 +111,7 @@ end
 -- Where the horizontal line at y crosses a share of at most half the disc: it
 -- lies between the two edge angles and inside the circle.
 local function ShareStrip(low, high, y)
-    local half = math.sqrt(SHARE_RADIUS * SHARE_RADIUS - y * y)
+    local half = math.sqrt(RIM_OUTER * RIM_OUTER - y * y)
     local left, right = -half, half
     -- Each edge is a * x + b >= 0.
     for _, edge in ipairs({
@@ -119,6 +130,53 @@ local function ShareStrip(low, high, y)
     if right > left then return left, right end
 end
 
+-- One row of an area of the band, split around the open hub, using the pool's
+-- textures from "used" on. No stock art or circle mask has that shape.
+local function Row(frame, ring, pool, used, left, right, y, layer, sublevel, color)
+    local pieces = { { left, right } }
+    if math.abs(y) < RIM_INNER then
+        local hole = math.sqrt(RIM_INNER * RIM_INNER - y * y)
+        pieces = { { left, math.min(right, -hole) }, { math.max(left, hole), right } }
+    end
+    for _, piece in ipairs(pieces) do
+        local width = piece[2] - piece[1]
+        if width > 0 then
+            used = used + 1
+            local strip = pool[used]
+            if not strip then
+                strip = frame:CreateTexture(nil, layer, nil, sublevel)
+                strip:SetColorTexture(unpack(color))
+                pool[used] = strip
+            end
+            strip:SetSize(width, SHARE_ROW)
+            strip:ClearAllPoints()
+            strip:SetPoint("CENTER", ring, "CENTER", (piece[1] + piece[2]) / 2, y)
+            strip:Show()
+        end
+    end
+    return used
+end
+
+-- One straight piece of metalwork, its strokes stacked so that joints merge.
+local function Metal(frame, lines)
+    for level, stroke in ipairs(STROKES) do
+        if not lines[level] then
+            local line = frame:CreateLine(nil, "OVERLAY", nil, level - 6)
+            line:SetThickness(stroke[1])
+            line:SetColorTexture(stroke[2], stroke[3], stroke[4], 1)
+            lines[level] = line
+        end
+    end
+    return lines
+end
+
+local function Span(ring, lines, fromAngle, fromRadius, toAngle, toRadius)
+    for _, line in ipairs(lines) do
+        line:SetStartPoint("CENTER", ring, math.cos(fromAngle) * fromRadius, math.sin(fromAngle) * fromRadius)
+        line:SetEndPoint("CENTER", ring, math.cos(toAngle) * toRadius, math.sin(toAngle) * toRadius)
+    end
+end
+
 -- The party drawing on ring: show(units) lays the shares out, highlight(pick)
 -- fills one. Health is followed while it is visible.
 local function CreateShares(ring)
@@ -128,6 +186,19 @@ local function CreateShares(ring)
 
     local strips, dividers, members = {}, {}, {}
     local units, count = {}, 0
+
+    -- The ring without its spokes, the same for every party.
+    local band, used = {}, 0
+    for y = -RIM_OUTER + SHARE_ROW / 2, RIM_OUTER, SHARE_ROW do
+        local half = math.sqrt(RIM_OUTER * RIM_OUTER - y * y)
+        used = Row(frame, ring, band, used, -half, half, y, "ARTWORK", 0, { 0, 0, 0, 0.55 })
+    end
+    for _, radius in ipairs({ RIM_INNER, RIM_OUTER }) do
+        for index = 1, RIM_SEGMENTS do
+            local step = 2 * math.pi / RIM_SEGMENTS
+            Span(ring, Metal(frame, {}), (index - 1) * step, radius, index * step, radius)
+        end
+    end
 
     local function Member(index)
         if members[index] then return members[index] end
@@ -217,21 +288,14 @@ local function CreateShares(ring)
                 Health(index)
             end
         end
-        -- One divider on each share's clockwise edge.
+        -- A spoke on each share's clockwise edge, from rim to rim.
         for index = 1, math.max(count, #dividers) do
-            local line = dividers[index]
-            if not line then
-                line = frame:CreateLine(nil, "OVERLAY", nil, -1)
-                line:SetThickness(3)
-                line:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.6)
-                dividers[index] = line
+            dividers[index] = Metal(frame, dividers[index] or {})
+            for _, line in ipairs(dividers[index]) do
+                line:SetShown(index <= count)
             end
-            line:SetShown(index <= count)
-            if index <= count then
-                local angle = ShareAngle(index, count) - math.pi / count
-                line:SetStartPoint("CENTER", ring, math.cos(angle) * 40, math.sin(angle) * 40)
-                line:SetEndPoint("CENTER", ring, math.cos(angle) * SHARE_RADIUS, math.sin(angle) * SHARE_RADIUS)
-            end
+            local angle = ShareAngle(index, count) - math.pi / count
+            Span(ring, dividers[index], angle, RIM_INNER, angle, RIM_OUTER)
         end
         frame:Show()
     end
@@ -240,20 +304,11 @@ local function CreateShares(ring)
         local middle = pick and ShareAngle(pick, count)
         local used = 0
         if pick then
-            for y = -SHARE_RADIUS + SHARE_ROW / 2, SHARE_RADIUS, SHARE_ROW do
+            for y = -RIM_OUTER + SHARE_ROW / 2, RIM_OUTER, SHARE_ROW do
                 local left, right = ShareStrip(middle - math.pi / count, middle + math.pi / count, y)
                 if left then
-                    used = used + 1
-                    local strip = strips[used]
-                    if not strip then
-                        strip = frame:CreateTexture(nil, "OVERLAY", nil, -2)
-                        strip:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.25)
-                        strips[used] = strip
-                    end
-                    strip:SetSize(right - left, SHARE_ROW)
-                    strip:ClearAllPoints()
-                    strip:SetPoint("CENTER", ring, "CENTER", (left + right) / 2, y)
-                    strip:Show()
+                    used = Row(frame, ring, strips, used, left, right, y, "OVERLAY", -6,
+                        { GOLD[1], GOLD[2], GOLD[3], 0.25 })
                 end
             end
         end
@@ -408,6 +463,7 @@ function ns.CreateWheelRing()
     local function Party(data, entries, spellName, close)
         shares = shares or CreateShares(ring)
         sharing = true
+        wheel:Hide()
         highlight:Hide()
         for _, slot in ipairs(slots) do
             slot.icon:Hide()
@@ -429,6 +485,7 @@ function ns.CreateWheelRing()
         if sharing then
             sharing = false
             shares.frame:Hide()
+            wheel:Show()
         end
         local page = data.pages[position]
         header:SetText(data.title)

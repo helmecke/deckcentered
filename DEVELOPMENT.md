@@ -503,7 +503,12 @@ Static evidence from the same revision:
 
 One party fight on 71619 showed that the wrap takes on the 28 pageable buttons
 and stops presses without a logged error, and that health bars follow secret
-values. It did not cover the wheel itself on those presses.
+values. It did not cover the wheel itself on those presses. The installed wheel
+was later tried on those presses; see the change's `design.md`.
+
+The stock ring atlas `gamepad-radial-menu-wheelbg` has its eight spokes baked
+in (`Blizzard_Gamepad/UI/Radials/GamepadRadial.xml`), so a party wheel hides it
+and draws its own band, rims and spokes (`WheelRing.lua`).
 
 ## Check the checkout
 

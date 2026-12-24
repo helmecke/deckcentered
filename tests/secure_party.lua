@@ -351,24 +351,50 @@ local function Portraits()
     end
     return found
 end
-local function Strips()
-    return Regions(function(region) return rawget(region, "height") == 4 and rawget(region, "point") end)
+-- The addon's thin rows: gold is the highlight, black the dark band.
+local function Rows(red)
+    return Regions(function(region)
+        return rawget(region, "height") == 4 and rawget(region, "point") and region.color[1] == red
+    end)
 end
+local function Strips() return Rows(1) end
 local function Lines()
     return Regions(function(region) return rawget(region, "from") end)
 end
 local function Degrees(x, y) return (90 - math.deg(math.atan2(y, x))) % 360 end
 local function Near(a, b) return math.abs((a - b + 180) % 360 - 180) < 0.5 end
+local function Radius(point) return math.sqrt(point[3] * point[3] + point[4] * point[4]) end
+-- Lines along a radius are spokes, the others make up the two rims.
+local function Metalwork()
+    local spokes, rims = {}, {}
+    for _, line in ipairs(Lines()) do
+        local from = Degrees(line.from[3], line.from[4])
+        local found = Near(from, Degrees(line.to[3], line.to[4])) and spokes or rims
+        found[#found + 1] = line
+    end
+    return spokes, rims
+end
+-- The stock eight-slot art: its ring with the spokes, wedge and slot icons.
+local function SlotArt()
+    return #Regions(function(region)
+        return rawget(region, "atlas") == "gamepad-radial-menu-wheelbg"
+            or rawget(region, "atlas") == "gamepad-radial-menu-selected"
+            or rawget(region, "width") == 38 and rawget(region, "height") == 38
+    end)
+end
+local INNER, OUTER = 68, 229
 
 mock.group = "party"
 for size = 2, 5 do
     Close()
+    mock.SetCombat(size % 2 == 0)
     Size(size)
     Cast(2061)
     local portraits = Portraits()
     local count = 0
     for _ in pairs(portraits) do count = count + 1 end
-    assert(count == size and #Lines() == size and #Strips() == 0, "shares for " .. size)
+    assert(count == size and #Strips() == 0, "shares for " .. size)
+    assert(SlotArt() == 0, "the eight-slot art shows with " .. size)
     for share = 1, size do
         local icon = portraits[units[share]]
         local x, y = icon.point[4], icon.point[5] - 22
@@ -377,9 +403,33 @@ for size = 2, 5 do
         -- Within the space the fit reserves.
         assert(math.abs(x) + 60 <= 295 and y + 46 <= 350 and y - 36 >= -385)
     end
-    for share, line in ipairs(Lines()) do
-        assert(Near(Degrees(line.to[3], line.to[4]), (share - 0.5) * 360 / size), "divider " .. share)
+    -- As many spokes as shares, on the shares' edges, from rim to rim.
+    local spokes, rims = Metalwork()
+    local layers = #spokes / size
+    assert(layers == 4, ("%d spoke lines for %d shares"):format(#spokes, size))
+    local at = {}
+    for _, line in ipairs(spokes) do
+        local angle = Degrees(line.to[3], line.to[4])
+        local share = math.floor(angle * size / 360 + 0.5 + 0.5)
+        assert(Near(angle, (share - 0.5) * 360 / size), "spoke at " .. angle .. " of " .. size)
+        assert(math.abs(Radius(line.from) - INNER) < 0.01 and math.abs(Radius(line.to) - OUTER) < 0.01,
+            "spoke length")
+        at[share] = (at[share] or 0) + 1
     end
+    for share = 1, size do assert(at[share] == layers, "spoke missing at share " .. share) end
+    local turn = { [INNER] = 0, [OUTER] = 0 }
+    for _, line in ipairs(rims) do
+        local radius = math.floor(Radius(line.from) + 0.5)
+        assert(turn[radius] and math.abs(Radius(line.to) - radius) < 0.01, "stray line")
+        turn[radius] = turn[radius] + (Degrees(line.from[3], line.from[4]) - Degrees(line.to[3], line.to[4])) % 360
+    end
+    assert(math.abs(turn[INNER] - 360 * layers) < 0.1 and math.abs(turn[OUTER] - 360 * layers) < 0.1,
+        "a rim is not whole")
+    -- The dark band lies between the rims.
+    local band = 0
+    for _, row in ipairs(Rows(0)) do band = band + row.width * row.height end
+    local whole = math.pi * (OUTER * OUTER - INNER * INNER)
+    assert(math.abs(band - whole) / whole < 0.02, "band area " .. band)
     -- The fill lies inside the aimed share and covers its area.
     for share = 1, size do
         Stick((share - 1) * 360 / size)
@@ -391,11 +441,12 @@ for size = 2, 5 do
             for _, edge in ipairs({ -0.49, 0, 0.49 }) do
                 local px = x + edge * strip.width
                 local off = (Degrees(px, y) - (share - 1) * 360 / size + 180) % 360 - 180
-                assert(math.abs(off) <= 180 / size + 0.01 and px * px + y * y <= 232 * 232 + 1,
-                    "fill outside share " .. share .. " of " .. size)
+                local square = px * px + y * y
+                assert(math.abs(off) <= 180 / size + 0.01 and square <= OUTER * OUTER + 1
+                    and square >= INNER * INNER - 1, "fill outside share " .. share .. " of " .. size)
             end
         end
-        local expected = math.pi * 232 * 232 / size
+        local expected = math.pi * (OUTER * OUTER - INNER * INNER) / size
         assert(math.abs(area - expected) / expected < 0.02, "fill area " .. area .. " for " .. size)
         assert(H.Shown(H.names[units[share]]))
         Close()
@@ -415,10 +466,13 @@ for _, frame in ipairs(mock.frames) do
 end
 
 assert(fitted == 1, "no fitted wheel to measure")
+mock.SetCombat(false)
 
 -- An eight-slot wheel opened afterwards shows nothing left over.
 H.Open("Full")
-assert(#Lines() == 0 and #Strips() == 0 and next(Portraits()) == nil)
+assert(#Lines() == 0 and #Strips() == 0 and #Rows(0) == 0 and next(Portraits()) == nil)
+-- And has its own art back: the ring and eight icons.
+assert(SlotArt() == 9, "eight-slot art: " .. SlotArt())
 assert(not H.Shown("Ann") and not H.Shown("Spell 2061") and H.Shown("Slot 1"))
 assert(#Regions(function(region) return rawget(region, "portrait") end) == 0)
 for _, frame in ipairs(mock.frames) do

@@ -106,6 +106,7 @@ local function Region(frame)
         SetStartPoint = function(self, ...) self.from = { ... } end,
         SetEndPoint = function(self, ...) self.to = { ... } end,
         SetAtlas = function(self, atlas) self.atlas = atlas end,
+        SetColorTexture = function(self, ...) self.color = { ... } end,
         SetTexture = function(self, texture) self.texture = texture end,
         SetDesaturated = function(self, grey) self.desaturated = grey end,
         SetTextColor = function(self, red) self.red = red end,
