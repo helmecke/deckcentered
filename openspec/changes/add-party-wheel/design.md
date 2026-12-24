@@ -70,11 +70,19 @@ Static evidence, from Forever `1.60.1 (71619)`, revision `2b3f09328bec9bc7ccc08a
 
 Ship DeckCentered and DeckParty together. DeckParty checks that party wheels are supported and stays inactive with an older DeckCentered. To roll back, remove DeckParty; the hooks last only until a reload.
 
+## Client trial
+
+A throwaway addon ran in one party fight on 2026-12-24, on `1.60.1 (71619)`, with three people and a priest. It wrapped the same buttons and toggled a plain protected panel.
+
+- The wrap took on all 28 pageable buttons. In combat, one press of a party spell showed the panel and a second hid it. An attack still cast, as the player reported. No blocked action or addon error was logged.
+- `UnitHealth` was secret for every unit, and `UnitHealthMax` for party members. The bars still followed health, as the player reported.
+- `UnitPlayerOrPetInParty("player")` was true in a snippet; with an enemy or no target, `"target"` was false.
+- The spell list held heals, shields, buffs and Cure Disease, all with their ranks, plus Mind Vision. Resurrection and Dispel Magic were absent; whether the character knew them was not recorded.
+
 ## Assumptions
 
-None of these has been observed in the client:
+Not observed in the client:
 
-- The wrap works on the native bars in combat with DeckCentered's ring. If it fails, this approach fails.
-- Status bars draw restricted health values in combat. If not, the bar is omitted as the spec allows, and the user should hear of it because they chose health bars.
-- `UnitPlayerOrPetInParty` is true for the player's own unit. If not, targeting yourself opens the wheel, contrary to the confirmed summary, and needs the user's decision.
+- The wrap works together with DeckCentered's ring and its stick capture; the trial only toggled a panel.
+- `UnitPlayerOrPetInParty("target")` is true when the target is the player, a party member or a party pet. The trial was not run with those targets.
 - The names `DeckParty` and `layout = "party"` are proposals.
