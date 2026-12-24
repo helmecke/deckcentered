@@ -65,6 +65,8 @@ Static evidence, from Forever `1.60.1 (71619)`, revision `2b3f09328bec9bc7ccc08a
 - [ControllerForever's matching option would hook the same presses] → Document it. DeckCentered does not detect or change other addons.
 - [A mouse click on a gamepad bar slot also opens the wheel] → Snippets cannot tell it from a press. Accepted, as aiming needs the controller anyway.
 - [A mouse press whose release never arrives and starts no drag, such as a button hidden while held] → Its mark stays, and that button's next release does nothing: one mouse click may be lost. No wrap sees the mouse go down.
+- [The pad presses a slot whose taken mouse press is still held] → That pad press does nothing. Accepted: nothing is cast wrongly, and it takes both inputs on one slot at once.
+- [Quick Keybind mode starts while a taken press is held] → Blizzard's handler would see the release as a key named `deckparty`. Accepted as remote; whether the game can get there is unverified.
 - [The pad's mapping loses its right stick during combat] → The press is taken and no wheel can aim, so it is used up. Accepted: the `controller-wheel` spec treats combat wheels this way. No workaround.
 - [The client refuses to switch `GamePadStickAxisButtons`] → The same outcome and the same acceptance: the wheel cannot be aimed.
 - [Changing the aim guard could regress existing wheels] → Keep the existing picking tests unchanged and passing.
