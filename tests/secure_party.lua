@@ -43,7 +43,11 @@ mock.SetCombat(false)
 local launcher = assert(DeckCenteredWheel_Party)
 Refused("RegisterWheel", Spec())
 assert(DeckCentered:UpdateWheel(Spec({ title = "Friends" })))
-for _, window in ipairs(H.ring.children) do assert(window.name ~= "DeckCenteredWheel_Party") end
+-- Registering adds nothing to Custom.
+mock.Macro("DeckCenteredCustomWheelLauncher")
+assert(ring:IsShown() and H.Shown("No addon windows are registered") and not H.Shown("Friends"))
+mock.Tap("PAD2")
+H.Closed()
 
 local eight = {}
 for slot = 1, 8 do eight[slot] = { title = "Slot " .. slot, icon = slot, spell = 100 + slot } end
