@@ -24,7 +24,7 @@ Technical decisions by the implementing agent:
 
 ## Risks / Trade-offs
 
-- Renamed folders start with default settings until the player copies the old SavedVariables files → documented in the module READMEs and the hand-over.
+- Renamed folders start with default settings until the player copies the old SavedVariables files → documented in the root README and the hand-over.
 - Old installed folders would run beside the new ones and hook the same things → the player removes them.
 - Icon art and grouping are shown only by the client → verified from client source, not seen in game.
 

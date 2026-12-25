@@ -116,6 +116,8 @@ local function Boot(saved, reject)
         return true
     end
     DeckCentered = host
+    -- The module has no settings page of its own: any use of Settings fails.
+    Settings = setmetatable({}, { __index = function(_, key) error("the module used Settings." .. key) end })
     UIParent = New()
     UIParent:SetSize(1280, 800)
     GameTooltip = New(UIParent)
@@ -177,9 +179,10 @@ local function Native(panel)
     assert(not panel:IsShown() and not lastAnimation:IsPlaying(), "clear card and release native")
 end
 
--- No Settings global: the module has no page of its own.
+local toc = assert(io.open("DeckCentered_Tooltip/DeckCentered_Tooltip.toc", "r")):read("*a")
+assert(toc:find("## Dependencies: DeckCentered", 1, true))
 local event, panel, toggle, placement = Boot()
-assert(toggle.get() and not Settings and not ImprovedForever and not Spoken)
+assert(toggle.get() and not ImprovedForever and not Spoken)
 assert(DeckCentered.spec.id == "DeckTooltip" and DeckCentered.spec.name == "DeckCentered: Tooltip")
 assert(toggle.category == "display" and placement.category == "display")
 assert(placement.label == DeckCentered.spec.name)

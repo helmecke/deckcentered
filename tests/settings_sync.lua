@@ -158,6 +158,7 @@ local ns = {
 assert(loadfile("DeckCentered/Locales.lua"))("DeckCentered", ns)
 assert(loadfile("DeckCentered/ScreenPlacement.lua"))("DeckCentered", ns)
 assert(loadfile("DeckCentered/SettingsRegistry.lua"))("DeckCentered", ns)
+assert(DeckCentered.ScreenPlacement == ns.ScreenPlacement, "our modules place with the core's helper")
 assert(loadfile("DeckCentered/InputState.lua"))("DeckCentered", ns)
 ns.GamepadModeEnabled = function() return true end
 ns.NativeInputBlocked = function() return SettingsPanel:IsShown() end
