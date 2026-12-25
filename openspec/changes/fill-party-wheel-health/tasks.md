@@ -10,9 +10,9 @@
 
 ## 2. Border, names and aim
 
-- [ ] 2.1 Order fill, outline, portrait and text by frame level, and make names white with a dark outline; verify the levels, font flags and positions in Lua, and that the layout still fits 1280x800.
-- [ ] 2.2 Replace the gold tint with the gold outline; verify for two to five people that it lies just inside the aimed share only, moves with the aim, disappears without one, and tints no share.
-- [ ] 2.3 Remove the code left unused by the bar and the gold rows; verify that eight-slot wheels opened after a party wheel show nothing left over, and that the plain ring without the atlas still draws.
+- [x] 2.1 Order fill, outline, portrait and text by frame level, and make names white with a dark outline; verify the levels, font flags and positions in Lua, and that the layout still fits 1280x800.
+- [x] 2.2 Replace the gold tint with the gold outline; verify for two to five people that it lies just inside the aimed share only, moves with the aim, disappears without one, and tints no share.
+- [x] 2.3 Remove the code left unused by the bar and the gold rows; verify that eight-slot wheels opened after a party wheel show nothing left over, and that the plain ring without the atlas still draws.
 
 ## 3. Documentation and integration
 

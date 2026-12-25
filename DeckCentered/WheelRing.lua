@@ -98,40 +98,19 @@ local SPOKE_HALF = 13     -- degrees each side of a spoke, its bevels included
 local PLAIN_HALF = 22.5 - SPOKE_HALF  -- plain art each side of a stock middle
 local CUT_INNER = 50      -- inside the open hub
 local CUT_OUTER = 258     -- past the rim, so a sector's chord never cuts it
--- The highlight stays within the rims and off the spokes.
+-- The fill and the outline stay within the rims and off the spokes.
 local FILL_INNER, FILL_OUTER, FILL_GAP = 73, 226, 4
 local SHARE_CENTER = 150  -- portrait and name, mid depth
-local SHARE_ROW = 2       -- height of one strip of the highlight
+local SHARE_ROW = 2       -- height of one strip of the plain ring's band
 local DEAD = { 1, 0.3, 0.3 }
 local LEVELS = 25         -- fill steps of a share's health, 4% each
 local SLICE = 12          -- widest quad, degrees
 local FILL_ALPHA = 0.75   -- lets the ring art show through
+local OUTLINE = 5         -- width of the aimed share's gold outline
 local GREEN = { r = 0.1, g = 0.8, b = 0.2 }  -- when the class is withheld
 
 local function ShareAngle(index, count)
     return math.pi / 2 - (index - 1) * 2 * math.pi / count
-end
-
--- Where the horizontal line at y crosses the highlight of a share of at most
--- half the disc: inside the circle and FILL_GAP inside both edge angles.
-local function ShareStrip(low, high, y)
-    local half = math.sqrt(FILL_OUTER * FILL_OUTER - y * y)
-    local left, right = -half, half
-    -- Each edge is the distance a * x + b into the share.
-    for _, edge in ipairs({
-        { -math.sin(low), math.cos(low) * y },
-        { math.sin(high), -math.cos(high) * y },
-    }) do
-        local a, b = edge[1], edge[2]
-        if a > 1e-6 then
-            left = math.max(left, (FILL_GAP - b) / a)
-        elseif a < -1e-6 then
-            right = math.min(right, (FILL_GAP - b) / a)
-        elseif b < FILL_GAP then
-            return
-        end
-    end
-    if right > left then return left, right end
 end
 
 -- One row of an area around the open hub, using the pool's textures from
@@ -290,22 +269,33 @@ local function SharePoint(index, count, across, radius, gap)
     return Point((index - 1) * 360 / count + across * half, radius)
 end
 
+-- How many quads a share's arc takes, and the radius of their hub corners:
+-- pushed out, so that no chord cuts inside FILL_INNER.
+local function Slices(count)
+    local slices = math.ceil(360 / count / SLICE)
+    return slices, FILL_INNER / math.cos(math.rad(180 / count / slices))
+end
+
+-- The pool's plain quad "index", made on frame when first needed.
+local function Quad(frame, pool, index)
+    local quad = pool[index]
+    if not quad then
+        quad = frame:CreateTexture(nil, "OVERLAY")
+        quad:SetSize(WHEEL_WIDTH, WHEEL_HEIGHT)
+        quad:SetPoint("CENTER", frame, "CENTER")
+        -- Snapping moves shared edges apart.
+        quad:SetSnapToPixelGrid(false)
+        quad:SetTexelSnappingBias(0)
+        pool[index] = quad
+    end
+    return quad
+end
+
 -- Fills a level's textures with a share from the hub out to "outer".
 local function Level(frame, pool, index, count, outer)
-    local slices = math.ceil(360 / count / SLICE)
-    -- Push the hub corners out, so that no chord cuts inside FILL_INNER.
-    local inner = FILL_INNER / math.cos(math.rad(180 / count / slices))
+    local slices, inner = Slices(count)
     for slice = 1, slices do
-        local quad = pool[slice]
-        if not quad then
-            quad = frame:CreateTexture(nil, "OVERLAY")
-            quad:SetSize(WHEEL_WIDTH, WHEEL_HEIGHT)
-            quad:SetPoint("CENTER", frame, "CENTER")
-            -- Snapping moves shared edges apart.
-            quad:SetSnapToPixelGrid(false)
-            quad:SetTexelSnappingBias(0)
-            pool[slice] = quad
-        end
+        local quad = Quad(frame, pool, slice)
         for vertex = 1, 4 do
             local across = 2 * (slice - (vertex % 2 == 1 and 1 or 0)) / slices - 1
             Place(quad, vertex, SharePoint(index, count, across, vertex <= 2 and inner or outer, FILL_GAP))
@@ -341,13 +331,23 @@ local function ClassColor(unit)
 end
 
 -- The party drawing on ring: show(units) lays the shares out, highlight(pick)
--- fills one. Health is followed while it is visible.
+-- outlines one. Health is followed while it is visible.
 local function CreateShares(ring)
     local frame = CreateFrame("Frame", nil, ring)
     frame:SetAllPoints(ring)
     frame:Hide()
+    -- From back to front, all in one draw layer: the ring art, the fill, the
+    -- outline, then portraits and text.
+    local base = ring:GetFrameLevel()
+    frame:SetFrameLevel(base + 1)
+    local outline = CreateFrame("Frame", nil, frame)
+    outline:SetAllPoints(ring)
+    outline:SetFrameLevel(base + 3)
+    local top = CreateFrame("Frame", nil, frame)
+    top:SetAllPoints(ring)
+    top:SetFrameLevel(base + 4)
 
-    local strips, members = {}, {}
+    local lines, members = {}, {}
     local units, count, laid = {}, 0, nil
     local art = CreatePartyRing(ring)
     local curves = Curves()
@@ -355,25 +355,29 @@ local function CreateShares(ring)
     local function Member(index)
         if members[index] then return members[index] end
         local member = {}
-        member.icon = frame:CreateTexture(nil, "OVERLAY", nil, 0)
+        member.icon = top:CreateTexture(nil, "OVERLAY", nil, 0)
         member.icon:SetSize(48, 48)
-        local mask = frame:CreateMaskTexture()
+        local mask = top:CreateMaskTexture()
         mask:SetAllPoints(member.icon)
         mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
         member.icon:AddMaskTexture(mask)
-        member.name = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        member.name:SetShadowOffset(1, -1)
+        member.name = top:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        local font, size = member.name:GetFont()
+        member.name:SetFont(font --[[@as string]], size, "OUTLINE")
+        member.name:SetTextColor(1, 1, 1)
         member.name:SetSize(120, 16)
         member.name:SetMaxLines(1)
         member.fill = CreateFrame("Frame", nil, frame)
         member.fill:SetAllPoints(ring)
+        member.fill:SetFrameLevel(base + 2)
         member.levels = {}
-        for level = 1, LEVELS do
+        for step = 1, LEVELS do
             local levelFrame = CreateFrame("Frame", nil, member.fill)
             levelFrame:SetAllPoints(ring)
-            member.levels[level] = { frame = levelFrame, quads = {} }
+            levelFrame:SetFrameLevel(base + 2)
+            member.levels[step] = { frame = levelFrame, quads = {} }
         end
-        member.dead = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        member.dead = top:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         member.dead:SetPoint("CENTER", member.icon)
         member.dead:SetText(ns.labels.wheelDead)
         member.dead:SetTextColor(unpack(DEAD))
@@ -462,22 +466,30 @@ local function CreateShares(ring)
         frame:Show()
     end
 
+    -- The aimed share's gold outline: two arcs and two sides.
     local function Highlight(pick)
-        local middle = pick and ShareAngle(pick, count)
         local used = 0
+        local function Edge(across1, gap1, across2, gap2, near, far)
+            used = used + 1
+            local quad = Quad(outline, lines, used)
+            quad:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 1)
+            Place(quad, 1, SharePoint(pick, count, across1, near, gap1))
+            Place(quad, 2, SharePoint(pick, count, across2, near, gap2))
+            Place(quad, 3, SharePoint(pick, count, across1, far, gap1))
+            Place(quad, 4, SharePoint(pick, count, across2, far, gap2))
+            quad:Show()
+        end
         if pick then
-            for y = -FILL_OUTER + SHARE_ROW / 2, FILL_OUTER, SHARE_ROW do
-                local left, right = ShareStrip(middle - math.pi / count, middle + math.pi / count, y)
-                if left then
-                    used = Row(frame, ring, strips, used, left, right, y, FILL_INNER, -6,
-                        { GOLD[1], GOLD[2], GOLD[3], 0.25 })
-                end
+            local slices, inner = Slices(count)
+            for slice = 1, slices do
+                local from, to = 2 * (slice - 1) / slices - 1, 2 * slice / slices - 1
+                Edge(from, FILL_GAP, to, FILL_GAP, FILL_OUTER - OUTLINE, FILL_OUTER)
+                Edge(from, FILL_GAP, to, FILL_GAP, inner, inner + OUTLINE)
             end
+            Edge(-1, FILL_GAP, -1, FILL_GAP + OUTLINE, inner, FILL_OUTER)
+            Edge(1, FILL_GAP + OUTLINE, 1, FILL_GAP, inner, FILL_OUTER)
         end
-        for index = used + 1, #strips do strips[index]:Hide() end
-        for index = 1, count do
-            members[index].name:SetTextColor(unpack(index == pick and { 1, 1, 1 } or GOLD))
-        end
+        for index = used + 1, #lines do lines[index]:Hide() end
     end
 
     local function Hide()

@@ -393,13 +393,19 @@ local function Portraits()
     end
     return found
 end
--- The addon's thin rows: gold is the highlight, black the dark band.
-local function Rows(red)
+-- The plain ring's thin rows of dark band.
+local function Band()
     return Regions(function(region)
-        return rawget(region, "height") == 2 and rawget(region, "point") and region.color[1] == red
+        return rawget(region, "height") == 2 and rawget(region, "point") and region.color[1] == 0
     end)
 end
-local function Strips() return Rows(1) end
+-- The opaque gold quads of the aimed share's outline.
+local function Outline()
+    return Regions(function(region)
+        return rawget(region, "offsets") and rawget(region, "color") and region.color[1] == 1 and region.color[2] == 0.82
+            and region.color[4] == 1
+    end)
+end
 local function Lines()
     return Regions(function(region) return rawget(region, "from") end)
 end
@@ -487,7 +493,7 @@ for size = 2, 5 do
     local portraits = Portraits()
     local count = 0
     for _ in pairs(portraits) do count = count + 1 end
-    assert(count == size and #Strips() == 0, "shares for " .. size)
+    assert(count == size and #Outline() == 0, "shares for " .. size)
     assert(SlotArt() == 0, "the eight-slot art shows with " .. size)
     for share = 1, size do
         local icon = portraits[units[share]]
@@ -503,31 +509,7 @@ for size = 2, 5 do
     Close()
     Cast(2061)
     assert(mock.layouts == layouts, "laid out again")
-    assert(#Lines() == 0 and #Rows(0) == 0)
-    -- The fill lies inside the aimed share and covers its area.
-    for share = 1, size do
-        Stick((share - 1) * 360 / size)
-        mock.Press(Key((share - 1) * 360 / size))
-        local area = 0
-        for _, strip in ipairs(Strips()) do
-            local x, y = strip.point[4], strip.point[5]
-            area = area + strip.width * strip.height
-            for _, edge in ipairs({ -0.49, 0, 0.49 }) do
-                local px = x + edge * strip.width
-                local off = (Degrees(px, y) - (share - 1) * 360 / size + 180) % 360 - 180
-                local square = px * px + y * y
-                -- Within the rims and clear of the spokes.
-                local clear = math.sqrt(square) * math.sin(math.rad(math.min(90, 180 / size - math.abs(off))))
-                assert(math.abs(off) <= 180 / size and clear >= 3.99 and square <= 226 * 226 + 1
-                    and square >= 73 * 73 - 1, "fill outside share " .. share .. " of " .. size)
-            end
-        end
-        local expected = math.pi * (226 * 226 - 73 * 73) / size - 2 * 4 * (226 - 73)
-        assert(math.abs(area - expected) / expected < 0.02, "fill area " .. area .. " for " .. size)
-        assert(H.Shown(H.names[units[share]]))
-        Close()
-        Cast(2061)
-    end
+    assert(#Lines() == 0 and #Band() == 0)
 end
 -- It fits a 1280x800 screen: the whole layout stays inside, unscaled or not.
 local fitted = 0
@@ -546,7 +528,7 @@ mock.SetCombat(false)
 
 -- An eight-slot wheel opened afterwards shows nothing left over.
 H.Open("Full")
-assert(#Lines() == 0 and #Strips() == 0 and #Sectors() == 0 and next(Portraits()) == nil)
+assert(#Lines() == 0 and #Outline() == 0 and #Sectors() == 0 and next(Portraits()) == nil)
 -- And has its own art back: the ring and eight icons.
 assert(SlotArt() == 9, "eight-slot art: " .. SlotArt())
 assert(not H.Shown("Ann") and not H.Shown("Spell 2061") and H.Shown("Slot 1"))
@@ -563,14 +545,14 @@ do
     for _, size in ipairs({ 4, 2 }) do
         Size(size)
         Cast(2061)
-        assert(#Sectors() == 0 and #Rows(0) > 0 and #Lines() == size, "plain ring for " .. size)
+        assert(#Sectors() == 0 and #Band() > 0 and #Lines() == size, "plain ring for " .. size)
         Close()
     end
     C_Texture.GetAtlasInfo = info
     Size(3)
     Cast(2061)
     CheckRing(3)
-    assert(#Lines() == 0 and #Rows(0) == 0)
+    assert(#Lines() == 0 and #Band() == 0)
     Close()
 end
 
@@ -683,6 +665,99 @@ for size = 2, 5 do
     assert(math.abs(area - expected) / expected < 0.02, "full fill " .. area .. " for " .. size)
     Close()
     mock.health = {}
+end
+
+-- Back to front: ring art, fill, outline, then portraits and text.
+mock.SetCombat(false)
+for size = 2, 5 do
+    Size(size)
+    mock.dead.party1 = true
+    Cast(2061)
+    local base = assert(Regions(function(region) return rawget(region, "texture") == ATLAS.file end)[1])
+        .frame:GetFrameLevel()
+    local top = Portraits().player.frame
+    for _, frame in pairs(Fills(size)) do
+        assert(frame:GetFrameLevel() == base + 2 and frame.parent:GetFrameLevel() == base + 2)
+    end
+    assert(top:GetFrameLevel() == base + 4)
+    local names, dead = 0, nil
+    for _, region in ipairs(top.regions) do
+        for share = 1, size do
+            if region.shown and region.text == H.names[units[share]] then
+                names = names + 1
+                local color = region.textColor
+                assert(region.flags == "OUTLINE" and color[1] == 1 and color[2] == 1 and color[3] == 1)
+                local x, y = region.point[4], region.point[5] + 24
+                assert(Near(Degrees(x, y), (share - 1) * 360 / size)
+                    and math.abs(math.sqrt(x * x + y * y) - 150) < 0.01, "name of share " .. share)
+                local icon = Portraits()[units[share]]
+                assert(icon.frame == top and math.abs(icon.point[4] - x) < 0.01
+                    and math.abs(icon.point[5] - 10 - y) < 0.01)
+            end
+        end
+        if region.shown and region.text == "Dead" then dead = region end
+    end
+    assert(names == size, "names on top: " .. names)
+    assert(dead and rawequal(dead.point[2], Portraits().party1), "\"Dead\" is not over the portrait")
+    mock.dead = {}
+
+    -- The outline lies just inside the aimed share only and tints nothing.
+    local fillColors = {}
+    for _, frame in pairs(Fills(size)) do
+        for _, quad in ipairs(Quads(frame)) do fillColors[quad] = table.concat(quad.color, " ") end
+    end
+    for _, share in ipairs({ 1, 2, size, false }) do
+        if share then
+            Stick((share - 1) * 360 / size)
+            mock.Press(Key((share - 1) * 360 / size))
+            assert(ring:GetAttribute("sticky") == share)
+        end
+        local quads = Outline()
+        if share then
+            assert(#quads > 0 and quads[1].frame:GetFrameLevel() == base + 3)
+            local far, near = 0, 1000
+            for _, quad in ipairs(quads) do
+                CheckBounds(quad, share, size, 73, 226)
+                for _, corner in ipairs(Corners(quad)) do
+                    local radius = math.sqrt(corner[1] ^ 2 + corner[2] ^ 2)
+                    far, near = math.max(far, radius), math.min(near, radius)
+                end
+            end
+            assert(math.abs(far - 226) < 0.01 and near < 74, "outline short of the border")
+            -- Only a band along the border: two arcs and two sides, 5 wide.
+            local area = 0
+            for _, quad in ipairs(quads) do
+                local c, order = Corners(quad), { 1, 3, 4, 2 }
+                local twice = 0
+                for index, vertex in ipairs(order) do
+                    local nextVertex = order[index % 4 + 1]
+                    twice = twice + c[vertex][1] * c[nextVertex][2] - c[nextVertex][1] * c[vertex][2]
+                end
+                area = area + math.abs(twice) / 2
+            end
+            local expected = 5 * (2 * math.pi * (226 + 73) / size + 2 * (226 - 73))
+            assert(math.abs(area - expected) / expected < 0.08, "outline area " .. area .. " for " .. size)
+            for quad, color in pairs(fillColors) do assert(table.concat(quad.color, " ") == color, "a share was tinted") end
+            assert(H.Shown(H.names[units[share]]))
+            Close()
+            Cast(2061)
+        else
+            assert(#quads == 0, "an outline without an aim")
+        end
+    end
+    assert(#Outline() == 0)
+    -- It moves with the aim and goes with it.
+    Stick(0)
+    mock.Press("PADRSTICKUP")
+    CheckBounds(Outline()[1], 1, size, 73, 226)
+    for _, degrees in ipairs({ 70, 140, 180 }) do
+        Stick(math.min(degrees, 360 / size))
+        mock.Update()
+    end
+    local aimed = ring:GetAttribute("sticky")
+    assert(aimed ~= 1)
+    for _, quad in ipairs(Outline()) do CheckBounds(quad, aimed, size, 73, 226) end
+    Close()
 end
 
 -- The fill has the class color, or green when the class is withheld or unknown.
