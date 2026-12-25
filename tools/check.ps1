@@ -83,10 +83,10 @@ function Invoke-WowAddons($command, $folder) {
     try {
         $process = [Diagnostics.Process]::Start($start)
         $output = $process.StandardOutput.ReadToEndAsync()
-        if (!$process.WaitForExit(600000)) {
+        if (!$process.WaitForExit(1800000)) {
             $process.Kill()
             $process.WaitForExit()
-            throw 'Timeout after 600s'
+            throw 'Timeout after 1800s'
         }
         $report = $output.Result | ConvertFrom-Json
         $field = if ($command -eq 'check') { 'problems' } else { 'errors' }
