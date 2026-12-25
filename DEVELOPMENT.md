@@ -2,7 +2,9 @@
 
 ## Settings providers (v1)
 
-An independent addon can register settings without a core edit. The provider
+An independent addon can register settings without a core edit. Our own
+modules use the same contract but require DeckCentered, so they declare
+`## Dependencies: DeckCentered` and register without the fallbacks below. The provider
 owns defaults, account-wide storage and behavior. DeckCentered owns layout,
 source labels, focus and input. Version 1 is experimental.
 
@@ -55,7 +57,7 @@ provider-default distances on each change. Inset rows cycle 0, 8, 16, 24, 32,
 on centered axes. Keep your getter and setter usable regardless of whether
 the element is currently visible.
 
-The private [placement helper](DeckCentered/ScreenPlacement.lua) resolves preferences
+The [placement helper](DeckCentered/ScreenPlacement.lua) resolves preferences
 and applies one same-point anchor to an addon-owned, unrestricted frame.
 Supply `width` and `height` as local dimensions, or measure content and supply
 the measured dimensions with optional `minWidth`, `minHeight`, `maxWidth` and
@@ -66,9 +68,11 @@ reserve room for attached elements. Keep native HUD placement in Edit Mode.
 
 The helper returns the fitted dimensions, leaving content overflow and
 layout refresh timing with the caller. Reapply on content, frame scale, and
-screen size changes as appropriate. DeckClock includes a matching private
-copy so it can also apply placement standalone. Keep both copies in sync;
-the checkout regression test checks parity.
+screen size changes as appropriate. Our modules call it as
+`DeckCentered.ScreenPlacement.resolve` and `.apply`; it is no contract for other
+authors. DeckClock includes a matching private copy so it can also apply
+placement standalone. Keep both copies in sync; the checkout regression test
+checks parity.
 
 ## Verify the Forever build
 
@@ -329,7 +333,7 @@ own conditions. A pick casts the spell ID, and so that rank, on the member
 without changing the target.
 
 An older DeckCentered refuses the `layout = "party"` registration, so test the
-result of `RegisterWheel`. [DeckParty](DeckCentered_Party/DeckCentered_Party.lua) uses
+result of `RegisterWheel`. [DeckCentered: Party](DeckCentered_Party/DeckCentered_Party.lua) uses
 this from Blizzard's gamepad action buttons.
 
 ### Register a window in Custom
@@ -471,7 +475,7 @@ methods the combat-safe wheels rely on.
   rendering. For disabled entries it follows that styling's desaturated icon
   and grey label, without the disabled wedge.
 
-### DeckParty's hook
+### The Party module's hook
 
 Static evidence from the same revision:
 
@@ -499,7 +503,7 @@ Static evidence from the same revision:
   code; `UnitHealth` and `UnitHealthMax` may return them.
 - `C_Spell.IsSpellInRange` documents nil for an invalid check, such as a
   missing or invalid target. The player is no valid target for a resurrection,
-  so DeckParty names those, the dispels and the spells for other members only.
+  so the Party module names those, the dispels and the spells for other members only.
 
 One party fight on 71619 showed that the wrap takes on the 28 pageable buttons
 and stops presses without a logged error, and that health bars follow secret
@@ -550,7 +554,7 @@ a failed check and `2` incomplete coverage. This does not deploy to the game.
    This updates DeckCentered and every other package already installed, and
    deletes files those packages do not contain. Install another package with
    `-Command "& .openchamber/copy-to-forever.ps1 -Package DeckCentered,DeckClock"`;
-   settings or registration changes need DeckClock. Ask the player to restart
+   settings or registration changes need DeckClock. Modules need DeckCentered. Ask the player to restart
    the client for new folders or files, or `/reload` for edits.
 2. Follow the [clock test](README.md#try-the-optional-clock) for providers.
    Check both load orders and each addon alone; mark any simulation-only case.

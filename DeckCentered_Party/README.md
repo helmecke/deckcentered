@@ -1,4 +1,4 @@
-DeckParty lets a World of Warcraft Forever controller player cast a helpful spell on a party member with one press and one flick of the right stick, without changing target.
+DeckCentered: Party lets a World of Warcraft Forever controller player cast a helpful spell on a party member with one press and one flick of the right stick, without changing target.
 
 ## What it does
 
@@ -17,7 +17,7 @@ Spells that cannot go on another player, such as self-only, pet and totem spells
 
 ## How to use the addon
 
-1. Copy the `DeckCentered` and `DeckCentered_Party` folders to `World of Warcraft/_forever_/Interface/AddOns/` and start the game. DeckParty is on by default.
+1. Copy the `DeckCentered` and `DeckCentered_Party` folders to `World of Warcraft/_forever_/Interface/AddOns/` and start the game. The module is on by default.
 2. Join a party, press a friendly spell on a gamepad bar, aim with the right stick and let go.
 3. Press the same spell again, or **B**, to close the wheel without casting. Press another friendly spell to switch to it, then aim again.
 4. To turn it off for all your characters, open `/dc` → **Extensions** and switch off **Party wheel for friendly spells**. Switching off also closes the wheel; from then on the press casts as usual. A change made during combat applies when the fight ends.
@@ -28,10 +28,10 @@ While the wheel is open, the rules of DeckCentered's [combat-safe wheels](../REA
 
 ## Questions
 
-**Can I use this with ControllerForever?** Turn off ControllerForever's **Open on a Friendly Spell** option, or do not install DeckParty. Both react to the same presses.
+**Can I use this with ControllerForever?** Turn off ControllerForever's **Open on a Friendly Spell** option, or do not install DeckCentered: Party. Both react to the same presses.
 
 **Does a mouse click on a gamepad bar slot open the wheel too?** Yes. You still aim with the right stick.
 
 **Does it check range or cooldowns?** No. The game decides whether the cast works.
 
-**Why did a resurrection or other spell not open the wheel?** DeckParty finds spells in your spellbook when it loads and whenever your spells change outside combat. If a spell that can go on a party member still casts directly, please report its name.
+**Why did a resurrection or other spell not open the wheel?** The module finds spells in your spellbook when it loads and whenever your spells change outside combat. If a spell that can go on a party member still casts directly, please report its name.

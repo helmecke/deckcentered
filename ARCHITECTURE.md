@@ -6,9 +6,20 @@ DeckCentered is a controller-first extension of the native
 World of Warcraft Forever interface. It should work well on a Steam Deck while
 remaining usable with a mouse and keyboard.
 
-The goal is a modular addon with a consistent settings interface. Separate addons
-can explicitly register their own settings with DeckCentered without giving up
-control of their functionality or data.
+The goal is a family of addons with a consistent settings interface. Addons of
+other authors can explicitly register their own settings with DeckCentered
+without giving up control of their functionality or data.
+
+## The family
+
+Each family addon has its own root folder: the core in `DeckCentered/` and its
+modules in `DeckCentered_<Module>/`, titled "DeckCentered: <Module>" and
+grouped under DeckCentered in the AddOns list. Modules require the core, so they
+need no code for its absence, and may use what it offers our own addons, such as
+`DeckCentered.ScreenPlacement`. [Tooltip](DeckCentered_Tooltip/README.md) and
+[Party](DeckCentered_Party/README.md) are the current modules. The addons in
+`examples/` demonstrate the contracts for other authors and work without the
+core.
 
 ## Core and modules
 
@@ -59,9 +70,9 @@ loses its input in combat stays shown but invisible and unable to pick.
 
 ## Party casting
 
-[DeckParty](DeckCentered_Party/DeckCentered_Party.lua) is a separate package that depends
-on DeckCentered. DeckCentered owns the party wheel: registration, the even
-shares, the drawing and the pick. DeckParty owns when a press opens it: the
+[DeckCentered_Party](DeckCentered_Party/DeckCentered_Party.lua) is a module in its own
+package. DeckCentered owns the party wheel: registration, the even
+shares, the drawing and the pick. The module owns when a press opens it: the
 list of party spells, the switch and the hook on Blizzard's buttons. The two
 meet only in the public
 [party wheel contract](DEVELOPMENT.md#party-wheels).
@@ -74,7 +85,7 @@ working. It stops the press only when it opens or closes the wheel, and lets
 that press's release through to Blizzard's handler with no action; every other
 press reaches Blizzard unchanged. On the buttons it writes three attributes of
 its own, no Lua field, and it changes no binding, bar content or game setting. The
-wrap cannot be removed; turning DeckParty off makes the snippet pass presses
+wrap cannot be removed; turning the module off makes the snippet pass presses
 through, and removing the addon takes effect at the next reload.
 
 ControllerForever's **Open on a Friendly Spell** option hooks the same presses.
@@ -93,8 +104,8 @@ lifecycle and general-purpose action registration remain future options.
 
 Two integration cases should be possible:
 
-- **DeckCentered extension:** depends on DeckCentered and can use its shared
-  module lifecycle and other public capabilities.
+- **Family module:** depends on DeckCentered and can use its public
+  capabilities.
 - **Independent addon:** remains usable without DeckCentered and optionally
    registers settings or windows with it, or uses its wheel. The addon owns its behavior and data; integration
   must not be required for its normal operation.
@@ -135,9 +146,9 @@ become part of the interface.
 
 ## Packaging and implementation
 
-DeckCentered remains usable as a standalone addon. Larger features may later
-be packaged as separately installable extensions when that improves choice or
-maintenance; separate packages are not required for every module.
+DeckCentered remains usable on its own. Larger features are packaged as
+separately installable modules when that improves choice or maintenance;
+separate packages are not required for every feature.
 
 Implement incrementally:
 

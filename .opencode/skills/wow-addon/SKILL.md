@@ -45,7 +45,8 @@ is a substitute. Check `InCombatLockdown()` before changing secure frames.
 ## Package and validate addon changes
 
 Use `wow-addon-structure` for TOC ordering, SavedVariables and namespace
-patterns. Preserve the existing package layout and public provider contract.
+patterns. Preserve the existing package layout (one root folder per family
+addon, see `AGENTS.md`) and public provider contract.
 
 Follow `AGENTS.md` and the repository checks in `DEVELOPMENT.md`, including
 installed and isolated package checks and the separate DeckClock check for

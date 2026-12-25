@@ -2,6 +2,12 @@
 
 DeckCentered adds a shared addon wheel and a controller-friendly settings window to World of Warcraft Forever.
 
+It is the core of a small family. Each module has its own folder, requires
+DeckCentered and appears under it in the AddOns list:
+
+- [DeckCentered: Party](DeckCentered_Party/README.md): cast friendly spells on party members.
+- [DeckCentered: Tooltip](DeckCentered_Tooltip/README.md): a readable card for world tooltips.
+
 ## What it does
 
 - Opens the same settings window from Blizzard’s gamepad wheel, with a Menu double tap, `/dc` or the AddOns settings page.
@@ -9,7 +15,7 @@ DeckCentered adds a shared addon wheel and a controller-friendly settings window
 - Lets you change the General switches and close the window with the controller even when no extensions are installed.
 - Opens opted-in addon windows from one alphabetized **Custom** controller wheel, also in combat.
 - Lets addons register their own wheels that work in combat and can cast, use items, run macros or target party members.
-- With the optional [DeckParty](DeckCentered_Party/README.md), casts a friendly spell from your gamepad bars on a party member with one press and one flick.
+- With the optional [DeckCentered: Party](DeckCentered_Party/README.md), casts a friendly spell from your gamepad bars on a party member with one press and one flick.
 
 ## How to use the addon
 
@@ -99,7 +105,7 @@ Deck Notes and Deck Status and check that Custom lists both in that order.
 With DeckCentered disabled, `/decknotes` and `/deckstatus` still open their
 own windows, and `/deckwheel 1` runs a standalone example action.
 
-## Cast on party members with DeckParty
+## Cast on party members with DeckCentered: Party
 
 Install `DeckCentered_Party` as a separate `Interface/AddOns/DeckCentered_Party` folder
 beside DeckCentered. In a party, pressing a spell on Blizzard's gamepad action
@@ -113,7 +119,22 @@ enemy targeted for a spell that can also harm, the press casts as usual. It is
 on by default for all characters; turn it off in `/dc` → **Extensions**.
 
 Do not combine it with ControllerForever's **Open on a Friendly Spell** option:
-both react to the same presses. See [DeckParty's README](DeckCentered_Party/README.md).
+both react to the same presses. See [the module's README](DeckCentered_Party/README.md).
+
+## Read world tooltips with DeckCentered: Tooltip
+
+Install `DeckCentered_Tooltip` as a separate
+`Interface/AddOns/DeckCentered_Tooltip` folder beside DeckCentered. Inspecting a
+unit or object in the world shows a card near the top of the screen. Its switch
+and position are in `/dc` → **Display**.
+
+## Updating from DeckParty or DeckTooltip
+
+The modules were renamed. With the game closed, delete the old `DeckParty` and
+`DeckTooltip` folders from `Interface/AddOns`. To keep your settings, copy
+`DeckParty.lua` to `DeckCentered_Party.lua` and `DeckTooltip.lua` to
+`DeckCentered_Tooltip.lua` in
+`_forever_/WTF/Account/<account>/SavedVariables/`.
 
 ## Try the optional clock
 
