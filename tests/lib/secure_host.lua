@@ -28,7 +28,7 @@ UIParent:SetSize(1280, 800)
 H.blocker = CreateFrame("Frame", "GameMenuFrame", UIParent)
 H.blocker:Hide()
 
-local xml = assert(io.open("WheelInput.xml", "r")):read("*a")
+local xml = assert(io.open("DeckCentered/WheelInput.xml", "r")):read("*a")
 for attributes in xml:gmatch("<Frame%s+([^>]+)/>") do
     local frame = CreateFrame("Frame", assert(attributes:match('name="([^"]+)"')), UIParent)
     frame:Hide()
@@ -40,8 +40,8 @@ for attributes in xml:gmatch("<Frame%s+([^>]+)/>") do
 end
 
 function H.Load()
-    for _, path in ipairs({ "Locales.lua", "SettingsRegistry.lua", "InputState.lua", "BindingOwner.lua",
-        "WheelRing.lua", "Wheel.lua", "SecureWheel.lua", "CustomWheel.lua" }) do
+    for _, path in ipairs({ "DeckCentered/Locales.lua", "DeckCentered/SettingsRegistry.lua", "DeckCentered/InputState.lua", "DeckCentered/BindingOwner.lua",
+        "DeckCentered/WheelRing.lua", "DeckCentered/Wheel.lua", "DeckCentered/SecureWheel.lua", "DeckCentered/CustomWheel.lua" }) do
         assert(loadfile(path))("DeckCentered", ns)
     end
     H.ring = DeckCenteredSecureRing

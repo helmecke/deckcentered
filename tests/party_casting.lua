@@ -160,9 +160,9 @@ local function World(options)
     mock.units = { player = true, party1 = true, party2 = true }
     H.names = { player = "Me", party1 = "Ann", party2 = "Bob" }
     if options.before then options.before() end
-    assert(loadfile("addons/DeckParty/DeckParty.lua"))("DeckParty", {})
+    assert(loadfile("DeckCentered_Party/DeckCentered_Party.lua"))("DeckCentered_Party", {})
     mock.Event("ADDON_LOADED", "SomethingElse")
-    mock.Event("ADDON_LOADED", "DeckParty")
+    mock.Event("ADDON_LOADED", "DeckCentered_Party")
     mock.Event("PLAYER_LOGIN")
     mock.Event("SPELLS_CHANGED")
     mock.Event("PLAYER_ENTERING_WORLD")
@@ -243,7 +243,7 @@ DeckPartyDB = nil
 World()
 assert(DeckPartyDB.enabled == true and Row() and ns.ReadToggle(Row()) == true)
 assert(Row().label == "Party wheel for friendly spells")
-for _, toc in ipairs({ "addons/DeckParty/DeckParty.toc" }) do
+for _, toc in ipairs({ "DeckCentered_Party/DeckCentered_Party.toc" }) do
     local contents = assert(io.open(toc, "r")):read("*a")
     assert(contents:find("## SavedVariables: DeckPartyDB", 1, true))
     assert(contents:find("## Dependencies: DeckCentered", 1, true))

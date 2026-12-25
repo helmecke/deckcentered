@@ -155,19 +155,19 @@ local ns = {
         return { Update = function() end, Focused = function() return focused end }
     end,
 }
-assert(loadfile("Locales.lua"))("DeckCentered", ns)
-assert(loadfile("ScreenPlacement.lua"))("DeckCentered", ns)
-assert(loadfile("SettingsRegistry.lua"))("DeckCentered", ns)
-assert(loadfile("InputState.lua"))("DeckCentered", ns)
+assert(loadfile("DeckCentered/Locales.lua"))("DeckCentered", ns)
+assert(loadfile("DeckCentered/ScreenPlacement.lua"))("DeckCentered", ns)
+assert(loadfile("DeckCentered/SettingsRegistry.lua"))("DeckCentered", ns)
+assert(loadfile("DeckCentered/InputState.lua"))("DeckCentered", ns)
 ns.GamepadModeEnabled = function() return true end
 ns.NativeInputBlocked = function() return SettingsPanel:IsShown() end
 ns.settingsBlockers = { "SettingsPanel" }
-assert(loadfile("MenuDoubleTap.lua"))("DeckCentered", ns)
-assert(loadfile("Wheel.lua"))("DeckCentered", ns)
-assert(loadfile("NativeWheelSettings.lua"))("DeckCentered", ns)
+assert(loadfile("DeckCentered/MenuDoubleTap.lua"))("DeckCentered", ns)
+assert(loadfile("DeckCentered/Wheel.lua"))("DeckCentered", ns)
+assert(loadfile("DeckCentered/NativeWheelSettings.lua"))("DeckCentered", ns)
 ns.features[2].start = function() end
-assert(loadfile("SettingsWindow.lua"))("DeckCentered", ns)
-assert(loadfile("DeckCentered.lua"))("DeckCentered", ns)
+assert(loadfile("DeckCentered/SettingsWindow.lua"))("DeckCentered", ns)
+assert(loadfile("DeckCentered/DeckCentered.lua"))("DeckCentered", ns)
 local loader = frames[1]
 loader.scripts.OnEvent(loader, "ADDON_LOADED", "DeckCentered")
 -- The tabs of the window's visible content, in order, with their pages and rows.
@@ -472,7 +472,7 @@ end
 SlashCmdList.DECKCLOCK()
 assert(reloaded:IsShown(), "standalone command")
 local late = { labels = ns.labels, ScreenPlacement = ns.ScreenPlacement }
-assert(loadfile("SettingsRegistry.lua"))("DeckCentered", late)
+assert(loadfile("DeckCentered/SettingsRegistry.lua"))("DeckCentered", late)
 C_Timer = { After = function(_, fn) fn() end }
 listener.scripts.OnEvent(listener, "ADDON_LOADED", "DeckCentered")
 assert(#late.categories.display == 6 and ns.ReadToggle(late.categories.display[1]))

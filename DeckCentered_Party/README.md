@@ -17,14 +17,14 @@ Spells that cannot go on another player, such as self-only, pet and totem spells
 
 ## How to use the addon
 
-1. Copy the `DeckCentered` and `DeckParty` folders to `World of Warcraft/_forever_/Interface/AddOns/` and start the game. DeckParty is on by default.
+1. Copy the `DeckCentered` and `DeckCentered_Party` folders to `World of Warcraft/_forever_/Interface/AddOns/` and start the game. DeckParty is on by default.
 2. Join a party, press a friendly spell on a gamepad bar, aim with the right stick and let go.
 3. Press the same spell again, or **B**, to close the wheel without casting. Press another friendly spell to switch to it, then aim again.
 4. To turn it off for all your characters, open `/dc` → **Extensions** and switch off **Party wheel for friendly spells**. Switching off also closes the wheel; from then on the press casts as usual. A change made during combat applies when the fight ends.
 
 Spells you learn count at once, or when the fight ends if you learn them in combat.
 
-While the wheel is open, the rules of DeckCentered's [combat-safe wheels](../../README.md#in-combat) apply, including the [stick setting](../../README.md#the-stick-setting).
+While the wheel is open, the rules of DeckCentered's [combat-safe wheels](../README.md#in-combat) apply, including the [stick setting](../README.md#the-stick-setting).
 
 ## Questions
 

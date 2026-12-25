@@ -147,12 +147,12 @@ local function Boot(saved, host, reject)
         RegisterAddOnCategory = function() native.registered = true end,
     }
     local ns = {}
-    for line in io.lines("addons/DeckTooltip/DeckTooltip.toc") do
-        if line:match("%.lua$") then assert(loadfile("addons/DeckTooltip/" .. line))("DeckTooltip", ns) end
+    for line in io.lines("DeckCentered_Tooltip/DeckCentered_Tooltip.toc") do
+        if line:match("%.lua$") then assert(loadfile("DeckCentered_Tooltip/" .. line))("DeckCentered_Tooltip", ns) end
     end
     local loader = assert(frames[1])
     local function Event(...) loader.scripts.OnEvent(loader, ...) end
-    Event("ADDON_LOADED", "DeckTooltip")
+    Event("ADDON_LOADED", "DeckCentered_Tooltip")
     return Event, frames[3], native
 end
 

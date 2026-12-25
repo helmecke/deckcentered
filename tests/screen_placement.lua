@@ -1,5 +1,5 @@
 local ns = {}
-assert(loadfile("ScreenPlacement.lua"))("DeckCentered", ns)
+assert(loadfile("DeckCentered/ScreenPlacement.lua"))("DeckCentered", ns)
 local placement = ns.ScreenPlacement
 
 local function Contents(path)
@@ -8,8 +8,8 @@ local function Contents(path)
     file:close()
     return contents:gsub("\r\n", "\n")
 end
-assert(Contents("ScreenPlacement.lua") == Contents("examples/DeckClock/ScreenPlacement.lua"))
-assert(Contents("ScreenPlacement.lua") == Contents("addons/DeckTooltip/ScreenPlacement.lua"))
+assert(Contents("DeckCentered/ScreenPlacement.lua") == Contents("examples/DeckClock/ScreenPlacement.lua"))
+assert(Contents("DeckCentered/ScreenPlacement.lua") == Contents("DeckCentered_Tooltip/ScreenPlacement.lua"))
 
 local screenWidth, screenHeight = 600, 400
 UIParent = {

@@ -16,8 +16,8 @@ UIParent:SetSize(1280, 800)
 local blocker = CreateFrame("Frame", "GameMenuFrame", UIParent)
 CreateFrame("Frame", "DeckCenteredWheelShield", UIParent):Hide()
 blocker:Hide()
-for _, path in ipairs({ "Locales.lua", "SettingsRegistry.lua", "InputState.lua", "BindingOwner.lua",
-    "WheelRing.lua", "Wheel.lua", "SecureWheel.lua", "CustomWheel.lua" }) do
+for _, path in ipairs({ "DeckCentered/Locales.lua", "DeckCentered/SettingsRegistry.lua", "DeckCentered/InputState.lua", "DeckCentered/BindingOwner.lua",
+    "DeckCentered/WheelRing.lua", "DeckCentered/Wheel.lua", "DeckCentered/SecureWheel.lua", "DeckCentered/CustomWheel.lua" }) do
     assert(loadfile(path))("DeckCentered", ns)
 end
 local settings = false

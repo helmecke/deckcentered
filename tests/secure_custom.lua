@@ -45,7 +45,7 @@ local function Grey()
     return icons
 end
 
-local xml = assert(io.open("Bindings.xml", "r")):read("*a")
+local xml = assert(io.open("DeckCentered/Bindings.xml", "r")):read("*a")
 assert(xml:find('name="' .. BINDING .. '"', 1, true) and not xml:find('default', 1, true))
 assert(not xml:find("SetBinding", 1, true))
 assert(assert(loadstring(assert(xml:match("<Binding%s+[^>]*>(.-)</Binding>")))))

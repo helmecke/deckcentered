@@ -6,7 +6,7 @@ Inspect a world unit or object with the mouse or controller as usual. DeckToolti
 
 ## How to use the addon
 
-1. Copy the `DeckTooltip` folder to `World of Warcraft/_forever_/Interface/AddOns/` and start the game. The card is enabled by default.
+1. Copy the `DeckCentered_Tooltip` folder to `World of Warcraft/_forever_/Interface/AddOns/` and start the game. The card is enabled by default.
 2. To turn it off, open **Options → AddOns → DeckTooltip** and uncheck **Show world tooltip card**.
 3. If you also use DeckCentered, open `/dc` and select **Display**. There you can toggle the card, adjust its anchor and insets, or select **Reset placement** to return it to the top center.
 

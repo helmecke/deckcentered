@@ -5,4 +5,4 @@
 ## Dependencies: DeckCentered
 ## SavedVariables: DeckPartyDB
 
-DeckParty.lua
+DeckCentered_Party.lua

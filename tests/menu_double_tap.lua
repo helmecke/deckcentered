@@ -1,8 +1,8 @@
 local ns = {}
 function GetLocale() return "enUS" end
-assert(loadfile("Locales.lua"))("DeckCentered", ns)
-assert(loadfile("SettingsRegistry.lua"))("DeckCentered", ns)
-assert(loadfile("MenuDoubleTap.lua"))("DeckCentered", ns)
+assert(loadfile("DeckCentered/Locales.lua"))("DeckCentered", ns)
+assert(loadfile("DeckCentered/SettingsRegistry.lua"))("DeckCentered", ns)
+assert(loadfile("DeckCentered/MenuDoubleTap.lua"))("DeckCentered", ns)
 local press = ns.NewMenuPair()
 assert(not press(false, 0))
 assert(not press(true, 1))
@@ -16,7 +16,7 @@ assert(not press(false, 1.4))
 assert(not press(true, 1.731), "late second press")
 print("Menu press timing: ok")
 
-assert(loadfile("InputState.lua"))("DeckCentered", ns)
+assert(loadfile("DeckCentered/InputState.lua"))("DeckCentered", ns)
 local callbacks, timers, observer = {}, {}
 local now, down, shown, combat, visible, opened = 0, false, false, false, false, 0
 local native = { isUIFocused = false }

@@ -8,4 +8,4 @@
 ScreenPlacement.lua
 Card.lua
 WorldTooltip.lua
-DeckTooltip.lua
+DeckCentered_Tooltip.lua

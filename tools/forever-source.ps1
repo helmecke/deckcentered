@@ -51,7 +51,7 @@ if ($hits.Count -ne 1) {
 }
 $rev = $hits[0].Substring(0, 40)
 Write-Output "Source: $Source ($ref) $rev"
-$toc = Get-Content -LiteralPath "$PSScriptRoot/../DeckCentered.toc"
+$toc = Get-Content -LiteralPath "$PSScriptRoot/../DeckCentered/DeckCentered.toc"
 if (!($toc -match "^##\s*Interface:\s*$interface\s*$")) {
     throw "DeckCentered.toc does not target inferred interface $interface. Review the client and manifest."
 }
@@ -109,7 +109,7 @@ Trace-Source "$shared/InputBindingStack/BindingSetFactory.lua" 'function Gamepad
 Trace-Source "$radial.xml" '<Frame name="GamepadRadial" mixin="GamepadRadialMixin"', '<Anchor point="CENTER" x="312"/>',
     '<Texture parentKey="Background"',
     '<Anchor point="CENTER" y="10"/>', 'parentArray="SegmentList"'
-# GameTooltip methods hooked by addons/DeckTooltip/WorldTooltip.lua.
+# GameTooltip methods hooked by DeckCentered_Tooltip/WorldTooltip.lua.
 Trace-Source 'ui-code-list.txt' 'Blizzard_GameTooltip\Mainline\GameTooltip.lua', 'Blizzard_SharedXMLGame\Tooltip\TooltipDataHandler.lua'
 Trace-Source "$tooltip/Blizzard_GameTooltip.toc" '[Family]\GameTooltip.lua', '[Family]\GameTooltip.xml'
 Trace-Source "$tooltipData/Blizzard_SharedXMLGame.toc" 'Tooltip\TooltipDataHandler.lua'
@@ -146,7 +146,7 @@ Trace-Source "$restricted/RestrictedFrames.lua" 'function HANDLE:IsShown()', 'fu
     'function HANDLE:Hide(', 'function HANDLE:SetAttribute(name, value)', 'function HANDLE:ClearBindings()',
     'function HANDLE:ClearBinding(key)', 'function HANDLE:SetBindingClick(priority, key, name, button)',
     'function HANDLE:RunAttribute(snippetAttr, ...)'
-# DeckParty's wrap of the gamepad buttons and the party wheel's snippets.
+# DeckCentered_Party's wrap of the gamepad buttons and the party wheel's snippets.
 $bars = 'AddOns/Blizzard_GamepadActionBars'
 Trace-Source "$bars/MainActionBarFrame.lua" 'function GamepadMainActionBarFrameMixin:PressActionButton(',
     'actionButton:Click(button, down);'

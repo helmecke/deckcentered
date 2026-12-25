@@ -29,7 +29,7 @@ function ClearOverrideBindings(frame)
 end
 
 local ns = {}
-assert(loadfile("BindingOwner.lua"))("DeckCentered", ns)
+assert(loadfile("DeckCentered/BindingOwner.lua"))("DeckCentered", ns)
 local pressed = {}
 local binder = ns.NewBindingOwner("Test", {
     { key = "LB", click = function() pressed[#pressed + 1] = "LB" end },

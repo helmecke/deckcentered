@@ -40,9 +40,9 @@ GamepadMode = { IsBindingGroupActive = function() return bound end }
 DeckCenteredDB = { nativeWheelSettings = true }
 local ns = {}
 function GetLocale() return "enUS" end
-assert(loadfile("Locales.lua"))("DeckCentered", ns)
-assert(loadfile("SettingsRegistry.lua"))("DeckCentered", ns)
-assert(loadfile("InputState.lua"))("DeckCentered", ns)
+assert(loadfile("DeckCentered/Locales.lua"))("DeckCentered", ns)
+assert(loadfile("DeckCentered/SettingsRegistry.lua"))("DeckCentered", ns)
+assert(loadfile("DeckCentered/InputState.lua"))("DeckCentered", ns)
 ns.GamepadModeEnabled = function() return true end
 ns.NativeInputBlocked = function() return false end
 
@@ -62,7 +62,7 @@ for i = 1, 8 do
 end
 
 local opened = 0
-assert(loadfile("NativeWheelSettings.lua"))("DeckCentered", ns)
+assert(loadfile("DeckCentered/NativeWheelSettings.lua"))("DeckCentered", ns)
 ns.StartNativeWheelSettings(function() opened = opened + 1 end)
 local observer = frames[1]
 local function ShowWheel(page)

@@ -1,4 +1,6 @@
 local ADDON_NAME, ns = ...
+-- The provider ID and the settings names predate the folder name.
+local ID = "DeckTooltip"
 
 ns.placementDefaults = { anchor = "TOP", x = 0, y = 80 }
 
@@ -27,7 +29,7 @@ end
 local function RegisterNativeSettings()
     if not (Settings and Settings.RegisterAddOnSetting and Settings.RegisterVerticalLayoutCategory
         and Settings.CreateCheckbox and Settings.RegisterAddOnCategory) then return end
-    local category = Settings.RegisterVerticalLayoutCategory(ADDON_NAME)
+    local category = Settings.RegisterVerticalLayoutCategory(ID)
     nativeSetting = Settings.RegisterAddOnSetting(category, variable, "enabled", DeckTooltipDB, "boolean", label, true)
     nativeSetting:SetValueChangedCallback(Refresh)
     Settings.CreateCheckbox(category, nativeSetting)
@@ -39,8 +41,8 @@ local function RegisterHostSettings()
         or type(DeckCentered.RegisterSettings) ~= "function" then return end
     local spec = {
         version = 1,
-        id = ADDON_NAME,
-        name = ADDON_NAME,
+        id = ID,
+        name = ID,
         settings = {
             {
                 id = "enabled",
@@ -57,7 +59,7 @@ local function RegisterHostSettings()
             id = "tooltipPlacement",
             type = "placement",
             category = "display",
-            label = ADDON_NAME,
+            label = ID,
             defaults = ns.placementDefaults,
             editable = { anchor = true, x = true, y = true },
             get = function() return DeckTooltipDB.placement end,

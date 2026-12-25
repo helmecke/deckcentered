@@ -65,7 +65,7 @@ end
 
 UIParent = CreateFrame("Frame")
 UIParent:SetSize(1280, 800)
-local stickXML = assert(io.open("WheelInput.xml", "r")):read("*a")
+local stickXML = assert(io.open("DeckCentered/WheelInput.xml", "r")):read("*a")
 for attributes in stickXML:gmatch("<Frame%s+([^>]+)/>") do
     local name = assert(attributes:match('name="([^"]+)"'))
     local frame = CreateFrame("Frame", name, UIParent)
@@ -142,16 +142,16 @@ local function Event(event, ...)
     end
 end
 local function LoadHost()
-    Load("Locales.lua")
-    Load("SettingsRegistry.lua")
-    Load("InputState.lua")
+    Load("DeckCentered/Locales.lua")
+    Load("DeckCentered/SettingsRegistry.lua")
+    Load("DeckCentered/InputState.lua")
     ns.RealNativeInputBlocked = ns.NativeInputBlocked
     ns.NativeInputBlocked = function() return combat or native end
     ns.AddSurface("window", function() return settings end)
     ns.AddSurface("gesture", nil, function() taps = taps + 1 end)
-    Load("WheelRing.lua")
-    Load("BindingOwner.lua")
-    Load("Wheel.lua")
+    Load("DeckCentered/WheelRing.lua")
+    Load("DeckCentered/BindingOwner.lua")
+    Load("DeckCentered/Wheel.lua")
 end
 local function Ring()
     for _, frame in ipairs(frames) do

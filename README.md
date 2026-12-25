@@ -9,11 +9,11 @@ DeckCentered adds a shared addon wheel and a controller-friendly settings window
 - Lets you change the General switches and close the window with the controller even when no extensions are installed.
 - Opens opted-in addon windows from one alphabetized **Custom** controller wheel, also in combat.
 - Lets addons register their own wheels that work in combat and can cast, use items, run macros or target party members.
-- With the optional [DeckParty](addons/DeckParty/README.md), casts a friendly spell from your gamepad bars on a party member with one press and one flick.
+- With the optional [DeckParty](DeckCentered_Party/README.md), casts a friendly spell from your gamepad bars on a party member with one press and one flick.
 
 ## How to use the addon
 
-1. Install the folder as `.../_forever_/Interface/AddOns/DeckCentered/` and enable it in the AddOns list.
+1. Install the `DeckCentered` folder as `.../_forever_/Interface/AddOns/DeckCentered/` and enable it in the AddOns list.
 2. In gamepad mode during normal gameplay, press Menu twice within 350 ms. Release it between presses. You can also type `/dc` or select **Open DeckCentered** under **Settings > AddOns > DeckCentered**.
 3. Under **General**, **Double-tap Menu to open settings** is on by default for all characters on your account. If you turn it off, either launcher in step 2 lets you turn it back on.
 4. Follow the controller hints or click a switch. Shoulder buttons switch between right-side tabs when more than one is available. Use the D-pad or mouse wheel for longer lists. Close with Back, Blizzard's X or Escape.
@@ -101,7 +101,7 @@ own windows, and `/deckwheel 1` runs a standalone example action.
 
 ## Cast on party members with DeckParty
 
-Install `addons/DeckParty` as a separate `Interface/AddOns/DeckParty` folder
+Install `DeckCentered_Party` as a separate `Interface/AddOns/DeckCentered_Party` folder
 beside DeckCentered. In a party, pressing a spell on Blizzard's gamepad action
 bars that can go on a party member, such as a heal, buff, dispel or
 resurrection, opens a wheel of the party instead of casting. Aim with the right
@@ -113,7 +113,7 @@ enemy targeted for a spell that can also harm, the press casts as usual. It is
 on by default for all characters; turn it off in `/dc` → **Extensions**.
 
 Do not combine it with ControllerForever's **Open on a Friendly Spell** option:
-both react to the same presses. See [DeckParty's README](addons/DeckParty/README.md).
+both react to the same presses. See [DeckParty's README](DeckCentered_Party/README.md).
 
 ## Try the optional clock
 
@@ -148,4 +148,4 @@ and [Architecture](ARCHITECTURE.md) for design decisions.
 
 ## License
 
-[MIT](LICENSE). Parts of the wheel and tooltip code derive from ImprovedForever; see [its notice](IMPROVEDFOREVER-MIT.txt).
+[MIT](LICENSE). Parts of the wheel and tooltip code derive from ImprovedForever; see [its notice](DeckCentered/IMPROVEDFOREVER-MIT.txt).

@@ -23,7 +23,7 @@ Follow [DeckClock's TOC](examples/DeckClock/DeckClock.toc) and
    `^[%w_%-]+$` (letters, digits, underscore or hyphen).
 
 `"display"` selects Display; every other valid category goes to Extensions.
-The [registry](SettingsRegistry.lua) returns `true` on success, including
+The [registry](DeckCentered/SettingsRegistry.lua) returns `true` on success, including
 late registrations while the window is open. Invalid or duplicate submissions
 return `false, reason` without adding any rows.
 
@@ -55,7 +55,7 @@ provider-default distances on each change. Inset rows cycle 0, 8, 16, 24, 32,
 on centered axes. Keep your getter and setter usable regardless of whether
 the element is currently visible.
 
-The private [placement helper](ScreenPlacement.lua) resolves preferences
+The private [placement helper](DeckCentered/ScreenPlacement.lua) resolves preferences
 and applies one same-point anchor to an addon-owned, unrestricted frame.
 Supply `width` and `height` as local dimensions, or measure content and supply
 the measured dimensions with optional `minWidth`, `minHeight`, `maxWidth` and
@@ -329,7 +329,7 @@ own conditions. A pick casts the spell ID, and so that rank, on the member
 without changing the target.
 
 An older DeckCentered refuses the `layout = "party"` registration, so test the
-result of `RegisterWheel`. [DeckParty](addons/DeckParty/DeckParty.lua) uses
+result of `RegisterWheel`. [DeckParty](DeckCentered_Party/DeckCentered_Party.lua) uses
 this from Blizzard's gamepad action buttons.
 
 ### Register a window in Custom
@@ -377,7 +377,7 @@ wheel without contributing a window.
 
 The installed `ImprovedForever_Wheel` TOC identifies version `0.13.4`.
 The original is by markg ([ImprovedForever](https://github.com/markgravity/ImprovedForever)).
-Package [the full MIT notice](IMPROVEDFOREVER-MIT.txt) beside the TOC.
+Package [the full MIT notice](DeckCentered/IMPROVEDFOREVER-MIT.txt) beside the TOC.
 
 | Installed `Ring.lua` | DeckCentered destination and adaptation |
 | --- | --- |

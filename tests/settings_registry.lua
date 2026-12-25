@@ -1,6 +1,6 @@
 -- Run from the repository root with Lua 5.1. No UI or saved variables required.
 local ns, changes = {}, 0
-assert(loadfile("SettingsRegistry.lua"))("DeckCentered", ns)
+assert(loadfile("DeckCentered/SettingsRegistry.lua"))("DeckCentered", ns)
 function ns.SettingsChanged() changes = changes + 1 end
 local errors = {}
 function geterrorhandler()
@@ -96,8 +96,8 @@ assert(ns.ReadSetting(late) == "On", "other rows unaffected")
 print("registration atomicity, retry and callback isolation: ok")
 
 function GetLocale() return "enUS" end
-assert(loadfile("Locales.lua"))("DeckCentered", ns)
-assert(loadfile("ScreenPlacement.lua"))("DeckCentered", ns)
+assert(loadfile("DeckCentered/Locales.lua"))("DeckCentered", ns)
+assert(loadfile("DeckCentered/ScreenPlacement.lua"))("DeckCentered", ns)
 assert(DeckCentered.supportsPlacement == true)
 local damaged, reads = true, 0
 assert(DeckCentered:RegisterSettings({ version = 1, id = "Placed", name = "Placed", settings = {

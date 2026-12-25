@@ -27,7 +27,7 @@ Disabling a module should undo its changes where the game permits it. If a
 change requires a reload or cannot be safely undone, the UI should say so.
 
 A built-in module registers its own General row, account-wide default and start
-with the private `ns.AddFeature` in [SettingsRegistry](SettingsRegistry.lua).
+with the private `ns.AddFeature` in [SettingsRegistry](DeckCentered/SettingsRegistry.lua).
 TOC order is row order.
 
 Internal modules and external extensions should use the same public mechanisms
@@ -36,17 +36,17 @@ Develop common infrastructure from real needs rather than building a general
 framework before its first consumers exist.
 
 Temporary controller input outside the secure ring has two private modules.
-[BindingOwner](BindingOwner.lua) is the only place that takes override
+[BindingOwner](DeckCentered/BindingOwner.lua) is the only place that takes override
 bindings; it releases them safely around combat and on conflicts.
-[InputState](InputState.lua) decides when input is blocked and which of the
+[InputState](DeckCentered/InputState.lua) decides when input is blocked and which of the
 settings window, wheel or Menu gesture cancels the others.
 
 ## Wheels in and out of combat
 
 Ordinary addon code may not take bindings, cast or target during a fight, so
 there are two input paths sharing one renderer and validation.
-[Wheel](Wheel.lua) serves `OpenWheel`: it polls the stick, runs Lua callbacks
-and closes when combat begins. [SecureWheel](SecureWheel.lua) serves
+[Wheel](DeckCentered/Wheel.lua) serves `OpenWheel`: it polls the stick, runs Lua callbacks
+and closes when combat begins. [SecureWheel](DeckCentered/SecureWheel.lua) serves
 registered wheels and Custom: a protected ring whose contents are written
 before a fight and which restricted snippets open, page and pick from, in and
 out of combat.
@@ -59,7 +59,7 @@ loses its input in combat stays shown but invisible and unable to pick.
 
 ## Party casting
 
-[DeckParty](addons/DeckParty/DeckParty.lua) is a separate package that depends
+[DeckParty](DeckCentered_Party/DeckCentered_Party.lua) is a separate package that depends
 on DeckCentered. DeckCentered owns the party wheel: registration, the even
 shares, the drawing and the pick. DeckParty owns when a press opens it: the
 list of party spells, the switch and the hook on Blizzard's buttons. The two
@@ -109,9 +109,9 @@ settings inaccessible. WoW runtime restrictions may limit isolation.
 
 ## Shared settings UI
 
-[SettingsWindow](SettingsWindow.lua) builds and lays out the window and keeps
-its state private. [SettingsInput](SettingsInput.lua) drives it through a small
-view interface. [DeckCentered](DeckCentered.lua) only starts the modules and
+[SettingsWindow](DeckCentered/SettingsWindow.lua) builds and lays out the window and keeps
+its state private. [SettingsInput](DeckCentered/SettingsInput.lua) drives it through a small
+view interface. [DeckCentered](DeckCentered/DeckCentered.lua) only starts the modules and
 opens the window from `/dc` and the AddOns launcher.
 
 Modules and participating addons should describe ordinary settings

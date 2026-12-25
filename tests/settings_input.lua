@@ -76,10 +76,10 @@ local function press(key)
 end
 local ns = {}
 function GetLocale() return "enUS" end
-assert(loadfile("Locales.lua"))("DeckCentered", ns)
-assert(loadfile("InputState.lua"))("DeckCentered", ns)
-assert(loadfile("BindingOwner.lua"))("DeckCentered", ns)
-assert(loadfile("SettingsInput.lua"))("DeckCentered", ns)
+assert(loadfile("DeckCentered/Locales.lua"))("DeckCentered", ns)
+assert(loadfile("DeckCentered/InputState.lua"))("DeckCentered", ns)
+assert(loadfile("DeckCentered/BindingOwner.lua"))("DeckCentered", ns)
+assert(loadfile("DeckCentered/SettingsInput.lua"))("DeckCentered", ns)
 local win = CreateFrame()
 local tabs, selected = { {} }, 1
 local changes, row = 0, 1
