@@ -166,4 +166,12 @@ Trace-Source "$restricted/RestrictedFrames.lua" 'function HANDLE:GetID()'
 Trace-Source "$api/SpellDocumentation.lua" 'Name = "IsSpellHelpful"', 'Name = "IsSpellHarmful"', 'Name = "SpellHasRange"',
     'Name = "IsSpellInRange"'
 Trace-Source "$api/SpellBookDocumentation.lua" 'Name = "GetSpellBookItemInfo"', 'Name = "GetSpellBookSkillLineInfo"'
+# WheelRing.lua's party health fill passes curve results, maybe secret, to SetAlpha.
+Trace-Source "$api/CurveUtilDocumentation.lua" 'Name = "CreateCurve"'
+Trace-Source "$api/LuaCurveObjectBaseAPIDocumentation.lua" 'Name = "SetType"'
+Trace-Source "$api/LuaCurveObjectAPIDocumentation.lua" 'Name = "AddPoint"'
+Trace-Source "$api/LuaCurveObjectConstantsDocumentation.lua" 'Name = "Step"'
+Trace-Source "$api/UnitDocumentation.lua" 'Name = "UnitHealthPercent"', 'Name = "UnitClass"'
+Trace-Source "$api/SimpleFrameAPIDocumentation.lua" 'Name = "SetAlpha"'
+Trace-Source "$api/ClassColorDocumentation.lua" 'Name = "GetClassColor"'
 Write-Output 'Static evidence only. Verify API contracts, runtime loading, input delivery and taint separately.'

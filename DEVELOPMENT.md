@@ -301,8 +301,10 @@ differences:
   worked out at each opening, also in combat, and kept until it closes. A pick
   acts on whoever holds the position then; an empty one only closes the wheel.
   With no party member there, it does not open.
-- Each share shows a portrait, the name and a health bar, and marks the dead,
-  who can still be picked.
+- Each share shows a portrait and the name, and fills with the member's class
+  color from the hub to the rim as far as their health goes. The aimed share
+  has a gold outline. A dead member's share is empty, marked "Dead", and can
+  still be picked.
 
 Name the spell through the launcher's `cast` snippet, from your own secure
 code. Get the reference outside combat, after `RegisterWheel` has created the
@@ -499,15 +501,20 @@ Static evidence from the same revision:
   `UnitPlayerOrPetInParty` (`RestrictedEnvironment.lua`), and
   `HANDLE:RunAttribute` runs another protected frame's snippet and returns its
   results (`RestrictedFrames.lua`).
-- `StatusBar:SetMinMaxValues` and `SetValue` accept secret values from addon
-  code; `UnitHealth` and `UnitHealthMax` may return them.
+- `UnitHealthPercent` returns a curve's result for the health percentage (0 to
+  1), which may be secret, and `Frame:SetAlpha` accepts secret values from addon
+  code. A party share is 25 stacked fill levels, each with a step curve
+  (`Enum.LuaCurveType.Step`) that is 1 for its 4% of health only, so
+  `WheelRing.lua` passes the results on without reading health. `UnitClass` may
+  return secret values or nothing.
 - `C_Spell.IsSpellInRange` documents nil for an invalid check, such as a
   missing or invalid target. The player is no valid target for a resurrection,
   so the Party module names those, the dispels and the spells for other members only.
 
 One party fight on 71619 showed that the wrap takes on the 28 pageable buttons
-and stops presses without a logged error, and that health bars follow secret
-values. It did not cover the wheel itself on those presses. The installed wheel
+and stops presses without a logged error, and that the health bars the wheel
+had then followed secret values. The fill that replaced them has not been tried
+in the client. It did not cover the wheel itself on those presses. The installed wheel
 was later tried on those presses; see the change's `design.md`.
 
 The stock ring atlas `gamepad-radial-menu-wheelbg` has its eight spokes baked

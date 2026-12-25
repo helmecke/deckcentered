@@ -16,6 +16,6 @@
 
 ## 3. Documentation and integration
 
-- [ ] 3.1 Update the health wording in `DEVELOPMENT.md` and `DeckCentered_Party/README.md`; verify that neither still describes a party health bar as current behavior.
-- [ ] 3.2 Add the relied-on curve, health and alpha functions to `tools/forever-source.ps1`; verify it exits 0 against the installed build.
+- [x] 3.1 Update the health wording in `DEVELOPMENT.md` and `DeckCentered_Party/README.md`; verify that neither still describes a party health bar as current behavior.
+- [x] 3.2 Add the relied-on curve, health and alpha functions to `tools/forever-source.ps1`; verify it exits 0 against the installed build.
 - [ ] 3.3 Run `powershell -NoProfile -File tools/check.ps1`; verify exit 0.
