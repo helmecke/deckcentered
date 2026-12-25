@@ -1,0 +1,59 @@
+# Spec Delta
+
+## ADDED Requirements
+
+### Requirement: Aimed share on a party wheel
+
+A party wheel SHALL mark the share the player aims at with a gold outline just inside its border. The mark SHALL NOT tint the share or cover the portrait or name, and SHALL disappear when nothing is aimed at.
+
+#### Scenario: Aim at a yellow class
+- **WHEN** the player aims at a Rogue's share
+- **THEN** a gold outline runs around that share only, and its fill keeps the Rogue's class color
+
+#### Scenario: Aim moves on
+- **WHEN** the aim moves from one share to another
+- **THEN** only the newly aimed share has the outline
+
+## MODIFIED Requirements
+
+### Requirement: Ring layout and pagination
+
+DeckCentered SHALL render an ImprovedForever-style ring with eight slots per page. It SHALL split each named group into pages without moving entries into a different group and SHALL provide controller shoulder-button paging. Unset slots SHALL show only the wheel background, without an icon, label, selection highlight, or disabled fill. Party wheels SHALL instead use one page of even shares.
+
+#### Scenario: A group overflows
+- **WHEN** the first named group has ten entries and is followed by a second group with one entry
+- **THEN** the first page contains the first eight entries, the second has the remaining two under the same group name, and the next page starts the second group
+- **AND** the shoulders move between pages, with the current group and page visible
+
+#### Scenario: An occupied slot becomes unset when paging
+- **WHEN** the player pages to a page where a previously occupied slot is unset
+- **THEN** the slot shows only the wheel background, with no artwork or text left over from the prior page
+- **AND** if the whole page is empty, the wheel still shows its empty message
+
+#### Scenario: Another wheel opens after a party wheel
+- **WHEN** a party wheel with two shares closes and an ordinary, registered or Custom wheel opens
+- **THEN** that wheel has its eight slots, with no shares or health fills left over
+
+### Requirement: Member status on a party wheel
+
+Each share SHALL show the member's portrait and name, and SHALL fill with their class color from the hub to the rim in proportion to their health while the wheel is open, in and out of combat. Missing health SHALL show the plain wheel. The fill SHALL NOT cover the rims, dividers, portrait or name. It SHALL mark dead members and keep them selectable. If the game withholds a detail, the wheel SHALL omit it and remain usable.
+
+#### Scenario: Health changes in combat
+- **WHEN** a member loses health while the wheel is open in combat
+- **THEN** their fill shrinks toward the hub without an addon error, even if the exact values are restricted
+
+#### Scenario: Half health
+- **WHEN** a member has half their health
+- **THEN** their color reaches about halfway from the hub to the rim, and the plain wheel shows beyond it
+
+#### Scenario: Nearly full health
+- **WHEN** a living member is missing a little health
+- **THEN** the fill stops visibly short of the rim, and it reaches the rim only at full health
+
+#### Scenario: Withheld class
+- **WHEN** the game withholds a member's class
+- **THEN** their share fills in green and still follows their health
+
+#### Scenario: A dead member
+- **WHEN** a member is dead while the wheel is open
+- **THEN** their share has no fill, their portrait is grey, the word "Dead" shows, and they can still be picked
