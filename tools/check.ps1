@@ -128,7 +128,6 @@ function Invoke-WowAddons($command, $folder) {
 $ownPattern = '\b(' + (($AddonPackages | ForEach-Object { $_.Name }) -join '|') + ')\b'
 Push-Location -LiteralPath (Split-Path $PSScriptRoot)
 $staging = Join-Path ([IO.Path]::GetTempPath()) "DeckCentered-$([guid]::NewGuid())\AddOns"
-$standalone = Join-Path (Split-Path $staging) 'Standalone'
 try {
     $lua = Find-Lua51 lua
     $luac = Find-Lua51 luac
@@ -143,7 +142,7 @@ try {
 
     try {
         foreach ($package in $AddonPackages) {
-            Copy-Package $package $(if ($package.Standalone) { $standalone } else { $staging })
+            Copy-Package $package $staging
         }
     } catch {
         $result = 1
@@ -152,9 +151,8 @@ try {
     $wa = Find-WowAddons
     Invoke-WowAddons 'check'
     Invoke-WowAddons 'check' $staging
-    Invoke-WowAddons 'check' $standalone
     foreach ($package in $AddonPackages) {
-        Invoke-WowAddons "try $($package.Name)" $(if ($package.Standalone) { $standalone } else { $staging })
+        Invoke-WowAddons "try $($package.Name)" $staging
     }
 } catch {
     if (!$result) { $result = 2 }

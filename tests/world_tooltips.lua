@@ -102,9 +102,20 @@ function UnitExists(token) return token == "target" end
 function UnitLevel() return 5 end
 function SetPortraitTexture(texture, token) texture:SetTexture(token) end
 
-local function Boot(saved, host, reject)
+-- The core's real placement helper, which the module requires.
+local core = {}
+assert(loadfile("DeckCentered/ScreenPlacement.lua"))("DeckCentered", core)
+
+local function Boot(saved, reject)
     frames, timers, rejectTarget = {}, {}, reject
-    DeckTooltipDB, DeckCentered = saved, host
+    DeckTooltipDB = saved
+    local host = { supportsPlacement = true, ScreenPlacement = core.ScreenPlacement, count = 0 }
+    function host:RegisterSettings(spec)
+        self.count = self.count + 1
+        self.spec = spec
+        return true
+    end
+    DeckCentered = host
     UIParent = New()
     UIParent:SetSize(1280, 800)
     GameTooltip = New(UIParent)
@@ -128,24 +139,6 @@ local function Boot(saved, host, reject)
         end
         self:Show()
     end
-    local native = {}
-    Settings = {
-        RegisterVerticalLayoutCategory = function(name) assert(name == "DeckTooltip"); return name end,
-        RegisterAddOnSetting = function(category, variable, key, db, kind, _, default)
-            assert(category == "DeckTooltip" and variable == "DeckTooltipEnabled" and kind == "boolean" and default)
-            assert(key == "enabled" and db == DeckTooltipDB)
-            native.get = function() return db[key] end
-            native.set = function(value)
-                db[key] = value
-                native.changed()
-            end
-            function native:SetValue(value) self.set(value) end
-            function native:SetValueChangedCallback(callback) self.changed = callback end
-            return native
-        end,
-        CreateCheckbox = function(_, setting) assert(setting == native) end,
-        RegisterAddOnCategory = function() native.registered = true end,
-    }
     local ns = {}
     for line in io.lines("DeckCentered_Tooltip/DeckCentered_Tooltip.toc") do
         if line:match("%.lua$") then assert(loadfile("DeckCentered_Tooltip/" .. line))("DeckCentered_Tooltip", ns) end
@@ -153,7 +146,8 @@ local function Boot(saved, host, reject)
     local loader = assert(frames[1])
     local function Event(...) loader.scripts.OnEvent(loader, ...) end
     Event("ADDON_LOADED", "DeckCentered_Tooltip")
-    return Event, frames[3], native
+    assert(host.count == 1 and #host.spec.settings == 2)
+    return Event, frames[3], unpack(host.spec.settings)
 end
 
 local function Unit()
@@ -183,8 +177,12 @@ local function Native(panel)
     assert(not panel:IsShown() and not lastAnimation:IsPlaying(), "clear card and release native")
 end
 
-local event, panel, native = Boot()
-assert(native.registered and native.get() and not DeckCentered and not ImprovedForever and not Spoken)
+-- No Settings global: the module has no page of its own.
+local event, panel, toggle, placement = Boot()
+assert(toggle.get() and not Settings and not ImprovedForever and not Spoken)
+assert(DeckCentered.spec.id == "DeckTooltip" and DeckCentered.spec.name == "DeckCentered: Tooltip")
+assert(toggle.category == "display" and placement.category == "display")
+assert(placement.label == DeckCentered.spec.name)
 Inspect(Unit())
 Presented(panel)
 assert(panel.mouse == false and panel.point[1] == "TOP" and panel.point[5] == -80)
@@ -229,36 +227,21 @@ Inspect(Unit())
 Native(panel)
 lastAnimation.rejectPlay = false
 Inspect(Unit())
-native.set(false)
+toggle.set(false)
 Native(panel)
 Inspect(Object("Chest"))
 Native(panel)
-event, panel, native = Boot(DeckTooltipDB)
+event, panel, toggle = Boot(DeckTooltipDB)
 Inspect(Object("Chest"))
-assert(not native.get())
+assert(not toggle.get())
 Native(panel)
-native.set(true)
+toggle.set(true)
 Presented(panel)
-Boot(nil, nil, true)
+Boot(nil, true)
 Inspect(Unit())
 assert(GameTooltip:IsShown() and not lastAnimation:IsPlaying())
 
-local function Host(placement)
-    local host = { supportsPlacement = placement, count = 0 }
-    function host:RegisterSettings(spec)
-        self.count = self.count + 1
-        self.spec = spec
-        return true
-    end
-    return host
-end
-local host = Host(true)
-event, panel, native = Boot(nil, host)
-assert(host.count == 1 and #host.spec.settings == 2)
-local toggle, placement = unpack(host.spec.settings)
-assert(host.spec.id == "DeckTooltip" and host.spec.name == "DeckCentered: Tooltip")
-assert(placement.label == host.spec.name)
-assert(toggle.category == "display" and placement.category == "display")
+event, panel, toggle, placement = Boot()
 Inspect(Unit())
 placement.set({ anchor = "TOPRIGHT", x = 70, y = 55 })
 assert(panel.point[1] == "TOPRIGHT" and panel.point[4] == -70 and panel.point[5] == -55)
@@ -271,25 +254,9 @@ UIParent:SetSize(1280, 800)
 event("UI_SCALE_CHANGED")
 FlushTimers()
 assert(panel.point[4] == -70)
-toggle.set(false)
-Native(panel)
-assert(not native.get())
-native.set(true)
-assert(toggle.get())
-Presented(panel)
-event, panel = Boot(DeckTooltipDB)
+event, panel, toggle, placement = Boot(DeckTooltipDB)
 Inspect(Unit())
 assert(panel.point[1] == "TOPRIGHT" and panel.point[4] == -70)
-DeckCentered = Host(true)
-event("ADDON_LOADED", "DeckCentered")
-assert(not DeckCentered.spec)
-FlushTimers()
-event("ADDON_LOADED", "DeckCentered")
-FlushTimers()
-assert(DeckCentered.count == 1 and #DeckCentered.spec.settings == 2)
-DeckCentered.spec.settings[2].set(nil)
+placement.set(nil)
 assert(not DeckTooltipDB.placement and panel.point[1] == "TOP" and panel.point[5] == -80)
-host = Host(false)
-Boot(nil, host)
-assert(host.count == 1 and #host.spec.settings == 1)
-print("world tooltip card, native fallback and optional settings: ok")
+print("world tooltip card, native fallback and settings: ok")

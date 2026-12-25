@@ -204,7 +204,7 @@ local function Start()
     DeckPartyDB = type(DeckPartyDB) == "table" and DeckPartyDB or {}
     DeckPartyDB.enabled = DeckPartyDB.enabled ~= false
     -- An older DeckCentered refuses a party wheel: stay inactive.
-    if not (DeckCentered and DeckCentered.RegisterWheel and DeckCentered:RegisterWheel({
+    if not (DeckCentered.RegisterWheel and DeckCentered:RegisterWheel({
         version = 1, id = ID, title = text.title, layout = "party",
     })) then return end
 

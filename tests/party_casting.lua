@@ -590,11 +590,10 @@ for _, older in ipairs({
             return data ~= nil, reason
         end
     end,
-    function() DeckCentered = nil end,
 }) do
     World({ before = older })
     Put(1, "spell", 2061)
-    assert(not DeckPartyHeader and next(wraps) == nil and not (DeckCentered and Row()))
+    assert(not DeckPartyHeader and next(wraps) == nil and not Row())
     mock.Event("PLAYER_REGEN_ENABLED")
     Direct(1)
 end

@@ -4,10 +4,9 @@
 ## IconTexture: Interface\Icons\inv_misc_spyglass_03
 ## Group: DeckCentered
 ## Version: 1.0.0
-## OptionalDeps: DeckCentered
+## Dependencies: DeckCentered
 ## SavedVariables: DeckTooltipDB
 
-ScreenPlacement.lua
 Card.lua
 WorldTooltip.lua
 DeckCentered_Tooltip.lua

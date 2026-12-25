@@ -79,7 +79,8 @@ local function AddPlacementRows(rows, item, source, category)
 end
 
 -- Only this table crosses the addon boundary. Keep the registry private.
-_G.DeckCentered = { supportsPlacement = true }
+-- ScreenPlacement is for our own modules, which require this addon.
+_G.DeckCentered = { supportsPlacement = true, ScreenPlacement = ns.ScreenPlacement }
 function DeckCentered:RegisterSettings(spec)
     if type(spec) ~= "table" or spec.version ~= 1 then return false, "Unsupported version" end
     if not identifier(spec.id) or not text(spec.name) then return false, "Invalid provider" end

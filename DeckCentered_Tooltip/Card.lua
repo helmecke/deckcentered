@@ -103,7 +103,7 @@ function ns.CreateCard()
         level:SetTextColor(1, 0.82, 0)
 
         local textX = showArt and 2 * PAD + artWidth or PAD
-        local placement = ns.ScreenPlacement.resolve(ns.placementDefaults, saved)
+        local placement = DeckCentered.ScreenPlacement.resolve(ns.placementDefaults, saved)
         local width, height = 0, showArt and (artWidth + 2 * PAD + BADGE / 2) or 2 * PAD
         for i, line in ipairs(snapshot.lines) do
             local row = Row(i)
@@ -119,7 +119,7 @@ function ns.CreateCard()
 
         local size = { width = math.min(MAX_WIDTH, width + textX + PAD), height = height }
         size.minWidth = math.min(size.width, textX + PAD + 110)
-        local fitted = ns.ScreenPlacement.apply(panel, placement, size)
+        local fitted = DeckCentered.ScreenPlacement.apply(panel, placement, size)
         if not fitted or fitted < size.minWidth then return false end
         local room, y = fitted - textX - PAD, PAD
         for i, line in ipairs(snapshot.lines) do
@@ -143,7 +143,7 @@ function ns.CreateCard()
         -- All art, including the rotated border, badge and text shadow, is inside these bounds.
         size.width = fitted
         size.height = math.max(height, y + PAD)
-        local _, fittedHeight = ns.ScreenPlacement.apply(panel, placement, size)
+        local _, fittedHeight = DeckCentered.ScreenPlacement.apply(panel, placement, size)
         return fittedHeight == size.height
     end
 
