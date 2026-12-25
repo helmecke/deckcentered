@@ -1,0 +1,35 @@
+# addon-family Specification
+
+## Purpose
+
+Let players recognize the DeckCentered core and its modules as one family, and know which addons need the core.
+
+## Requirements
+
+### Requirement: Recognizable family
+
+The core and its modules SHALL appear in the game's AddOns list under one DeckCentered group, each with an icon from the game's art. Module titles SHALL read "DeckCentered: <Module>", and `/dc` SHALL name a module by the same title.
+
+#### Scenario: Look at the AddOns list
+- **WHEN** DeckCentered, DeckCentered_Party and DeckCentered_Tooltip are installed
+- **THEN** the modules "DeckCentered: Party" and "DeckCentered: Tooltip" are listed under DeckCentered
+
+#### Scenario: Focus a module setting
+- **WHEN** the player focuses a module's switch in `/dc`
+- **THEN** its source reads the module's title
+
+### Requirement: Modules require the core
+
+Each module SHALL declare DeckCentered as a required dependency and SHALL keep its saved preferences under the same SavedVariables names, slash commands and provider IDs as before the rename.
+
+#### Scenario: Core disabled
+- **WHEN** the player disables DeckCentered
+- **THEN** the game does not load the modules
+
+### Requirement: Examples stay optional
+
+The example addons SHALL remain usable without DeckCentered, and their titles and group SHALL mark them as DeckCentered examples.
+
+#### Scenario: Example without the core
+- **WHEN** an example addon is enabled and DeckCentered is not
+- **THEN** the example loads and works on its own

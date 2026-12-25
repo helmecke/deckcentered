@@ -121,3 +121,11 @@ The feature SHALL be on by default and have one account-wide switch in the DeckC
 #### Scenario: Turn it off during combat
 - **WHEN** the player turns the feature off during combat
 - **THEN** the switch shows off at once and presses stop opening the wheel when combat ends
+
+### Requirement: Family module
+
+Party casting SHALL ship as the module "DeckCentered: Party", which requires DeckCentered and has its switch under Extensions in `/dc`.
+
+#### Scenario: Older core without party wheels
+- **WHEN** the installed DeckCentered refuses a party wheel
+- **THEN** every press behaves as it does without the module

@@ -47,22 +47,6 @@ The addon SHALL suppress the native world tooltip only while it can show a usabl
 - **WHEN** an inspected object's native tooltip includes an interaction prompt that the card cannot show faithfully
 - **THEN** the native tooltip displays with its prompt and no replacement competes with it
 
-### Requirement: Default top-center placement
-
-The addon SHALL default to a top-center anchor with an inset below the default top HUD. It SHALL honor account-wide placement overrides and fit the card to the usable display area without overwriting the saved position.
-
-#### Scenario: First use without either addon
-- **WHEN** the addon runs with no saved settings and neither DeckCentered nor ImprovedForever loaded
-- **THEN** the replacement is enabled and appears at the top-center default during eligible world inspection
-
-#### Scenario: Apply saved position without the host
-- **WHEN** DeckCentered is disabled after the player sets a position and reloads
-- **THEN** the addon continues to apply the saved position
-
-#### Scenario: Display changes with a saved inset
-- **WHEN** a resolution or UI scale change reduces the space available at the saved position
-- **THEN** the addon fits the card and effective inset to the available area while retaining the saved setting
-
 ### Requirement: Account-wide opt-out
 
 The addon SHALL make the replacement individually disableable without removing the package or changing other addons' settings. The enabled state SHALL persist account-wide.
@@ -71,16 +55,27 @@ The addon SHALL make the replacement individually disableable without removing t
 - **WHEN** the player turns off the replacement while inspecting a world subject
 - **THEN** the card clears, native presentation resumes, and the opt-out survives reload
 
-### Requirement: Optional DeckCentered controls
+### Requirement: Top-center placement
 
-The addon SHALL register its opt-out and placement controls in `/dc` through the existing optional settings provider contract. The controls SHALL use the addon's own saved values and support both load orders and toggle-only version 1 hosts.
+The addon SHALL default to a top-center anchor with an inset below the default top HUD. It SHALL honor account-wide placement overrides and fit the card to the usable display area without overwriting the saved position.
+
+#### Scenario: First use
+- **WHEN** the addon runs with DeckCentered, no saved settings and no ImprovedForever
+- **THEN** the replacement is enabled and appears at the top-center default during eligible world inspection
+
+#### Scenario: Display changes with a saved inset
+- **WHEN** a resolution or UI scale change reduces the space available at the saved position
+- **THEN** the addon fits the card and effective inset to the available area while retaining the saved setting
+
+### Requirement: DeckCentered controls
+
+The addon SHALL require DeckCentered and offer its opt-out and placement controls under Display in `/dc`, using its own saved values. It SHALL have no settings page of its own.
 
 #### Scenario: Adjust and reset placement
 - **WHEN** the player changes an anchor or inset under Display in `/dc`
 - **THEN** the addon applies and saves the placement
 - **AND** resetting placement restores the top-center default
 
-#### Scenario: Earlier host or later host initialization
-- **WHEN** either addon loads first
-- **THEN** the tooltip contributes its opt-out once after both are initialized
-- **AND** it contributes placement controls only if the host supports them
+#### Scenario: Look for a separate page
+- **WHEN** the player opens Options → AddOns
+- **THEN** there is no tooltip page
