@@ -1,6 +1,8 @@
 ## Interface: 16001
 ## Title: DeckCentered
 ## Notes: A shared controller wheel and settings window.
+## IconTexture: Interface\Icons\inv_gizmo_03
+## Group: DeckCentered
 ## Version: 0.2.0
 ## SavedVariables: DeckCenteredDB
 

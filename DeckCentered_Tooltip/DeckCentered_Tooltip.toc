@@ -1,6 +1,8 @@
 ## Interface: 16001
-## Title: DeckTooltip
+## Title: DeckCentered: Tooltip
 ## Notes: Moves world inspection tooltips to a readable card near the top of the screen.
+## IconTexture: Interface\Icons\inv_misc_spyglass_03
+## Group: DeckCentered
 ## Version: 1.0.0
 ## OptionalDeps: DeckCentered
 ## SavedVariables: DeckTooltipDB

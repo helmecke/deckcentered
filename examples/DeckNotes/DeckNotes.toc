@@ -1,6 +1,7 @@
 ## Interface: 16001
-## Title: Deck Notes
+## Title: DeckCentered Example: Notes
 ## Notes: Demonstrates opting an addon window into DeckCentered's Custom wheel.
+## Group: DeckCentered
 ## Version: 1.0.0
 ## OptionalDeps: DeckCentered
 

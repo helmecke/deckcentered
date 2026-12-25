@@ -1,6 +1,7 @@
 ## Interface: 16001
-## Title: Deck Wheel Example
+## Title: DeckCentered Example: Wheel
 ## Notes: Demonstrates named groups and overflow in DeckCentered's controller wheel.
+## Group: DeckCentered
 ## Version: 1.0.0
 ## OptionalDeps: DeckCentered
 

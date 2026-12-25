@@ -1,6 +1,7 @@
 local ADDON_NAME, ns = ...
 -- The provider ID and the settings names predate the folder name.
 local ID = "DeckTooltip"
+local NAME = "DeckCentered: Tooltip"
 
 ns.placementDefaults = { anchor = "TOP", x = 0, y = 80 }
 
@@ -42,7 +43,7 @@ local function RegisterHostSettings()
     local spec = {
         version = 1,
         id = ID,
-        name = ID,
+        name = NAME,
         settings = {
             {
                 id = "enabled",
@@ -59,7 +60,7 @@ local function RegisterHostSettings()
             id = "tooltipPlacement",
             type = "placement",
             category = "display",
-            label = ID,
+            label = NAME,
             defaults = ns.placementDefaults,
             editable = { anchor = true, x = true, y = true },
             get = function() return DeckTooltipDB.placement end,

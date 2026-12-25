@@ -1,6 +1,8 @@
 ## Interface: 16001
-## Title: DeckParty
+## Title: DeckCentered: Party
 ## Notes: Press a friendly spell on the gamepad bars and flick at the party member who gets it.
+## IconTexture: Interface\Icons\INV_SideTab_GroupFinder_c60
+## Group: DeckCentered
 ## Version: 1.0.0
 ## Dependencies: DeckCentered
 ## SavedVariables: DeckPartyDB

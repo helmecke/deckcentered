@@ -222,7 +222,7 @@ local function Start()
     DeckCentered:RegisterSettings({
         version = 1,
         id = ID,
-        name = ID,
+        name = "DeckCentered: Party",
         settings = { {
             id = "enabled",
             type = "toggle",

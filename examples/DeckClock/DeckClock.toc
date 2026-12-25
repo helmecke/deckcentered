@@ -1,7 +1,8 @@
 ## Interface: 16001
-## Title: DeckClock
+## Title: DeckCentered Example: Clock
 ## Notes: Displays a small, passive server clock.
 ## Notes-deDE: Zeigt eine kleine, passive Serveruhr an.
+## Group: DeckCentered
 ## Version: 0.1.0
 ## OptionalDeps: DeckCentered
 ## SavedVariables: DeckClockDB

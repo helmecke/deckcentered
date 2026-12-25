@@ -234,7 +234,7 @@ local function Listed(id)
 end
 local function Row()
     for _, row in ipairs(ns.categories.extensions) do
-        if row.source == "DeckParty" then return row end
+        if row.source == "DeckCentered: Party" then return row end
     end
 end
 
