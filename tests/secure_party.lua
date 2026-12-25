@@ -110,6 +110,44 @@ local function Flick(degrees, spring, length)
     return actions
 end
 
+-- The mock's step curve and restricted health, which the fill relies on.
+do
+    local function Step(...)
+        local curve = C_CurveUtil.CreateCurve()
+        curve:SetType(Enum.LuaCurveType.Step)
+        for _, point in ipairs({ ... }) do curve:AddPoint(point[1], point[2]) end
+        return curve
+    end
+    local low = Step({ 0, 1 }, { 0.08, 0 })
+    local middle = Step({ 0, 0 }, { 0.48, 1 }, { 0.52, 0 })
+    local full = Step({ 0, 0 }, { 1, 1 })
+    for percent, expected in pairs({ [0] = { 1, 0, 0 }, [3] = { 1, 0, 0 }, [4] = { 1, 0, 0 },
+        [50] = { 0, 1, 0 }, [99] = { 0, 0, 0 }, [100] = { 0, 0, 1 } }) do
+        for _, restricted in ipairs({ false, true }) do
+            mock.health.player = restricted and mock.Secret(percent) or percent
+            for index, curve in ipairs({ low, middle, full }) do
+                local result = UnitHealthPercent("player", true, curve)
+                assert(issecretvalue(result) == restricted and mock.Reveal(result) == expected[index],
+                    "curve " .. index .. " at " .. percent)
+                if restricted then
+                    assert(not pcall(function() return result + 0 end) and not pcall(function() return result > 0 end)
+                        and not pcall(tostring, result), "a restricted result was usable")
+                    local frame = CreateFrame("Frame", nil, H.blocker)
+                    frame:SetAlpha(result)
+                    assert(rawequal(frame.alpha, result))
+                end
+            end
+        end
+    end
+    mock.health = {}
+    assert(select("#", UnitClass("player")) == 0)
+    mock.classes.player = "ROGUE"
+    assert(select(2, UnitClass("player")) == "ROGUE" and C_ClassColor.GetClassColor("ROGUE").b == 0.41)
+    mock.classes.player = mock.Secret("ROGUE")
+    assert(issecretvalue(select(2, UnitClass("player"))))
+    mock.classes = {}
+end
+
 -- 1.3: two to five people, sampled around the circle, in and out of combat.
 -- Share k of n is centered k-1 times 360/n degrees clockwise from the top.
 local units = { "player", "party1", "party2", "party3", "party4" }
@@ -372,7 +410,9 @@ local WIDTH, HEIGHT = 540, 541
 local function Local(degrees) return (degrees + 22.5) % 45 - 22.5 end
 local function Sectors()
     local found = {}
-    for _, region in ipairs(Regions(function(region) return rawget(region, "offsets") end)) do
+    for _, region in ipairs(Regions(function(region)
+        return rawget(region, "offsets") and rawget(region, "texture")
+    end)) do
         assert(region.texture == ATLAS.file and region.width == WIDTH and region.height == HEIGHT)
         local at, art, radius = {}, {}, {}
         for vertex = 1, 4 do
@@ -439,7 +479,6 @@ local function SlotArt()
 end
 
 mock.group = "party"
-local laid = {}
 for size = 2, 5 do
     Close()
     mock.SetCombat(size % 2 == 0)
@@ -452,7 +491,7 @@ for size = 2, 5 do
     assert(SlotArt() == 0, "the eight-slot art shows with " .. size)
     for share = 1, size do
         local icon = portraits[units[share]]
-        local x, y = icon.point[4], icon.point[5] - 22
+        local x, y = icon.point[4], icon.point[5] - 10
         assert(Near(Degrees(x, y), (share - 1) * 360 / size), "share angle " .. share .. " of " .. size)
         assert(H.Shown(H.names[units[share]]))
         -- Within the space the fit reserves.
@@ -460,14 +499,10 @@ for size = 2, 5 do
     end
     CheckRing(size)
     -- Opened again with as many shares, nothing is laid out anew.
-    for _, region in ipairs(Regions(function(region) return rawget(region, "offsets") end)) do
-        laid[region] = region.coords
-    end
+    local layouts = mock.layouts
     Close()
     Cast(2061)
-    for _, region in ipairs(Regions(function(region) return rawget(region, "offsets") end)) do
-        assert(rawequal(laid[region], region.coords), "laid out again")
-    end
+    assert(mock.layouts == layouts, "laid out again")
     assert(#Lines() == 0 and #Rows(0) == 0)
     -- The fill lies inside the aimed share and covers its area.
     for share = 1, size do
@@ -517,7 +552,7 @@ assert(SlotArt() == 9, "eight-slot art: " .. SlotArt())
 assert(not H.Shown("Ann") and not H.Shown("Spell 2061") and H.Shown("Slot 1"))
 assert(#Regions(function(region) return rawget(region, "portrait") end) == 0)
 for _, frame in ipairs(mock.frames) do
-    assert(not (frame:IsVisible() and rawget(frame, "value")), "a health bar is left over")
+    assert(not (frame:IsVisible() and rawget(frame, "alpha")), "a health fill is left over")
 end
 Close()
 
@@ -539,24 +574,141 @@ do
     Close()
 end
 
--- 2.2: health. Restricted values are only passed on to the bar.
-local function Secret()
-    local value = newproxy(true)
-    local meta = getmetatable(value)
-    for _, name in ipairs({ "__add", "__sub", "__mul", "__div", "__mod", "__unm", "__lt", "__le",
-        "__concat", "__len", "__index", "__call", "__tostring" }) do
-        meta[name] = function() error("restricted value used: " .. name) end
+-- Health fill. A share's level frames are the ones whose alpha is set.
+local function Corners(quad)
+    local corners = {}
+    for vertex = 1, 4 do
+        corners[vertex] = { (vertex <= 2 and -1 or 1) * WIDTH / 2 + quad.offsets[vertex][1],
+            (vertex % 2 == 1 and 1 or -1) * HEIGHT / 2 + quad.offsets[vertex][2] }
     end
-    mock.secrets[value] = true
-    return value
+    return corners
 end
-local function Bars()
-    local bars = {}
+local function Quads(frame)
+    local quads = {}
+    for _, region in ipairs(frame.regions) do
+        if region.shown and rawget(region, "offsets") then quads[#quads + 1] = region end
+    end
+    return quads
+end
+-- Which share of "size" a level lies in.
+local function ShareOf(frame, size)
+    local x, y = 0, 0
+    for _, quad in ipairs(Quads(frame)) do
+        for _, corner in ipairs(Corners(quad)) do x, y = x + corner[1], y + corner[2] end
+    end
+    return math.floor((Degrees(x, y) + 180 / size) / (360 / size)) % size + 1
+end
+-- The levels that can be seen, by share.
+local function Fills(size)
+    local fills = {}
     for _, frame in ipairs(mock.frames) do
-        if frame:IsVisible() and rawget(frame, "value") then bars[#bars + 1] = frame end
+        if frame:IsVisible() and rawget(frame, "alpha") and mock.Reveal(frame.alpha) > 0 then
+            assert(mock.Reveal(frame.alpha) == 1)
+            local share = ShareOf(frame, size)
+            assert(not fills[share], "two levels show on share " .. share)
+            fills[share] = frame
+        end
     end
-    return bars
+    return fills
 end
+local function Depth(frame)
+    local depth = 0
+    for _, quad in ipairs(Quads(frame)) do
+        for _, corner in ipairs(Corners(quad)) do
+            depth = math.max(depth, math.sqrt(corner[1] ^ 2 + corner[2] ^ 2))
+        end
+    end
+    return depth
+end
+-- Every point of a quad's edges stays within the rims and off the dividers.
+local function CheckBounds(quad, share, size, inner, outer)
+    local c = Corners(quad)
+    for _, edge in ipairs({ { 1, 2 }, { 3, 4 }, { 1, 3 }, { 2, 4 } }) do
+        for step = 0, 10 do
+            local t = step / 10
+            local x = c[edge[1]][1] * (1 - t) + c[edge[2]][1] * t
+            local y = c[edge[1]][2] * (1 - t) + c[edge[2]][2] * t
+            local radius = math.sqrt(x * x + y * y)
+            local off = (Degrees(x, y) - (share - 1) * 360 / size + 180) % 360 - 180
+            local clear = radius * math.sin(math.rad(math.min(90, 180 / size - math.abs(off))))
+            assert(radius >= inner - 0.01 and radius <= outer + 0.01, "outside the rims: " .. radius)
+            assert(math.abs(off) <= 180 / size and clear >= 3.99, "on a divider of share " .. share)
+        end
+    end
+end
+
+-- Exactly one level per member, as deep as their health.
+for size = 2, 5 do
+    Close()
+    mock.SetCombat(size % 2 == 0)
+    Size(size)
+    for _, percents in ipairs({ { 100, 99, 50, 4, 3 }, { 50, 100, 99, 8, 76 }, { 0, 7, 96, 12, 100 } }) do
+        for share = 1, size do
+            mock.health[units[share]] = mock.Secret(percents[share])
+        end
+        Cast(2061)
+        local fills = Fills(size)
+        for share = 1, size do
+            local percent = percents[share]
+            local level = math.max(1, math.floor(percent * 25 / 100))
+            local depth = Depth(assert(fills[share], "no fill on share " .. share))
+            assert(math.abs(depth - (73 + 153 * level / 25)) < 0.01, percent .. "% reaches " .. depth)
+            if percent < 100 then assert(depth <= 220, percent .. "% reaches the rim") end
+        end
+        Close()
+    end
+    Cast(2061)
+    local levels, area = 0, 0
+    for _, frame in ipairs(mock.frames) do
+        if frame:IsVisible() and rawget(frame, "alpha") then
+            levels = levels + 1
+            local share = ShareOf(frame, size)
+            for _, quad in ipairs(Quads(frame)) do
+                CheckBounds(quad, share, size, 73, 226)
+                if math.abs(Depth(frame) - 226) < 0.01 then
+                    local c = Corners(quad)
+                    -- Shoelace over 1, 3, 4, 2.
+                    local twice, order = 0, { 1, 3, 4, 2 }
+                    for index, vertex in ipairs(order) do
+                        local nextVertex = order[index % 4 + 1]
+                        twice = twice + c[vertex][1] * c[nextVertex][2] - c[nextVertex][1] * c[vertex][2]
+                    end
+                    area = area + math.abs(twice) / 2
+                end
+            end
+        end
+    end
+    assert(levels == 25 * size, "levels " .. levels)
+    local expected = math.pi * (226 * 226 - 73 * 73) - 2 * 4 * (226 - 73) * size
+    assert(math.abs(area - expected) / expected < 0.02, "full fill " .. area .. " for " .. size)
+    Close()
+    mock.health = {}
+end
+
+-- The fill has the class color, or green when the class is withheld or unknown.
+mock.SetCombat(false)
+Size(5)
+mock.classes = { player = "ROGUE", party1 = "DRUID", party2 = mock.Secret("MAGE"), party4 = "NEWCLASS" }
+local function CheckColors(expected)
+    for share, frame in ipairs(Fills(#expected)) do
+        for _, quad in ipairs(Quads(frame)) do
+            local color = expected[share]
+            assert(quad.color[1] == color[1] and quad.color[2] == color[2] and quad.color[3] == color[3]
+                and quad.color[4] == 0.75, "color of share " .. share)
+        end
+    end
+end
+local green = { 0.1, 0.8, 0.2 }
+Cast(2061)
+CheckColors({ { 1, 0.96, 0.41 }, { 1, 0.49, 0.04 }, green, green, green })
+Close()
+-- The next opening takes the class of whoever holds the position then.
+mock.classes = { player = "PRIEST", party2 = "MAGE" }
+Cast(2061)
+CheckColors({ { 1, 1, 1 }, green, { 0.25, 0.78, 0.92 }, green, green })
+Close()
+mock.classes = {}
+
 local function Listening()
     for _, frame in ipairs(mock.frames) do
         if frame.events.UNIT_HEALTH or frame.events.UNIT_MAXHEALTH then return true end
@@ -567,28 +719,34 @@ for _, combat in ipairs({ false, true }) do
     mock.SetCombat(combat)
     Size(3)
     assert(not Listening())
-    local health, max = Secret(), Secret()
-    mock.health, mock.maxHealth = { party1 = health }, { party1 = max }
+    mock.health, mock.maxHealth = { party1 = mock.Secret(50) }, { party1 = mock.Secret(100) }
     Cast(2061)
-    assert(Listening() and #Bars() == 3)
-    local bar = Bars()[2]
-    assert(rawequal(bar.value, health) and rawequal(bar.max, max))
-    mock.health.party1 = Secret()
+    assert(Listening())
+    assert(math.abs(Depth(Fills(3)[2]) - (73 + 153 * 12 / 25)) < 0.01)
+    local layouts = mock.layouts
+    mock.health.party1 = mock.Secret(20)
     mock.Event("UNIT_HEALTH", "party1")
-    assert(rawequal(bar.value, mock.health.party1))
-    mock.maxHealth.party1 = Secret()
+    assert(math.abs(Depth(Fills(3)[2]) - (73 + 153 * 5 / 25)) < 0.01)
+    mock.maxHealth.party1 = mock.Secret(20)
     mock.Event("UNIT_MAXHEALTH", "party1")
-    assert(rawequal(bar.max, mock.maxHealth.party1))
+    assert(math.abs(Depth(Fills(3)[2]) - 226) < 0.01)
     mock.health.player = 40
     mock.Event("UNIT_HEALTH", "player")
-    assert(Bars()[1].value == 40)
+    assert(math.abs(Depth(Fills(3)[1]) - (73 + 153 * 10 / 25)) < 0.01)
     mock.Event("UNIT_HEALTH", "target")
+    assert(mock.layouts == layouts, "a health event laid something out")
+    Close()
+    assert(not Listening())
+    Cast(2061)
+    assert(Listening() and mock.layouts == layouts, "laid out again")
 
-    -- Dead members are marked and stay selectable.
+    -- Dead members have no fill, are marked and stay selectable.
     assert(not H.Shown("Dead"))
     mock.dead.party1 = true
     mock.Event("UNIT_HEALTH", "party1")
     assert(H.Shown("Dead") and Portraits().party1.desaturated)
+    local fills = Fills(3)
+    assert(fills[1] and not fills[2] and fills[3], "a dead member has a fill")
     local picked = Flick(120)
     assert(#picked == 1 and picked[1].unit == "party1")
 
@@ -596,14 +754,21 @@ for _, combat in ipairs({ false, true }) do
     assert(not Listening())
     mock.dead.party1 = nil
     Cast(2061)
-    assert(Listening() and not H.Shown("Dead") and not Portraits().party1.desaturated)
+    assert(Listening() and not H.Shown("Dead") and not Portraits().party1.desaturated and Fills(3)[2])
+    -- A member who left has no fill and no mark until the wheel closes.
+    mock.dead.party1 = true
+    mock.Event("UNIT_HEALTH", "party1")
+    mock.units.party1 = nil
+    mock.Event("UNIT_HEALTH", "party1")
+    assert(not Fills(3)[2] and not H.Shown("Dead") and not Portraits().party1.desaturated)
+    assert(Fills(3)[1] and Fills(3)[3])
+    mock.units.party1 = true
     Close()
     assert(not Listening())
-    -- A withheld death state is left out.
-    local state = Secret()
-    mock.dead.party1 = state
+    -- A withheld death state counts as alive.
+    mock.dead.party1 = mock.Secret(true)
     Cast(2061)
-    assert(not H.Shown("Dead"))
+    assert(not H.Shown("Dead") and Fills(3)[2])
     Close()
     mock.dead, mock.health, mock.maxHealth = {}, {}, {}
     -- Another UI takes the input in combat: nothing is followed or drawn.

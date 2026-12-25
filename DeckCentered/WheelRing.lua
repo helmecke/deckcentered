@@ -100,9 +100,13 @@ local CUT_INNER = 50      -- inside the open hub
 local CUT_OUTER = 258     -- past the rim, so a sector's chord never cuts it
 -- The highlight stays within the rims and off the spokes.
 local FILL_INNER, FILL_OUTER, FILL_GAP = 73, 226, 4
-local SHARE_CENTER = 140  -- portrait, name and health bar
+local SHARE_CENTER = 150  -- portrait and name, mid depth
 local SHARE_ROW = 2       -- height of one strip of the highlight
 local DEAD = { 1, 0.3, 0.3 }
+local LEVELS = 25         -- fill steps of a share's health, 4% each
+local SLICE = 12          -- widest quad, degrees
+local FILL_ALPHA = 0.75   -- lets the ring art show through
+local GREEN = { r = 0.1, g = 0.8, b = 0.2 }  -- when the class is withheld
 
 local function ShareAngle(index, count)
     return math.pi / 2 - (index - 1) * 2 * math.pi / count
@@ -163,6 +167,13 @@ local function Point(degrees, radius)
     return math.cos(angle) * radius, math.sin(angle) * radius
 end
 
+-- Moves one corner of a ring-sized, centered texture to x, y. Vertices: 1
+-- upper left, 2 lower left, 3 upper and 4 lower right.
+local function Place(texture, vertex, x, y)
+    texture:SetVertexOffset(vertex, x - (vertex <= 2 and -1 or 1) * WHEEL_WIDTH / 2,
+        y - (vertex % 2 == 1 and 1 or -1) * WHEEL_HEIGHT / 2)
+end
+
 -- The sectors for count shares: { from, to, the stock art's from, its to }.
 local function Sectors(count)
     local sectors, share = {}, 360 / count
@@ -193,15 +204,13 @@ local function Sectors(count)
 end
 
 -- One textured quad: the art between two of its radii, moved between two of
--- the ring's. Vertices: 1 upper left, 2 lower left, 3 upper and 4 lower right.
+-- the ring's.
 local function Cut(texture, info, sector)
     local coords = {}
     for vertex = 1, 4 do
         local edge = vertex % 2 == 1 and 1 or 2
         local radius = vertex <= 2 and CUT_INNER or CUT_OUTER
-        local x, y = Point(sector[edge], radius)
-        texture:SetVertexOffset(vertex, x - (vertex <= 2 and -1 or 1) * WHEEL_WIDTH / 2,
-            y - (edge == 1 and 1 or -1) * WHEEL_HEIGHT / 2)
+        Place(texture, vertex, Point(sector[edge], radius))
         local artX, artY = Point(sector[edge + 2], radius)
         coords[2 * vertex - 1] = info.leftTexCoord
             + (0.5 + artX / WHEEL_WIDTH) * (info.rightTexCoord - info.leftTexCoord)
@@ -274,6 +283,63 @@ local function CreatePartyRing(ring)
     return { show = Show, hide = Hide }
 end
 
+-- A point of a share: across it from -1 to 1, "gap" units inside its
+-- dividers. Its side edges run parallel to them.
+local function SharePoint(index, count, across, radius, gap)
+    local half = 180 / count - math.deg(math.asin(gap / radius))
+    return Point((index - 1) * 360 / count + across * half, radius)
+end
+
+-- Fills a level's textures with a share from the hub out to "outer".
+local function Level(frame, pool, index, count, outer)
+    local slices = math.ceil(360 / count / SLICE)
+    -- Push the hub corners out, so that no chord cuts inside FILL_INNER.
+    local inner = FILL_INNER / math.cos(math.rad(180 / count / slices))
+    for slice = 1, slices do
+        local quad = pool[slice]
+        if not quad then
+            quad = frame:CreateTexture(nil, "OVERLAY")
+            quad:SetSize(WHEEL_WIDTH, WHEEL_HEIGHT)
+            quad:SetPoint("CENTER", frame, "CENTER")
+            -- Snapping moves shared edges apart.
+            quad:SetSnapToPixelGrid(false)
+            quad:SetTexelSnappingBias(0)
+            pool[slice] = quad
+        end
+        for vertex = 1, 4 do
+            local across = 2 * (slice - (vertex % 2 == 1 and 1 or 0)) / slices - 1
+            Place(quad, vertex, SharePoint(index, count, across, vertex <= 2 and inner or outer, FILL_GAP))
+        end
+        quad:Show()
+    end
+    for slice = slices + 1, #pool do pool[slice]:Hide() end
+end
+
+-- A step curve per level: 1 only from its health up to the next level's, so
+-- that exactly one level of a share shows. Level 1 also covers anything lower.
+local function Curves()
+    local curves = {}
+    for level = 1, LEVELS do
+        local curve = C_CurveUtil.CreateCurve()
+        curve:SetType(Enum.LuaCurveType.Step)
+        if level > 1 then
+            curve:AddPoint(0, 0)
+            curve:AddPoint(level / LEVELS, 1)
+        else
+            curve:AddPoint(0, 1)
+        end
+        if level < LEVELS then curve:AddPoint((level + 1) / LEVELS, 0) end
+        curves[level] = curve
+    end
+    return curves
+end
+
+local function ClassColor(unit)
+    local _, class = UnitClass(unit)
+    if issecretvalue(class) or not class then return GREEN end
+    return C_ClassColor.GetClassColor(class) or GREEN
+end
+
 -- The party drawing on ring: show(units) lays the shares out, highlight(pick)
 -- fills one. Health is followed while it is visible.
 local function CreateShares(ring)
@@ -282,8 +348,9 @@ local function CreateShares(ring)
     frame:Hide()
 
     local strips, members = {}, {}
-    local units, count = {}, 0
+    local units, count, laid = {}, 0, nil
     local art = CreatePartyRing(ring)
+    local curves = Curves()
 
     local function Member(index)
         if members[index] then return members[index] end
@@ -298,40 +365,35 @@ local function CreateShares(ring)
         member.name:SetShadowOffset(1, -1)
         member.name:SetSize(120, 16)
         member.name:SetMaxLines(1)
-        member.bar = CreateFrame("StatusBar", nil, frame)
-        member.bar:SetSize(96, 12)
-        member.bar:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
-        local empty = member.bar:CreateTexture(nil, "BACKGROUND")
-        empty:SetAllPoints()
-        empty:SetColorTexture(0.2, 0.05, 0.05, 1)
-        member.dead = member.bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        member.dead:SetPoint("CENTER")
+        member.fill = CreateFrame("Frame", nil, frame)
+        member.fill:SetAllPoints(ring)
+        member.levels = {}
+        for level = 1, LEVELS do
+            local levelFrame = CreateFrame("Frame", nil, member.fill)
+            levelFrame:SetAllPoints(ring)
+            member.levels[level] = { frame = levelFrame, quads = {} }
+        end
+        member.dead = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        member.dead:SetPoint("CENTER", member.icon)
         member.dead:SetText(ns.labels.wheelDead)
         member.dead:SetTextColor(unpack(DEAD))
         members[index] = member
         return member
     end
 
-    -- Health values go straight to the bar; they may be restricted.
+    -- Health may be restricted: the curve results go straight to the levels.
     local function Health(index)
         local member, unit = members[index], units[index] --[[@as string]]
         local exists = UnitExists(unit)
-        member.bar:SetShown(exists)
-        if not exists then
-            -- A member who left: the share stays until the wheel closes.
-            member.icon:SetDesaturated(false)
-            return
-        end
-        member.bar:SetMinMaxValues(0, UnitHealthMax(unit))
-        member.bar:SetValue(UnitHealth(unit))
-        local dead = UnitIsDeadOrGhost(unit)
+        local dead = exists and UnitIsDeadOrGhost(unit)
         if issecretvalue(dead) then dead = false end
+        -- A member who left: the share stays, empty, until the wheel closes.
+        member.fill:SetShown(exists and not dead)
         member.dead:SetShown(dead)
         member.icon:SetDesaturated(dead)
-        if dead then
-            member.bar:SetStatusBarColor(0.4, 0.4, 0.4)
-        else
-            member.bar:SetStatusBarColor(0.1, 0.8, 0.2)
+        if not exists or dead then return end
+        for level, curve in ipairs(curves) do
+            member.levels[level].frame:SetAlpha(UnitHealthPercent(unit, true, curve))
         end
     end
 
@@ -350,27 +412,50 @@ local function CreateShares(ring)
         end
     end)
 
+    -- Geometry depends only on the number of shares.
+    local function Lay()
+        for index = 1, count do
+            local member = Member(index)
+            local angle = ShareAngle(index, count)
+            local x, y = math.cos(angle) * SHARE_CENTER, math.sin(angle) * SHARE_CENTER
+            member.icon:ClearAllPoints()
+            member.icon:SetPoint("CENTER", ring, "CENTER", x, y + 10)
+            member.name:ClearAllPoints()
+            member.name:SetPoint("CENTER", ring, "CENTER", x, y - 24)
+            for level, parts in ipairs(member.levels) do
+                Level(parts.frame, parts.quads, index, count,
+                    FILL_INNER + (FILL_OUTER - FILL_INNER) * level / LEVELS)
+            end
+        end
+    end
+
+    local function Color(member, unit)
+        local color = ClassColor(unit)
+        for _, parts in ipairs(member.levels) do
+            for _, quad in ipairs(parts.quads) do quad:SetColorTexture(color.r, color.g, color.b, FILL_ALPHA) end
+        end
+    end
+
     local function Show(shares)
         count = #shares
+        if count ~= laid then
+            Lay()
+            laid = count
+        end
         for index = 1, math.max(count, #members) do
             local entry = shares[index]
             units[index] = entry and entry.unit
-            local member = entry and Member(index) or members[index]
+            local member = members[index]
             member.icon:SetShown(entry ~= nil)
             member.name:SetShown(entry ~= nil)
-            member.bar:SetShown(entry ~= nil)
             if entry then
-                local angle = ShareAngle(index, count)
-                local x, y = math.cos(angle) * SHARE_CENTER, math.sin(angle) * SHARE_CENTER
-                member.icon:ClearAllPoints()
-                member.icon:SetPoint("CENTER", ring, "CENTER", x, y + 22)
-                member.name:ClearAllPoints()
-                member.name:SetPoint("CENTER", ring, "CENTER", x, y - 12)
-                member.bar:ClearAllPoints()
-                member.bar:SetPoint("CENTER", ring, "CENTER", x, y - 30)
+                Color(member, entry.unit)
                 SetPortraitTexture(member.icon, entry.unit)
                 member.name:SetText(UnitLabel(entry.unit))
                 Health(index)
+            else
+                member.fill:Hide()
+                member.dead:Hide()
             end
         end
         art.show(count)

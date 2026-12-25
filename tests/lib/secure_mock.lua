@@ -12,7 +12,28 @@ local M = {
     -- For the party wheel: the group, the target's standing, action slots,
     -- values the game restricts and unit health.
     group = nil, target = {}, slots = {}, secrets = {}, health = {}, maxHealth = {}, dead = {},
+    -- Class file names per unit, and how often a region was laid out.
+    classes = {}, layouts = 0,
 }
+
+-- A restricted value: addon code may only pass it on. Truth tests and == on
+-- it cannot be trapped here; check issecretvalue first, as in the client.
+local hidden = setmetatable({}, { __mode = "k" })
+function M.Secret(value)
+    local secret = newproxy(true)
+    local meta = getmetatable(secret)
+    for _, name in ipairs({ "__add", "__sub", "__mul", "__div", "__mod", "__pow", "__unm", "__lt", "__le",
+        "__concat", "__len", "__index", "__newindex", "__call", "__tostring" }) do
+        meta[name] = function() error("restricted value used: " .. name) end
+    end
+    hidden[secret], M.secrets[secret] = value, true
+    return secret
+end
+-- What the game sees behind a value.
+function M.Reveal(value)
+    if M.secrets[value] then return hidden[value] end
+    return value
+end
 
 local function noOp() end
 
@@ -101,20 +122,29 @@ local function Region(frame)
         Show = function(self) self.shown = true end,
         Hide = function(self) self.shown = false end,
         SetText = function(self, text) self.text = text end,
-        SetSize = function(self, width, height) self.width, self.height = width, height end,
-        SetPoint = function(self, ...) self.point = { ... } end,
+        SetSize = function(self, width, height)
+            M.layouts = M.layouts + 1
+            self.width, self.height = width, height
+        end,
+        SetPoint = function(self, ...)
+            M.layouts = M.layouts + 1
+            self.point = { ... }
+        end,
+        GetFont = function(self) return "Fonts\FRIZQT__.TTF", 12, rawget(self, "flags") or "" end,
+        SetFont = function(self, _, _, flags) self.flags = flags end,
         SetStartPoint = function(self, ...) self.from = { ... } end,
         SetEndPoint = function(self, ...) self.to = { ... } end,
         SetAtlas = function(self, atlas) self.atlas = atlas end,
         SetColorTexture = function(self, ...) self.color = { ... } end,
         SetTexCoord = function(self, ...) self.coords = { ... } end,
         SetVertexOffset = function(self, vertex, x, y)
+            M.layouts = M.layouts + 1
             self.offsets = rawget(self, "offsets") or {}
             self.offsets[vertex] = { x, y }
         end,
         SetTexture = function(self, texture) self.texture = texture end,
         SetDesaturated = function(self, grey) self.desaturated = grey end,
-        SetTextColor = function(self, red) self.red = red end,
+        SetTextColor = function(self, ...) self.textColor = { ... } end,
     }, { __index = function() return noOp end })
     frame.regions[#frame.regions + 1] = region
     return region
@@ -126,6 +156,15 @@ function Frame:IsVisible() return self.shown and (not self.parent or self.parent
 function Frame:GetName() return self.name end
 function Frame:GetID() return self.id end
 function Frame:SetID(id) self.id = id end
+function Frame:GetFrameLevel()
+    return rawget(self, "level") or (self.parent and self.parent:GetFrameLevel() + 1) or 0
+end
+function Frame:SetFrameLevel(level)
+    Blocked(self, "SetFrameLevel")
+    self.level = level
+end
+-- Takes restricted values from addon code.
+function Frame:SetAlpha(alpha) self.alpha = alpha end
 function Frame:SetMinMaxValues(min, max) self.min, self.max = min, max end
 function Frame:SetValue(value) self.value = value end
 function Frame:IsProtected() return self.protected, self.protected end
@@ -204,6 +243,43 @@ function UnitHealthMax(unit) return M.maxHealth[unit] or 100 end
 function UnitIsDeadOrGhost(unit) return M.dead[unit] or false end
 C_Spell = { GetSpellName = function(id) return "Spell " .. id end }
 function issecretvalue(value) return M.secrets[value] == true end
+-- A curve's result for the health percentage (0 to 1), restricted when the
+-- health is. Only step curves: a point's value holds until the next point.
+C_CurveUtil = { CreateCurve = function()
+    local curve = { points = {} }
+    function curve:SetType(kind) self.type = kind end
+    function curve:AddPoint(x, y)
+        assert(#self.points == 0 or x > self.points[#self.points][1], "points out of order")
+        self.points[#self.points + 1] = { x, y }
+    end
+    return curve
+end }
+function UnitHealthPercent(unit, usePredicted, curve)
+    assert(usePredicted ~= nil and curve.type == Enum.LuaCurveType.Step, "Unmodelled health percent")
+    local health, max = M.health[unit] or 100, M.maxHealth[unit] or 100
+    local percent = M.Reveal(health) / M.Reveal(max)
+    local value = curve.points[1][2]
+    for _, point in ipairs(curve.points) do
+        if percent >= point[1] then value = point[2] end
+    end
+    if M.secrets[health] or M.secrets[max] then return M.Secret(value) end
+    return value
+end
+-- May return nothing, or restricted values.
+local CLASSES = { ROGUE = { "Rogue", 4, 1, 0.96, 0.41 }, DRUID = { "Druid", 11, 1, 0.49, 0.04 },
+    MAGE = { "Mage", 8, 0.25, 0.78, 0.92 }, PRIEST = { "Priest", 5, 1, 1, 1 },
+    WARRIOR = { "Warrior", 1, 0.78, 0.61, 0.43 } }
+function UnitClass(unit)
+    local class = M.classes[unit]
+    if not class then return end
+    if M.secrets[class] then return class, class, class end
+    return CLASSES[class] and CLASSES[class][1] or class, class, CLASSES[class] and CLASSES[class][2] or 0
+end
+C_ClassColor = { GetClassColor = function(class)
+    assert(not M.secrets[class], "restricted class looked up")
+    local color = CLASSES[class]
+    if color then return { r = color[3], g = color[4], b = color[5] } end
+end }
 
 -- Forever's SecureActionButton_OnClick for the action types the wheel uses,
 -- acting on release as useOnKeyDown = false asks. Actions are recorded.
@@ -441,7 +517,7 @@ C_CVar = {
         return true
     end,
 }
-Enum = { BindingContext = { GamepadModeInGameCore = 9 } }
+Enum = { BindingContext = { GamepadModeInGameCore = 9 }, LuaCurveType = { Step = 1 } }
 function InCombatLockdown() return M.combat end
 function IsKeyDown(key) return M.held[key] or false end
 
