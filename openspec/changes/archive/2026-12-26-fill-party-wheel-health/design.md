@@ -36,7 +36,7 @@ On 2026-12-26 the user also replaced the gold outline: "Blizzard has a inner bor
 
 ### Confirmed by the user
 
-All on 2026-12-25.
+All on 2026-12-25 unless a row gives another date.
 
 | Topic | Decision | Reason, conditions and what it supersedes |
 | --- | --- | --- |
