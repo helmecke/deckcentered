@@ -647,6 +647,17 @@ function ns.CreateWheelRing()
     empty:SetWidth(120)
     empty:SetMaxLines(3)
 
+    -- The spell a party wheel casts, in the open hub: all within 73 units of
+    -- the center.
+    local spellIcon = ring:CreateTexture(nil, "OVERLAY", nil, 0)
+    spellIcon:SetSize(40, 40)
+    spellIcon:SetPoint("CENTER", ring, "CENTER", 0, 18)
+    local spellName = ring:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    spellName:SetShadowOffset(1, -1)
+    spellName:SetPoint("TOP", ring, "CENTER", 0, -6)
+    spellName:SetWidth(120)
+    spellName:SetMaxLines(2)
+
     local slots = {}
     for index = 1, SLOTS_PER_PAGE do
         local angle = SlotAngle(index)
@@ -699,6 +710,13 @@ function ns.CreateWheelRing()
         return best
     end
 
+    -- The title, group, dots and shoulder prompts, only with pages to turn.
+    local function ShowTop(shown)
+        for _, region in ipairs({ header, headerBar, groupLabel, dotRow, pageLeft, pageRight }) do
+            region:SetShown(shown)
+        end
+    end
+
     local shares  -- built with the first party wheel
     local sharing = false
 
@@ -726,8 +744,8 @@ function ns.CreateWheelRing()
         end
     end
 
-    -- One page of even shares: no slots, dots or page prompts.
-    local function Party(data, entries, spellName)
+    -- One page of even shares: no slots or text above, the spell in the hub.
+    local function Party(entries, spell)
         shares = shares or CreateShares(ring)
         sharing = true
         wheel:Hide()
@@ -736,13 +754,11 @@ function ns.CreateWheelRing()
             slot.icon:Hide()
             slot.label:Hide()
         end
-        for _, dot in ipairs(dots) do
-            dot:Hide()
-        end
-        pageLeft:SetText("")
-        pageRight:SetText("")
-        header:SetText(data.title)
-        groupLabel:SetText(spellName or "")
+        ShowTop(false)
+        local texture = C_Spell.GetSpellTexture(spell)
+        if texture then SetSlotIcon(spellIcon, texture) end
+        spellIcon:SetShown(texture ~= nil)
+        spellName:SetText(C_Spell.GetSpellName(spell) or "")
         shares.show(entries)
         Highlight(entries, nil)
     end
@@ -754,6 +770,9 @@ function ns.CreateWheelRing()
             wheel:Show()
         end
         local page = data.pages[position]
+        ShowTop(#data.pages > 1)
+        spellIcon:Hide()
+        spellName:SetText("")
         header:SetText(data.title)
         groupLabel:SetText(page.title .. (page.of > 1 and ("  " .. page.number .. "/" .. page.of) or ""))
         for index, slot in ipairs(slots) do

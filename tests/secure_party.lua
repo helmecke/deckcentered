@@ -61,6 +61,36 @@ local eight = {}
 for slot = 1, 8 do eight[slot] = { title = "Slot " .. slot, icon = slot, spell = 100 + slot } end
 assert(DeckCentered:RegisterWheel(H.Spec("Full", eight)))
 assert(DeckCentered:RegisterWheel(H.Spec("Other", { { title = "Other", icon = 1, spell = 9 } })))
+local many = {}
+for slot = 1, 9 do many[slot] = { title = "Many " .. slot, icon = slot, spell = 200 + slot } end
+assert(DeckCentered:RegisterWheel(H.Spec("Many", many)))
+
+-- Visible parts of the block above the ring: its bar, dots and prompts.
+local function TopArt()
+    local found = 0
+    for _, frame in ipairs(mock.frames) do
+        for _, region in ipairs(frame.regions) do
+            local atlas = rawget(region, "atlas")
+            if frame:IsVisible() and region.shown and (atlas == "gamepad-radial-menu-toptext"
+                or atlas and atlas:match("^gamepad%-radialgamemenu%-cursorbg")
+                or region.text == "LB" or region.text == "RB") then found = found + 1 end
+        end
+    end
+    return found
+end
+-- The icons of spells now showing, the middle's only.
+local function SpellIcons()
+    local found = {}
+    for _, frame in ipairs(mock.frames) do
+        for _, region in ipairs(frame.regions) do
+            local texture = rawget(region, "texture")
+            if frame:IsVisible() and region.shown and type(texture) == "number" and texture > 100000 then
+                found[#found + 1] = region
+            end
+        end
+    end
+    return found
+end
 
 -- An addon's secure code: it names the spell and reads the answer.
 local addon = CreateFrame("Button", "Addon", UIParent, "SecureHandlerClickTemplate")
@@ -322,7 +352,23 @@ assert(Call("close", 2061) == "nil")
 for _, combat in ipairs({ false, true }) do
     mock.SetCombat(combat)
     Cast(2061)
-    assert(ring:IsShown() and H.Drawn() and H.Shown("Friends") and H.Shown("Spell 2061"))
+    assert(ring:IsShown() and H.Drawn() and H.Shown("Spell 2061"))
+    -- Nothing above the ring, and the spell's icon over its name in the hub.
+    assert(not H.Shown("Friends") and TopArt() == 0, "text above a party wheel")
+    local icons = SpellIcons()
+    assert(#icons == 1 and icons[1].texture == 102061, "no spell icon")
+    local icon, name = icons[1], nil
+    for _, region in ipairs(icon.frame.regions) do
+        if region.shown and region.text == "Spell 2061" then name = region end
+    end
+    assert(name.maxLines == 2, "the name does not wrap to two lines")
+    -- Both stay within the open hub, 73 units; a line is at most 14 high.
+    local function Within(width, far) return math.sqrt((width / 2) ^ 2 + far ^ 2) <= 73 end
+    assert(icon.point[1] == "CENTER" and icon.point[3] == "CENTER" and icon.point[4] == 0
+        and Within(icon.width, icon.point[5] + icon.height / 2), "the icon leaves the hub")
+    assert(name.point[1] == "TOP" and name.point[3] == "CENTER" and name.point[4] == 0
+        and name.point[5] <= icon.point[5] - icon.height / 2
+        and Within(name.width, 14 * name.maxLines - name.point[5]), "the name leaves the hub")
     assert(not H.Shown("Launcher: close") and not H.Shown("B Close")
         and not H.Shown("Right stick: aim and release"), "a hint shows")
     mock.Tap("F1")
@@ -343,6 +389,7 @@ for _, combat in ipairs({ false, true }) do
     Cast(139)
     assert(ring:IsShown() and not ring:GetAttribute("aimed") and not ring:GetAttribute("sticky"))
     assert(H.Shown("Spell 139") and not H.Shown("Spell 2061"))
+    assert(#SpellIcons() == 1 and SpellIcons()[1].texture == 100139, "the old spell's icon")
     Stick(0, 0)
     mock.Release("PADRSTICKDOWN")
     assert(ring:IsShown() and #mock.actions == 0, "a dropped aim picked")
@@ -358,9 +405,26 @@ for _, combat in ipairs({ false, true }) do
     Cast(2061)
     H.Open("Full")
     assert(ring:GetAttribute("shares") == 8 and Call("close", 2061) == "nil")
+    assert(#SpellIcons() == 0 and not H.Shown("Spell 2061"), "a spell on another wheel")
     Cast(2061)
     assert(ring:GetAttribute("shares") == 3)
+    -- A wheel with pages has its top block; none of it stays for a party wheel
+    -- or a wheel with one page.
+    H.Open("Many")
+    assert(H.Shown("Many") and H.Shown("Main  1/2") and TopArt() == 5, "no top block: " .. TopArt())
+    Cast(2061)
+    assert(not H.Shown("Many") and not H.Shown("Main  1/2") and TopArt() == 0 and #SpellIcons() == 1)
+    H.Open("Full")
+    assert(not H.Shown("Full") and not H.Shown("Main") and TopArt() == 0 and #SpellIcons() == 0)
+    Cast(2061)
     Close()
+
+    -- A spell without a texture shows its name alone.
+    mock.untextured = { [2061] = true }
+    Cast(2061)
+    assert(#SpellIcons() == 0 and H.Shown("Spell 2061"))
+    Close()
+    mock.untextured = nil
 
     -- Without a controller or a right stick: nil, nothing captured.
     mock.pad = false
@@ -951,7 +1015,8 @@ for block in guide:gmatch("```lua\r?\n(.-)```") do
 end
 assert(loadstring(assert(example, "no documented cast snippet")))()
 mock.Click("MyHealsButton", "LeftButton", true)
-assert(ring:IsShown() and ring:GetAttribute("spell") == 2061 and H.Shown("Party"))
+assert(ring:IsShown() and ring:GetAttribute("spell") == 2061 and H.Shown("Spell 2061")
+    and not H.Shown("Party"))
 assert(Flick(120)[1].unit == "party1")
 mock.Click("MyHealsButton", "LeftButton", true)
 mock.Click("MyHealsButton", "LeftButton", true)

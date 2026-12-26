@@ -75,6 +75,7 @@ local function World(options)
     for _, spell in ipairs(BOOK) do names[spell[1]] = spell[2] end
     C_Spell = {
         GetSpellName = function(id) return names[id] end,
+        GetSpellTexture = function(id) return names[id] and 100000 + id end,
         IsSpellHelpful = function(id) return (Spell(id) or {}).helpful or false end,
         IsSpellHarmful = function(id) return (Spell(id) or {}).harmful or false end,
         SpellHasRange = function(id) return (Spell(id) or {}).range ~= false end,

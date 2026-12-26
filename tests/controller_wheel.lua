@@ -28,6 +28,7 @@ function CreateFrame(_, name, parent, template)
         name = name, parent = parent or false, template = template, shown = true,
         scripts = {}, events = {}, TitleText = Region(),
     }
+    function frame:SetShown(shown) self.shown = shown end
     function frame:SetSize(width, height) self.width, self.height = width, height end
     function frame:GetWidth() return self.width end
     function frame:GetHeight() return self.height end
@@ -187,6 +188,20 @@ local function CheckNothingBelow()
     end
     assert(not Text("Right stick: aim and release") and not Text("B Close") and not Text("Launcher: close"))
 end
+-- The block above the ring shows as a whole, or not at all.
+local function CheckTop(shown)
+    local bars = 0
+    for _, item in ipairs(textures) do
+        if item.frame == Ring() and item.region.atlas == "gamepad-radial-menu-toptext" then
+            bars = bars + 1
+            assert(item.region.shown == shown, "the bar above the ring")
+        end
+    end
+    assert(bars == 1)
+    for _, text in ipairs({ "LB", "RB", "Test", "Deck Wheel Example" }) do
+        assert(shown or not Text(text), "text above a one-page wheel: " .. text)
+    end
+end
 local function CheckSlotArt(expectedIcons, expectedHighlight)
     local icons, background, highlight = 0, false, false
     for _, item in ipairs(textures) do
@@ -255,6 +270,8 @@ table.remove(timers, 1)()
 assert(#timers == 0)
 assert(ns.WheelIsOpen() and Text("Numbered choices  1/2") and Text("Choice 8") and not Text("Choice 9"))
 CheckSlotArt(8, false)
+CheckTop(true)
+assert(Text("LB") and Text("RB"))
 local ring = Ring()
 local anchor = ring.parent
 local function Placed(x, y, scale)
@@ -296,6 +313,7 @@ local empty = { version = 1, title = "Test", emptyText = "Nothing here",
 assert(DeckCentered:OpenWheel(empty))
 assert(Text("Nothing here"))
 CheckSlotArt(0, false)
+CheckTop(false)
 CheckNothingBelow()
 Placed(312, 10, 1)
 Click(GAMEPAD_FACE_RIGHT)

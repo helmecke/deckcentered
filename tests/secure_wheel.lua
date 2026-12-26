@@ -44,6 +44,19 @@ local function Drawn()
     return false
 end
 local function Bound(key) return mock.Override(key) end
+-- Visible parts of the block above the ring: its bar, dots and prompts.
+local function TopArt()
+    local found = 0
+    for _, frame in ipairs(mock.frames) do
+        for _, region in ipairs(frame.regions) do
+            local atlas = rawget(region, "atlas")
+            if frame:IsVisible() and region.shown and (atlas == "gamepad-radial-menu-toptext"
+                or atlas and atlas:match("^gamepad%-radialgamemenu%-cursorbg")
+                or region.text == "LB" or region.text == "RB") then found = found + 1 end
+        end
+    end
+    return found
+end
 -- Nothing shows below the ring: no bar and no hint.
 local AIM_HINT = "Right stick: aim and release"
 local function NothingBelow()
@@ -121,6 +134,7 @@ for _, combat in ipairs({ false, true }) do
     assert(Shown("Tools") and Shown("Tool 1") and not Shown("Tool 9") and not Shown("Changed by the caller"))
     assert(Bound("PAD2") and Bound("PADLSHOULDER") and Bound("PADRSHOULDER"))
     NothingBelow()
+    assert(TopArt() == 5, "no top block: " .. TopArt())
     mock.Tap("PADRSHOULDER")
     Page(2)
     assert(Shown("Tool 9") and not Shown("Tool 1"))
@@ -167,6 +181,7 @@ for _, combat in ipairs({ false, true }) do
     mock.saved.F1 = "CLICK DeckCenteredWheel_Single:LeftButton"
     mock.Tap("F1")
     assert(Shown("Only 1") and Bound("PAD2") and not Bound("PADLSHOULDER") and not Bound("PADRSHOULDER"))
+    assert(not Shown("Single") and not Shown("Main") and TopArt() == 0, "a top block on one page")
 
     -- Another launcher replaces the open wheel, on its first page.
     mock.Tap("PAD3")
@@ -175,6 +190,7 @@ for _, combat in ipairs({ false, true }) do
     mock.Tap("PADRSHOULDER")
     mock.Tap("F1")
     assert(Shown("Only 1") and not Bound("PADRSHOULDER"))
+    assert(not Shown("Tools") and not Shown("Main  2/2") and TopArt() == 0, "a top block left over")
 
     -- An ineligible launcher leaves the open wheel alone.
     mock.pad = false
@@ -270,7 +286,8 @@ mock.SetCombat(false)
 assert(not ring:IsShown(), "an update closes the wheel it replaces")
 assert(DeckCenteredWheel_Late)
 mock.Tap("PAD3")
-assert(Shown("Third") and Shown("Name of party1") and not Shown("Second 1"))
+assert(Shown("Macro") and Shown("Name of party1") and not Shown("Second 1"))
+assert(not Shown("Third") and TopArt() == 0, "one page has no title")
 assert(ring:GetAttribute("w1-pages") == 1 and not Bound("PADRSHOULDER"))
 for slot, expected in ipairs({
     { "spell", "Renew" }, { "item", "item:6948" }, { "macro", "/sit" }, { "target", nil, "party1" },
@@ -302,7 +319,8 @@ assert(printed == nil)
 mock.saved.F2 = declared
 for _, open in ipairs({ function() mock.Tap("F2") end, function() mock.Macro(macro) end }) do
     open()
-    assert(Shown("My tools") and Shown("Hearthstone") and Shown("Dance") and Shown("Name of party1"))
+    assert(Shown("Hearthstone") and Shown("Dance") and Shown("Name of party1"))
+    assert(not Shown("My tools") and TopArt() == 0, "one page has no title")
     mock.Tap("PAD2")
     Closed()
 end

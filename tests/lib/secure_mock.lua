@@ -139,6 +139,8 @@ local function Region(frame)
             M.layouts = M.layouts + 1
             self.point = { ... }
         end,
+        SetWidth = function(self, width) self.width = width end,
+        SetMaxLines = function(self, lines) self.maxLines = lines end,
         GetFont = function(self) return "Fonts\FRIZQT__.TTF", 12, rawget(self, "flags") or "" end,
         SetFont = function(self, _, _, flags) self.flags = flags end,
         SetStartPoint = function(self, ...) self.from = { ... } end,
@@ -266,7 +268,11 @@ function UnitExists(unit) return M.units[unit] or false end
 function UnitHealth(unit) return M.health[unit] or 100 end
 function UnitHealthMax(unit) return M.maxHealth[unit] or 100 end
 function UnitIsDeadOrGhost(unit) return M.dead[unit] or false end
-C_Spell = { GetSpellName = function(id) return "Spell " .. id end }
+-- M.untextured[id] stands for a spell the client has no texture for.
+C_Spell = { GetSpellName = function(id) return "Spell " .. id end,
+    GetSpellTexture = function(id)
+        if not (M.untextured and M.untextured[id]) then return 100000 + id end
+    end }
 function issecretvalue(value) return M.secrets[value] == true end
 -- A curve's result for the health percentage (0 to 1), restricted when the
 -- health is. Only step curves: a point's value holds until the next point.

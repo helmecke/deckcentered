@@ -478,7 +478,7 @@ local function Render()
             and ns.WheelGlyph(ring:GetAttribute("key" .. index), fallback)
     end
     if wheel.data.party then
-        visual.party(wheel.data, (Entries()), C_Spell.GetSpellName(ring:GetAttribute("spell")))
+        visual.party((Entries()), ring:GetAttribute("spell"))
     else
         visual.render(wheel.data, ring:GetAttribute("page"), Prompt(1, "LB"), Prompt(2, "RB"))
     end

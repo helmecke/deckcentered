@@ -73,6 +73,21 @@ for _, frame in ipairs(mock.frames) do
     end
 end
 assert(messages == 1)
+-- Visible parts of the block above the ring: its texts, bar, dots and prompts.
+local function Top()
+    local found = 0
+    for _, frame in ipairs(mock.frames) do
+        for _, region in ipairs(frame.regions) do
+            local atlas, text = rawget(region, "atlas"), region.text
+            if frame:IsVisible() and region.shown and (atlas == "gamepad-radial-menu-toptext"
+                or atlas and atlas:match("^gamepad%-radialgamemenu%-cursorbg")
+                or text == "LB" or text == "RB" or text == ns.labels.wheelCustom
+                or text:find(ns.labels.wheelAddonWindows, 1, true) == 1) then found = found + 1 end
+        end
+    end
+    return found
+end
+assert(Top() == 0, "a top block on an empty Custom")
 assert(not mock.Override("PADLSHOULDER") and not mock.Override("PADRSHOULDER"))
 Aim(0, 1)
 LetGo()
@@ -385,6 +400,8 @@ for index = 1, 8 do assert(Window("Page" .. index)) end
 Bind("PADRSHOULDER")
 mock.Tap("PADRSHOULDER")
 assert(ring:IsShown() and ring:GetAttribute("page") == 1)
+-- The launcher holds the right shoulder, so only its left prompt shows.
+assert(Top() == 6 and H.Shown(ns.labels.wheelCustom) and not H.Shown("RB"), "no top block: " .. Top())
 assert(mock.Override("PADRSHOULDER") == route and mock.Override("PADLSHOULDER") ~= nil)
 mock.Tap("PADLSHOULDER")
 assert(ring:GetAttribute("page") == 2)
