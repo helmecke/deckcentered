@@ -13,5 +13,5 @@
 
 ## 3. Documentation and integration
 
-- [ ] 3.1 Update `README.md` (the Custom wheel's "prompts", how to aim and close) and `DeckCentered_Party/README.md` (spell in the middle), and `DEVELOPMENT.md` (when `title`, group titles and `emptyText` show, and the source-lineage rows that name the header, footer and selected label); verify that none describes removed text as current behavior and that `ARCHITECTURE.md` needs no change.
+- [x] 3.1 Update `README.md` (the Custom wheel's "prompts", how to aim and close) and `DeckCentered_Party/README.md` (spell in the middle), and `DEVELOPMENT.md` (when `title`, group titles and `emptyText` show, and the source-lineage rows that name the header, footer and selected label); verify that none describes removed text as current behavior and that `ARCHITECTURE.md` needs no change.
 - [ ] 3.2 Run `powershell -NoProfile -File tools/check.ps1`; verify exit 0.
