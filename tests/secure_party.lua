@@ -355,6 +355,12 @@ for _, combat in ipairs({ false, true }) do
     assert(ring:IsShown() and H.Drawn() and H.Shown("Spell 2061"))
     -- Nothing above the ring, and the spell's icon over its name in the hub.
     assert(not H.Shown("Friends") and TopArt() == 0, "text above a party wheel")
+    for _, frame in ipairs(mock.frames) do
+        for _, region in ipairs(frame.regions) do
+            assert(not (frame:IsVisible() and region.shown
+                and rawget(region, "atlas") == "gamepad-radial-menu-bottomtext"), "a bar below a party wheel")
+        end
+    end
     local icons = SpellIcons()
     assert(#icons == 1 and icons[1].texture == 102061, "no spell icon")
     local icon, name = icons[1], nil
