@@ -19,3 +19,11 @@
 - [x] 3.1 Update the health wording in `DEVELOPMENT.md` and `DeckCentered_Party/README.md`; verify that neither still describes a party health bar as current behavior.
 - [x] 3.2 Add the relied-on curve, health and alpha functions to `tools/forever-source.ps1`; verify it exits 0 against the installed build.
 - [x] 3.3 Run `powershell -NoProfile -File tools/check.ps1`; verify exit 0.
+
+## 4. Smooth edges
+
+- [ ] 4.1 Add `tools/wheel-art.lua`, commit its pictures to `DeckCentered/Art` and package them; verify in Lua that it reproduces the committed files byte for byte, that the shapes keep to the radii and gap of `WheelRing.lua` with soft edges, and that the staged package holds them.
+- [ ] 4.2 Draw the fill with the share pictures and circle masks and the outline with the outline pictures, and remove the quad code; verify for two to five people the picture and turn per share, the mask radius per level, one visible level, the tint, the outline on the aimed share only, no new layout on health events, and unchanged eight-slot wheels.
+- [ ] 4.3 Update `DEVELOPMENT.md` and `tools/forever-source.ps1`; verify the trace exits 0 against the installed build.
+- [ ] 4.4 Render the committed files offline at the screenshot's scale, five shares with mixed health and one aimed, next to the old quads; verify smooth edges and even gaps.
+- [ ] 4.5 Run `powershell -NoProfile -File tools/check.ps1`; verify exit 0.

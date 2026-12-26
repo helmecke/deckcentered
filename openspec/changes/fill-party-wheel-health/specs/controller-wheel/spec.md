@@ -14,6 +14,14 @@ A party wheel SHALL mark the share the player aims at with a gold outline just i
 - **WHEN** the aim moves from one share to another
 - **THEN** only the newly aimed share has the outline
 
+### Requirement: Smooth edges on a party wheel
+
+The edges of a party wheel's health fill and aim outline SHALL be smooth, without stair steps, and lie evenly along the border.
+
+#### Scenario: Edges against the border
+- **WHEN** a party wheel shows fills at full and partial health and an aimed share
+- **THEN** the rim, hub, divider and health edges and the outline look smooth, and the gap between a fill and the border has the same width all along each edge
+
 ## MODIFIED Requirements
 
 ### Requirement: Ring layout and pagination
