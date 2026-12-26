@@ -401,12 +401,17 @@ local function CreateLitBorder(frame, ring)
         end
     end
 
-    local function Show(pick, count)
+    local function HidePieces()
         for _, texture in ipairs(pieces) do texture:Hide() end
+    end
+
+    local function Show(pick, count)
+        HidePieces()
         for _, line in ipairs(lines) do line:Hide() end
         if not pick then return end
         local info = C_Texture.GetAtlasInfo(LIT_ATLAS)
         if not (info and (info.file or info.filename) and FromArt(info, pick, count)) then
+            HidePieces()  -- those shown before one failed
             Sides(pick, count)
         end
     end

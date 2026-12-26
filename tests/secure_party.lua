@@ -804,6 +804,22 @@ do
     C_Texture.GetAtlasInfo = info
 end
 
+-- A later piece that fails takes the earlier ones off again.
+for failed = 2, 4 do
+    Size(3)
+    Cast(2061)
+    local loads = 0
+    mock.unloadable = { [LIT.file] = function()
+        loads = loads + 1
+        return loads == failed
+    end }
+    Stick(120)
+    mock.Press(Key(120))
+    assert(loads == failed and #Lit() == 0 and #Lines() == 2, "a partial border beside the lines: " .. failed)
+    Close()
+    mock.unloadable = nil
+end
+
 -- The same where the data is there but a picture does not load.
 for _, asset in ipairs({ LIT.file, "Interface\\AddOns\\DeckCentered\\Art\\party-around-3.tga" }) do
     mock.unloadable = { [asset] = true }

@@ -142,9 +142,11 @@ local function Region(frame)
             self.offsets = rawget(self, "offsets") or {}
             self.offsets[vertex] = { x, y }
         end,
-        -- M.unloadable[asset] stands for a file the client cannot read.
+        -- M.unloadable[asset] stands for a file the client cannot read: true,
+        -- or a function asked at each load.
         SetTexture = function(self, texture)
-            if M.unloadable and M.unloadable[texture] then return false end
+            local failing = M.unloadable and M.unloadable[texture]
+            if failing == true or type(failing) == "function" and failing() then return false end
             self.texture = texture
             return true
         end,
