@@ -477,17 +477,10 @@ local function Render()
         return ring:GetAttribute("bound" .. index)
             and ns.WheelGlyph(ring:GetAttribute("key" .. index), fallback)
     end
-    local close = Prompt(3, "B")
-    if close then
-        close = close .. ns.labels.close
-    else
-        -- A party wheel's launcher does nothing, so it cannot close it.
-        close = not wheel.data.party and GetBindingKey(wheel.command) and ns.labels.wheelLauncherClose or ""
-    end
     if wheel.data.party then
-        visual.party(wheel.data, (Entries()), C_Spell.GetSpellName(ring:GetAttribute("spell")), close)
+        visual.party(wheel.data, (Entries()), C_Spell.GetSpellName(ring:GetAttribute("spell")))
     else
-        visual.render(wheel.data, ring:GetAttribute("page"), Prompt(1, "LB"), Prompt(2, "RB"), close)
+        visual.render(wheel.data, ring:GetAttribute("page"), Prompt(1, "LB"), Prompt(2, "RB"))
     end
     highlighted = nil
 end

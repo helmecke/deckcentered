@@ -3,8 +3,8 @@
 ## 1. Text around the ring
 
 - [ ] 1.1 Show the top block (`header`, `headerBar`, `groupLabel`, dots, shoulder prompts) in `WheelRing.lua` only for wheels with more than one page, and never on a party wheel; verify in Lua for the open method, a registered wheel and Custom with one and with several pages, and that switching between them and a party wheel leaves nothing over.
-- [ ] 1.2 Remove `footerBar`, `selected`, `prompts`, the `close` argument, the close-hint code in `Wheel.lua` and `SecureWheel.lua` and the strings `wheelAim` and `wheelLauncherClose`; verify in Lua that no wheel draws the bottom bar, an aimed name or a hint, that the aim is still marked, that B and the launcher still close, and by search that nothing refers to the removed names. Update the assertions that read the removed texts, among them in `tests/secure_wheel.lua`, `tests/secure_custom.lua` and `tests/secure_party.lua`. Keep the `FIT_*` values and correct their comment, which names the header and footer.
-- [ ] 1.3 Draw the empty message in the middle of the ring; verify in Lua for Custom without windows, an empty page of a wheel with several pages and a custom `emptyText` on the open method, and that it clears on the next page with entries.
+- [x] 1.2 Remove `footerBar`, `selected`, `prompts`, the `close` argument, the close-hint code in `Wheel.lua` and `SecureWheel.lua` and the strings `wheelAim` and `wheelLauncherClose`; verify in Lua that no wheel draws the bottom bar, an aimed name or a hint, that the aim is still marked, that B and the launcher still close, and by search that nothing refers to the removed names. Update the assertions that read the removed texts, among them in `tests/secure_wheel.lua`, `tests/secure_custom.lua` and `tests/secure_party.lua`. Keep the `FIT_*` values and correct their comment, which names the header and footer.
+- [x] 1.3 Draw the empty message in the middle of the ring; verify in Lua for Custom without windows, an empty page of a wheel with several pages and a custom `emptyText` on the open method, and that it clears on the next page with entries.
 
 ## 2. Spell in the middle
 

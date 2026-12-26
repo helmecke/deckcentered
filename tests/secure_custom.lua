@@ -61,6 +61,18 @@ assert(not DeckCentered:RegisterWindow({ version = 1, id = "bad", title = "Inval
 -- With no windows Custom opens empty, takes no shoulders and picks nothing.
 Launch()
 assert(ring:IsShown() and H.Shown(ns.labels.wheelNoWindows))
+-- The message sits in the middle of the ring.
+local messages = 0
+for _, frame in ipairs(mock.frames) do
+    for _, region in ipairs(frame.regions) do
+        if frame:IsVisible() and region.shown and region.text == ns.labels.wheelNoWindows then
+            local point = region.point
+            assert(point[1] == "CENTER" and point[2] == frame and point[3] == "CENTER" and not point[4])
+            messages = messages + 1
+        end
+    end
+end
+assert(messages == 1)
 assert(not mock.Override("PADLSHOULDER") and not mock.Override("PADRSHOULDER"))
 Aim(0, 1)
 LetGo()
@@ -99,7 +111,8 @@ end
 Bind("F8")
 assert(mock.Override("F8") == route and mock.saved.F8 == BINDING)
 mock.Tap("F8")
-assert(ring:IsShown() and H.Shown(ns.labels.wheelNoWindows) and H.Shown(ns.labels.wheelLauncherClose) == false)
+assert(ring:IsShown() and H.Shown(ns.labels.wheelNoWindows) and not H.Shown("Launcher: close")
+    and not H.Shown("Right stick: aim and release"))
 mock.Tap("F8")
 assert(not ring:IsShown(), "a release neither reopens nor toggles")
 -- Either opener cancels the other's wheel.

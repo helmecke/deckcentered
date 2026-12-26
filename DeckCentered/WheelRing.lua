@@ -7,7 +7,8 @@ local WHEEL_WIDTH, WHEEL_HEIGHT = 540, 541
 -- GamepadRadial.xml: frame center +312 right, Background +10 up. Used when the
 -- live wheel cannot be read.
 local RADIAL_X, RADIAL_Y = 312, 10
--- Include the header, footer and labels in the fit, not just the artwork.
+-- The fit reserves room for more than the artwork: the header, the labels and a
+-- margin below.
 local FIT_HALF_WIDTH, FIT_TOP, FIT_BOTTOM = 295, 350, 385
 local SLOT_RADIUS = 150  -- highlight wedge
 local ICON_SIZE = 38     -- as the native menu's (texture) icons
@@ -639,20 +640,12 @@ function ns.CreateWheelRing()
     local pageLeft = ring:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     local pageRight = ring:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 
-    -- Footer: the picked entry's name and the button prompts.
-    local footerBar = ring:CreateTexture(nil, "OVERLAY", nil, -1)
-    footerBar:SetSize(570, 151)
-    footerBar:SetPoint("CENTER", ring, "BOTTOM", 0, -30)
-    Atlas(footerBar, "gamepad-radial-menu-bottomtext", { 0, 0, 0, 0.65 })
-    local selected = ring:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    selected:SetShadowOffset(1, -1)
-    selected:SetTextColor(unpack(GOLD))
-    selected:SetPoint("CENTER", footerBar, "CENTER", 0, 14)
-    selected:SetWidth(390)
-    selected:SetMaxLines(2)
-    local prompts = ring:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    prompts:SetShadowOffset(1, -1)
-    prompts:SetPoint("TOP", footerBar, "CENTER", 0, -9)
+    -- The message of a wheel without entries, in the open hub.
+    local empty = ring:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    empty:SetShadowOffset(1, -1)
+    empty:SetPoint("CENTER", ring, "CENTER")
+    empty:SetWidth(120)
+    empty:SetMaxLines(3)
 
     local slots = {}
     for index = 1, SLOTS_PER_PAGE do
@@ -710,9 +703,9 @@ function ns.CreateWheelRing()
     local sharing = false
 
     local function Highlight(entries, pick, emptyText)
+        empty:SetText(#entries == 0 and emptyText or "")
         if sharing then
             shares.highlight(pick)
-            selected:SetText(pick and Title(entries[pick]) or "")
             return
         end
         local slot = pick and slots[pick]
@@ -721,10 +714,8 @@ function ns.CreateWheelRing()
             highlight:SetPoint("CENTER", ring, "CENTER", slot.dx * SLOT_RADIUS, slot.dy * SLOT_RADIUS)
             highlight:SetRotation(SlotAngle(pick) + math.pi / 2)
             highlight:Show()
-            selected:SetText(Title(entries[pick]))
         else
             highlight:Hide()
-            selected:SetText(#entries == 0 and emptyText or "")
         end
         -- The picked entry's label turns white, like the native menu.
         for index, other in ipairs(slots) do
@@ -736,7 +727,7 @@ function ns.CreateWheelRing()
     end
 
     -- One page of even shares: no slots, dots or page prompts.
-    local function Party(data, entries, spellName, close)
+    local function Party(data, entries, spellName)
         shares = shares or CreateShares(ring)
         sharing = true
         wheel:Hide()
@@ -752,12 +743,11 @@ function ns.CreateWheelRing()
         pageRight:SetText("")
         header:SetText(data.title)
         groupLabel:SetText(spellName or "")
-        prompts:SetText(ns.labels.wheelAim .. "     " .. close)
         shares.show(entries)
         Highlight(entries, nil)
     end
 
-    local function Render(data, position, previous, following, close)
+    local function Render(data, position, previous, following)
         if sharing then
             sharing = false
             shares.hide()
@@ -803,7 +793,6 @@ function ns.CreateWheelRing()
         pageRight:ClearAllPoints()
         pageRight:SetPoint("LEFT", dotRow, "CENTER", edge, -2)
         pageRight:SetText(following or "")
-        prompts:SetText((#page.entries > 0 and ns.labels.wheelAim .. "     " or "") .. close)
         Highlight(page.entries, nil, data.emptyText)
     end
 

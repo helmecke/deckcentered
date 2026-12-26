@@ -220,17 +220,9 @@ end
 local function Render()
     local current = session
     if not current then return end
-    local labels = ns.labels
-    local closing = ""
-    if binder.IsBound(3) then
-        closing = ns.WheelGlyph(keys[3], "B") .. labels.close
-    elseif current.firstKey or current.secondKey then
-        closing = labels.wheelLauncherClose
-    end
     ring.render(current.data, current.page,
         binder.IsBound(1) and ns.WheelGlyph(keys[1], "LB"),
-        binder.IsBound(2) and ns.WheelGlyph(keys[2], "RB"),
-        closing)
+        binder.IsBound(2) and ns.WheelGlyph(keys[2], "RB"))
 end
 
 local function Press(step)

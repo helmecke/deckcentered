@@ -190,17 +190,21 @@ local function LateRelease()
     mock.cvars[AXIS] = now
 end
 local function Highlighted(text)
-    local wedge, drawn = false, 0
+    local wedge, white, drawn = false, false, 0
     for _, frame in ipairs(mock.frames) do
         if frame:IsVisible() then
             for _, region in ipairs(frame.regions) do
                 if region.width == 169 and region.shown then wedge = true end
-                if region.shown and region.text == text then drawn = drawn + 1 end
+                if region.shown and region.text == text then
+                    drawn = drawn + 1
+                    local color = rawget(region, "textColor")
+                    white = color and color[1] == 1 and color[2] == 1 and color[3] == 1
+                end
             end
         end
     end
-    -- The slot's label and the footer's name.
-    return wedge and drawn == 2
+    -- The aimed slot's label turns white; its name shows nowhere else.
+    return wedge and white and drawn == 1
 end
 H.Open("A")
 Press()

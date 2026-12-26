@@ -44,6 +44,17 @@ local function Drawn()
     return false
 end
 local function Bound(key) return mock.Override(key) end
+-- Nothing shows below the ring: no bar and no hint.
+local AIM_HINT = "Right stick: aim and release"
+local function NothingBelow()
+    for _, frame in ipairs(mock.frames) do
+        for _, region in ipairs(frame.regions) do
+            assert(not (frame:IsVisible() and region.shown
+                and rawget(region, "atlas") == "gamepad-radial-menu-bottomtext"), "a bottom bar")
+        end
+    end
+    assert(not Shown(AIM_HINT) and not Shown("Launcher: close") and not Shown("B Close"), "a hint shows")
+end
 local function Closed()
     assert(not ring:IsShown() and not Drawn() and #mock.overrides == 0)
     assert(not ring:GetAttribute("waiting"))
@@ -109,6 +120,7 @@ for _, combat in ipairs({ false, true }) do
     Page(1)
     assert(Shown("Tools") and Shown("Tool 1") and not Shown("Tool 9") and not Shown("Changed by the caller"))
     assert(Bound("PAD2") and Bound("PADLSHOULDER") and Bound("PADRSHOULDER"))
+    NothingBelow()
     mock.Tap("PADRSHOULDER")
     Page(2)
     assert(Shown("Tool 9") and not Shown("Tool 1"))
@@ -177,7 +189,7 @@ for _, combat in ipairs({ false, true }) do
     mock.Tap("PAD2")
     mock.Update()
     assert(ring:IsShown() and not Bound("PAD2"))
-    assert(Shown(ns.labels.wheelAim .. "     " .. ns.labels.wheelLauncherClose))
+    assert(Shown("Only 1") and not Shown(AIM_HINT) and not Shown("Launcher: close"), "a hint shows")
     mock.Tap("PAD2")
     Closed()
     mock.saved.PAD2 = "BACK"

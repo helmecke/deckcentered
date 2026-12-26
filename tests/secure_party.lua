@@ -323,7 +323,8 @@ for _, combat in ipairs({ false, true }) do
     mock.SetCombat(combat)
     Cast(2061)
     assert(ring:IsShown() and H.Drawn() and H.Shown("Friends") and H.Shown("Spell 2061"))
-    assert(not H.Shown("Launcher: close"), "the party launcher cannot close its wheel")
+    assert(not H.Shown("Launcher: close") and not H.Shown("B Close")
+        and not H.Shown("Right stick: aim and release"), "a hint shows")
     mock.Tap("F1")
     H.Open("Party")
     assert(ring:IsShown() and ring:GetAttribute("spell") == 2061)
@@ -389,6 +390,9 @@ local function Regions(test)
         end
     end
     return found
+end
+local function Count(text)
+    return #Regions(function(region) return region.text == text end)
 end
 local function Portraits()
     local found = {}
@@ -764,7 +768,8 @@ for size = 2, 5 do
         end
         mock.Event("UNIT_HEALTH", units[share])
         assert(mock.layouts == layouts, "a health event laid something out")
-        assert(H.Shown(H.names[units[share]]))
+        -- The aimed member's name is on their share only, not again below.
+        assert(Count(H.names[units[share]]) == 1, "the aimed name shows again")
         Close()
         Cast(2061)
     end

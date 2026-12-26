@@ -173,6 +173,20 @@ local function Text(text)
     end
     return false
 end
+-- The name shows once, on its slot: none again below the ring, and no hint.
+local function Count(text)
+    local count = 0
+    for _, item in ipairs(strings) do
+        if item.frame == Ring() and item.region.shown and item.region.text == text then count = count + 1 end
+    end
+    return count
+end
+local function CheckNothingBelow()
+    for _, item in ipairs(textures) do
+        assert(item.region.atlas ~= "gamepad-radial-menu-bottomtext", "a bottom bar")
+    end
+    assert(not Text("Right stick: aim and release") and not Text("B Close") and not Text("Launcher: close"))
+end
 local function CheckSlotArt(expectedIcons, expectedHighlight)
     local icons, background, highlight = 0, false, false
     for _, item in ipairs(textures) do
@@ -282,8 +296,10 @@ local empty = { version = 1, title = "Test", emptyText = "Nothing here",
 assert(DeckCentered:OpenWheel(empty))
 assert(Text("Nothing here"))
 CheckSlotArt(0, false)
+CheckNothingBelow()
 Placed(312, 10, 1)
 Click(GAMEPAD_FACE_RIGHT)
+Released()
 
 local function StickEvent(stick, x, y)
     local receiver = cameraCapture:IsShown() and cameraCapture or stickObserver
@@ -366,6 +382,8 @@ assert(hits == 0 and ns.WheelIsOpen(), "aim into an empty slot")
 CheckSlotArt(1, false)
 Aim(0, 1)
 CheckSlotArt(1, true)
+assert(Count("First") == 1, "the aimed name shows again")
+CheckNothingBelow()
 Click(GAMEPAD_SHOULDER_RIGHT)
 assert(Text("Empty") and Text("No entries") and not Text("First"))
 CheckSlotArt(0, false)
