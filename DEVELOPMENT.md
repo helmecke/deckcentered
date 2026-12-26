@@ -533,7 +533,8 @@ circle mask (`CreateMaskTexture`, `AddMaskTexture`). `tools/wheel-art.lua`
 writes them from the constants in `WheelRing.lua`; run it from the repository
 root after changing those, and `tests/wheel_art.lua` checks the files. The aimed
 share's inner border is the stock `gamepad-radial-menu-selected` art, cut into
-turned pieces like the ring.
+turned pieces like the ring, masked to everything but that share so its inner
+tint stays off the fill.
 
 ## Check the checkout
 

@@ -27,7 +27,7 @@ None.
 ## Impact
 
 - Changes the party drawing in `DeckCentered/WheelRing.lua`.
-- Adds five generated pictures in `DeckCentered/Art`, their generator `tools/wheel-art.lua`, and their entries in `tools/packages.ps1`.
+- Adds nine generated pictures in `DeckCentered/Art`, their generator `tools/wheel-art.lua`, and their entries in `tools/packages.ps1`.
 - Uses the game's `gamepad-radial-menu-selected` atlas, which the eight-slot wheels already show, for the aimed share. `SecureWheel.lua`, `DeckCentered_Party` code and the registration contract stay as they are.
 - Relies on `UnitHealthPercent` with step curves, which DeckCentered has not used before; `tools/forever-source.ps1` traces it.
 - Updates `tests/secure_party.lua`, its mock, adds `tests/wheel_art.lua`, and updates `DEVELOPMENT.md` and the `DeckCentered_Party` README.

@@ -27,3 +27,8 @@
 - [x] 4.3 Update `DEVELOPMENT.md` and `tools/forever-source.ps1`; verify the trace exits 0 against the installed build.
 - [x] 4.4 Render the committed files offline at the screenshot's scale, five shares with mixed health and one aimed, next to the old quads; verify smooth edges, even gaps and the lit border on the inner border.
 - [x] 4.5 Run `powershell -NoProfile -File tools/check.ps1`; verify exit 0.
+
+## 5. Review fixes
+
+- [x] 5.1 Mask the lit border to everything but the aimed share with a generated complement picture; verify that the mask turns with the share and that it and the share picture add up to full alpha at every pixel.
+- [x] 5.2 Fall back to the gold lines when the highlight or its mask does not load; verify with a `SetTexture` that returns false.

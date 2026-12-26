@@ -14,6 +14,14 @@ A party wheel SHALL mark the share the player aims at by lighting that share's o
 - **WHEN** the aim moves from one share to another
 - **THEN** only the newly aimed share's border is lit
 
+#### Scenario: Aim at a damaged member
+- **WHEN** the player aims at a share whose member is at half health
+- **THEN** the filled and the missing part of the share look as they did before, and only the border is lit
+
+#### Scenario: Lit art does not load
+- **WHEN** the client cannot load the stock lit art
+- **THEN** the aimed share is still marked
+
 ### Requirement: Smooth edges on a party wheel
 
 The edges of a party wheel's health fill and lit border SHALL be smooth, without stair steps, and lie evenly along the border.
