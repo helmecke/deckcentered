@@ -15,3 +15,9 @@
 
 - [x] 3.1 Update `README.md` (the Custom wheel's "prompts", how to aim and close) and `DeckCentered_Party/README.md` (spell in the middle), and `DEVELOPMENT.md` (when `title`, group titles and `emptyText` show, and the source-lineage rows that name the header, footer and selected label); verify that none describes removed text as current behavior and that `ARCHITECTURE.md` needs no change.
 - [x] 3.2 Run `powershell -NoProfile -File tools/check.ps1`; verify exit 0.
+
+## 4. Round, centered hub icon
+
+- [x] 4.1 Draw the hub's spell icon with the gamepad action bar's round mask and rim in `WheelRing.lua`; verify in Lua the mask, the rim, both hidden on other wheels and without a texture, and a round icon without the rim atlas. Add the art to `tools/forever-source.ps1` and verify it exits 0.
+- [x] 4.2 Center icon and name together from the measured text height; verify in Lua for one and two lines, unusable measures, icon alone and name alone, all within 73 units.
+- [x] 4.3 Describe the round icon in `DEVELOPMENT.md` and `DeckCentered_Party/README.md`, run `tools/check.ps1` and `openspec validate --strict`; verify both pass.

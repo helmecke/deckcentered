@@ -29,11 +29,27 @@ No shared wheel SHALL show anything below the ring: no name of the aimed entry, 
 - **THEN** no hint about aiming or closing shows
 
 ### Requirement: Spell in the middle of a party wheel
-An open party wheel SHALL show, in the open middle, the icon of the spell it will cast with the spell's name below it, in and out of combat. The name SHALL take at most two lines, and icon and name SHALL stay inside the middle. No other wheel SHALL show a spell there.
+An open party wheel SHALL show, in the open middle, the icon of the spell it will cast with the spell's name below it, in and out of combat. The icon SHALL be round, with the rim of the gamepad action bar's buttons. Icon and name together SHALL be vertically centered and stay inside the middle. The name SHALL take at most two lines. No other wheel SHALL show a spell there.
 
 #### Scenario: Open for a spell
 - **WHEN** a party wheel opens for a spell, in or out of combat
 - **THEN** that spell's icon and name show in the middle
+
+#### Scenario: Round like the action bar
+- **WHEN** a party wheel shows a spell's icon
+- **THEN** the icon is round, inside the same rim art as a gamepad action bar button
+
+#### Scenario: The rim art is missing
+- **WHEN** the client does not have the rim art
+- **THEN** the icon stays round, without a rim
+
+#### Scenario: Centered
+- **WHEN** the name takes one or two lines, or there is only an icon or only a name
+- **THEN** what shows is vertically centered in the middle
+
+#### Scenario: No icon
+- **WHEN** the spell has no icon
+- **THEN** neither icon nor rim shows, and the name shows alone
 
 #### Scenario: Another spell while open
 - **WHEN** the player presses a different party spell while the wheel is open

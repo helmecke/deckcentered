@@ -298,8 +298,8 @@ differences:
 
 - The wheel opens only for a spell that your secure code names. A click on its
   launcher, key or macro, does nothing.
-- The open middle shows the icon and name of that spell; the title does not
-  show.
+- The open middle shows that spell as a round gamepad action button, over its
+  name; the title does not show.
 - It has one page of even shares, the player at the top and the party
   positions clockwise: halves for two people, fifths for five. Shares are
   worked out at each opening, also in combat, and kept until it closes. A pick
@@ -520,6 +520,12 @@ and stops presses without a logged error, and that the health bars the wheel
 had then followed secret values. The fill that replaced them has not been tried
 in the client. It did not cover the wheel itself on those presses. The installed wheel
 was later tried on those presses; see the change's `design.md`.
+
+A party wheel's spell icon uses the art of a round gamepad action button
+(`Blizzard_GamepadActionBars`): the `CircleMask` of `ActionBarButton.xml`, 3 units
+inside the button, and the `gamepad-actionbar-circleslot-border-normal` rim that
+`ActionBarButton.lua` stretches over the whole button, which is 38 units expanded
+(`ActionBarStyles.lua`). No file is copied.
 
 The stock ring atlas `gamepad-radial-menu-wheelbg` has its eight spokes baked
 in (`Blizzard_Gamepad/UI/Radials/GamepadRadial.xml`), so a party wheel draws it

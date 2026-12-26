@@ -79,6 +79,19 @@ local function TopArt()
     end
     return found
 end
+-- The action bar rims now showing.
+local function Rims()
+    local found = {}
+    for _, frame in ipairs(mock.frames) do
+        for _, region in ipairs(frame.regions) do
+            if frame:IsVisible() and region.shown
+                and rawget(region, "atlas") == "gamepad-actionbar-circleslot-border-normal" then
+                found[#found + 1] = region
+            end
+        end
+    end
+    return found
+end
 -- The icons of spells now showing, the middle's only.
 local function SpellIcons()
     local found = {}
@@ -368,19 +381,23 @@ for _, combat in ipairs({ false, true }) do
     for _, region in ipairs(icon.frame.regions) do
         if region.shown and region.text == "Spell 2061" then name = region end
     end
-    -- Real wrapping happens only in the client: a two-line limit, wrapping not
-    -- switched off, and below, the box inside the hub.
+    -- Real wrapping happens only in the client: a two-line limit and wrapping
+    -- not switched off.
     assert(name.maxLines == 2, "the name is not limited to two lines")
     assert(rawget(name, "wordWrap") ~= false, "wrapping is switched off")
-    -- Both stay within the open hub, 73 units, assuming lines at most 14 high.
-    local function Within(width, far) return math.sqrt((width / 2) ^ 2 + far ^ 2) <= 73 end
-    assert(icon.point[1] == "CENTER" and icon.point[3] == "CENTER" and icon.point[4] == 0
-        and Within(icon.width, icon.point[5] + icon.height / 2), "the icon leaves the hub")
-    assert(name.point[1] == "TOP" and name.point[3] == "CENTER" and name.point[4] == 0
-        and name.point[5] <= icon.point[5] - icon.height / 2
-        and Within(name.width, 14 * name.maxLines - name.point[5]), "the name leaves the hub")
-    assert(not H.Shown("Launcher: close") and not H.Shown("B Close")
-        and not H.Shown("Right stick: aim and release"), "a hint shows")
+    -- Round like a gamepad action button: masked 3 of 38 inside it, under its rim.
+    local mask = icon.masks and #icon.masks == 1 and icon.masks[1]
+    assert(mask and mask.atlas == "CircleMask", "the icon is not round")
+    local inset = icon.width * 3 / 38
+    for point, sign in pairs({ TOPLEFT = 1, BOTTOMRIGHT = -1 }) do
+        local at = mask.points[point]
+        assert(at[2] == icon and at[3] == point and math.abs(at[4] - sign * inset) < 0.001
+            and math.abs(at[5] + sign * inset) < 0.001, "mask " .. point)
+    end
+    assert(icon.width == icon.height and math.abs(icon.width - 2 * inset - 40) < 0.001, "icon size")
+    assert(not rawget(icon, "coords"), "the icon is cropped besides the mask")
+    local rim = Rims()
+    assert(#rim == 1 and rim[1].allPoints == icon, "no action bar rim")
     mock.Tap("F1")
     H.Open("Party")
     assert(ring:IsShown() and ring:GetAttribute("spell") == 2061)
@@ -415,7 +432,7 @@ for _, combat in ipairs({ false, true }) do
     Cast(2061)
     H.Open("Full")
     assert(ring:GetAttribute("shares") == 8 and Call("close", 2061) == "nil")
-    assert(#SpellIcons() == 0 and not H.Shown("Spell 2061"), "a spell on another wheel")
+    assert(#SpellIcons() == 0 and #Rims() == 0 and not H.Shown("Spell 2061"), "a spell on another wheel")
     Cast(2061)
     assert(ring:GetAttribute("shares") == 3)
     -- A wheel with pages has its top block; none of it stays for a party wheel
@@ -445,9 +462,64 @@ for _, combat in ipairs({ false, true }) do
     -- A spell without a texture shows its name alone.
     mock.untextured = { [2061] = true }
     Cast(2061)
-    assert(#SpellIcons() == 0 and H.Shown("Spell 2061"))
+    assert(#SpellIcons() == 0 and #Rims() == 0 and H.Shown("Spell 2061"))
     Close()
     mock.untextured = nil
+
+    -- Icon and name are centered together, or whichever there is, and stay in
+    -- the hub. "height" is the client's measure of the name.
+    local function Hub(height, used)
+        mock.textHeights = { ["Spell 2061"] = height }
+        Cast(2061)
+        local icon, name = SpellIcons()[1], nil
+        for _, frame in ipairs(mock.frames) do
+            for _, region in ipairs(frame.regions) do
+                if frame:IsVisible() and region.text == "Spell 2061" then name = region end
+            end
+        end
+        local top, bottom
+        if icon then
+            assert(icon.point[1] == "CENTER" and icon.point[3] == "CENTER" and icon.point[4] == 0)
+            top, bottom = icon.point[5] + icon.height / 2, icon.point[5] - icon.height / 2
+            assert(math.sqrt((icon.width / 2) ^ 2 + math.max(top, -bottom) ^ 2) <= 73, "icon outside the hub")
+        end
+        if name then
+            assert(name.point[1] == "TOP" and name.point[3] == "CENTER" and name.point[4] == 0)
+            if icon then
+                assert(math.abs(bottom - name.point[5] - 2) < 0.001, "gap under the icon")
+            else
+                top = name.point[5]
+            end
+            bottom = name.point[5] - used
+            assert(math.sqrt((name.width / 2) ^ 2 + math.max(top, -bottom) ^ 2) <= 73, "name outside the hub")
+        end
+        assert(math.abs(top + bottom) < 0.001, "off center by " .. (top + bottom) / 2)
+        Close()
+        mock.textHeights = nil
+    end
+    Hub(12, 12) -- one line
+    Hub(24, 24) -- two lines
+    Hub(32, 32)
+    -- A measure that cannot be right counts as two lines.
+    for _, height in ipairs({ 0, -4, 400, 0 / 0, math.huge, "12", false, mock.Secret(12) }) do
+        Hub(height, 28)
+    end
+    mock.untextured = { [2061] = true }
+    Hub(24, 24) -- the name alone
+    mock.untextured, mock.unnamed = nil, { [2061] = true }
+    Hub() -- the icon alone
+    mock.unnamed = nil
+    Hub(12, 12)
+
+    -- Without the rim art the icon stays round, without a rim.
+    local info = C_Texture.GetAtlasInfo
+    C_Texture.GetAtlasInfo = function(atlas)
+        if atlas ~= "gamepad-actionbar-circleslot-border-normal" then return info(atlas) end
+    end
+    Cast(2061)
+    assert(#SpellIcons() == 1 and SpellIcons()[1].masks[1].atlas == "CircleMask" and #Rims() == 0)
+    Close()
+    C_Texture.GetAtlasInfo = info
 
     -- Without a controller or a right stick: nil, nothing captured.
     mock.pad = false

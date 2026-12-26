@@ -13,6 +13,14 @@ local FIT_HALF_WIDTH, FIT_TOP, FIT_BOTTOM = 295, 350, 385
 local SLOT_RADIUS = 150  -- highlight wedge
 local ICON_SIZE = 38     -- as the native menu's (texture) icons
 local SLOTS_PER_PAGE = 8
+-- The party wheel's spell, drawn as a round button of Forever's gamepad action
+-- bar (Blizzard_GamepadActionBars): a 38 button, its icon masked 3 inside, the
+-- rim over the whole button.
+local SPELL_SIZE = 47.5  -- the button, for a visible icon of 40
+local SPELL_INSET = SPELL_SIZE * 3 / 38
+local SPELL_RIM = "gamepad-actionbar-circleslot-border-normal"
+local SPELL_GAP = 2      -- between the button and the name
+local NAME_HEIGHT, NAME_MAX = 28, 32  -- two lines, and the most that fits the hub
 local GOLD = { 1, 0.82, 0 }
 local GREY = { 0.5, 0.5, 0.5 }  -- disabled, as the native menu's labels
 
@@ -36,6 +44,14 @@ end
 
 local function HasAtlas(atlas)
     return C_Texture.GetAtlasInfo(atlas) ~= nil
+end
+
+local function CircleMask(mask)
+    if HasAtlas("CircleMask") then
+        mask:SetAtlas("CircleMask")
+    else
+        mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+    end
 end
 
 -- A restricted name may only be passed on to a font string, not tested.
@@ -648,13 +664,19 @@ function ns.CreateWheelRing()
     empty:SetMaxLines(3)
 
     -- The spell a party wheel casts, in the open hub: all within 73 units of
-    -- the center.
+    -- the center. LayHub places the icon and name.
     local spellIcon = ring:CreateTexture(nil, "OVERLAY", nil, 0)
-    spellIcon:SetSize(40, 40)
-    spellIcon:SetPoint("CENTER", ring, "CENTER", 0, 18)
+    spellIcon:SetSize(SPELL_SIZE, SPELL_SIZE)
+    local spellMask = ring:CreateMaskTexture()
+    spellMask:SetPoint("TOPLEFT", spellIcon, "TOPLEFT", SPELL_INSET, -SPELL_INSET)
+    spellMask:SetPoint("BOTTOMRIGHT", spellIcon, "BOTTOMRIGHT", -SPELL_INSET, SPELL_INSET)
+    CircleMask(spellMask)
+    spellIcon:AddMaskTexture(spellMask)
+    local spellRim = ring:CreateTexture(nil, "OVERLAY", nil, 1)
+    spellRim:SetAllPoints(spellIcon)
+    Atlas(spellRim, SPELL_RIM)
     local spellName = ring:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     spellName:SetShadowOffset(1, -1)
-    spellName:SetPoint("TOP", ring, "CENTER", 0, -6)
     spellName:SetWidth(120)
     spellName:SetMaxLines(2)
 
@@ -670,11 +692,7 @@ function ns.CreateWheelRing()
         slot.icon:SetPoint("CENTER", ring, "CENTER", ix, iy)
         local mask = ring:CreateMaskTexture()
         mask:SetAllPoints(slot.icon)
-        if HasAtlas("CircleMask") then
-            mask:SetAtlas("CircleMask")
-        else
-            mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-        end
+        CircleMask(mask)
         slot.icon:AddMaskTexture(mask)
         slot.label = ring:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         slot.label:SetShadowOffset(1, -1)
@@ -717,6 +735,27 @@ function ns.CreateWheelRing()
         end
     end
 
+    -- Centers the icon and name together, or whichever of the two there is.
+    local laidHub
+    local function LayHub(icon, name)
+        local height = 0
+        if name then
+            height = spellName:GetStringHeight()
+            if issecretvalue(height) or type(height) ~= "number" or not (height > 0 and height <= NAME_MAX) then
+                height = NAME_HEIGHT
+            end
+        end
+        local above = icon and SPELL_SIZE + (name and SPELL_GAP or 0) or 0
+        local top = (above + height) / 2
+        local key = above .. ":" .. height
+        if key == laidHub then return end
+        laidHub = key
+        spellIcon:ClearAllPoints()
+        spellIcon:SetPoint("CENTER", ring, "CENTER", 0, top - SPELL_SIZE / 2)
+        spellName:ClearAllPoints()
+        spellName:SetPoint("TOP", ring, "CENTER", 0, top - above)
+    end
+
     local shares  -- built with the first party wheel
     local sharing = false
 
@@ -756,9 +795,12 @@ function ns.CreateWheelRing()
         end
         ShowTop(false)
         local texture = C_Spell.GetSpellTexture(spell)
-        if texture then SetSlotIcon(spellIcon, texture) end
+        if texture then spellIcon:SetTexture(texture) end
         spellIcon:SetShown(texture ~= nil)
-        spellName:SetText(C_Spell.GetSpellName(spell) or "")
+        spellRim:SetShown(texture ~= nil and HasAtlas(SPELL_RIM))
+        local name = C_Spell.GetSpellName(spell)
+        spellName:SetText(name or "")
+        LayHub(texture ~= nil, name ~= nil)
         shares.show(entries)
         Highlight(entries, nil)
     end
@@ -772,6 +814,7 @@ function ns.CreateWheelRing()
         local page = data.pages[position]
         ShowTop(#data.pages > 1)
         spellIcon:Hide()
+        spellRim:Hide()
         spellName:SetText("")
         header:SetText(data.title)
         groupLabel:SetText(page.title .. (page.of > 1 and ("  " .. page.number .. "/" .. page.of) or ""))

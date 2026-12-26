@@ -159,6 +159,11 @@ Trace-Source "$bars/ActionBarTemplates.xml" 'parentKey="ActionButton1" inherits=
 Trace-Source "$bars/ActionBarButton.lua" 'self:SetAttribute("actionpage", 1);', 'self:SetID(storageId or 0);',
     'SecureActionButton_OnClick(self, button, down, isKeyPress, isSecureAction);'
 Trace-Source "$secure.lua" 'local isSecureMousePress = not isKeyPress and isSecureAction;', 'CastSpellByID(spellID, unit);'
+# WheelRing.lua draws a party wheel's spell as a round gamepad action button.
+Trace-Source "$bars/ActionBarButton.xml" 'parentKey="CircleMask" atlas="CircleMask"', '<Anchor point="TOPLEFT" x="3" y="-3"/>'
+Trace-Source "$bars/ActionBarButton.lua" 'local CIRCLE_NORMAL_FRAME_ATLAS = "gamepad-actionbar-circleslot-border-normal";',
+    'self:SetNormalAtlas(CIRCLE_NORMAL_FRAME_ATLAS);', 'self.NormalTexture:SetAllPoints(self);'
+Trace-Source "$bars/ActionBarStyles.lua" 'GamepadActionBarStyleUtil.CIRCULAR_BUTTON_EXPANDED_SIZE = 38;'
 Trace-Source "$restricted/SecureHandlers.lua" 'local function Wrapped_Click(', 'if (newbutton == false) then'
 Trace-Source "$restricted/RestrictedEnvironment.lua" '"UnitPlayerOrPetInParty"', 'function ENV.GetActionInfo(...)',
     'function ENV.PlayerCanAttack(unit)', 'function ENV.PlayerInGroup()'

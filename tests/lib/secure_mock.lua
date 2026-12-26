@@ -138,6 +138,15 @@ local function Region(frame)
         SetPoint = function(self, ...)
             M.layouts = M.layouts + 1
             self.point = { ... }
+            self.points = rawget(self, "points") or {}
+            self.points[(...)] = { ... }
+        end,
+        SetAllPoints = function(self, other) self.allPoints = other end,
+        -- M.textHeights[text] stands for the client's measure; one line is 12.
+        GetStringHeight = function(self)
+            local height = M.textHeights and M.textHeights[self.text]
+            if height == nil then return 12 end
+            return height
         end,
         SetWidth = function(self, width) self.width = width end,
         SetMaxLines = function(self, lines) self.maxLines = lines end,
@@ -270,7 +279,9 @@ function UnitHealth(unit) return M.health[unit] or 100 end
 function UnitHealthMax(unit) return M.maxHealth[unit] or 100 end
 function UnitIsDeadOrGhost(unit) return M.dead[unit] or false end
 -- M.untextured[id] stands for a spell the client has no texture for.
-C_Spell = { GetSpellName = function(id) return "Spell " .. id end,
+C_Spell = { GetSpellName = function(id)
+        if not (M.unnamed and M.unnamed[id]) then return "Spell " .. id end
+    end,
     GetSpellTexture = function(id)
         if not (M.untextured and M.untextured[id]) then return 100000 + id end
     end }

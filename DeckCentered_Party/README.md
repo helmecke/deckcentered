@@ -4,7 +4,7 @@ DeckCentered: Party lets a World of Warcraft Forever controller player cast a he
 
 In a party, pressing a spell on Blizzard's gamepad action bars that can go on a party member opens a wheel of the party instead of casting. This covers heals, helpful effects, dispels and resurrections, in and out of combat. Aim at a member with the right stick and let go: the spell is cast on them, at the rank in the slot you pressed, and your target stays as it was.
 
-The wheel has one equal share each for you and every party member: halves for two people, fifths for five. You are at the top, the others follow clockwise. The middle shows the icon and name of the spell you pressed. Each share shows a portrait and name, and fills with the member's class color from the middle outward as far as their health goes, so the most hurt member stands out. The border of the share you aim at lights up. Dead members have an empty share, a grey portrait and "Dead", and can still be picked.
+The wheel has one equal share each for you and every party member: halves for two people, fifths for five. You are at the top, the others follow clockwise. The middle shows the spell you pressed: its round icon, as on the action bar, over its name. Each share shows a portrait and name, and fills with the member's class color from the middle outward as far as their health goes, so the most hurt member stands out. The border of the share you aim at lights up. Dead members have an empty share, a grey portrait and "Dead", and can still be picked.
 
 A press casts as it always does when:
 
