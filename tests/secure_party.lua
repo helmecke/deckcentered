@@ -652,6 +652,12 @@ local function LitPieces(share, size)
     local function Wrap(degrees) return (degrees + 180) % 360 - 180 end
     for _, region in ipairs(Lit()) do
         assert(region.width == WIDTH and region.height == HEIGHT)
+        -- Masked to everything but the share, so the tint inside the art
+        -- reaches neither the fill nor the missing health.
+        local mask = assert(region.masks and #region.masks == 1 and region.masks[1], "an unmasked highlight")
+        assert(mask.texture == "Interface\\AddOns\\DeckCentered\\Art\\party-around-" .. size .. ".tga"
+            and mask.width == 512 and mask.height == 512, "the highlight's mask")
+        assert(math.abs(mask.rotation + (share - 1) * 2 * math.pi / size) < 1e-9, "mask turned off the share")
         local at, art = {}, {}
         for vertex, corner in ipairs({ 1, 2, 3, 4 }) do
             local x = (corner <= 2 and -1 or 1) * WIDTH / 2 + region.offsets[vertex][1]
@@ -664,6 +670,7 @@ local function LitPieces(share, size)
             local artY = 150 - 165 / 2 + (v - LIT.topTexCoord) / (LIT.bottomTexCoord - LIT.topTexCoord) * 165
             assert(math.abs(math.sqrt(x * x + y * y) - math.sqrt(artX * artX + artY * artY)) < 0.001,
                 "the highlight is stretched or off its rim and hub")
+            assert(math.sqrt(x * x + y * y) < 256, "the highlight reaches past its mask")
             at[vertex], art[vertex] = Wrap(Degrees(x, y) - center), math.deg(math.atan2(artX, artY))
         end
         -- Rigid: the art is turned as it is, or mirrored.
@@ -795,6 +802,25 @@ do
     end
     Close()
     C_Texture.GetAtlasInfo = info
+end
+
+-- The same where the data is there but a picture does not load.
+for _, asset in ipairs({ LIT.file, "Interface\\AddOns\\DeckCentered\\Art\\party-around-3.tga" }) do
+    mock.unloadable = { [asset] = true }
+    Size(3)
+    Cast(2061)
+    Stick(120)
+    mock.Press(Key(120))
+    assert(ring:GetAttribute("sticky") == 2)
+    assert(#Lit() == 0 and #Lines() == 2, "no mark without " .. asset)
+    Close()
+    mock.unloadable = nil
+    Cast(2061)
+    Stick(120)
+    mock.Press(Key(120))
+    assert(#Lines() == 0)
+    LitPieces(2, 3)
+    Close()
 end
 
 -- The fill has the class color, or green when the class is withheld or unknown.

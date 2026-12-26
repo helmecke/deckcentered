@@ -61,6 +61,10 @@ for count = 2, 5 do
     files["DeckCentered/Art/party-share-" .. count .. ".tga"] = Picture(SIZE, function(x, y)
         return Cover(share(x, y))
     end)
+    -- Everything but the share, to mask the highlight's tinted inside.
+    files["DeckCentered/Art/party-around-" .. count .. ".tga"] = Picture(SIZE, function(x, y)
+        return 1 - Cover(share(x, y))
+    end)
 end
 files["DeckCentered/Art/party-circle.tga"] = Picture(CIRCLE_SIZE, function(x, y)
     return Cover(CIRCLE_RADIUS - math.sqrt(x * x + y * y))

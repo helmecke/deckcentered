@@ -347,26 +347,39 @@ local function CutLit(texture, info, piece)
 end
 
 -- Lights the aimed share's inner border with the stock highlight, on frame.
--- Without its atlas, gold lines along the share's sides.
+-- Where its art does not load, gold lines along the share's sides.
 local function CreateLitBorder(frame, ring)
     local pieces, lines = {}, {}
+    -- The highlight is also tinted inside. This mask, everything but the
+    -- aimed share, keeps the tint off the fill and the missing health.
+    local around = frame:CreateMaskTexture()
+    around:SetSize(ART_SIZE, ART_SIZE)
+    around:SetPoint("CENTER", ring, "CENTER")
 
+    -- False when a picture did not load.
     local function FromArt(info, pick, count)
+        if not around:SetTexture(ART .. "around-" .. count .. ".tga",
+                "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE") then
+            return false
+        end
+        around:SetRotation(-(pick - 1) * 2 * math.pi / count)
         local cuts = LitPieces(pick, count)
         for index, piece in ipairs(cuts) do
             local texture = pieces[index]
             if not texture then
                 texture = frame:CreateTexture(nil, "OVERLAY")
-                texture:SetTexture(info.file or info.filename)
                 texture:SetSize(WHEEL_WIDTH, WHEEL_HEIGHT)
                 texture:SetPoint("CENTER", ring, "CENTER")
                 texture:SetSnapToPixelGrid(false)
                 texture:SetTexelSnappingBias(0)
+                texture:AddMaskTexture(around)
                 pieces[index] = texture
             end
+            if not texture:SetTexture(info.file or info.filename) then return false end
             CutLit(texture, info, piece)
             texture:Show()
         end
+        return true
     end
 
     local function Sides(pick, count)
@@ -393,7 +406,9 @@ local function CreateLitBorder(frame, ring)
         for _, line in ipairs(lines) do line:Hide() end
         if not pick then return end
         local info = C_Texture.GetAtlasInfo(LIT_ATLAS)
-        if info and (info.file or info.filename) then FromArt(info, pick, count) else Sides(pick, count) end
+        if not (info and (info.file or info.filename) and FromArt(info, pick, count)) then
+            Sides(pick, count)
+        end
     end
 
     return Show
@@ -431,8 +446,7 @@ local function CreateShares(ring)
     frame:SetAllPoints(ring)
     frame:Hide()
     -- From back to front, all in one draw layer: the ring art, the lit border
-    -- on frame itself (under the fill, so that its inner tint barely reaches
-    -- the class colors), the fill, then portraits and text.
+    -- on frame itself, the fill, then portraits and text.
     local base = ring:GetFrameLevel()
     frame:SetFrameLevel(base + 1)
     local top = CreateFrame("Frame", nil, frame)

@@ -29,7 +29,7 @@ for path, bytes in pairs(files) do
     file:close()
     count = count + 1
 end
-assert(count == 5, "pictures: " .. count)
+assert(count == 9, "pictures: " .. count)
 
 -- The inner border of a compartment, measured on the ring atlas and lit by
 -- the stock highlight: its inner edges from the center and off a divider.
@@ -55,6 +55,12 @@ for shares = 2, 5 do
     assert(soft > 0.5 * edge and soft < 2 * edge, shares .. " shares: soft pixels " .. soft)
     local area = math.pi * (224 ^ 2 - 78.5 ^ 2) / shares - 2 * 9.25 * (224 - 78.5)
     assert(math.abs(solid - area) / area < 0.05, shares .. " shares: solid " .. solid)
+    -- The highlight's mask is exactly the rest, edge pixels included.
+    local w, h, around = Decode(files["DeckCentered/Art/party-around-" .. shares .. ".tga"])
+    assert(w == 512 and h == 512)
+    for index, value in ipairs(alpha) do
+        assert(math.abs(value + around[index] - 255) <= 1, shares .. " shares: mask and share overlap")
+    end
     -- The top share: its middle is filled.
     assert(alpha[(256 + 150) * width + 256] == 255 and alpha[(256 - 150) * width + 256] == 0)
 end

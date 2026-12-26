@@ -142,7 +142,12 @@ local function Region(frame)
             self.offsets = rawget(self, "offsets") or {}
             self.offsets[vertex] = { x, y }
         end,
-        SetTexture = function(self, texture) self.texture = texture end,
+        -- M.unloadable[asset] stands for a file the client cannot read.
+        SetTexture = function(self, texture)
+            if M.unloadable and M.unloadable[texture] then return false end
+            self.texture = texture
+            return true
+        end,
         SetRotation = function(self, radians)
             M.layouts = M.layouts + 1
             self.rotation = radians
