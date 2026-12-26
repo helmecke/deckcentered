@@ -4,23 +4,23 @@
 
 ### Requirement: Aimed share on a party wheel
 
-A party wheel SHALL mark the share the player aims at with a gold outline just inside its border. The mark SHALL NOT tint the share or cover the portrait or name, and SHALL disappear when nothing is aimed at.
+A party wheel SHALL mark the share the player aims at by lighting that share's own inner border, along its rim, hub and both sides, in the stock wheel's lit art. No other share SHALL be lit. The fill SHALL end inside the inner border, lit or not, and SHALL NOT be tinted. The mark SHALL NOT cover the portrait or name, and SHALL disappear when nothing is aimed at.
 
 #### Scenario: Aim at a yellow class
 - **WHEN** the player aims at a Rogue's share
-- **THEN** a gold outline runs around that share only, and its fill keeps the Rogue's class color
+- **THEN** the inner border of that share only lights up, and its fill keeps the Rogue's class color and stays inside the border
 
 #### Scenario: Aim moves on
 - **WHEN** the aim moves from one share to another
-- **THEN** only the newly aimed share has the outline
+- **THEN** only the newly aimed share's border is lit
 
 ### Requirement: Smooth edges on a party wheel
 
-The edges of a party wheel's health fill and aim outline SHALL be smooth, without stair steps, and lie evenly along the border.
+The edges of a party wheel's health fill and lit border SHALL be smooth, without stair steps, and lie evenly along the border.
 
 #### Scenario: Edges against the border
 - **WHEN** a party wheel shows fills at full and partial health and an aimed share
-- **THEN** the rim, hub, divider and health edges and the outline look smooth, and the gap between a fill and the border has the same width all along each edge
+- **THEN** the rim, hub, divider and health edges and the lit border look smooth, and the gap between a fill and the border has the same width all along each edge
 
 ## MODIFIED Requirements
 

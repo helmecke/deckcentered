@@ -22,8 +22,8 @@
 
 ## 4. Smooth edges
 
-- [ ] 4.1 Add `tools/wheel-art.lua`, commit its pictures to `DeckCentered/Art` and package them; verify in Lua that it reproduces the committed files byte for byte, that the shapes keep to the radii and gap of `WheelRing.lua` with soft edges, and that the staged package holds them.
-- [ ] 4.2 Draw the fill with the share pictures and circle masks and the outline with the outline pictures, and remove the quad code; verify for two to five people the picture and turn per share, the mask radius per level, one visible level, the tint, the outline on the aimed share only, no new layout on health events, and unchanged eight-slot wheels.
-- [ ] 4.3 Update `DEVELOPMENT.md` and `tools/forever-source.ps1`; verify the trace exits 0 against the installed build.
-- [ ] 4.4 Render the committed files offline at the screenshot's scale, five shares with mixed health and one aimed, next to the old quads; verify smooth edges and even gaps.
-- [ ] 4.5 Run `powershell -NoProfile -File tools/check.ps1`; verify exit 0.
+- [x] 4.1 Add `tools/wheel-art.lua`, commit its pictures to `DeckCentered/Art` and package them; verify in Lua that it reproduces the committed files byte for byte, that the shapes keep to the radii and gap of `WheelRing.lua` with soft edges, and that the staged package holds them.
+- [x] 4.2 Draw the fill with the share pictures and circle masks, ending inside the ring art's inner border, light the aimed share's border with the stock highlight in turned pieces, and remove the quad code; verify for two to five people the picture and turn per share, the mask radius per level, one visible level, the tint, the lit pieces on the aimed share only and on its dividers, no new layout on health events, and unchanged eight-slot wheels.
+- [x] 4.3 Update `DEVELOPMENT.md` and `tools/forever-source.ps1`; verify the trace exits 0 against the installed build.
+- [x] 4.4 Render the committed files offline at the screenshot's scale, five shares with mixed health and one aimed, next to the old quads; verify smooth edges, even gaps and the lit border on the inner border.
+- [x] 4.5 Run `powershell -NoProfile -File tools/check.ps1`; verify exit 0.

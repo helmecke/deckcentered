@@ -303,7 +303,7 @@ differences:
   With no party member there, it does not open.
 - Each share shows a portrait and the name, and fills with the member's class
   color from the hub to the rim as far as their health goes. The aimed share
-  has a gold outline. A dead member's share is empty, marked "Dead", and can
+  has its inner border lit. A dead member's share is empty, marked "Dead", and can
   still be picked.
 
 Name the spell through the launcher's `cast` snippet, from your own secure
@@ -525,6 +525,15 @@ in sectors with one spoke per share (`WheelRing.lua`, the change's `design.md`).
 `GetAtlasInfo` and its fields in `TextureUtilsDocumentation.lua`. The
 eight-value `SetTexCoord` is not documented there; Blizzard calls it in
 `Blizzard_FrameXML/EquipmentFlyout.lua`.
+
+Textures with moved corners get hard edges, so the health fill is drawn from
+soft-edged pictures in `DeckCentered/Art`: a share shape per party size, turned
+with `SetRotation`, tinted with `SetVertexColor` and cut at its health by a
+circle mask (`CreateMaskTexture`, `AddMaskTexture`). `tools/wheel-art.lua`
+writes them from the constants in `WheelRing.lua`; run it from the repository
+root after changing those, and `tests/wheel_art.lua` checks the files. The aimed
+share's inner border is the stock `gamepad-radial-menu-selected` art, cut into
+turned pieces like the ring.
 
 ## Check the checkout
 
