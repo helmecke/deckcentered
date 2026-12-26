@@ -98,16 +98,27 @@ local SPOKE_HALF = 13     -- degrees each side of a spoke, its bevels included
 local PLAIN_HALF = 22.5 - SPOKE_HALF  -- plain art each side of a stock middle
 local CUT_INNER = 50      -- inside the open hub
 local CUT_OUTER = 258     -- past the rim, so a sector's chord never cuts it
--- The fill and the outline stay within the rims and off the spokes.
-local FILL_INNER, FILL_OUTER, FILL_GAP = 73, 226, 4
+-- Every compartment of the ring art has a thin inner border: 73 to 78.5 from
+-- the center, 223.75 to 228.75, and 3.75 to 9 off a divider. The fill ends
+-- inside it.
+local FILL_INNER, FILL_OUTER, FILL_GAP = 78.5, 224, 9.25
 local SHARE_CENTER = 150  -- portrait and name, mid depth
 local SHARE_ROW = 2       -- height of one strip of the plain ring's band
 local DEAD = { 1, 0.3, 0.3 }
 local LEVELS = 25         -- fill steps of a share's health, 4% each
-local SLICE = 12          -- widest quad, degrees
 local FILL_ALPHA = 0.75   -- lets the ring art show through
-local OUTLINE = 5         -- width of the aimed share's gold outline
 local GREEN = { r = 0.1, g = 0.8, b = 0.2 }  -- when the class is withheld
+-- Soft-edged pictures from tools/wheel-art.lua, which reads these numbers.
+local ART = "Interface\\AddOns\\DeckCentered\\Art\\party-"
+local ART_SIZE = 512      -- a share picture, pixels and units
+local CIRCLE_SIZE = 256   -- the circle mask's picture, pixels
+local CIRCLE_RADIUS = 126 -- its circle, pixels
+-- The stock highlight of one of eight slots, which lights that inner border.
+-- Its art points down, 45 degrees wide, its middle SLOT_RADIUS from the center.
+local LIT_ATLAS = "gamepad-radial-menu-selected"
+local LIT_WIDTH, LIT_HEIGHT = 169, 165
+local LIT_HALF = 22.5     -- degrees from the art's middle to its dividers
+local LIT_CUT = 13        -- and to where a side, with its corners, is cut off
 
 local function ShareAngle(index, count)
     return math.pi / 2 - (index - 1) * 2 * math.pi / count
@@ -146,11 +157,19 @@ local function Point(degrees, radius)
     return math.cos(angle) * radius, math.sin(angle) * radius
 end
 
--- Moves one corner of a ring-sized, centered texture to x, y. Vertices: 1
--- upper left, 2 lower left, 3 upper and 4 lower right.
-local function Place(texture, vertex, x, y)
-    texture:SetVertexOffset(vertex, x - (vertex <= 2 and -1 or 1) * WHEEL_WIDTH / 2,
-        y - (vertex % 2 == 1 and 1 or -1) * WHEEL_HEIGHT / 2)
+-- Fills "length" degrees from art between two angles: once from "from" to
+-- "to", then "turns" times partly back and there again, so that neighbouring
+-- legs show the same art. Each leg is as long as the art it shows.
+local function Walk(length, from, to, leg)
+    local span = math.abs(to - from)
+    local turns = math.ceil((length / span - 1) / 2)
+    local back = turns > 0 and (length - span) / (2 * turns) or 0
+    local turn = to + (from < to and -back or back)
+    leg(from, to)
+    for _ = 1, turns do
+        leg(to, turn)
+        leg(turn, to)
+    end
 end
 
 -- The sectors for count shares: { from, to, the stock art's from, its to }.
@@ -161,25 +180,23 @@ local function Sectors(count)
         local spoke = math.floor(divider / 45) * 45 + 22.5
         sectors[#sectors + 1] = { divider - SPOKE_HALF, divider + SPOKE_HALF,
             spoke - SPOKE_HALF, spoke + SPOKE_HALF }
-        -- Up to the next spoke, the plain art around the nearest stock middle,
-        -- to and fro: once up, then "turns" times partly down and up again.
+        -- Up to the next spoke, the plain art around the nearest stock middle.
         local from, length = divider + SPOKE_HALF, share - 2 * SPOKE_HALF
         local middle = math.floor((from + length / 2) / 45 + 0.5) * 45
-        local low, high = middle - PLAIN_HALF, middle + PLAIN_HALF
-        local turns = math.ceil((length / (high - low) - 1) / 2)
-        local back = turns > 0 and (length - (high - low)) / (2 * turns) or 0
-        local function Leg(artFrom, artTo)
+        Walk(length, middle - PLAIN_HALF, middle + PLAIN_HALF, function(artFrom, artTo)
             local to = from + math.abs(artTo - artFrom)
             sectors[#sectors + 1] = { from, to, artFrom, artTo }
             from = to
-        end
-        Leg(low, high)
-        for _ = 1, turns do
-            Leg(high, high - back)
-            Leg(high - back, high)
-        end
+        end)
     end
     return sectors
+end
+
+-- Moves one corner of a ring-sized, centered texture to x, y. Vertices: 1
+-- upper left, 2 lower left, 3 upper and 4 lower right.
+local function Place(texture, vertex, x, y)
+    texture:SetVertexOffset(vertex, x - (vertex <= 2 and -1 or 1) * WHEEL_WIDTH / 2,
+        y - (vertex % 2 == 1 and 1 or -1) * WHEEL_HEIGHT / 2)
 end
 
 -- One textured quad: the art between two of its radii, moved between two of
@@ -262,47 +279,124 @@ local function CreatePartyRing(ring)
     return { show = Show, hide = Hide }
 end
 
--- A point of a share: across it from -1 to 1, "gap" units inside its
--- dividers. Its side edges run parallel to them.
-local function SharePoint(index, count, across, radius, gap)
-    local half = 180 / count - math.deg(math.asin(gap / radius))
-    return Point((index - 1) * 360 / count + across * half, radius)
+-- A share picture over the ring.
+local function Picture(frame)
+    local texture = frame:CreateTexture(nil, "OVERLAY")
+    texture:SetSize(ART_SIZE, ART_SIZE)
+    texture:SetPoint("CENTER", frame, "CENTER")
+    -- Snapping would move it off the ring art and its mask.
+    texture:SetSnapToPixelGrid(false)
+    texture:SetTexelSnappingBias(0)
+    return texture
 end
 
--- How many quads a share's arc takes, and the radius of their hub corners:
--- pushed out, so that no chord cuts inside FILL_INNER.
-local function Slices(count)
-    local slices = math.ceil(360 / count / SLICE)
-    return slices, FILL_INNER / math.cos(math.rad(180 / count / slices))
+-- One level of a share's fill: its picture, cut by a circle at its height.
+local function Level(frame)
+    local texture = Picture(frame)
+    local mask = frame:CreateMaskTexture()
+    mask:SetPoint("CENTER", frame, "CENTER")
+    mask:SetTexture(ART .. "circle.tga", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+    texture:AddMaskTexture(mask)
+    return { frame = frame, texture = texture, mask = mask }
 end
 
--- The pool's plain quad "index", made on frame when first needed.
-local function Quad(frame, pool, index)
-    local quad = pool[index]
-    if not quad then
-        quad = frame:CreateTexture(nil, "OVERLAY")
-        quad:SetSize(WHEEL_WIDTH, WHEEL_HEIGHT)
-        quad:SetPoint("CENTER", frame, "CENTER")
-        -- Snapping moves shared edges apart.
-        quad:SetSnapToPixelGrid(false)
-        quad:SetTexelSnappingBias(0)
-        pool[index] = quad
+-- The pieces of the lit art around share "index": { edge, edge, turn, art,
+-- way }. An edge is its distance from the art's middle at the art's top and
+-- bottom; the art's angle "art" lies at the ring's angle "turn", both in
+-- degrees, and "way" is -1 as drawn or 1 mirrored.
+local function LitPieces(index, count)
+    local center, half = (index - 1) * 360 / count, 180 / count
+    local top = SLOT_RADIUS - LIT_HEIGHT / 2
+    local function Ray(degrees)
+        local slope = math.tan(math.rad(degrees))
+        return { top * slope, (top + LIT_HEIGHT) * slope }
     end
-    return quad
+    local right, left = { LIT_WIDTH / 2, LIT_WIDTH / 2 }, { -LIT_WIDTH / 2, -LIT_WIDTH / 2 }
+    -- Each side of the art goes to its divider; between them the rim and hub
+    -- arcs are walked to and fro.
+    local pieces = { { Ray(LIT_CUT), right, center - half, LIT_HALF, -1 },
+        { Ray(-LIT_CUT), left, center + half, -LIT_HALF, -1 } }
+    local from = center - half + LIT_HALF - LIT_CUT
+    Walk(2 * (half - LIT_HALF + LIT_CUT), LIT_CUT, -LIT_CUT, function(artFrom, artTo)
+        pieces[#pieces + 1] = { Ray(artFrom), Ray(artTo), from, artFrom, artTo > artFrom and 1 or -1 }
+        from = from + math.abs(artTo - artFrom)
+    end)
+    return pieces
 end
 
--- Fills a level's textures with a share from the hub out to "outer".
-local function Level(frame, pool, index, count, outer)
-    local slices, inner = Slices(count)
-    for slice = 1, slices do
-        local quad = Quad(frame, pool, slice)
-        for vertex = 1, 4 do
-            local across = 2 * (slice - (vertex % 2 == 1 and 1 or 0)) / slices - 1
-            Place(quad, vertex, SharePoint(index, count, across, vertex <= 2 and inner or outer, FILL_GAP))
+local function CutLit(texture, info, piece)
+    local top = SLOT_RADIUS - LIT_HEIGHT / 2
+    local function Turned(edge)  -- the ring's angle of an edge's top
+        return piece[3] + piece[5] * (math.deg(math.atan2(edge[1], top)) - piece[4])
+    end
+    local first, second = piece[1], piece[2]
+    if Turned(first) > Turned(second) then first, second = second, first end
+    local coords = {}
+    for vertex = 1, 4 do
+        local low = vertex > 2 and 1 or 0
+        local x = (vertex % 2 == 1 and first or second)[low + 1]
+        local y = low * LIT_HEIGHT
+        local radius = math.sqrt(x * x + (top + y) * (top + y))
+        local art = math.deg(math.atan2(x, top + y))
+        Place(texture, vertex, Point(piece[3] + piece[5] * (art - piece[4]), radius))
+        coords[2 * vertex - 1] = info.leftTexCoord
+            + (0.5 + x / LIT_WIDTH) * (info.rightTexCoord - info.leftTexCoord)
+        coords[2 * vertex] = info.topTexCoord + low * (info.bottomTexCoord - info.topTexCoord)
+    end
+    texture:SetTexCoord(unpack(coords))
+end
+
+-- Lights the aimed share's inner border with the stock highlight, on frame.
+-- Without its atlas, gold lines along the share's sides.
+local function CreateLitBorder(frame, ring)
+    local pieces, lines = {}, {}
+
+    local function FromArt(info, pick, count)
+        local cuts = LitPieces(pick, count)
+        for index, piece in ipairs(cuts) do
+            local texture = pieces[index]
+            if not texture then
+                texture = frame:CreateTexture(nil, "OVERLAY")
+                texture:SetTexture(info.file or info.filename)
+                texture:SetSize(WHEEL_WIDTH, WHEEL_HEIGHT)
+                texture:SetPoint("CENTER", ring, "CENTER")
+                texture:SetSnapToPixelGrid(false)
+                texture:SetTexelSnappingBias(0)
+                pieces[index] = texture
+            end
+            CutLit(texture, info, piece)
+            texture:Show()
         end
-        quad:Show()
     end
-    for slice = slices + 1, #pool do pool[slice]:Hide() end
+
+    local function Sides(pick, count)
+        for index, side in ipairs({ -1, 1 }) do
+            local line = lines[index]
+            if not line then
+                line = frame:CreateLine(nil, "OVERLAY")
+                line:SetThickness(5)
+                line:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 1)
+                lines[index] = line
+            end
+            local function End(radius)
+                local half = 180 / count - math.deg(math.asin((FILL_GAP - 2.5) / radius))
+                return Point((pick - 1) * 360 / count + side * half, radius)
+            end
+            line:SetStartPoint("CENTER", ring, End(FILL_INNER))
+            line:SetEndPoint("CENTER", ring, End(FILL_OUTER))
+            line:Show()
+        end
+    end
+
+    local function Show(pick, count)
+        for _, texture in ipairs(pieces) do texture:Hide() end
+        for _, line in ipairs(lines) do line:Hide() end
+        if not pick then return end
+        local info = C_Texture.GetAtlasInfo(LIT_ATLAS)
+        if info and (info.file or info.filename) then FromArt(info, pick, count) else Sides(pick, count) end
+    end
+
+    return Show
 end
 
 -- A step curve per level: 1 only from its health up to the next level's, so
@@ -331,23 +425,22 @@ local function ClassColor(unit)
 end
 
 -- The party drawing on ring: show(units) lays the shares out, highlight(pick)
--- outlines one. Health is followed while it is visible.
+-- lights one's border. Health is followed while it is visible.
 local function CreateShares(ring)
     local frame = CreateFrame("Frame", nil, ring)
     frame:SetAllPoints(ring)
     frame:Hide()
-    -- From back to front, all in one draw layer: the ring art, the fill, the
-    -- outline, then portraits and text.
+    -- From back to front, all in one draw layer: the ring art, the lit border
+    -- on frame itself (under the fill, so that its inner tint barely reaches
+    -- the class colors), the fill, then portraits and text.
     local base = ring:GetFrameLevel()
     frame:SetFrameLevel(base + 1)
-    local outline = CreateFrame("Frame", nil, frame)
-    outline:SetAllPoints(ring)
-    outline:SetFrameLevel(base + 3)
     local top = CreateFrame("Frame", nil, frame)
     top:SetAllPoints(ring)
-    top:SetFrameLevel(base + 4)
+    top:SetFrameLevel(base + 3)
 
-    local lines, members = {}, {}
+    local members = {}
+    local lit = CreateLitBorder(frame, ring)
     local units, count, laid = {}, 0, nil
     local art = CreatePartyRing(ring)
     local curves = Curves()
@@ -375,7 +468,7 @@ local function CreateShares(ring)
             local levelFrame = CreateFrame("Frame", nil, member.fill)
             levelFrame:SetAllPoints(ring)
             levelFrame:SetFrameLevel(base + 2)
-            member.levels[step] = { frame = levelFrame, quads = {} }
+            member.levels[step] = Level(levelFrame)
         end
         member.dead = top:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         member.dead:SetPoint("CENTER", member.icon)
@@ -427,8 +520,15 @@ local function CreateShares(ring)
             member.name:ClearAllPoints()
             member.name:SetPoint("CENTER", ring, "CENTER", x, y - 24)
             for level, parts in ipairs(member.levels) do
-                Level(parts.frame, parts.quads, index, count,
-                    FILL_INNER + (FILL_OUTER - FILL_INNER) * level / LEVELS)
+                -- The pictures show the top share; turn it clockwise.
+                parts.texture:SetTexture(ART .. "share-" .. count .. ".tga")
+                parts.texture:SetRotation(-(index - 1) * 2 * math.pi / count)
+                -- The full level's circle lies past the rim, whose soft edge
+                -- the picture already has.
+                local radius = level < LEVELS
+                    and FILL_INNER + (FILL_OUTER - FILL_INNER) * level / LEVELS or FILL_OUTER + 2
+                local side = radius * CIRCLE_SIZE / CIRCLE_RADIUS
+                parts.mask:SetSize(side, side)
             end
         end
     end
@@ -436,7 +536,7 @@ local function CreateShares(ring)
     local function Color(member, unit)
         local color = ClassColor(unit)
         for _, parts in ipairs(member.levels) do
-            for _, quad in ipairs(parts.quads) do quad:SetColorTexture(color.r, color.g, color.b, FILL_ALPHA) end
+            parts.texture:SetVertexColor(color.r, color.g, color.b, FILL_ALPHA)
         end
     end
 
@@ -466,30 +566,8 @@ local function CreateShares(ring)
         frame:Show()
     end
 
-    -- The aimed share's gold outline: two arcs and two sides.
     local function Highlight(pick)
-        local used = 0
-        local function Edge(across1, gap1, across2, gap2, near, far)
-            used = used + 1
-            local quad = Quad(outline, lines, used)
-            quad:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 1)
-            Place(quad, 1, SharePoint(pick, count, across1, near, gap1))
-            Place(quad, 2, SharePoint(pick, count, across2, near, gap2))
-            Place(quad, 3, SharePoint(pick, count, across1, far, gap1))
-            Place(quad, 4, SharePoint(pick, count, across2, far, gap2))
-            quad:Show()
-        end
-        if pick then
-            local slices, inner = Slices(count)
-            for slice = 1, slices do
-                local from, to = 2 * (slice - 1) / slices - 1, 2 * slice / slices - 1
-                Edge(from, FILL_GAP, to, FILL_GAP, FILL_OUTER - OUTLINE, FILL_OUTER)
-                Edge(from, FILL_GAP, to, FILL_GAP, inner, inner + OUTLINE)
-            end
-            Edge(-1, FILL_GAP, -1, FILL_GAP + OUTLINE, inner, FILL_OUTER)
-            Edge(1, FILL_GAP + OUTLINE, 1, FILL_GAP, inner, FILL_OUTER)
-        end
-        for index = used + 1, #lines do lines[index]:Hide() end
+        lit(pick, count)
     end
 
     local function Hide()

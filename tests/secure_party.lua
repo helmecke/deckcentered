@@ -5,7 +5,11 @@ local mock = H.mock
 -- Where the atlas sits in its file, as the client reports it.
 local ATLAS = { file = 1234, leftTexCoord = 0.25, rightTexCoord = 0.75,
     topTexCoord = 0.125, bottomTexCoord = 0.625 }
-C_Texture.GetAtlasInfo = function() return ATLAS end
+-- The lit highlight's place in its file.
+local LIT = { file = 4321, leftTexCoord = 0.1, rightTexCoord = 0.2, topTexCoord = 0.3, bottomTexCoord = 0.5 }
+C_Texture.GetAtlasInfo = function(atlas)
+    return atlas == "gamepad-radial-menu-selected" and LIT or ATLAS
+end
 H.Load()
 local ring = H.ring
 
@@ -399,12 +403,9 @@ local function Band()
         return rawget(region, "height") == 2 and rawget(region, "point") and region.color[1] == 0
     end)
 end
--- The opaque gold quads of the aimed share's outline.
-local function Outline()
-    return Regions(function(region)
-        return rawget(region, "offsets") and rawget(region, "color") and region.color[1] == 1 and region.color[2] == 0.82
-            and region.color[4] == 1
-    end)
+-- The turned pieces of the aimed share's lit border.
+local function Lit()
+    return Regions(function(region) return rawget(region, "offsets") and region.texture == LIT.file end)
 end
 local function Lines()
     return Regions(function(region) return rawget(region, "from") end)
@@ -417,7 +418,7 @@ local function Local(degrees) return (degrees + 22.5) % 45 - 22.5 end
 local function Sectors()
     local found = {}
     for _, region in ipairs(Regions(function(region)
-        return rawget(region, "offsets") and rawget(region, "texture")
+        return rawget(region, "offsets") and region.texture == ATLAS.file
     end)) do
         assert(region.texture == ATLAS.file and region.width == WIDTH and region.height == HEIGHT)
         local at, art, radius = {}, {}, {}
@@ -493,7 +494,7 @@ for size = 2, 5 do
     local portraits = Portraits()
     local count = 0
     for _ in pairs(portraits) do count = count + 1 end
-    assert(count == size and #Outline() == 0, "shares for " .. size)
+    assert(count == size and #Lit() == 0, "shares for " .. size)
     assert(SlotArt() == 0, "the eight-slot art shows with " .. size)
     for share = 1, size do
         local icon = portraits[units[share]]
@@ -528,7 +529,7 @@ mock.SetCombat(false)
 
 -- An eight-slot wheel opened afterwards shows nothing left over.
 H.Open("Full")
-assert(#Lines() == 0 and #Outline() == 0 and #Sectors() == 0 and next(Portraits()) == nil)
+assert(#Lines() == 0 and #Lit() == 0 and #Sectors() == 0 and next(Portraits()) == nil)
 -- And has its own art back: the ring and eight icons.
 assert(SlotArt() == 9, "eight-slot art: " .. SlotArt())
 assert(not H.Shown("Ann") and not H.Shown("Spell 2061") and H.Shown("Slot 1"))
@@ -557,28 +558,35 @@ do
 end
 
 -- Health fill. A share's level frames are the ones whose alpha is set.
-local function Corners(quad)
-    local corners = {}
-    for vertex = 1, 4 do
-        corners[vertex] = { (vertex <= 2 and -1 or 1) * WIDTH / 2 + quad.offsets[vertex][1],
-            (vertex % 2 == 1 and 1 or -1) * HEIGHT / 2 + quad.offsets[vertex][2] }
-    end
-    return corners
+local INNER, OUTER = 78.5, 224
+local function Height(level)
+    return level < 25 and INNER + (OUTER - INNER) * level / 25 or OUTER + 2
 end
-local function Quads(frame)
-    local quads = {}
+-- A level's share picture.
+local function Art(frame)
+    local found
     for _, region in ipairs(frame.regions) do
-        if region.shown and rawget(region, "offsets") then quads[#quads + 1] = region end
+        if rawget(region, "rotation") then
+            assert(not found, "two pictures on a level")
+            found = region
+        end
     end
-    return quads
+    return assert(found, "no picture on a level")
 end
--- Which share of "size" a level lies in.
+-- Which share of "size" a level's picture is turned to.
 local function ShareOf(frame, size)
-    local x, y = 0, 0
-    for _, quad in ipairs(Quads(frame)) do
-        for _, corner in ipairs(Corners(quad)) do x, y = x + corner[1], y + corner[2] end
-    end
-    return math.floor((Degrees(x, y) + 180 / size) / (360 / size)) % size + 1
+    local turns = -Art(frame).rotation / (2 * math.pi / size)
+    assert(math.abs(turns - math.floor(turns + 0.5)) < 1e-9, "turned between shares")
+    return math.floor(turns + 0.5) % size + 1
+end
+-- The radius at which a level's circle mask cuts its picture.
+local function Depth(frame)
+    local art = Art(frame)
+    assert(#art.masks == 1, "a level without its mask")
+    local mask = art.masks[1]
+    assert(mask.texture == "Interface\\AddOns\\DeckCentered\\Art\\party-circle.tga" and mask.width == mask.height
+        and mask.frame == frame and mask.point[1] == "CENTER")
+    return mask.width * 126 / 256
 end
 -- The levels that can be seen, by share.
 local function Fills(size)
@@ -593,33 +601,9 @@ local function Fills(size)
     end
     return fills
 end
-local function Depth(frame)
-    local depth = 0
-    for _, quad in ipairs(Quads(frame)) do
-        for _, corner in ipairs(Corners(quad)) do
-            depth = math.max(depth, math.sqrt(corner[1] ^ 2 + corner[2] ^ 2))
-        end
-    end
-    return depth
-end
--- Every point of a quad's edges stays within the rims and off the dividers.
-local function CheckBounds(quad, share, size, inner, outer)
-    local c = Corners(quad)
-    for _, edge in ipairs({ { 1, 2 }, { 3, 4 }, { 1, 3 }, { 2, 4 } }) do
-        for step = 0, 10 do
-            local t = step / 10
-            local x = c[edge[1]][1] * (1 - t) + c[edge[2]][1] * t
-            local y = c[edge[1]][2] * (1 - t) + c[edge[2]][2] * t
-            local radius = math.sqrt(x * x + y * y)
-            local off = (Degrees(x, y) - (share - 1) * 360 / size + 180) % 360 - 180
-            local clear = radius * math.sin(math.rad(math.min(90, 180 / size - math.abs(off))))
-            assert(radius >= inner - 0.01 and radius <= outer + 0.01, "outside the rims: " .. radius)
-            assert(math.abs(off) <= 180 / size and clear >= 3.99, "on a divider of share " .. share)
-        end
-    end
-end
 
--- Exactly one level per member, as deep as their health.
+-- Each level has its share's picture and turn and its own height, and exactly
+-- one level shows per member, as high as their health.
 for size = 2, 5 do
     Close()
     mock.SetCombat(size % 2 == 0)
@@ -634,40 +618,92 @@ for size = 2, 5 do
             local percent = percents[share]
             local level = math.max(1, math.floor(percent * 25 / 100))
             local depth = Depth(assert(fills[share], "no fill on share " .. share))
-            assert(math.abs(depth - (73 + 153 * level / 25)) < 0.01, percent .. "% reaches " .. depth)
-            if percent < 100 then assert(depth <= 220, percent .. "% reaches the rim") end
+            assert(math.abs(depth - Height(level)) < 0.01, percent .. "% reaches " .. depth)
+            if percent < 100 then assert(depth <= OUTER - 5, percent .. "% reaches the rim") end
         end
         Close()
     end
     Cast(2061)
-    local levels, area = 0, 0
+    local levels = {}
     for _, frame in ipairs(mock.frames) do
         if frame:IsVisible() and rawget(frame, "alpha") then
-            levels = levels + 1
-            local share = ShareOf(frame, size)
-            for _, quad in ipairs(Quads(frame)) do
-                CheckBounds(quad, share, size, 73, 226)
-                if math.abs(Depth(frame) - 226) < 0.01 then
-                    local c = Corners(quad)
-                    -- Shoelace over 1, 3, 4, 2.
-                    local twice, order = 0, { 1, 3, 4, 2 }
-                    for index, vertex in ipairs(order) do
-                        local nextVertex = order[index % 4 + 1]
-                        twice = twice + c[vertex][1] * c[nextVertex][2] - c[nextVertex][1] * c[vertex][2]
-                    end
-                    area = area + math.abs(twice) / 2
-                end
-            end
+            local share, art = ShareOf(frame, size), Art(frame)
+            assert(art.texture == "Interface\\AddOns\\DeckCentered\\Art\\party-share-" .. size .. ".tga")
+            assert(art.width == 512 and art.height == 512 and art.point[1] == "CENTER")
+            levels[share] = levels[share] or {}
+            table.insert(levels[share], Depth(frame))
         end
     end
-    assert(levels == 25 * size, "levels " .. levels)
-    local expected = math.pi * (226 * 226 - 73 * 73) - 2 * 4 * (226 - 73) * size
-    assert(math.abs(area - expected) / expected < 0.02, "full fill " .. area .. " for " .. size)
+    for share = 1, size do
+        table.sort(levels[share])
+        assert(#levels[share] == 25, "levels on share " .. share)
+        for level = 1, 25 do assert(math.abs(levels[share][level] - Height(level)) < 0.01) end
+    end
     Close()
     mock.health = {}
 end
 
--- Back to front: ring art, fill, outline, then portraits and text.
+-- The aimed share's lit border: the stock highlight, turned and never
+-- stretched, its sides on the share's dividers. Returns the pieces as
+-- { from, to, art at from, art at to } in degrees.
+local function LitPieces(share, size)
+    local center, half = (share - 1) * 360 / size, 180 / size
+    local pieces = {}
+    local function Wrap(degrees) return (degrees + 180) % 360 - 180 end
+    for _, region in ipairs(Lit()) do
+        assert(region.width == WIDTH and region.height == HEIGHT)
+        local at, art = {}, {}
+        for vertex, corner in ipairs({ 1, 2, 3, 4 }) do
+            local x = (corner <= 2 and -1 or 1) * WIDTH / 2 + region.offsets[vertex][1]
+            local y = (vertex % 2 == 1 and 1 or -1) * HEIGHT / 2 + region.offsets[vertex][2]
+            local u, v = region.coords[2 * vertex - 1], region.coords[2 * vertex]
+            assert(u >= LIT.leftTexCoord - 1e-9 and u <= LIT.rightTexCoord + 1e-9
+                and v >= LIT.topTexCoord - 1e-9 and v <= LIT.bottomTexCoord + 1e-9, "sampled outside the highlight")
+            -- The art's middle is 150 from the center; it hangs downward.
+            local artX = ((u - LIT.leftTexCoord) / (LIT.rightTexCoord - LIT.leftTexCoord) - 0.5) * 169
+            local artY = 150 - 165 / 2 + (v - LIT.topTexCoord) / (LIT.bottomTexCoord - LIT.topTexCoord) * 165
+            assert(math.abs(math.sqrt(x * x + y * y) - math.sqrt(artX * artX + artY * artY)) < 0.001,
+                "the highlight is stretched or off its rim and hub")
+            at[vertex], art[vertex] = Wrap(Degrees(x, y) - center), math.deg(math.atan2(artX, artY))
+        end
+        -- Rigid: the art is turned as it is, or mirrored.
+        local way = math.abs(Wrap(at[1] - art[1]) - Wrap(at[2] - art[2])) < 0.001 and 1 or -1
+        for vertex = 2, 4 do
+            assert(math.abs(Wrap((at[vertex] - way * art[vertex]) - (at[1] - way * art[1]))) < 0.001, "bent")
+        end
+        -- Upper vertices lie counterclockwise of lower ones.
+        assert(Wrap(at[2] - at[1]) > 0 and Wrap(at[4] - at[3]) > 0, "a flipped piece")
+        pieces[#pieces + 1] = { at = at, art = art, way = way }
+    end
+    local sides, arcs = {}, {}
+    for _, piece in ipairs(pieces) do
+        local widest = math.max(math.abs(piece.art[1]), math.abs(piece.art[2]))
+        if widest > 30 then sides[#sides + 1] = piece else arcs[#arcs + 1] = piece end
+    end
+    assert(#sides == 2, "sides: " .. #sides)
+    for _, side in ipairs(sides) do
+        -- As drawn, the art's divider, 22.5 degrees off its middle, on the
+        -- share's own.
+        local art = side.art[1] + side.art[2] > 0 and 1 or -1
+        assert(side.way == -1 and math.abs(Wrap(side.at[1] + side.art[1] + art * (half - 22.5))) < 0.001,
+            "a side is off its divider")
+    end
+    table.sort(arcs, function(a, b) return math.min(a.at[1], a.at[2]) < math.min(b.at[1], b.at[2]) end)
+    -- From side to side without gap or overlap, the same art on both edges.
+    local from, shown = -half + 9.5, 13
+    for _, arc in ipairs(arcs) do
+        local low, high = 1, 2
+        if arc.at[1] > arc.at[2] then low, high = 2, 1 end
+        assert(math.abs(arc.at[low] - from) < 0.001, "gap or overlap at " .. from)
+        assert(math.abs(arc.art[low] - shown) < 0.001, "seam at " .. from)
+        assert(math.abs(arc.art[low]) <= 13.001 and math.abs(arc.art[high]) <= 13.001)
+        from, shown = arc.at[high], arc.art[high]
+    end
+    assert(math.abs(from - (half - 9.5)) < 0.001 and math.abs(shown + 13) < 0.001, "short of the far side")
+    return pieces
+end
+
+-- Back to front: ring art, lit border, fill, then portraits and text.
 mock.SetCombat(false)
 for size = 2, 5 do
     Size(size)
@@ -679,7 +715,7 @@ for size = 2, 5 do
     for _, frame in pairs(Fills(size)) do
         assert(frame:GetFrameLevel() == base + 2 and frame.parent:GetFrameLevel() == base + 2)
     end
-    assert(top:GetFrameLevel() == base + 4)
+    assert(top:GetFrameLevel() == base + 3)
     local names, dead = 0, nil
     for _, region in ipairs(top.regions) do
         for share = 1, size do
@@ -700,64 +736,65 @@ for size = 2, 5 do
     assert(names == size, "names on top: " .. names)
     assert(dead and rawequal(dead.point[2], Portraits().party1), "\"Dead\" is not over the portrait")
     mock.dead = {}
+    Close()
+    Cast(2061)
 
-    -- The outline lies just inside the aimed share only and tints nothing.
-    local fillColors = {}
-    for _, frame in pairs(Fills(size)) do
-        for _, quad in ipairs(Quads(frame)) do fillColors[quad] = table.concat(quad.color, " ") end
-    end
-    for _, share in ipairs({ 1, 2, size, false }) do
-        if share then
-            Stick((share - 1) * 360 / size)
-            mock.Press(Key((share - 1) * 360 / size))
-            assert(ring:GetAttribute("sticky") == share)
+    -- Only the aimed share is lit, and the fill keeps its color.
+    local colors = {}
+    for _, frame in pairs(Fills(size)) do colors[Art(frame)] = table.concat(Art(frame).vertexColor, " ") end
+    for share = 1, size do
+        assert(#Lit() == 0, "lit without an aim")
+        Stick((share - 1) * 360 / size)
+        mock.Press(Key((share - 1) * 360 / size))
+        assert(ring:GetAttribute("sticky") == share)
+        local layouts = mock.layouts
+        LitPieces(share, size)
+        for _, region in ipairs(Lit()) do
+            assert(region.frame:GetFrameLevel() == base + 1, "the lit border is not under the fill")
         end
-        local quads = Outline()
-        if share then
-            assert(#quads > 0 and quads[1].frame:GetFrameLevel() == base + 3)
-            local far, near = 0, 1000
-            for _, quad in ipairs(quads) do
-                CheckBounds(quad, share, size, 73, 226)
-                for _, corner in ipairs(Corners(quad)) do
-                    local radius = math.sqrt(corner[1] ^ 2 + corner[2] ^ 2)
-                    far, near = math.max(far, radius), math.min(near, radius)
-                end
-            end
-            assert(math.abs(far - 226) < 0.01 and near < 74, "outline short of the border")
-            -- Only a band along the border: two arcs and two sides, 5 wide.
-            local area = 0
-            for _, quad in ipairs(quads) do
-                local c, order = Corners(quad), { 1, 3, 4, 2 }
-                local twice = 0
-                for index, vertex in ipairs(order) do
-                    local nextVertex = order[index % 4 + 1]
-                    twice = twice + c[vertex][1] * c[nextVertex][2] - c[nextVertex][1] * c[vertex][2]
-                end
-                area = area + math.abs(twice) / 2
-            end
-            local expected = 5 * (2 * math.pi * (226 + 73) / size + 2 * (226 - 73))
-            assert(math.abs(area - expected) / expected < 0.08, "outline area " .. area .. " for " .. size)
-            for quad, color in pairs(fillColors) do assert(table.concat(quad.color, " ") == color, "a share was tinted") end
-            assert(H.Shown(H.names[units[share]]))
-            Close()
-            Cast(2061)
-        else
-            assert(#quads == 0, "an outline without an aim")
+        for art, color in pairs(colors) do
+            assert(table.concat(art.vertexColor, " ") == color, "a share was tinted")
         end
+        mock.Event("UNIT_HEALTH", units[share])
+        assert(mock.layouts == layouts, "a health event laid something out")
+        assert(H.Shown(H.names[units[share]]))
+        Close()
+        Cast(2061)
     end
-    assert(#Outline() == 0)
-    -- It moves with the aim and goes with it.
+    -- It moves with the aim.
     Stick(0)
     mock.Press("PADRSTICKUP")
-    CheckBounds(Outline()[1], 1, size, 73, 226)
+    LitPieces(1, size)
     for _, degrees in ipairs({ 70, 140, 180 }) do
         Stick(math.min(degrees, 360 / size))
         mock.Update()
     end
     local aimed = ring:GetAttribute("sticky")
     assert(aimed ~= 1)
-    for _, quad in ipairs(Outline()) do CheckBounds(quad, aimed, size, 73, 226) end
+    LitPieces(aimed, size)
     Close()
+end
+
+-- Without the highlight's data the aim still shows: two lines along the share.
+do
+    local info = C_Texture.GetAtlasInfo
+    C_Texture.GetAtlasInfo = function(atlas)
+        if atlas ~= "gamepad-radial-menu-selected" then return info(atlas) end
+    end
+    Size(3)
+    Cast(2061)
+    assert(#Lines() == 0)
+    Stick(120)
+    mock.Press(Key(120))
+    assert(#Lit() == 0 and #Lines() == 2)
+    for _, line in ipairs(Lines()) do
+        for _, point in ipairs({ line.from, line.to }) do
+            local x, y = point[3], point[4]
+            assert(math.abs((Degrees(x, y) - 120 + 180) % 360 - 180) < 60, "a line outside the share")
+        end
+    end
+    Close()
+    C_Texture.GetAtlasInfo = info
 end
 
 -- The fill has the class color, or green when the class is withheld or unknown.
@@ -766,11 +803,9 @@ Size(5)
 mock.classes = { player = "ROGUE", party1 = "DRUID", party2 = mock.Secret("MAGE"), party4 = "NEWCLASS" }
 local function CheckColors(expected)
     for share, frame in ipairs(Fills(#expected)) do
-        for _, quad in ipairs(Quads(frame)) do
-            local color = expected[share]
-            assert(quad.color[1] == color[1] and quad.color[2] == color[2] and quad.color[3] == color[3]
-                and quad.color[4] == 0.75, "color of share " .. share)
-        end
+        local color, drawn = expected[share], Art(frame).vertexColor
+        assert(drawn[1] == color[1] and drawn[2] == color[2] and drawn[3] == color[3] and drawn[4] == 0.75,
+            "color of share " .. share)
     end
 end
 local green = { 0.1, 0.8, 0.2 }
@@ -797,17 +832,17 @@ for _, combat in ipairs({ false, true }) do
     mock.health, mock.maxHealth = { party1 = mock.Secret(50) }, { party1 = mock.Secret(100) }
     Cast(2061)
     assert(Listening())
-    assert(math.abs(Depth(Fills(3)[2]) - (73 + 153 * 12 / 25)) < 0.01)
+    assert(math.abs(Depth(Fills(3)[2]) - (Height(12))) < 0.01)
     local layouts = mock.layouts
     mock.health.party1 = mock.Secret(20)
     mock.Event("UNIT_HEALTH", "party1")
-    assert(math.abs(Depth(Fills(3)[2]) - (73 + 153 * 5 / 25)) < 0.01)
+    assert(math.abs(Depth(Fills(3)[2]) - (Height(5))) < 0.01)
     mock.maxHealth.party1 = mock.Secret(20)
     mock.Event("UNIT_MAXHEALTH", "party1")
-    assert(math.abs(Depth(Fills(3)[2]) - 226) < 0.01)
+    assert(math.abs(Depth(Fills(3)[2]) - Height(25)) < 0.01)
     mock.health.player = 40
     mock.Event("UNIT_HEALTH", "player")
-    assert(math.abs(Depth(Fills(3)[1]) - (73 + 153 * 10 / 25)) < 0.01)
+    assert(math.abs(Depth(Fills(3)[1]) - (Height(10))) < 0.01)
     mock.Event("UNIT_HEALTH", "target")
     assert(mock.layouts == layouts, "a health event laid something out")
     Close()

@@ -11,6 +11,10 @@ $AddonPackages = @(
     @{ Name = 'DeckStatus'; Folder = 'examples/DeckStatus' }
 )
 
+# The party wheel's pictures, made by tools/wheel-art.lua.
+$PartyArt = @('Art/party-circle.tga') + @(2..5 | ForEach-Object { "Art/party-share-$_.tga" })
+$AddonPackages[0].Sidecars += $PartyArt
+
 # Returns the package's files relative to its folder, after validating them all.
 function Get-PackageFiles($package, $root) {
     $name = $package.Name

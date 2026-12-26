@@ -143,6 +143,15 @@ local function Region(frame)
             self.offsets[vertex] = { x, y }
         end,
         SetTexture = function(self, texture) self.texture = texture end,
+        SetRotation = function(self, radians)
+            M.layouts = M.layouts + 1
+            self.rotation = radians
+        end,
+        SetVertexColor = function(self, ...) self.vertexColor = { ... } end,
+        AddMaskTexture = function(self, mask)
+            self.masks = rawget(self, "masks") or {}
+            self.masks[#self.masks + 1] = mask
+        end,
         SetDesaturated = function(self, grey) self.desaturated = grey end,
         SetTextColor = function(self, ...) self.textColor = { ... } end,
     }, { __index = function() return noOp end })
