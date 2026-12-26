@@ -64,6 +64,7 @@ assert(DeckCentered:RegisterWheel(H.Spec("Other", { { title = "Other", icon = 1,
 local many = {}
 for slot = 1, 9 do many[slot] = { title = "Many " .. slot, icon = slot, spell = 200 + slot } end
 assert(DeckCentered:RegisterWheel(H.Spec("Many", many)))
+assert(DeckCentered:RegisterWheel(H.Spec("Empty", {})))
 
 -- Visible parts of the block above the ring: its bar, dots and prompts.
 local function TopArt()
@@ -367,8 +368,11 @@ for _, combat in ipairs({ false, true }) do
     for _, region in ipairs(icon.frame.regions) do
         if region.shown and region.text == "Spell 2061" then name = region end
     end
-    assert(name.maxLines == 2, "the name does not wrap to two lines")
-    -- Both stay within the open hub, 73 units; a line is at most 14 high.
+    -- Real wrapping happens only in the client: a two-line limit, wrapping not
+    -- switched off, and below, the box inside the hub.
+    assert(name.maxLines == 2, "the name is not limited to two lines")
+    assert(rawget(name, "wordWrap") ~= false, "wrapping is switched off")
+    -- Both stay within the open hub, 73 units, assuming lines at most 14 high.
     local function Within(width, far) return math.sqrt((width / 2) ^ 2 + far ^ 2) <= 73 end
     assert(icon.point[1] == "CENTER" and icon.point[3] == "CENTER" and icon.point[4] == 0
         and Within(icon.width, icon.point[5] + icon.height / 2), "the icon leaves the hub")
@@ -423,6 +427,19 @@ for _, combat in ipairs({ false, true }) do
     H.Open("Full")
     assert(not H.Shown("Full") and not H.Shown("Main") and TopArt() == 0 and #SpellIcons() == 0)
     Cast(2061)
+    Close()
+
+    -- An empty wheel's message and the spell take turns in the hub.
+    local function EmptyWheel()
+        H.Open("Empty")
+        assert(H.Shown("No entries") and #SpellIcons() == 0 and not H.Shown("Spell 2061"),
+            "a spell beside the empty message")
+    end
+    EmptyWheel()
+    Cast(2061)
+    assert(H.Shown("Spell 2061") and #SpellIcons() == 1 and not H.Shown("No entries"),
+        "the empty message beside the spell")
+    EmptyWheel()
     Close()
 
     -- A spell without a texture shows its name alone.

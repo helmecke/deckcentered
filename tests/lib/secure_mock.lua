@@ -141,6 +141,7 @@ local function Region(frame)
         end,
         SetWidth = function(self, width) self.width = width end,
         SetMaxLines = function(self, lines) self.maxLines = lines end,
+        SetWordWrap = function(self, wrap) self.wordWrap = wrap end,
         GetFont = function(self) return "Fonts\FRIZQT__.TTF", 12, rawget(self, "flags") or "" end,
         SetFont = function(self, _, _, flags) self.flags = flags end,
         SetStartPoint = function(self, ...) self.from = { ... } end,

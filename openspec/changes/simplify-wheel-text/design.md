@@ -55,3 +55,4 @@ Also out of scope as confirmed: any greying, a dispel marker, a new setting, D-p
 Not observed in the client:
 
 - The icon and two lines of text look right in the open middle at 1280x800, and German spell names are readable there.
+- Long names wrap in the client. The tests check only the two-line limit, that wrapping is not switched off and that the text box fits the middle with lines up to 14 high; real wrapping is only visible in the client.

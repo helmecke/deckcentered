@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Page text only on wheels with several pages
-A shared wheel with more than one page SHALL show above the ring its title, the current group and page, page dots and shoulder prompts. A wheel with one page, including every party wheel, SHALL show nothing above the ring, neither text nor bar.
+A shared wheel with more than one page SHALL show above the ring its title, the current group and page, page dots and a prompt for each shoulder it uses for paging. A wheel with one page, including every party wheel, SHALL show nothing above the ring, neither text nor bar.
 
 #### Scenario: One page
 - **WHEN** a wheel with one page opens with the open method, as a registered wheel or as Custom
@@ -11,7 +11,7 @@ A shared wheel with more than one page SHALL show above the ring its title, the 
 
 #### Scenario: Several pages
 - **WHEN** a wheel with two or more pages opens
-- **THEN** its title, the current group and page, the dots and the shoulder prompts show above the ring
+- **THEN** its title, the current group and page, the dots and the prompts of the shoulders it uses for paging show above the ring
 
 #### Scenario: A wheel with several pages came before
 - **WHEN** a one-page or party wheel opens after a wheel with several pages

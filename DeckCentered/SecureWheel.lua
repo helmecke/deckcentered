@@ -691,14 +691,14 @@ local function Flush()
     end
 end
 
--- A party wheel's members and spell follow each opening; only its title is
--- the addon's.
+-- A party wheel's members and spell follow each opening. Its title is required,
+-- as for every wheel, but never shown.
 local function BuildParty(spec)
     if spec.version ~= 1 then return nil, "Unsupported version" end
     if spec.layout ~= "party" then return nil, "Unknown layout" end
     if not ns.WheelText(spec.title) then return nil, "Invalid wheel text" end
     if spec.groups ~= nil or spec.entries ~= nil then return nil, "A party wheel takes no entries" end
-    return { title = spec.title, party = true,
+    return { party = true,
         pages = { { title = "", number = 1, of = 1, entries = {} } } }
 end
 

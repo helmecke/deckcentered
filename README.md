@@ -46,8 +46,8 @@ its double-tap switch to avoid opening both addons.
 
 Custom opens where WoW shows its main gamepad radial, with room for the
 wheel on smaller displays. Its title, page dots and shoulder prompts show only
-when there is more than one page. The wheel shows no hints: aim and release to
-pick, **B** to cancel.
+when there is more than one page. The wheel shows no aim or close hints: aim and
+release to pick, **B** to cancel.
 
 1. In WoW's Keybindings, under AddOns, assign **DeckCentered: Open Custom wheel** to a controller button or keyboard key. It starts unbound.
 2. With a controller connected, press your binding to open Custom, in or out of combat. Windows appear automatically when their addons opt in. A greyed entry is disabled by its addon.
