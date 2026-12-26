@@ -165,6 +165,8 @@ Trace-Source "$restricted/RestrictedEnvironment.lua" '"UnitPlayerOrPetInParty"',
 Trace-Source "$restricted/RestrictedFrames.lua" 'function HANDLE:GetID()'
 Trace-Source "$api/SpellDocumentation.lua" 'Name = "IsSpellHelpful"', 'Name = "IsSpellHarmful"', 'Name = "SpellHasRange"',
     'Name = "IsSpellInRange"'
+# WheelRing.lua draws a party wheel's spell in the hub.
+Trace-Source "$api/SpellDocumentation.lua" 'Name = "GetSpellTexture"', 'Name = "GetSpellName"'
 Trace-Source "$api/SpellBookDocumentation.lua" 'Name = "GetSpellBookItemInfo"', 'Name = "GetSpellBookSkillLineInfo"'
 # WheelRing.lua's party health fill passes curve results, maybe secret, to SetAlpha.
 Trace-Source "$api/CurveUtilDocumentation.lua" 'Name = "CreateCurve"'

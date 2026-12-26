@@ -9,7 +9,7 @@
 ## 2. Spell in the middle
 
 - [x] 2.1 Pass the spell from `SecureWheel.lua` to the party drawing and show its icon and name (at most two lines) in the middle; add `C_Spell.GetSpellTexture` to the mocks in `tests/lib/secure_mock.lua` and `tests/party_casting.lua`; verify in Lua in and out of combat, on a switch to another spell, without a texture, that icon and text box lie within 73 units of the center, and that other wheels show neither.
-- [ ] 2.2 Add `GetSpellTexture` and `GetSpellName` to `tools/forever-source.ps1`; verify it exits 0 against the installed build.
+- [x] 2.2 Add `GetSpellTexture` and `GetSpellName` to `tools/forever-source.ps1`; verify it exits 0 against the installed build.
 
 ## 3. Documentation and integration
 
