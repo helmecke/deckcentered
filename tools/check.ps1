@@ -1,5 +1,5 @@
 # Run with Windows PowerShell 5.1 or later. No deployment.
-# Exit 0: passed (unrelated installed findings allowed); 1: check failed;
+# Exit 0: passed; 1: check failed;
 # 2: incomplete (missing tool, unexpected process exit or invalid response).
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
@@ -22,13 +22,36 @@ function Find-Lua51($name) {
     throw "Required: $name 5.1 on PATH."
 }
 
-function Invoke-Lua($program, [string[]]$arguments) {
-    & $program @arguments
-    if ($LASTEXITCODE -ne 0) {
-        Write-Host "[FAIL] $arguments (exit $LASTEXITCODE)"
-        $script:result = 1
-    } else {
-        Write-Host "[PASS] $arguments"
+# Runs one process per argument list, all at once, and reports them in order.
+function Invoke-Lua($program, [string[][]]$runs) {
+    $started = foreach ($arguments in $runs) {
+        $start = New-Object Diagnostics.ProcessStartInfo
+        $start.FileName = $program
+        $start.Arguments = ($arguments | ForEach-Object { "`"$_`"" }) -join ' '
+        $start.WorkingDirectory = $PWD.Path
+        $start.UseShellExecute = $false
+        $start.RedirectStandardOutput = $true
+        $start.RedirectStandardError = $true
+        $process = [Diagnostics.Process]::Start($start)
+        @{
+            Label = "$arguments"
+            Process = $process
+            Output = $process.StandardOutput.ReadToEndAsync()
+            Errors = $process.StandardError.ReadToEndAsync()
+        }
+    }
+    foreach ($run in $started) {
+        $run.Process.WaitForExit()
+        $text = ($run.Output.Result + $run.Errors.Result).Trim()
+        if ($text) { Write-Host $text }
+        $code = $run.Process.ExitCode
+        $run.Process.Dispose()
+        if ($code -ne 0) {
+            Write-Host "[FAIL] $($run.Label) (exit $code)"
+            $script:result = 1
+        } else {
+            Write-Host "[PASS] $($run.Label)"
+        }
     }
 }
 
@@ -56,6 +79,31 @@ function Copy-Package($package, $addOns) {
     Write-Host "[PASS] $($package.Name) package ($($files.Count) files)"
 }
 
+# Copies this project's installed addons for a check of their own: scanning the
+# whole AddOns folder takes half a minute. Next to other addons the CLI reports
+# less, not more, because it accepts any global that one of them defines. Away
+# from the game it does not check the Interface line; Get-PackageFiles does.
+function Copy-Installed($addOns) {
+    $list = & $wa ls --json | Out-String | ConvertFrom-Json
+    if (!$list.dir -or !(Test-Path -LiteralPath $list.dir -PathType Container)) {
+        throw "Configured AddOns directory not found: $($list.dir)"
+    }
+    [IO.Directory]::CreateDirectory($addOns) | Out-Null
+    $names = @($AddonPackages | ForEach-Object { $_.Name } |
+        Where-Object { Test-Path -LiteralPath (Join-Path $list.dir $_) -PathType Container })
+    foreach ($name in $names) {
+        try {
+            Get-PackageFiles @{ Name = $name; Folder = $name } $list.dir | Out-Null
+        } catch {
+            $script:result = 1
+            Write-Host "[FAIL] installed ${name}: $_"
+        }
+        Copy-Item -LiteralPath (Join-Path $list.dir $name) -Destination $addOns -Recurse
+    }
+    Write-Host "[INFO] installed: $(if ($names) { $names -join ', ' } else { 'none' })"
+    $names.Count
+}
+
 function Find-WowAddons {
     $cmd = Get-Command wowaddons -CommandType Application -ErrorAction SilentlyContinue |
         Select-Object -First 1
@@ -67,8 +115,7 @@ function Find-WowAddons {
     throw 'WowAddons CLI not found; check and dry runs skipped.'
 }
 
-function Invoke-WowAddons($command, $folder) {
-    $scope = if ($folder) { 'checkout' } else { 'configured AddOns' }
+function Invoke-WowAddons($scope, $command, $folder) {
     $label = "$scope / wowaddons $command --json"
     Write-Host "[RUN] $label"
     # The Windows app is a GUI executable. Wait explicitly, and isolate the
@@ -79,7 +126,7 @@ function Invoke-WowAddons($command, $folder) {
     $start.UseShellExecute = $false
     $start.RedirectStandardOutput = $true
     $start.StandardOutputEncoding = [Text.Encoding]::UTF8
-    if ($folder) { $start.EnvironmentVariables['WOWADDONS_DIR'] = $folder }
+    $start.EnvironmentVariables['WOWADDONS_DIR'] = $folder
     try {
         $process = [Diagnostics.Process]::Start($start)
         $output = $process.StandardOutput.ReadToEndAsync()
@@ -95,20 +142,6 @@ function Invoke-WowAddons($command, $folder) {
             throw "Unexpected exit $code or invalid response ($field array required): $($report.message)"
         }
         if ($report.$field.Count) {
-            if (!$folder) {
-                # The CLI reports check findings as exit 1, error="check", no ok field.
-                if ($code -ne 1 -or $report.error -ne 'check' -or $report.ok -or
-                    @($report.problems | Where-Object { $_ -isnot [string] -or !$_.Trim() }).Count) {
-                    throw "Unexpected check response: exit $code, error=$($report.error), ok=$($report.ok)"
-                }
-                $own = @($report.problems | Where-Object { $_ -match $ownPattern })
-                $other = $report.problems.Count - $own.Count
-                if ($other) { Write-Host "[WARN] $label ($other unrelated findings)" }
-                if (!$own.Count) { return }
-                $own | Write-Host
-                $script:result = 1
-                throw "$($own.Count) installed project addon findings"
-            }
             $report.$field | ConvertTo-Json -Depth 10 | Write-Host
             $script:result = 1
             throw "exit $code, $($report.$field.Count) $field"
@@ -125,19 +158,18 @@ function Invoke-WowAddons($command, $folder) {
     }
 }
 
-$ownPattern = '\b(' + (($AddonPackages | ForEach-Object { $_.Name }) -join '|') + ')\b'
 Push-Location -LiteralPath (Split-Path $PSScriptRoot)
 $staging = Join-Path ([IO.Path]::GetTempPath()) "DeckCentered-$([guid]::NewGuid())\AddOns"
+$installed = Join-Path (Split-Path $staging) 'Installed'
 try {
     $lua = Find-Lua51 lua
     $luac = Find-Lua51 luac
-    Get-ChildItem -File -Recurse -Filter '*.lua' |
+    $sources = Get-ChildItem -File -Recurse -Filter '*.lua' |
         Where-Object { $_.FullName.Substring($PWD.Path.Length + 1) -notmatch '(^|[\\/])\.' } |
-        Sort-Object FullName | ForEach-Object { Invoke-Lua $luac @('-p', $_.FullName) }
-    foreach ($test in Get-ChildItem -File tests/*.lua | Sort-Object Name) {
-        Invoke-Lua $lua @("tests/$($test.Name)")
-    }
-    Invoke-Lua $lua @('tests/settings_sync.lua', 'cold')
+        Sort-Object FullName
+    Invoke-Lua $luac @($sources | ForEach-Object { , @('-p', $_.FullName) })
+    $tests = @(Get-ChildItem -File tests/*.lua | Sort-Object Name | ForEach-Object { , @("tests/$($_.Name)") })
+    Invoke-Lua $lua ($tests + , @('tests/settings_sync.lua', 'cold'))
     Invoke-Lint
 
     try {
@@ -149,10 +181,10 @@ try {
         throw
     }
     $wa = Find-WowAddons
-    Invoke-WowAddons 'check'
-    Invoke-WowAddons 'check' $staging
+    if (Copy-Installed $installed) { Invoke-WowAddons 'installed' 'check' $installed }
+    Invoke-WowAddons 'checkout' 'check' $staging
     foreach ($package in $AddonPackages) {
-        Invoke-WowAddons "try $($package.Name)" $staging
+        Invoke-WowAddons 'checkout' "try $($package.Name)" $staging
     }
 } catch {
     if (!$result) { $result = 2 }

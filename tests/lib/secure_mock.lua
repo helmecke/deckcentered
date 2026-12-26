@@ -63,13 +63,22 @@ local function Fire(frame, script, ...)
 end
 
 local env, Handle
-local function Run(frame, signature, body, ...)
+-- Compiled snippets by signature and body: tests run the same few thousands of times.
+local snippets = {}
+local function Compile(signature, body)
     assert(type(body) == "string", "Invalid snippet body")
-    assert(not body:match("function"), "The function keyword is not permitted")
-    assert(not body:match("[{}]"), "Direct table creation is not permitted")
-    local define = assert(loadstring("return function(" .. signature .. ") " .. body .. "\nend", body))
-    local snippet = setfenv(define(), env)
-    return At(M.secure + 1, snippet, Handle(frame), ...)
+    local compiled = snippets[signature] or {}
+    snippets[signature] = compiled
+    if not compiled[body] then
+        assert(not body:match("function"), "The function keyword is not permitted")
+        assert(not body:match("[{}]"), "Direct table creation is not permitted")
+        local define = assert(loadstring("return function(" .. signature .. ") " .. body .. "\nend", body))
+        compiled[body] = setfenv(define(), env)
+    end
+    return compiled[body]
+end
+local function Run(frame, signature, body, ...)
+    return At(M.secure + 1, Compile(signature, body), Handle(frame), ...)
 end
 
 function Handle(frame)

@@ -545,16 +545,16 @@ From the repository root with Windows PowerShell 5.1+, Lua 5.1 (`lua` and
 powershell -NoProfile -File tools/check.ps1
 ```
 
-The script runs `luac -p`, each `tests/*.lua` in a separate process,
-`tests/settings_sync.lua cold` and the advisory lint check. It checks all
+The script runs `luac -p`, each `tests/*.lua` and `tests/settings_sync.lua cold`
+in separate processes at the same time, so tests must not write shared files.
+Then it runs the advisory lint check. It checks all
 manifests in `tools/packages.ps1` and copies their files, including unlisted
 sidecars such as `Bindings.xml` and MIT notices, into temporary addon folders.
-It runs
-`wowaddons check --json` against the configured AddOns directory and again with `WOWADDONS_DIR`
-pointing to the isolated packages, then `wowaddons try <package> --json` for
-every package there. Report both scopes. Treat findings for unrelated installed addons as
-warnings. Report project addon
-findings and unexpected process failures separately, even if the isolated run
+It runs `wowaddons check --json` with `WOWADDONS_DIR` pointing to a copy of this
+project's installed addons and again to the isolated packages, then
+`wowaddons try <package> --json` for every package there. Other installed addons
+are not scanned; run `wowaddons check` for those. Report both scopes. Report
+project addon findings and unexpected process failures separately, even if the isolated run
 passes. Exit `0` means checkout success, `1`
 a failed check and `2` incomplete coverage. This does not deploy to the game.
 [GitHub Actions](.github/workflows/lua.yml) runs only the syntax check and tests; it does not replace this script.
