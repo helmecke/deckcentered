@@ -506,11 +506,11 @@ Static evidence from the same revision:
   `HANDLE:RunAttribute` runs another protected frame's snippet and returns its
   results (`RestrictedFrames.lua`).
 - `UnitHealthPercent` returns a curve's result for the health percentage (0 to
-  1), which may be secret, and `Frame:SetAlpha` accepts secret values from addon
-  code. A party share is 25 stacked fill levels, each with a step curve
-  (`Enum.LuaCurveType.Step`) that is 1 for its 4% of health only, so
-  `WheelRing.lua` passes the results on without reading health. `UnitClass` may
-  return secret values or nothing.
+  1), which may be secret, and `StatusBar:SetValue` accepts secret values from
+  addon code. A step curve gives the radius a share's fill reaches, in 25 steps
+  of 4% health, so `WheelRing.lua` passes the result on without reading health.
+  See [the party fill](#the-party-fill-and-its-cost). `UnitClass` may return
+  secret values or nothing.
 - `C_Spell.IsSpellInRange` documents nil for an invalid check, such as a
   missing or invalid target. The player is no valid target for a resurrection,
   so the Party module names those, the dispels and the spells for other members only.
@@ -545,6 +545,20 @@ root after changing those, and `tests/wheel_art.lua` checks the files. The aimed
 share's inner border is the stock `gamepad-radial-menu-selected` art, cut into
 turned pieces like the ring, masked to everything but that share so its inner
 tint stays off the fill.
+
+### The party fill and its cost
+
+Never stack hidden layers to show one of many states. Until 2026-12-28 each
+share held 25 full 512-unit pictures, each with its own mask, of which health
+showed one by alpha: 125 masked pictures, about 33 screens' worth of area at
+Steam Deck size, for a five-person wheel. The player reported very low frame
+rates while it was open. Now each share is one picture and one mask. Four
+unseen status bars hold the health radius, and the mask's sides are anchored to
+the ends of their fills, so the game sizes a mask from a restricted value.
+ControllerForever's party wheel uses the same technique in the Forever client,
+and Blizzard anchors a mask to a status bar's fill
+(`Blizzard_UIWidgetTemplateFillUpFrames.lua`). The frame cost was inferred from
+the drawn layers, not measured in the client.
 
 ## Check the checkout
 

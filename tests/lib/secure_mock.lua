@@ -204,6 +204,15 @@ end
 function Frame:SetAlpha(alpha) self.alpha = alpha end
 function Frame:SetMinMaxValues(min, max) self.min, self.max = min, max end
 function Frame:SetValue(value) self.value = value end
+-- A status bar's fill, which other regions may be anchored to.
+function Frame:SetStatusBarTexture(asset)
+    self.barTexture = rawget(self, "barTexture") or Region(self)
+    self.barTexture.texture = asset
+    return true
+end
+function Frame:GetStatusBarTexture() return rawget(self, "barTexture") end
+function Frame:SetOrientation(orientation) self.orientation = orientation end
+function Frame:SetReverseFill(reverse) self.reverse = reverse end
 function Frame:IsProtected() return self.protected, self.protected end
 
 local function Propagate(frame, script)

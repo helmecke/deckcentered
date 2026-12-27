@@ -307,14 +307,49 @@ local function Picture(frame)
     return texture
 end
 
--- One level of a share's fill: its picture, cut by a circle at its height.
-local function Level(frame)
+-- How far out a share's fill reaches at a level. The full level's circle lies
+-- past the rim, whose soft edge the picture already has.
+local function Reach(level)
+    if level == LEVELS then return FILL_OUTER + 2 end
+    return FILL_INNER + (FILL_OUTER - FILL_INNER) * level / LEVELS
+end
+
+-- Where each status bar below starts, the side of the circle its fill ends on,
+-- and how it fills to get there.
+local SIDES = {
+    { start = "LEFT", edge = "RIGHT", orientation = "HORIZONTAL", reverse = false },
+    { start = "RIGHT", edge = "LEFT", orientation = "HORIZONTAL", reverse = true },
+    { start = "BOTTOM", edge = "TOP", orientation = "VERTICAL", reverse = false },
+    { start = "TOP", edge = "BOTTOM", orientation = "VERTICAL", reverse = true },
+}
+
+-- A share's fill: one picture, cut by a circle as far out as the health
+-- reaches. Health may be restricted, so no script can size that circle. Four
+-- unseen status bars hold the reach, one out from the center on each side, and
+-- the circle's sides are anchored to the ends of their fills, so the game sizes
+-- it. ControllerForever's party wheel moves its health edge this way.
+local function Fill(frame)
     local texture = Picture(frame)
     local mask = frame:CreateMaskTexture()
-    mask:SetPoint("CENTER", frame, "CENTER")
     mask:SetTexture(ART .. "circle.tga", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
     texture:AddMaskTexture(mask)
-    return { frame = frame, texture = texture, mask = mask }
+    local longest = Reach(LEVELS)
+    local length = longest * CIRCLE_SIZE / 2 / CIRCLE_RADIUS  -- half the widest circle
+    local bars = {}
+    for index, side in ipairs(SIDES) do
+        local horizontal = side.orientation == "HORIZONTAL"
+        local bar = CreateFrame("StatusBar", nil, frame)
+        bar:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
+        bar:SetOrientation(side.orientation)
+        bar:SetReverseFill(side.reverse)
+        bar:SetPoint(side.start, frame, "CENTER")
+        bar:SetSize(horizontal and length or 1, horizontal and 1 or length)
+        bar:SetMinMaxValues(0, longest)
+        bar:SetAlpha(0)
+        mask:SetPoint(side.edge, bar:GetStatusBarTexture(), side.edge)
+        bars[index] = bar
+    end
+    return texture, bars
 end
 
 -- The pieces of the lit art around share "index": { edge, edge, turn, art,
@@ -436,23 +471,16 @@ local function CreateLitBorder(frame, ring)
     return Show
 end
 
--- A step curve per level: 1 only from its health up to the next level's, so
--- that exactly one level of a share shows. Level 1 also covers anything lower.
-local function Curves()
-    local curves = {}
-    for level = 1, LEVELS do
-        local curve = C_CurveUtil.CreateCurve()
-        curve:SetType(Enum.LuaCurveType.Step)
-        if level > 1 then
-            curve:AddPoint(0, 0)
-            curve:AddPoint(level / LEVELS, 1)
-        else
-            curve:AddPoint(0, 1)
-        end
-        if level < LEVELS then curve:AddPoint((level + 1) / LEVELS, 0) end
-        curves[level] = curve
+-- The health percentage's level, as how far out its fill reaches. Level 1
+-- also covers anything lower, and only full health reaches the last.
+local function Curve()
+    local curve = C_CurveUtil.CreateCurve()
+    curve:SetType(Enum.LuaCurveType.Step)
+    curve:AddPoint(0, Reach(1))
+    for level = 2, LEVELS do
+        curve:AddPoint(level / LEVELS, Reach(level))
     end
-    return curves
+    return curve
 end
 
 local function ClassColor(unit)
@@ -479,7 +507,7 @@ local function CreateShares(ring)
     local lit = CreateLitBorder(frame, ring)
     local units, count, laid = {}, 0, nil
     local art = CreatePartyRing(ring)
-    local curves = Curves()
+    local curve = Curve()
 
     local function Member(index)
         if members[index] then return members[index] end
@@ -499,13 +527,7 @@ local function CreateShares(ring)
         member.fill = CreateFrame("Frame", nil, frame)
         member.fill:SetAllPoints(ring)
         member.fill:SetFrameLevel(base + 2)
-        member.levels = {}
-        for step = 1, LEVELS do
-            local levelFrame = CreateFrame("Frame", nil, member.fill)
-            levelFrame:SetAllPoints(ring)
-            levelFrame:SetFrameLevel(base + 2)
-            member.levels[step] = Level(levelFrame)
-        end
+        member.picture, member.bars = Fill(member.fill)
         member.dead = top:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         member.dead:SetPoint("CENTER", member.icon)
         member.dead:SetText(ns.labels.wheelDead)
@@ -514,7 +536,7 @@ local function CreateShares(ring)
         return member
     end
 
-    -- Health may be restricted: the curve results go straight to the levels.
+    -- Health may be restricted: the curve result goes straight to the bars.
     local function Health(index)
         local member, unit = members[index], units[index] --[[@as string]]
         local exists = UnitExists(unit)
@@ -525,9 +547,8 @@ local function CreateShares(ring)
         member.dead:SetShown(dead)
         member.icon:SetDesaturated(dead)
         if not exists or dead then return end
-        for level, curve in ipairs(curves) do
-            member.levels[level].frame:SetAlpha(UnitHealthPercent(unit, true, curve))
-        end
+        local reach = UnitHealthPercent(unit, true, curve)
+        for _, bar in ipairs(member.bars) do bar:SetValue(reach) end
     end
 
     frame:SetScript("OnShow", function()
@@ -555,25 +576,15 @@ local function CreateShares(ring)
             member.icon:SetPoint("CENTER", ring, "CENTER", x, y + 10)
             member.name:ClearAllPoints()
             member.name:SetPoint("CENTER", ring, "CENTER", x, y - 24)
-            for level, parts in ipairs(member.levels) do
-                -- The pictures show the top share; turn it clockwise.
-                parts.texture:SetTexture(ART .. "share-" .. count .. ".tga")
-                parts.texture:SetRotation(-(index - 1) * 2 * math.pi / count)
-                -- The full level's circle lies past the rim, whose soft edge
-                -- the picture already has.
-                local radius = level < LEVELS
-                    and FILL_INNER + (FILL_OUTER - FILL_INNER) * level / LEVELS or FILL_OUTER + 2
-                local side = radius * CIRCLE_SIZE / CIRCLE_RADIUS
-                parts.mask:SetSize(side, side)
-            end
+            -- The picture shows the top share; turn it clockwise.
+            member.picture:SetTexture(ART .. "share-" .. count .. ".tga")
+            member.picture:SetRotation(-(index - 1) * 2 * math.pi / count)
         end
     end
 
     local function Color(member, unit)
         local color = ClassColor(unit)
-        for _, parts in ipairs(member.levels) do
-            parts.texture:SetVertexColor(color.r, color.g, color.b, FILL_ALPHA)
-        end
+        member.picture:SetVertexColor(color.r, color.g, color.b, FILL_ALPHA)
     end
 
     local function Show(shares)

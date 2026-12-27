@@ -720,53 +720,70 @@ do
     Close()
 end
 
--- Health fill. A share's level frames are the ones whose alpha is set.
+-- Health fill. A share has one picture, cut by a circle whose sides end where
+-- the fills of four status bars do.
 local INNER, OUTER = 78.5, 224
 local function Height(level)
     return level < 25 and INNER + (OUTER - INNER) * level / 25 or OUTER + 2
 end
--- A level's share picture.
-local function Art(frame)
-    local found
-    for _, region in ipairs(frame.regions) do
-        if rawget(region, "rotation") then
-            assert(not found, "two pictures on a level")
-            found = region
+-- The frames holding a share's picture, showing or not.
+local function FillFrames()
+    local found = {}
+    for _, frame in ipairs(mock.frames) do
+        for _, region in ipairs(frame.regions) do
+            local texture = rawget(region, "texture")
+            if type(texture) == "string" and texture:match("party%-share%-%d%.tga$") then
+                found[#found + 1] = { frame = frame, art = region }
+            end
         end
     end
-    return assert(found, "no picture on a level")
+    return found
 end
--- Which share of "size" a level's picture is turned to.
-local function ShareOf(frame, size)
-    local turns = -Art(frame).rotation / (2 * math.pi / size)
+-- Which share of "size" a picture is turned to.
+local function ShareOf(art, size)
+    local turns = -art.rotation / (2 * math.pi / size)
     assert(math.abs(turns - math.floor(turns + 0.5)) < 1e-9, "turned between shares")
     return math.floor(turns + 0.5) % size + 1
 end
--- The radius at which a level's circle mask cuts its picture.
-local function Depth(frame)
-    local art = Art(frame)
-    assert(#art.masks == 1, "a level without its mask")
+-- The radius at which a fill's circle mask cuts its picture: each side is the
+-- end of the fill of a bar that runs out from the center to it.
+local BARS = { RIGHT = { "LEFT", "HORIZONTAL", false }, LEFT = { "RIGHT", "HORIZONTAL", true },
+    TOP = { "BOTTOM", "VERTICAL", false }, BOTTOM = { "TOP", "VERTICAL", true } }
+local function Depth(fill)
+    local art = fill.art
+    assert(#art.masks == 1, "a fill without its mask")
     local mask = art.masks[1]
-    assert(mask.texture == "Interface\\AddOns\\DeckCentered\\Art\\party-circle.tga" and mask.width == mask.height
-        and mask.frame == frame and mask.point[1] == "CENTER")
-    return mask.width * 126 / 256
+    assert(mask.texture == "Interface\\AddOns\\DeckCentered\\Art\\party-circle.tga" and mask.frame == fill.frame)
+    local half
+    for side, expected in pairs(BARS) do
+        local point = assert(mask.points[side], "the circle has no " .. side)
+        local bar = point[2].frame
+        assert(point[2] == bar:GetStatusBarTexture() and point[3] == side and bar.parent == fill.frame)
+        assert(bar.alpha == 0, "a bar that can be seen")
+        assert(bar.point[1] == expected[1] and bar.point[2] == fill.frame and bar.point[3] == "CENTER")
+        assert(bar.orientation == expected[2] and bar.reverse == expected[3], side .. " fills the wrong way")
+        local length = expected[2] == "HORIZONTAL" and bar.width or bar.height
+        local value = mock.Reveal(bar.value)
+        local reach = length * (value - bar.min) / (bar.max - bar.min)
+        assert(not half or math.abs(half - reach) < 1e-9, "not round")
+        half = reach
+    end
+    return half * 126 / 128
 end
--- The levels that can be seen, by share.
+-- The fills that can be seen, by share.
 local function Fills(size)
     local fills = {}
-    for _, frame in ipairs(mock.frames) do
-        if frame:IsVisible() and rawget(frame, "alpha") and mock.Reveal(frame.alpha) > 0 then
-            assert(mock.Reveal(frame.alpha) == 1)
-            local share = ShareOf(frame, size)
-            assert(not fills[share], "two levels show on share " .. share)
-            fills[share] = frame
+    for _, fill in ipairs(FillFrames()) do
+        if fill.frame:IsVisible() and fill.art.shown then
+            local share = ShareOf(fill.art, size)
+            assert(not fills[share], "two fills on share " .. share)
+            fills[share] = fill
         end
     end
     return fills
 end
 
--- Each level has its share's picture and turn and its own height, and exactly
--- one level shows per member, as high as their health.
+-- Each member has one picture, turned to their share, as high as their health.
 for size = 2, 5 do
     Close()
     mock.SetCombat(size % 2 == 0)
@@ -780,29 +797,16 @@ for size = 2, 5 do
         for share = 1, size do
             local percent = percents[share]
             local level = math.max(1, math.floor(percent * 25 / 100))
-            local depth = Depth(assert(fills[share], "no fill on share " .. share))
+            local fill = assert(fills[share], "no fill on share " .. share)
+            local depth = Depth(fill)
             assert(math.abs(depth - Height(level)) < 0.01, percent .. "% reaches " .. depth)
             if percent < 100 then assert(depth <= OUTER - 5, percent .. "% reaches the rim") end
+            local art = fill.art
+            assert(art.texture == "Interface\\AddOns\\DeckCentered\\Art\\party-share-" .. size .. ".tga")
+            assert(art.width == 512 and art.height == 512 and art.point[1] == "CENTER")
         end
         Close()
     end
-    Cast(2061)
-    local levels = {}
-    for _, frame in ipairs(mock.frames) do
-        if frame:IsVisible() and rawget(frame, "alpha") then
-            local share, art = ShareOf(frame, size), Art(frame)
-            assert(art.texture == "Interface\\AddOns\\DeckCentered\\Art\\party-share-" .. size .. ".tga")
-            assert(art.width == 512 and art.height == 512 and art.point[1] == "CENTER")
-            levels[share] = levels[share] or {}
-            table.insert(levels[share], Depth(frame))
-        end
-    end
-    for share = 1, size do
-        table.sort(levels[share])
-        assert(#levels[share] == 25, "levels on share " .. share)
-        for level = 1, 25 do assert(math.abs(levels[share][level] - Height(level)) < 0.01) end
-    end
-    Close()
     mock.health = {}
 end
 
@@ -882,8 +886,8 @@ for size = 2, 5 do
     local base = assert(Regions(function(region) return rawget(region, "texture") == ATLAS.file end)[1])
         .frame:GetFrameLevel()
     local top = Portraits().player.frame
-    for _, frame in pairs(Fills(size)) do
-        assert(frame:GetFrameLevel() == base + 2 and frame.parent:GetFrameLevel() == base + 2)
+    for _, fill in pairs(Fills(size)) do
+        assert(fill.frame:GetFrameLevel() == base + 2)
     end
     assert(top:GetFrameLevel() == base + 3)
     local names, dead = 0, nil
@@ -911,7 +915,7 @@ for size = 2, 5 do
 
     -- Only the aimed share is lit, and the fill keeps its color.
     local colors = {}
-    for _, frame in pairs(Fills(size)) do colors[Art(frame)] = table.concat(Art(frame).vertexColor, " ") end
+    for _, fill in pairs(Fills(size)) do colors[fill.art] = table.concat(fill.art.vertexColor, " ") end
     for share = 1, size do
         assert(#Lit() == 0, "lit without an aim")
         Stick((share - 1) * 360 / size)
@@ -1008,8 +1012,8 @@ mock.SetCombat(false)
 Size(5)
 mock.classes = { player = "ROGUE", party1 = "DRUID", party2 = mock.Secret("MAGE"), party4 = "NEWCLASS" }
 local function CheckColors(expected)
-    for share, frame in ipairs(Fills(#expected)) do
-        local color, drawn = expected[share], Art(frame).vertexColor
+    for share, fill in ipairs(Fills(#expected)) do
+        local color, drawn = expected[share], fill.art.vertexColor
         assert(drawn[1] == color[1] and drawn[2] == color[2] and drawn[3] == color[3] and drawn[4] == 0.75,
             "color of share " .. share)
     end
