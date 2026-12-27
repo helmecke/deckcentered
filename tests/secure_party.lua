@@ -810,6 +810,27 @@ for size = 2, 5 do
     mock.health = {}
 end
 
+-- Every level: at its lower boundary, just below it, and at both ends.
+do
+    Size(2)
+    Cast(2061)
+    local function Reaches(health, level)
+        mock.health.party1 = mock.Secret(health)
+        mock.Event("UNIT_HEALTH", "party1")
+        local depth = Depth(Fills(2)[2])
+        assert(math.abs(depth - Height(level)) < 0.01,
+            ("%g%% reaches %g, not level %d"):format(health, depth, level))
+    end
+    Reaches(0, 1)
+    for level = 1, 25 do
+        Reaches(level * 4, level)
+        Reaches(level * 4 - 0.01, math.max(1, level - 1))
+    end
+    Reaches(100, 25)
+    mock.health = {}
+    Close()
+end
+
 -- A release must not cast on an aim whose input has gone with no event to say
 -- so, not even before the slow watch's next look.
 do
