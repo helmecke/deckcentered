@@ -379,9 +379,19 @@ for _, notify in ipairs({ true, false }) do
     Launch()
     assert(H.Drawn())
     local camera = C_GamePad.StickIndexToConfigName
+    if not notify then
+        -- A pick is armed: the next frame has to notice.
+        mock.stick = { x = 0, y = 1 }
+        mock.Press("PADRSTICKUP")
+        assert(ring:GetAttribute("aimed"))
+    end
     C_GamePad.StickIndexToConfigName = function() return "Movement" end
-    if notify then mock.Event("GAME_PAD_CONFIGS_CHANGED") else mock.Update(0.1) end
+    if notify then mock.Event("GAME_PAD_CONFIGS_CHANGED") else mock.Update() end
     assert(ring:IsShown() and not H.Drawn() and mock.cvars[AXIS] == "0")
+    if not notify then
+        mock.stick = { x = 0, y = 0.3 }
+        mock.Release("PADRSTICKUP")
+    end
     assert(Flick() == 0)
     C_GamePad.StickIndexToConfigName = camera
     mock.Tap("PAD2")

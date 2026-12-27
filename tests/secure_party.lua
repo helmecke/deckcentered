@@ -810,6 +810,57 @@ for size = 2, 5 do
     mock.health = {}
 end
 
+-- A release must not cast on an aim whose input has gone with no event to say
+-- so, not even before the slow watch's next look.
+do
+    local names, devices = C_GamePad.StickIndexToConfigName, C_GamePad.GetAllDeviceIDs
+    local losses = {
+        mapping = function() C_GamePad.StickIndexToConfigName = function() return "Movement" end end,
+        device = function() C_GamePad.GetAllDeviceIDs = function() return {} end end,
+    }
+    Size(3)
+    for _, combat in ipairs({ false, true }) do
+        for name, lose in pairs(losses) do
+            -- A frame between the loss and the release, or none; aiming just
+            -- after a slow look, or most of the way to the next.
+            for _, frame in ipairs({ true, false }) do
+                for _, waited in ipairs({ 0, 0.09 }) do
+                    local case = ("%s, combat %s, frame %s, after %g"):format(name, tostring(combat),
+                        tostring(frame), waited)
+                    mock.SetCombat(combat)
+                    Cast(2061)
+                    mock.Update(0.1)
+                    if waited > 0 then mock.Update(waited) end
+                    if frame then
+                        Stick(120)
+                        mock.Press(Key(120))
+                        assert(ring:GetAttribute("sticky") == 2, case)
+                        lose()
+                        mock.Update(0.02)
+                    else
+                        lose()
+                        Stick(120)
+                        mock.Press(Key(120))
+                    end
+                    Stick(120, 0.3)
+                    mock.Release(Key(120))
+                    assert(#mock.actions == 0, "cast on a stale aim: " .. case)
+                    assert(not H.Drawn(), case)
+                    C_GamePad.StickIndexToConfigName, C_GamePad.GetAllDeviceIDs = names, devices
+                    -- In combat the lost wheel holds the pad until the
+                    -- centered stick has dropped the aim.
+                    Stick(0, 0)
+                    mock.Update()
+                    mock.Update()
+                    Close()
+                    H.Closed()
+                end
+            end
+        end
+    end
+    mock.SetCombat(false)
+end
+
 -- The aimed share's lit border: the stock highlight, turned and never
 -- stretched, its sides on the share's dividers. Returns the pieces as
 -- { from, to, art at from, art at to } in degrees.

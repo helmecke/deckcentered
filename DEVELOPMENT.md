@@ -557,13 +557,16 @@ unseen status bars hold the health radius, and the mask's sides are anchored to
 the ends of their fills, so the game sizes a mask from a restricted value.
 ControllerForever's party wheel uses the same technique in the Forever client,
 and Blizzard anchors a mask to a status bar's fill
-(`Blizzard_UIWidgetTemplateFillUpFrames.lua`). The frame cost was inferred from
-the drawn layers, not measured in the client.
+(`Blizzard_UIWidgetTemplateFillUpFrames.lua`). That this caused the low frame rate
+is inferred from the drawn layers, not measured in the client.
 
-An open wheel does no work per frame for what an event or attribute already
-reports. The aim follows its attribute, and `SecureWheel.lua` looks at the
-controller ten times a second, as each `C_GamePad.GetDeviceMappedState` call
-returns a new table. `tests/wheel_budget.lua` holds these budgets; raise one only
+While nothing can be cast, an open wheel does no work per frame for what an
+event or attribute already reports: `SecureWheel.lua` looks at the controller
+ten times a second, as each `C_GamePad.GetDeviceMappedState` call returns a new
+table. While a pick is armed it looks every frame, and once more on the
+direction press itself. A controller or mapping can change with no event, and
+the release must not cast then, so do not slow this check.
+`tests/wheel_budget.lua` holds the idle and armed budgets apart; raise one only
 with a measured reason.
 
 ## Check the checkout

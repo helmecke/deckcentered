@@ -14,6 +14,7 @@ local wheels, order = {}, {}  -- by ID, and by the number the attributes use
 local visual
 local offered, emptyText  -- what the drawing shows, to aim at
 local highlighted  -- the slot the drawing shows as aimed
+local due  -- an aim started or was dropped since the last look
 local lost  -- shown, but invisible: another UI or a disconnect took the input
 
 local ring = CreateFrame("Frame", "DeckCenteredSecureRing", UIParent, "SecureHandlerStateTemplate")
@@ -401,6 +402,8 @@ confirm:SetScript("OnUpdate", function(_, delta)
     end
 end)
 
+local Check  -- defined with the drawing, below
+
 local function Picked()
     local picks = ring:GetAttribute("picks")
     if picks == seen then return end
@@ -423,7 +426,11 @@ for direction, name in ipairs({ "Up", "Right", "Down", "Left" }) do
     button:SetAttribute("direction", direction)
     SecureHandlerSetFrameRef(button, "ring", ring)
     SecureHandlerWrapScript(button, "OnClick", ring, AIM)
-    button:SetScript("PostClick", Picked)
+    button:SetScript("PostClick", function(_, _, down)
+        -- A press arms a pick: look before its release can cast.
+        if down and ring:IsShown() then Check() end
+        Picked()
+    end)
 end
 
 SecureButton("DeckCenteredWheelClose", [[
@@ -540,20 +547,27 @@ capture = {
     end,
 }
 
--- The aim follows its attribute at once. This looks ten times a second for
--- what no event reports: the controller gone, its mapping moved or another UI
--- on top. Reading a controller every frame allocates its whole state.
-local WATCH = 0.1
+-- Loses a wheel whose input has gone without an event: the controller gone,
+-- its mapping moved or another UI on top.
+function Check()
+    if lost then return end
+    local state = Connected(device)
+    if not state or StickStale(state) or ns.WheelInputTaken() then return Lose() end
+    Aim()
+end
+
+-- The aim follows its attribute at once. While a release could cast, Check runs
+-- every frame; otherwise ten times a second, as each controller read allocates
+-- its whole state. A direction press also runs it, ahead of the next frame.
 local function CreateVisual()
     visual = ns.CreateWheelRing()
     local elapsed = 0
     visual.frame:SetScript("OnUpdate", function(_, delta)
         elapsed = elapsed + delta
-        if elapsed < WATCH then return end
-        elapsed = 0
-        local state = Connected(device)
-        if not state or StickStale(state) or ns.WheelInputTaken() then return Lose() end
-        Aim()
+        local armed = due or ring:GetAttribute("aimed") or ring:GetAttribute("sticky")
+        if elapsed < (armed and 0.016 or 0.1) then return end
+        elapsed, due = 0, false
+        Check()
     end)
 end
 
@@ -598,7 +612,10 @@ ring:HookScript("OnHide", function()
 end)
 ring:HookScript("OnAttributeChanged", function(_, name)
     -- A direction press arms a ring already lost in the click itself.
-    if name == "aimed" then UpdateShield() end
+    if name == "aimed" then
+        due = true
+        UpdateShield()
+    end
     if not (visual and visual.frame:IsShown() and ring:IsShown()) then return end
     if name == "page" or name == "spell" or name:match("^bound") then
         Render()

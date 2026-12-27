@@ -82,14 +82,17 @@ local function Nothing(run, what)
     local made, wrote = Measure(run)
     assert(next(made) == nil and wrote == 0, what .. ": " .. tostring(next(made)) .. ", " .. wrote .. " writes")
 end
--- A second at 60 frames: ten looks at one controller, and nothing drawn.
-local function Second(what)
+-- A second at 60 frames, nothing drawn. Idle, nothing can be cast and ten
+-- looks at the controller do. With a pick armed every frame looks once, so no
+-- release can cast on an aim whose controller has gone.
+local function Second(what, looks, least)
     local made, wrote = Measure(function()
         for _ = 1, 60 do mock.Update(1 / 60) end
     end)
-    assert((made.GetDeviceMappedState or 0) <= 10, what .. ": state reads " .. tostring(made.GetDeviceMappedState))
-    assert((made.GetAllDeviceIDs or 0) <= 10, what .. ": device lists " .. tostring(made.GetAllDeviceIDs))
-    assert((made.StickIndexToConfigName or 0) <= 20, what .. ": stick names")
+    local reads = made.GetDeviceMappedState or 0
+    assert(reads <= looks and reads >= least, what .. ": state reads " .. reads)
+    assert((made.GetAllDeviceIDs or 0) <= looks, what .. ": device lists " .. tostring(made.GetAllDeviceIDs))
+    assert((made.StickIndexToConfigName or 0) <= 2 * looks, what .. ": stick names")
     for name in pairs(made) do
         assert(name == "GetDeviceMappedState" or name == "GetAllDeviceIDs" or name == "StickIndexToConfigName",
             what .. " called " .. name)
@@ -100,11 +103,14 @@ end
 for _, combat in ipairs({ false, true }) do
     mock.SetCombat(combat)
     mock.stick = { x = 0, y = 0 }
-    Second(combat and "idle in combat" or "idle")
+    Second(combat and "idle in combat" or "idle", 10, 1)
     mock.stick = { x = 1, y = 0 }
     mock.Press("PADRSTICKRIGHT")
-    Second(combat and "aiming in combat" or "aiming")
+    assert(ring:GetAttribute("aimed"), "no pick armed to measure")
+    Second(combat and "aiming in combat" or "aiming", 60, 60)
     mock.Release("PADRSTICKRIGHT")
+    -- Opened with the stick at rest, so that the next press arms.
+    mock.stick = { x = 0, y = 0 }
     if not ring:IsShown() then Open() end
 
     -- A member's health moves their four bars and nothing else.

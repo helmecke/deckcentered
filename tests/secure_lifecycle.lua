@@ -280,10 +280,10 @@ local losses = {
     end, function() GamepadMode = nil end },
     unseen = { function()
         GamepadMode = { FrameControlsManager = { isUIFocused = true } }
-        mock.Update(0.1)
+        mock.Update()
     end, function() GamepadMode = nil end },
     disconnect = { function() mock.Event("GAME_PAD_DISCONNECTED") end },
-    ["no pad"] = { function() mock.pad = false mock.Update(0.1) end, function() mock.pad = true end },
+    ["no pad"] = { function() mock.pad = false mock.Update() end, function() mock.pad = true end },
     loading = { function() mock.Event("PLAYER_ENTERING_WORLD") end },
     surface = { function() ns.ClaimInput("window") end },
 }
