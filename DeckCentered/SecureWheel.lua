@@ -12,6 +12,7 @@ local AXIS = "GamePadStickAxisButtons"
 
 local wheels, order = {}, {}  -- by ID, and by the number the attributes use
 local visual
+local offered, emptyText  -- what the drawing shows, to aim at
 local highlighted  -- the slot the drawing shows as aimed
 local lost  -- shown, but invisible: another UI or a disconnect took the input
 
@@ -364,8 +365,7 @@ end
 
 -- The snippets read the index written before the fight, which a changed
 -- mapping can leave on another stick. Only addon code can tell.
-local function StickStale(id)
-    local state = C_GamePad.GetDeviceMappedState(id)
+local function StickStale(state)
     return not state or CameraStick(state) ~= ring:GetAttribute("stick")
 end
 
@@ -380,12 +380,14 @@ local function DropPick()
     confirm:Hide()
 end
 
+-- The controller's state while it is there.
 local function Connected(id)
-    if not C_GamePad.IsEnabled() or not C_GamePad.GetDeviceMappedState(id) then return false end
+    if not C_GamePad.IsEnabled() then return end
+    local state = C_GamePad.GetDeviceMappedState(id)
+    if not state then return end
     for _, other in ipairs(C_GamePad.GetAllDeviceIDs()) do
-        if other == id then return true end
+        if other == id then return state end
     end
-    return false
 end
 
 local elapsed = 0
@@ -460,29 +462,37 @@ local function RestoreAxis()
     end
 end
 
--- What the open wheel offers now: a page's entries, or a party's shares.
-local function Entries()
-    local data = order[ring:GetAttribute("active")].data
-    if not data.party then return data.pages[ring:GetAttribute("page")].entries, data end
-    local shares = {}
-    for index = 1, ring:GetAttribute("shares") do
-        shares[index] = { unit = ring:GetAttribute("share" .. index) }
+-- Highlight the slot the snippets would pick, never a reading of its own.
+local function Aim()
+    local pick = ring:GetAttribute("sticky")
+    if not offered[pick] or offered[pick].disabled then pick = nil end
+    if pick ~= highlighted then
+        highlighted = pick
+        visual.highlight(offered, pick, emptyText)
     end
-    return shares, data
 end
 
+-- What the open wheel offers, a page's entries or a party's shares, changes
+-- only with what is drawn.
 local function Render()
     local wheel = order[ring:GetAttribute("active")]
     local function Prompt(index, fallback)
         return ring:GetAttribute("bound" .. index)
             and ns.WheelGlyph(ring:GetAttribute("key" .. index), fallback)
     end
-    if wheel.data.party then
-        visual.party((Entries()), ring:GetAttribute("spell"))
+    local data = wheel.data
+    emptyText, highlighted = data.emptyText, nil
+    if data.party then
+        offered = {}
+        for index = 1, ring:GetAttribute("shares") do
+            offered[index] = { unit = ring:GetAttribute("share" .. index) }
+        end
+        visual.party(offered, ring:GetAttribute("spell"))
     else
-        visual.render(wheel.data, ring:GetAttribute("page"), Prompt(1, "LB"), Prompt(2, "RB"))
+        offered = data.pages[ring:GetAttribute("page")].entries
+        visual.render(data, ring:GetAttribute("page"), Prompt(1, "LB"), Prompt(2, "RB"))
     end
-    highlighted = nil
+    Aim()
 end
 
 -- A lost wheel must not pick. Snippets cannot be told it is lost in combat,
@@ -530,25 +540,19 @@ capture = {
     end,
 }
 
--- Highlight the slot the snippets would pick, never a reading of its own.
-local function Aim()
-    local pick = ring:GetAttribute("sticky")
-    local entries, data = Entries()
-    if not entries[pick] or entries[pick].disabled then pick = nil end
-    if pick ~= highlighted then
-        highlighted = pick
-        visual.highlight(entries, pick, data.emptyText)
-    end
-end
-
+-- The aim follows its attribute at once. This looks ten times a second for
+-- what no event reports: the controller gone, its mapping moved or another UI
+-- on top. Reading a controller every frame allocates its whole state.
+local WATCH = 0.1
 local function CreateVisual()
     visual = ns.CreateWheelRing()
     local elapsed = 0
     visual.frame:SetScript("OnUpdate", function(_, delta)
         elapsed = elapsed + delta
-        if elapsed < 0.016 then return end
+        if elapsed < WATCH then return end
         elapsed = 0
-        if not Connected(device) or StickStale(device) or ns.WheelInputTaken() then return Lose() end
+        local state = Connected(device)
+        if not state or StickStale(state) or ns.WheelInputTaken() then return Lose() end
         Aim()
     end)
 end
@@ -579,7 +583,7 @@ ring:HookScript("OnShow", function()
     DropPick()
     lost = false
     device = C_GamePad.GetActiveDeviceID()
-    if ns.WheelInputTaken() or StickStale(device) then return Lose() end
+    if ns.WheelInputTaken() or StickStale(C_GamePad.GetDeviceMappedState(device)) then return Lose() end
     ns.ClaimInput("securewheel")
     SwitchAxis("1")
     visual.fit()
@@ -750,10 +754,10 @@ for _, event in ipairs({ "PLAYER_LOGIN", "PLAYER_LOGOUT",
     "DISPLAY_SIZE_CHANGED", "UI_SCALE_CHANGED" }) do
     events:RegisterEvent(event)
 end
-events:SetScript("OnEvent", function(_, event)
+events:SetScript("OnEvent", function(_, event, unit)
     -- In combat a remap cannot be written to the ring; do not wait for a frame.
     local stale = event == "GAME_PAD_CONFIGS_CHANGED" and InCombatLockdown() and ring:IsShown()
-        and StickStale(device)
+        and StickStale(C_GamePad.GetDeviceMappedState(device))
     if stale or event == "GAME_PAD_DISCONNECTED" or event == "PLAYER_LOGOUT" or event == "PLAYER_ENTERING_WORLD" then
         Lose()
     end
@@ -761,14 +765,16 @@ events:SetScript("OnEvent", function(_, event)
     if event == "PLAYER_LOGOUT" or not ring:IsShown() then RestoreAxis() end
     if event == "DISPLAY_SIZE_CHANGED" or event == "UI_SCALE_CHANGED" then
         if visual then visual.fit() end
-    elseif event == "GROUP_ROSTER_UPDATE" or event == "UNIT_NAME_UPDATE" then
+    elseif event == "GROUP_ROSTER_UPDATE"
+        -- Names update for every unit around; a wheel only shows these five.
+        or event == "UNIT_NAME_UPDATE" and (unit == "player" or unit:match("^party%d$")) then
         -- Untitled unit entries show whoever holds the position now.
         if visual and visual.frame:IsShown() then Render() end
     elseif event == "PLAYER_REGEN_ENABLED" then
         -- The fight's end clears what a lost wheel still holds.
         if lost then ring:Hide() end
         Flush()
-    else
+    elseif event ~= "UNIT_NAME_UPDATE" then
         -- PLAYER_REGEN_DISABLED still precedes the lockdown.
         RefreshPad()
     end

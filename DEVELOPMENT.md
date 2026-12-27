@@ -560,6 +560,12 @@ and Blizzard anchors a mask to a status bar's fill
 (`Blizzard_UIWidgetTemplateFillUpFrames.lua`). The frame cost was inferred from
 the drawn layers, not measured in the client.
 
+An open wheel does no work per frame for what an event or attribute already
+reports. The aim follows its attribute, and `SecureWheel.lua` looks at the
+controller ten times a second, as each `C_GamePad.GetDeviceMappedState` call
+returns a new table. `tests/wheel_budget.lua` holds these budgets; raise one only
+with a measured reason.
+
 ## Check the checkout
 
 From the repository root with Windows PowerShell 5.1+, Lua 5.1 (`lua` and

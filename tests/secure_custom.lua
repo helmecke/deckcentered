@@ -380,7 +380,7 @@ for _, notify in ipairs({ true, false }) do
     assert(H.Drawn())
     local camera = C_GamePad.StickIndexToConfigName
     C_GamePad.StickIndexToConfigName = function() return "Movement" end
-    if notify then mock.Event("GAME_PAD_CONFIGS_CHANGED") else mock.Update() end
+    if notify then mock.Event("GAME_PAD_CONFIGS_CHANGED") else mock.Update(0.1) end
     assert(ring:IsShown() and not H.Drawn() and mock.cvars[AXIS] == "0")
     assert(Flick() == 0)
     C_GamePad.StickIndexToConfigName = camera
