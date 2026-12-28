@@ -16,8 +16,9 @@ Each family addon has its own root folder: the core in `DeckCentered/` and its
 modules in `DeckCentered_<Module>/`, titled "DeckCentered: <Module>" and
 grouped under DeckCentered in the AddOns list. Modules require the core, so they
 need no code for its absence, and may use what it offers our own addons, such as
-`DeckCentered.ScreenPlacement`. [Tooltip](DeckCentered_Tooltip/README.md) and
-[Party](DeckCentered_Party/README.md) are the current modules. The addons in
+`DeckCentered.ScreenPlacement`. [Tooltip](DeckCentered_Tooltip/README.md),
+[Party](DeckCentered_Party/README.md) and
+[Party Frames](DeckCentered_PartyFrames/README.md) are the current modules. The addons in
 `examples/` demonstrate the contracts for other authors and work without the
 core.
 
@@ -90,6 +91,31 @@ through, and removing the addon takes effect at the next reload.
 
 ControllerForever's **Open on a Friendly Spell** option hooks the same presses.
 Use one of the two.
+
+## Party frames
+
+[DeckCentered_PartyFrames](DeckCentered_PartyFrames/DeckCentered_PartyFrames.lua)
+shows four secure unit buttons, `party1` to `party4`, while the Gamepad UI is on.
+One `Update` turns the feature on or off from the switch, the interface style,
+Edit Mode, the group type and whether targeting can be kept; in combat it waits.
+
+[Targeting](DeckCentered_PartyFrames/Targeting.lua) relies on Blizzard internals
+of Forever 1.60.1 and changes them reversibly:
+
+- `CompactPartyFrame` stays shown, because Blizzard's D-pad targeting selects its
+  buttons. It gets alpha 0, its `selectionHighlight` and `readyCheckIcon` too, and
+  its buttons take no mouse. Nothing is hidden, reparented or unregistered.
+- The prompt legends of `GroupTargeting` and `RaidTargetingFreeSelection` ignore
+  that alpha.
+- Each compact button gets a custom smart navigation cursor anchor on an
+  invisible helper frame. Targeting uses grid navigation, one column per exact x,
+  so the helpers' places fix the axis: you, the members as shown, then pets. A
+  hook on `CompactUnitFrame_SetUnit` moves them, also in combat.
+- The smart navigation pointer gets alpha 0 while you or a pet is selected.
+
+Without the anchor functions the frames are used only if Blizzard's own buttons
+already form the wanted line, with no cursor. With hover targeting, or a missing
+frame or function, Blizzard's frames are left alone.
 
 ## Extension interface
 

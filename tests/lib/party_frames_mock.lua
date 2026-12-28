@@ -98,7 +98,10 @@ function Region:CreateTexture() return Child(self, "Texture") end
 function Region:CreateFontString() return Child(self, "FontString") end
 function Region:CreateMaskTexture() return Child(self, "MaskTexture") end
 function Region:SetAtlas(atlas) self.atlas = atlas end
-function Region:AddMaskTexture(mask) self.mask = mask end
+function Region:AddMaskTexture(mask)
+    assert(self.mask ~= mask, "mask added twice")
+    self.mask = mask
+end
 function Region:SetText(value) self.text = value end
 function Region:SetJustifyH() end
 function Region:SetVertexColor(...) self.color = { ... } end

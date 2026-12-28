@@ -83,11 +83,11 @@ Without anchors, navigation uses the compact buttons' own positions. The module 
 
 ### Suppressing the compact frame
 
-While active: compact frame alpha 0; highlight and ready-check regions alpha 0; mouse off on its buttons; `SetIgnoreParentAlpha(true)` on the two targeting prompt legends; the targeting cursor's alpha as described above. Nothing is hidden, reparented or unregistered, so Blizzard's selector keeps working. The prompts stay at Blizzard's frame position. The module records each prior value and restores exactly what it changed, reapplying after Blizzard sets the frames up again.
+While active: compact frame alpha 0; highlight and ready-check regions alpha 0; mouse off on its buttons; `SetIgnoreParentAlpha(true)` on the two targeting prompt legends, also when a footer creates its legend later (hook on `RefreshInputLegend`); alpha 0 on `SmartNavigation.Pointer`, not the cursor frame, whose alpha Blizzard rewrites. Nothing is hidden, reparented or unregistered, so Blizzard's selector keeps working. The prompts stay at Blizzard's frame position. The module records each prior value and restores exactly what it changed, reapplying after Blizzard sets the frames up again.
 
 ### One state function
 
-One `Update` derives "active" from Gamepad UI, switch, Edit Mode and group type, then applies or restores. It runs on the matching events, the Gamepad UI transition callbacks and Edit Mode enter/exit. In combat it only marks itself pending and runs on `PLAYER_REGEN_ENABLED`. Before any change it checks the needed frames and functions and whether correct navigation is possible (anchors, or a fitting native arrangement, and hover mode off); otherwise it restores.
+One `Update` derives "active" from Gamepad UI, switch, Edit Mode and group type, then applies or restores. It runs on the matching events, including `INPUT_DEVICE_INTERFACE_TRANSITION`, `UNIT_PET` and `CVAR_UPDATE`, and on Edit Mode enter/exit. In combat it does nothing; `PLAYER_REGEN_ENABLED` always runs it again. Before any change it checks the needed frames and functions and whether correct navigation is possible (anchors, or a fitting native arrangement, and hover mode off); otherwise it restores.
 
 ## Risks / Trade-offs
 

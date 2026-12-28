@@ -70,8 +70,17 @@ local function Refresh(button)
 
     local power, token = UnitPowerType(unit)
     local info = token and not issecretvalue(token) and PowerBarColor and PowerBarColor[token]
-    button.power:SetStatusBarTexture(ART .. "-Bar-" .. (info and info.atlasElementName or "Mana"))
-    button.power:GetStatusBarTexture():AddMaskTexture(button.powerMask)
+    local art = ART .. "-Bar-" .. (info and info.atlasElementName or "Mana")
+    if button.powerArt ~= art then
+        button.powerArt = art
+        button.power:SetStatusBarTexture(art)
+        local fill = button.power:GetStatusBarTexture()
+        -- A texture takes a mask once; the client may keep or replace it.
+        if button.masked ~= fill then
+            button.masked = fill
+            fill:AddMaskTexture(button.powerMask)
+        end
+    end
     button.power:SetMinMaxValues(0, UnitPowerMax(unit, power))
     if dead or offline then
         button.power:SetValue(0)

@@ -19,7 +19,7 @@ All runtime verification uses Lua 5.1 tests with client mocks; they cannot prove
 - [x] 3.1 Implement compact frame suppression and restoration with the fallback check; verify tests compare every touched value before and after for Gamepad UI off, switch off, Edit Mode, raid, reapply after Blizzard setup, hover mode, each missing dependency and the native fallback.
 - [x] 3.2 Implement proxies, cursor anchors, cursor visibility and the target-only path; verify tests with a model of Blizzard's grid navigation cover: every natively selectable unit, including self and pets, reached and returned to; row left/right only and column up/down only; sort order; roster and reassignment in combat; cursor visible only on the selected unit's frame; missing anchors with fitting and unfitting native arrangements; restoration.
 - [x] 3.3 Implement the single state update with combat deferral; verify tests cover every activation input changing in combat and applying once, with the latest value, afterwards.
-- [ ] 3.4 Update `README.md` and `ARCHITECTURE.md` with behavior, limits and the Blizzard internals relied on; verify the statements match the specs.
+- [x] 3.4 Update `README.md` and `ARCHITECTURE.md` with behavior, limits and the Blizzard internals relied on; verify the statements match the specs.
 
 ## 4. Integration
 

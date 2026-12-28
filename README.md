@@ -6,6 +6,7 @@ It is the core of a small family. Each module has its own folder, requires
 DeckCentered and appears under it in the AddOns list:
 
 - [DeckCentered: Party](DeckCentered_Party/README.md): cast friendly spells on party members.
+- [DeckCentered: Party Frames](DeckCentered_PartyFrames/README.md): classic party frames under the Gamepad UI.
 - [DeckCentered: Tooltip](DeckCentered_Tooltip/README.md): a readable card for world tooltips.
 
 ## What it does
@@ -122,6 +123,19 @@ on by default for all characters; turn it off in `/dc` → **Extensions**.
 
 Do not combine it with ControllerForever's **Open on a Friendly Spell** option:
 both react to the same presses. See [the module's README](DeckCentered_Party/README.md).
+
+## Classic party frames with DeckCentered: Party Frames
+
+Install `DeckCentered_PartyFrames` as a separate
+`Interface/AddOns/DeckCentered_PartyFrames` folder beside DeckCentered. With the
+Gamepad UI on, the other party members get Blizzard's portrait frames instead of
+the raid-style ones, in a row near the bottom or, if you choose, a column at the
+bottom left. It is on by default for all characters; the switch, the layout and
+each layout's position are in `/dc` → **Extensions**.
+
+Party targeting with the D-pad still reaches yourself and pets, though they get
+no frame. See [the module's README](DeckCentered_PartyFrames/README.md) for its
+limits.
 
 ## Read world tooltips with DeckCentered: Tooltip
 
