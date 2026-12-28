@@ -23,6 +23,6 @@ All runtime verification uses Lua 5.1 tests with client mocks; they cannot prove
 
 ## 4. Integration
 
-- [ ] 4.1 Run `powershell -NoProfile -File tools/check.ps1` and `openspec validate add-gamepad-party-frames --strict`; verify both exit 0.
-- [ ] 4.2 Run `.openchamber/copy-to-forever.ps1 -WhatIf -Package DeckCentered,DeckCentered_PartyFrames`; verify the listed files are the package contents. Do not deploy as part of verification.
-- [ ] 4.3 Verify the party wheel tests still pass and a diff review shows no write to raid frames, bindings, game settings or presets.
+- [x] 4.1 Run `powershell -NoProfile -File tools/check.ps1` and `openspec validate add-gamepad-party-frames --strict`; verify both exit 0.
+- [x] 4.2 Run `.openchamber/copy-to-forever.ps1 -WhatIf -Package DeckCentered,DeckCentered_PartyFrames`; verify the listed files are the package contents. Do not deploy as part of verification.
+- [x] 4.3 Verify the party wheel tests still pass and a diff review shows no write to raid frames, bindings, game settings or presets.
