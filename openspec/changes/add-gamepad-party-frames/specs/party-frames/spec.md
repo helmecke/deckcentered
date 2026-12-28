@@ -86,6 +86,8 @@ Each layout SHALL have its own account-wide X and Y offset, editable in the Deck
 
 Changes that the game restricts in combat, including positions, layout, activation and restoration, SHALL wait until combat ends and then apply the latest state. Until then, gaps and an off-center row are acceptable.
 
+The same changes SHALL wait while Blizzard's party targeting is open, because it keeps its navigation order, cursor position and hover mode from when it opened. They SHALL apply once it has closed and combat has ended.
+
 #### Scenario: Roster changes during combat
 - **WHEN** a middle member leaves during combat
 - **THEN** a gap may remain, and the row is centered again after combat
@@ -93,6 +95,14 @@ Changes that the game restricts in combat, including positions, layout, activati
 #### Scenario: Setting changed during combat
 - **WHEN** the player switches the layout during combat
 - **THEN** it changes when combat ends and no blocked action occurs
+
+#### Scenario: Setting changed during party targeting
+- **WHEN** the player switches the layout or turns the module off while party targeting is open, also in a fight that ends before targeting closes
+- **THEN** frames, navigation axis and cursor stay as they were until targeting closes, and the change applies then
+
+#### Scenario: Hover option turned off during party targeting
+- **WHEN** party targeting was opened with the hover option on and the option is turned off before it closes
+- **THEN** Blizzard's frames stay until targeting closes, and the classic frames are evaluated again then
 
 ### Requirement: D-pad targeting keeps every choice
 

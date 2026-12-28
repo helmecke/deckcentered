@@ -87,13 +87,16 @@ While active: compact frame alpha 0; highlight and ready-check regions alpha 0; 
 
 ### One state function
 
-One `Update` derives "active" from Gamepad UI, switch, Edit Mode and group type, then applies or restores. It runs on the matching events, including `INPUT_DEVICE_INTERFACE_TRANSITION`, `UNIT_PET` and `CVAR_UPDATE`, and on Edit Mode enter/exit. In combat it does nothing; `PLAYER_REGEN_ENABLED` always runs it again. Before any change it checks the needed frames and functions and whether correct navigation is possible (anchors, or a fitting native arrangement, and hover mode off); otherwise it restores.
+One `Update` derives "active" from Gamepad UI, switch, Edit Mode and group type, then applies or restores. It runs on the matching events, including `INPUT_DEVICE_INTERFACE_TRANSITION`, `UNIT_PET` and `CVAR_UPDATE`, and on Edit Mode enter/exit. In combat or while party targeting is open it does nothing; `PLAYER_REGEN_ENABLED` and the end of targeting (hook on `GroupTargeting:OnGroupTargetingChanged`) run it again.
+
+Added by the implementer after review, not confirmed by the player. `GroupTargeting.lua:75-101` reads hover mode and builds the grid when targeting opens; `SmartNavigation.lua:772-790,1332-1384` attaches the cursor on selection and caches the grid. Changing anchors or layout in between would leave old navigation behind. `RefreshButtonGroups` would rebuild the grid but not the cursor; reselecting needs `SelectFirstButton`, which moves the selection and clicks it. So the change waits for the session boundary instead. Before any change it checks the needed frames and functions and whether correct navigation is possible (anchors, or a fitting native arrangement, and hover mode off); otherwise it restores.
 
 ## Risks / Trade-offs
 
 - [Grid navigation is read from source only; a sort change without a roster event may leave its grid stale] → Tests model the grid; rebuild behavior stays a runtime risk.
 - [Hiding the targeting cursor touches a Blizzard frame] → Change alpha only, restore it, and fall back to native if the frame is missing.
-- [Without anchors, pets appearing in combat can break the native line] → Re-evaluated when combat ends.
+- [Without anchors, pets appearing in combat or during targeting can break the native line] → Re-evaluated when both are over.
+- [Disabling the module or changing layout while targeting is open has no visible effect yet] → Applied when targeting closes.
 - [Unit button clicks in combat are unverified] → Plain secure templates and attributes only.
 - [Cursor alignment and scaled rects are unverified] → Geometry tests; offsets on the anchor are constants in one place; having no preview is acceptable.
 - [Addon writes to smart navigation values or compact frames taint Blizzard code] → Use only Blizzard's setter functions, out of combat; write no Lua fields on Blizzard frames.

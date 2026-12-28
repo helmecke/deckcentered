@@ -192,6 +192,11 @@ the source does not prove the client's art data holds it.
 - `RegisterUnitWatch`, `RegisterStateDriver` and `SecureUnitButtonTemplate`
   with `togglemenu` are in the Forever source, not in the generated API
   documentation.
+- Party targeting keeps state from when it opens: `GroupTargeting.lua` reads
+  `GamepadRaidTargetingHoverMode` into `inHoverMode` in `StartTargeting`, and
+  `SmartNavigation.lua` caches the grid (`UpdateGrid`) until a roster refresh and
+  anchors the cursor only in `SelectButton`. The module therefore changes
+  nothing while targeting is open.
 
 ## Controller wheels (v1)
 

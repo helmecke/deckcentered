@@ -97,7 +97,11 @@ Use one of the two.
 [DeckCentered_PartyFrames](DeckCentered_PartyFrames/DeckCentered_PartyFrames.lua)
 shows four secure unit buttons, `party1` to `party4`, while the Gamepad UI is on.
 One `Update` turns the feature on or off from the switch, the interface style,
-Edit Mode, the group type and whether targeting can be kept; in combat it waits.
+Edit Mode, the group type and whether targeting can be kept. It waits in combat
+and while party targeting is open: Blizzard builds the navigation grid and reads
+hover mode when targeting opens and places the cursor on selection, so a change
+in between would leave old navigation behind. A hook on
+`GroupTargeting:OnGroupTargetingChanged` runs it again after targeting closes.
 
 [Targeting](DeckCentered_PartyFrames/Targeting.lua) relies on Blizzard internals
 of Forever 1.60.1 and changes them reversibly:

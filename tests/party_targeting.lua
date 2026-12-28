@@ -270,4 +270,150 @@ assert(not DeckPartyFramesContainer:IsShown() and M.compact.alpha == 1)
 M.Sort({ "player", "party1", "party2" })
 M.Event("UNIT_PET", "player")
 assert(Classic())
+-- An open session keeps Blizzard's cached grid, cursor attachment and latched
+-- hover mode, so every change waits until it closes.
+local function Activate(world, label)
+    world.ns.ActivateSetting(world.Row(label))
+    world.Timers()
+end
+-- The cursor stands on a helper that covers the member's classic frame.
+local function OnFrame(world, index)
+    local proxy, button = world.CursorOn(), _G["DeckPartyFrame" .. index]
+    return proxy.points[1][4] == button.points[1][4] and proxy.points[1][5] == button.points[1][5]
+end
+local function RowSession(world)
+    world.Targeting("player")
+    assert(world.Press("right") == "party1" and world.Press("right") == "party2")
+    assert(world.Press("up") == "party2" and world.CursorShown() and OnFrame(world, 2))
+end
+local function StillRow(world, why)
+    assert(Classic() and DeckPartyFrame2.points[1][4] == 580, why)
+    Suppressed(world)
+    assert(world.Press("up") == "party2" and world.Press("right") == "party3", why)
+    assert(world.CursorShown() and OnFrame(world, 3), why)
+    assert(world.Press("left") == "party2" and OnFrame(world, 2), why)
+end
+local function NowColumn(world)
+    assert(Classic() and DeckPartyFrame2.points[1][4] == 24)
+    Walk(world, "up", "down", { "left", "right" }, { "party1", "party2", "party3", "player" })
+end
+
+-- Row to column during a session, as with the mouse in /dc.
+M = World()
+Party(M, 3)
+RowSession(M)
+Activate(M, "Party frames in a column")
+StillRow(M, "switched during targeting")
+M.Targeting(nil)
+NowColumn(M)
+
+-- Switched in a fight that ends while targeting is still open.
+M = World()
+Party(M, 3)
+RowSession(M)
+M.combat = true
+Activate(M, "Party frames in a column")
+M.combat = false
+M.Event("PLAYER_REGEN_ENABLED")
+StillRow(M, "combat ended during targeting")
+M.Targeting(nil)
+NowColumn(M)
+
+-- Closed in a fight: applied when it ends.
+M = World()
+Party(M, 3)
+RowSession(M)
+Activate(M, "Party frames in a column")
+M.combat = true
+M.Targeting(nil)
+assert(DeckPartyFrame2.points[1][4] == 580)
+M.combat = false
+M.Event("PLAYER_REGEN_ENABLED")
+NowColumn(M)
+
+-- A roster change during a session: Blizzard's rebuilt grid and the helpers
+-- agree, and the row recenters afterwards.
+M = World()
+Party(M, 3)
+RowSession(M)
+local x = DeckPartyFrame3.points[1][4]
+M.units.party2 = nil
+M.Sort({ "player", "party1", "party3" })
+M.Roster()
+assert(DeckPartyFrame3.points[1][4] == x)
+M.Targeting("player")
+assert(M.Press("right") == "party1" and M.Press("right") == "party3" and OnFrame(M, 3))
+M.Targeting(nil)
+assert(DeckPartyFrame3.points[1][4] ~= x, "recentered")
+
+-- Switching off during a session, also in a fight: restored when it closes.
+for _, fight in ipairs({ false, true }) do
+    M = World()
+    Party(M, 3)
+    M.Arrange("column")
+    RowSession(M)
+    M.combat = fight
+    Activate(M, "Classic party frames")
+    if fight then
+        M.combat = false
+        M.Event("PLAYER_REGEN_ENABLED")
+    end
+    StillRow(M, "switched off during targeting")
+    M.Targeting(nil)
+    assert(not DeckPartyFramesContainer:IsShown() and next(M.anchors) == nil and M.compact.alpha == 1)
+    assert(M.compact.memberUnitFrames[2].click and SmartNavigation.Pointer.alpha == 1)
+    M.Targeting("player")
+    assert(M.Press("down") == "party1" and M.CursorOn() == M.compact.memberUnitFrames[2])
+    -- Switched on again during the native session: native until it closes.
+    Activate(M, "Classic party frames")
+    assert(not DeckPartyFramesContainer:IsShown() and next(M.anchors) == nil)
+    assert(M.Press("down") == "party2")
+    M.Targeting(nil)
+    assert(Classic())
+    Suppressed(M)
+end
+
+-- Hover targeting is latched for the session, whatever the option says later.
+local function Hover(world, on)
+    world.cvars.GamepadRaidTargetingHoverMode = on
+    world.Event("CVAR_UPDATE", "GamepadRaidTargetingHoverMode", on and "1" or "0")
+end
+local function Native(world, why)
+    assert(not DeckPartyFramesContainer:IsShown() and next(world.anchors) == nil, why)
+    assert(world.compact.alpha == 1 and world.compact.memberUnitFrames[2].click, why)
+    assert(SmartNavigation.Pointer.alpha == 1, why)
+end
+-- Applied before the option is turned on, or never applied since login.
+for _, atLogin in ipairs({ false, true }) do
+    for _, fight in ipairs({ false, true }) do
+        M = World({ cvars = { GamepadRaidTargetingHoverMode = atLogin or nil } })
+        Party(M, 2)
+        M.Arrange("column")
+        if not atLogin then Hover(M, true) end
+        Native(M, "hover on")
+        M.target = nil
+        M.Targeting("player")
+        M.combat = fight
+        Hover(M, false)
+        if fight then
+            M.combat = false
+            M.Event("PLAYER_REGEN_ENABLED")
+        end
+        Native(M, "hover latched")
+        assert(M.Press("down") == "party1" and M.target == nil)
+        M.Event("GROUP_ROSTER_UPDATE")
+        Native(M, "hover latched after roster change")
+        M.Targeting(nil)
+        assert(Classic(), "evaluated again on close")
+        Suppressed(M)
+    end
+end
+-- The option turned on during a session that selects by targeting.
+M = World()
+Party(M, 2)
+M.Targeting("player")
+Hover(M, true)
+assert(M.Press("right") == "party1" and M.target == "party1" and Classic() and OnFrame(M, 1))
+M.Targeting(nil)
+Native(M, "hover after close")
 print("party targeting: suppression, restoration, navigation and combat: ok")

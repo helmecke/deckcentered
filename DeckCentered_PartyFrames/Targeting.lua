@@ -202,11 +202,27 @@ local function Hook()
     end
 end
 
+-- Blizzard builds its navigation grid and reads hover targeting when party
+-- targeting opens, and places the cursor on selection. An addon cannot redo
+-- that safely, so nothing changes under open targeting. closed() runs after it.
+local watched
+function Targeting.Busy(closed)
+    local group = GroupTargeting
+    if not (group and group.IsActive and group.OnGroupTargetingChanged) then return false end
+    if not watched then
+        watched = true
+        hooksecurefunc(group, "OnGroupTargetingChanged", function(_, active)
+            if not active then closed() end
+        end)
+    end
+    return group:IsActive()
+end
+
 local function Unanchor(button, anchor)
     SmartNavigation_SetCustomCursorAnchorPointForFrame(button, anchor)
 end
 
--- Out of combat only. places: the classic frames' line, see Layout.
+-- Out of combat and targeting only. places: the classic frames' line, see Layout.
 function Targeting.Apply(wanted, places)
     mode, line = wanted, places
     Hook()
@@ -231,7 +247,7 @@ function Targeting.Apply(wanted, places)
     Cursor()
 end
 
--- Out of combat only.
+-- Out of combat and targeting only.
 function Targeting.Restore()
     if not mode then return end
     mode = nil

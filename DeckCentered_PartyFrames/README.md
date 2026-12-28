@@ -22,6 +22,8 @@ The game's own party frames stay, unchanged:
 
 Changes that the game forbids in combat wait until the fight ends: moving or switching the frames, turning them on or off, and recentering after someone leaves or joins. Until then the row can be off center.
 
+The same changes also wait while party targeting is open, and apply when you close it.
+
 While the classic frames show, the game's ready check marks on its party frames are hidden with them. The D-pad prompts stay where the game's own party frame would be.
 
 ## Questions

@@ -198,11 +198,14 @@ local function Wanted()
         and not IsInRaid()
 end
 
+local Schedule
+
 -- The one place that turns the feature on and off. Everything here may be
--- restricted in combat, so it waits and then applies the latest state.
+-- restricted in combat or must not change under open party targeting, so it
+-- waits and then applies the latest state.
 local function Update()
-    -- PLAYER_REGEN_ENABLED runs it again.
-    if InCombatLockdown() then return end
+    -- PLAYER_REGEN_ENABLED or the end of targeting runs it again.
+    if InCombatLockdown() or ns.Targeting.Busy(Schedule) then return end
     local mode = Wanted() and ns.Targeting.Check(db.vertical)
     if mode then
         ns.Targeting.Apply(mode, Layout())
@@ -223,7 +226,7 @@ local function Update()
 end
 
 -- After Blizzard's own handlers for the same change have run.
-local function Schedule()
+function Schedule()
     if scheduled then return end
     scheduled = true
     C_Timer.After(0, function()

@@ -132,6 +132,10 @@ function M.Event(event, ...)
     for _, frame in ipairs(M.frames) do
         if frame.events[event] and frame.scripts.OnEvent then frame.scripts.OnEvent(frame, event, ...) end
     end
+    -- GroupTargeting:RefreshTargeting, a frame later.
+    if event == "GROUP_ROSTER_UPDATE" and GroupTargeting and GroupTargeting.isTargetingActive then
+        M.timers[#M.timers + 1] = function() GroupTargeting:RefreshTargeting() end
+    end
     M.Timers()
 end
 function M.Timers()
@@ -229,6 +233,7 @@ function M.Load(options)
     function geterrorhandler() return function(err) M.errors[#M.errors + 1] = err end end
     M.ns = ns
     if options.before then options.before() end
+    for name, value in pairs(options.cvars or {}) do M.cvars[name] = value end
     local private = {}
     local toc = assert(io.open("DeckCentered_PartyFrames/DeckCentered_PartyFrames.toc", "r")):read("*a")
     for file in toc:gmatch("\n([%w_]+%.lua)") do
@@ -242,7 +247,8 @@ end
 
 -- Blizzard's side of party targeting, as far as the module touches it: the
 -- compact frame, the smart navigation cursor and anchors, and its grid
--- navigation as in SmartNavigation.lua.
+-- navigation as in SmartNavigation.lua. As there, the grid is built and hover
+-- targeting read when targeting opens, and the cursor is attached on selection.
 function M.Blizzard()
     local function Region(parent, protected) return M.New("Frame", parent, protected) end
     local frame = Region(UIParent, true)
@@ -276,7 +282,15 @@ function M.Blizzard()
 
     local nav = { Pointer = Region(UIParent) }
     SmartNavigation = nav
-    function nav:SelectButton(button) self.current = button end
+    function nav:SelectButton(button, force)
+        if button == self.current and not force then return end
+        self.current = button
+        if button then
+            local anchor = M.anchors[button]
+            self.cursorOn = anchor and anchor.relativeTo or button
+        end
+        if GroupTargeting and GroupTargeting.OnPlayerSelected then GroupTargeting:OnPlayerSelected() end
+    end
     function nav:GetCurrentButton() return self.current end
     local anchors = {}
     M.anchors = anchors
@@ -297,8 +311,36 @@ function M.Blizzard()
         return footer
     end
     GroupTargeting = { targetingActiveDPadFooter = Footer() }
-    function GroupTargeting:IsActive() return self.active or false end
-    function GroupTargeting:OnGroupTargetingChanged(active) self.active = active end
+    GroupTargeting.isTargetingActive = false
+    function GroupTargeting:IsActive() return self.isTargetingActive end
+    function GroupTargeting:OnGroupTargetingChanged() end
+    function GroupTargeting:OnPlayerSelected()
+        local button = SmartNavigation:GetCurrentButton()
+        -- Only without hovering is the selected button clicked.
+        if self.isTargetingActive and button and not self.inHoverMode then M.target = button.unit end
+    end
+    function GroupTargeting:StartTargeting(unit)
+        self.inHoverMode = GetCVarBool("GamepadRaidTargetingHoverMode")
+        M.BuildGrid()
+        SmartNavigation.current = nil
+        for _, list in ipairs({ frame.memberUnitFrames, frame.petUnitFrames }) do
+            for _, button in ipairs(list) do
+                if button.unit == unit then SmartNavigation:SelectButton(button) end
+            end
+        end
+        self.isTargetingActive = true
+        self:OnGroupTargetingChanged(true)
+    end
+    function GroupTargeting:StopTargeting()
+        if not self.isTargetingActive then return end
+        self.isTargetingActive = false
+        self:OnGroupTargetingChanged(false)
+        SmartNavigation:SelectButton(nil)
+    end
+    function GroupTargeting:RefreshTargeting()
+        M.BuildGrid()
+        SmartNavigation:SelectButton(SmartNavigation.current, true)
+    end
     RaidTargetingFreeSelection = { raidTargetingFooter = Footer() }
     function GetCVarBool(name) return M.cvars[name] or false end
     function hooksecurefunc(object, name, fn)
@@ -348,7 +390,7 @@ local function Place(button)
     assert(anchor.point == "RIGHT" and anchor.relativePoint == "LEFT")
     return point[4], point[5] + anchor.relativeTo.height / 2
 end
-function M.Press(direction)
+function M.BuildGrid()
     local sorted = {}
     for _, list in ipairs({ M.compact.memberUnitFrames, M.compact.petUnitFrames }) do
         for _, button in ipairs(list) do
@@ -368,6 +410,11 @@ function M.Press(direction)
         table.insert(grid[#grid], button)
         last = x
     end
+    M.grid = grid
+end
+function M.Press(direction)
+    assert(GroupTargeting:IsActive(), "no targeting session")
+    local grid = M.grid
     local current, column, row = SmartNavigation.current, 1, 1
     for i, list in ipairs(grid) do
         for j, button in ipairs(list) do
@@ -390,15 +437,12 @@ function M.Press(direction)
 end
 -- Opens or closes party targeting, starting on the given unit.
 function M.Targeting(unit)
-    if unit then
-        for _, list in ipairs({ M.compact.memberUnitFrames, M.compact.petUnitFrames }) do
-            for _, button in ipairs(list) do
-                if button.unit == unit then SmartNavigation:SelectButton(button) end
-            end
-        end
-    end
-    GroupTargeting:OnGroupTargetingChanged(unit ~= nil)
+    GroupTargeting:StopTargeting()
+    if unit then GroupTargeting:StartTargeting(unit) end
+    M.Timers()
 end
+-- The frame the cursor was last attached to.
+function M.CursorOn() return SmartNavigation.cursorOn end
 -- Whether the cursor shows, as the player sees it.
 function M.CursorShown() return SmartNavigation.Pointer.alpha > 0 end
 
