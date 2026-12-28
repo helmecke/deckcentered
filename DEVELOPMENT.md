@@ -169,6 +169,30 @@ wrapping from 512 to -512. The reset row calls `set(nil)`. Values are UIParent
 units, shown as `px`. Fit them to the screen yourself without changing what is
 saved.
 
+## Party frames: verified names
+
+DeckCentered: Party Frames was checked against Forever **1.60.1 (71619)**,
+Interface 16001, the WowAddons index of **2026-12-22** and
+`Gethe/wow-ui-source` `2b3f09328bec9bc7ccc08aa3a15090d0307d86ac`. This is
+static evidence: nothing here was observed in the client, and an atlas name in
+the source does not prove the client's art data holds it.
+
+- Atlases: `UI-HUD-UnitFrame-Party-PortraitOn` with `-Status`,
+  `-Bar-Health`, `-Bar-Health-Mask`, `-Bar-Mana-Mask` and `-Bar-Mana` or the
+  `PowerBarColor` element name (`Rage`, `Energy`, `Focus`) from
+  `Blizzard_UnitFrame/Mainline/UnitFrame.lua`. Layout from
+  `Mainline/PartyFrameTemplates.xml` and `Camelot/PartyMemberFrame.lua`.
+- Secret booleans: `Region:SetAlphaFromBoolean` exists, so a secret
+  `UnitIsUnit` result needs no substitute.
+- Secret numbers and names pass only into `StatusBar:SetMinMaxValues`,
+  `StatusBar:SetValue` and `FontString:SetText`.
+- Unit calls: `UnitExists`, `UnitName`, `UnitHealth`, `UnitHealthMax`,
+  `UnitPower`, `UnitPowerMax`, `UnitPowerType`, `UnitIsDeadOrGhost`,
+  `UnitIsConnected`, `UnitIsUnit` and `SetPortraitTexture`.
+- `RegisterUnitWatch`, `RegisterStateDriver` and `SecureUnitButtonTemplate`
+  with `togglemenu` are in the Forever source, not in the generated API
+  documentation.
+
 ## Controller wheels (v1)
 
 Use `DeckCentered:OpenWheel(spec)` to display a wheel owned by your addon.

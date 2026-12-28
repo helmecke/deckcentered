@@ -9,10 +9,10 @@ All runtime verification uses Lua 5.1 tests with client mocks; they cannot prove
 
 ## 2. Module and frames
 
-- [ ] 2.1 Create `DeckCentered_PartyFrames` (TOC, Lua, README, account-wide defaults, enabled and vertical toggles, two offset items, German and English labels) and add it to `tools/packages.ps1`; verify `tests/party_frames.lua` covers defaults, persistence and an older core, and `tools/check.ps1` passes the package.
-- [ ] 2.2 Verify the atlas names, the secret-boolean widget method and each unit API with `forever_api` and the pinned source; record names, build and any substitution in `DEVELOPMENT.md`.
-- [ ] 2.3 Implement the four secure buttons with art, contents and clicks; verify tests cover existence, each displayed state, secret values and no aura, pet or player frame.
-- [ ] 2.4 Implement row and column layout, offsets and screen fitting; verify tests assert positions for one to four members, gaps, saved values unchanged by fitting, and no protected call in combat.
+- [x] 2.1 Create `DeckCentered_PartyFrames` (TOC, Lua, README, account-wide defaults, enabled and vertical toggles, two offset items, German and English labels) and add it to `tools/packages.ps1`; verify `tests/party_frames.lua` covers defaults, persistence and an older core, and `tools/check.ps1` passes the package.
+- [x] 2.2 Verify the atlas names, the secret-boolean widget method and each unit API with `forever_api` and the pinned source; record names, build and any substitution in `DEVELOPMENT.md`.
+- [x] 2.3 Implement the four secure buttons with art, contents and clicks; verify tests cover existence, each displayed state, secret values and no aura, pet or player frame.
+- [x] 2.4 Implement row and column layout, offsets and screen fitting; verify tests assert positions for one to four members, gaps, saved values unchanged by fitting, and no protected call in combat.
 
 ## 3. Targeting and lifecycle
 

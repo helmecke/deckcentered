@@ -1,0 +1,212 @@
+-- DeckCentered_PartyFrames: settings, the four frames, their contents and
+-- layout. Simulation only: see tests/lib/party_frames_mock.lua.
+local function World(options, saved)
+    DeckPartyFramesDB = saved
+    for i = 1, 4 do _G["DeckPartyFrame" .. i] = nil end
+    local M = assert(loadfile("tests/lib/party_frames_mock.lua"))()
+    M.Load(options)
+    return M
+end
+local function Party(M, count, fields)
+    for i = 1, 4 do M.units["party" .. i] = nil end
+    for i = 1, count do M.Join("party" .. i, fields) end
+    M.Roster()
+end
+local function Frame(i) return _G["DeckPartyFrame" .. i] end
+local function At(i)
+    local point = Frame(i).points[1]
+    assert(#Frame(i).points == 1 and point[1] == "BOTTOMLEFT" and point[2] == UIParent)
+    return point[4], point[5]
+end
+local function Positions(...)
+    for i, expected in ipairs({ ... }) do
+        local x, y = At(i)
+        assert(x == expected[1] and y == expected[2],
+            ("frame %d at %s,%s, expected %s,%s"):format(i, x, y, expected[1], expected[2]))
+    end
+end
+local function Count()
+    local shown = 0
+    for i = 1, 4 do if Frame(i):IsVisible() then shown = shown + 1 end end
+    return shown
+end
+
+-- Defaults, four secure buttons for the party only, and their clicks.
+local M = World()
+assert(DeckPartyFramesDB.enabled == true and DeckPartyFramesDB.vertical == false)
+assert(DeckPartyFramesDB.row == nil and DeckPartyFramesDB.column == nil)
+local secure = 0
+for _, frame in ipairs(M.frames) do
+    if frame.template == "SecureUnitButtonTemplate" then secure = secure + 1 end
+    local unit = frame.attributes.unit
+    assert(unit ~= "player" and not (unit or ""):find("pet"), "no player or pet frame")
+end
+assert(secure == 4)
+for i = 1, 4 do
+    local button = Frame(i)
+    assert(button.attributes.unit == "party" .. i)
+    assert(button.attributes["*type1"] == "target" and button.attributes["*type2"] == "togglemenu")
+    assert(button.clicks[1] == "AnyUp" and button.width == 120 and button.height == 53)
+end
+assert(Count() == 0, "solo")
+Party(M, 2)
+assert(Count() == 2, "exactly the party")
+for _, region in ipairs(Frame(1).children or {}) do
+    assert(not (region.atlas or ""):lower():find("aura"), "no aura art")
+end
+
+-- Settings rows.
+for _, label in ipairs({ "Classic party frames", "Party frames in a column",
+    "Party row \226\128\148 Horizontal offset", "Party row \226\128\148 Vertical offset",
+    "Party row \226\128\148 Reset placement", "Party column \226\128\148 Horizontal offset",
+    "Party column \226\128\148 Vertical offset", "Party column \226\128\148 Reset placement" }) do
+    assert(M.Row(label), label)
+end
+
+-- Displayed states.
+local unit = M.units.party1
+unit.name, unit.health, unit.maxHealth, unit.power, unit.maxPower = "Ann", 40, 200, 5, 100
+unit.powerType, unit.powerToken = 1, "RAGE"
+M.Event("UNIT_HEALTH", "party1")
+local one = Frame(1)
+assert(one.name.text == "Ann" and one.portrait.portraitOf == "party1")
+assert(one.health.value == 40 and one.health.max == 200 and one.power.value == 5 and one.power.max == 100)
+assert(one.power.fill.atlas == "UI-HUD-UnitFrame-Party-PortraitOn-Bar-Rage" and one.power.fill.mask)
+assert(one.health.fill.atlas == "UI-HUD-UnitFrame-Party-PortraitOn-Bar-Health")
+assert(one.status.text == "" and not one.portrait.desaturated and not one.target.shown)
+unit.dead = true
+M.Event("UNIT_HEALTH", "party1")
+assert(one.status.text == "Dead" and one.health.value == 0 and one.power.value == 0 and one.portrait.desaturated)
+unit.dead, unit.offline = false, true
+M.Event("UNIT_CONNECTION", "party1", false)
+assert(one.status.text == "Offline" and one.health.value == 0 and one.portrait.desaturated)
+unit.offline = false
+M.Event("UNIT_CONNECTION", "party1", true)
+assert(one.status.text == "" and one.health.value == 40)
+M.Event("UNIT_HEALTH", "raid7")
+M.Event("UNIT_HEALTH", M.Secret("party1"))
+M.target = "party2"
+M.Event("PLAYER_TARGET_CHANGED")
+assert(not one.target.shown and Frame(2).target.shown, "only the target is marked")
+
+-- Secret values only pass through.
+M.combat = true
+unit.name, unit.health, unit.maxHealth = M.Secret("Ann"), M.Secret(10), M.Secret(20)
+unit.power, unit.maxPower, unit.powerToken = M.Secret(1), M.Secret(2), M.Secret("RAGE")
+M.secretTarget, M.target = true, "party1"
+M.Event("UNIT_HEALTH", "party1")
+M.Event("PLAYER_TARGET_CHANGED")
+assert(M.Reveal(one.health.value) == 10 and M.Reveal(one.name.text) == "Ann")
+assert(one.power.fill.atlas == "UI-HUD-UnitFrame-Party-PortraitOn-Bar-Mana", "secret power kind")
+assert(one.target.shown and one.target.alpha == 1 and Frame(2).target.alpha == 0)
+assert(#M.errors == 0)
+
+-- A row is centered, one to four members: 120 wide, 4 apart, 220 up.
+M = World()
+Party(M, 1)
+Positions({ 580, 220 })
+Party(M, 2)
+Positions({ 518, 220 }, { 642, 220 })
+Party(M, 3)
+Positions({ 456, 220 }, { 580, 220 }, { 704, 220 })
+Party(M, 4)
+Positions({ 394, 220 }, { 518, 220 }, { 642, 220 }, { 766, 220 })
+-- Someone missing in between: the members there are centered, the other follows.
+M.units.party2 = nil
+M.Roster()
+assert(Count() == 3)
+assert(At(1) == 456 and At(3) == 580 and At(4) == 704 and At(2) == 828)
+
+-- A column starts at the bottom left and grows upward, with its own offsets.
+assert(M.ns.ActivateSetting(M.Row("Party row \226\128\148 Horizontal offset")))
+assert(DeckPartyFramesDB.row.x == 8 and DeckPartyFramesDB.row.y == 220)
+Party(M, 3)
+assert(At(1) == 464)
+assert(M.ns.ActivateSetting(M.Row("Party frames in a column")))
+assert(DeckPartyFramesDB.vertical)
+Positions({ 24, 220 }, { 24, 277 }, { 24, 334 })
+assert(M.ns.ActivateSetting(M.Row("Party column \226\128\148 Vertical offset")))
+Positions({ 24, 256 }, { 24, 313 }, { 24, 370 })
+assert(DeckPartyFramesDB.row.x == 8 and DeckPartyFramesDB.column.y == 256, "independent")
+
+-- Saved values survive a reload; reset returns the default.
+M = World(nil, DeckPartyFramesDB)
+Party(M, 2)
+Positions({ 24, 256 }, { 24, 313 })
+assert(M.ns.ActivateSetting(M.Row("Party column \226\128\148 Reset placement")))
+assert(DeckPartyFramesDB.column == nil)
+Positions({ 24, 220 }, { 24, 277 })
+
+-- Fitted to the screen without changing what is saved.
+M = World(nil, { vertical = true, column = { x = -500, y = 5000 } })
+Party(M, 4)
+Positions({ 0, 576 }, { 0, 633 }, { 0, 690 }, { 0, 747 })
+assert(DeckPartyFramesDB.column.x == -500 and DeckPartyFramesDB.column.y == 5000)
+M = World(nil, { row = { x = 5000, y = -50 } })
+Party(M, 2)
+Positions({ 1036, 0 }, { 1160, 0 })
+UIParent.width = 800
+M.Event("DISPLAY_SIZE_CHANGED")
+Positions({ 556, 0 }, { 680, 0 })
+assert(DeckPartyFramesDB.row.x == 5000)
+
+-- In combat nothing protected is touched; changes apply once, afterwards.
+M = World()
+Party(M, 3)
+M.combat = true
+M.units.party3 = nil
+M.Roster()
+assert(Count() == 2 and At(1) == 456, "the gap stays in combat")
+M.ns.ActivateSetting(M.Row("Party frames in a column"))
+M.Event("DISPLAY_SIZE_CHANGED")
+assert(At(1) == 456 and #M.errors == 0)
+M.Join("party3")
+M.units.party3.name = "Late"
+M.Roster()
+assert(Count() == 3 and Frame(3).name.text == "Late", "unit watch and contents work in combat")
+M.units.party3 = nil
+M.Roster()
+M.combat = false
+M.Event("PLAYER_REGEN_ENABLED")
+Positions({ 24, 220 }, { 24, 277 })
+
+-- Off, on another character too.
+M = World(nil, { enabled = false })
+Party(M, 2)
+assert(Count() == 0 and not DeckPartyFramesContainer:IsShown() and next(M.drivers) == nil)
+assert(M.ns.ActivateSetting(M.Row("Classic party frames")) and Count() == 2)
+assert(M.ns.ActivateSetting(M.Row("Classic party frames")) and Count() == 0)
+
+-- Gamepad UI off, Edit Mode and raids.
+M = World()
+Party(M, 2)
+M.gamepad = false
+M.Event("INPUT_DEVICE_INTERFACE_TRANSITION")
+assert(Count() == 0)
+M.gamepad = true
+M.Event("INPUT_DEVICE_INTERFACE_TRANSITION")
+assert(Count() == 2)
+M.EditMode(true)
+assert(Count() == 0)
+M.EditMode(false)
+assert(Count() == 2)
+M.raid = true
+M.Roster()
+assert(Count() == 0)
+M.raid = false
+M.Roster()
+assert(Count() == 2)
+M.combat, M.raid = true, true
+M.Roster()
+assert(Count() == 0, "the state driver hides them in a fight too")
+
+-- An older core takes the switches and keeps default offsets.
+M = World({ oldCore = true })
+assert(M.Row("Classic party frames") and M.Row("Party frames in a column"))
+assert(not M.Row("Party row \226\128\148 Horizontal offset"))
+Party(M, 1)
+Positions({ 580, 220 })
+
+M = World({ before = function() function GetLocale() return "deDE" end end })
+assert(M.Row("Party frames in a column") == nil and #M.ns.categories.extensions == 8)
+print("party frames: settings, contents, secret values and layout: ok")
