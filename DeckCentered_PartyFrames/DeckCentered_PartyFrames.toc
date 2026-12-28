@@ -7,4 +7,5 @@
 ## Dependencies: DeckCentered
 ## SavedVariables: DeckPartyFramesDB
 
+Targeting.lua
 DeckCentered_PartyFrames.lua

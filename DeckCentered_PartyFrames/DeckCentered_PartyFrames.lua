@@ -1,5 +1,5 @@
 -- Classic party frames for the Gamepad UI, which forces Blizzard's compact ones.
-local ADDON_NAME = ...
+local ADDON_NAME, ns = ...
 local ID = "DeckPartyFrames"
 local ART = "UI-HUD-UnitFrame-Party-PortraitOn"
 
@@ -20,9 +20,8 @@ local WIDTH, HEIGHT, GAP = 120, 53, 4
 
 local db, container
 local buttons = {}
-local slots = {}      -- per unit, where its frame was last put: x, y from the bottom left
 local indexes = {}    -- "party1" -> 1
-local pending, scheduled, shown
+local scheduled, shown
 
 local function Offset(layout)
     local saved = db[layout]
@@ -151,7 +150,8 @@ end
 
 -- Existing members take the first places in party order, the others follow, so
 -- someone joining during a fight appears past the end. The group is fitted to
--- the screen; the saved offsets stay as they are.
+-- the screen; the saved offsets stay as they are. Returns the line: its first
+-- place, the step to the next and which place each unit has.
 local function Layout()
     local order, absent = {}, {}
     for index = 1, 4 do
@@ -170,14 +170,16 @@ local function Layout()
     left = math.max(0, math.min(left, screenWidth - width))
     local bottom = math.max(0, math.min(oy, screenHeight - height))
 
+    local line = { x = left, y = bottom, width = WIDTH, height = HEIGHT, places = {},
+        dx = vertical and 0 or WIDTH + GAP, dy = vertical and HEIGHT + GAP or 0 }
     for place, index in ipairs(order) do
-        local x = vertical and left or left + (place - 1) * (WIDTH + GAP)
-        local y = vertical and bottom + (place - 1) * (HEIGHT + GAP) or bottom
-        slots["party" .. index] = { x = x, y = y }
+        line.places["party" .. index] = place
         local button = buttons[index]
         button:ClearAllPoints()
-        button:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", x, y)
+        button:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT",
+            left + (place - 1) * line.dx, bottom + (place - 1) * line.dy)
     end
+    return line
 end
 
 local function Wanted()
@@ -190,23 +192,24 @@ end
 -- The one place that turns the feature on and off. Everything here may be
 -- restricted in combat, so it waits and then applies the latest state.
 local function Update()
-    if InCombatLockdown() then
-        pending = true
-        return
-    end
-    pending = false
-    if Wanted() then
-        Layout()
+    -- PLAYER_REGEN_ENABLED runs it again.
+    if InCombatLockdown() then return end
+    local mode = Wanted() and ns.Targeting.Check(db.vertical)
+    if mode then
+        ns.Targeting.Apply(mode, Layout())
         if not shown then
             shown = true
             RegisterStateDriver(container, "visibility", "[group:raid] hide; show")
             container:Show()
         end
         for _, button in ipairs(buttons) do Refresh(button) end
-    elseif shown then
-        shown = false
-        UnregisterStateDriver(container, "visibility")
-        container:Hide()
+    else
+        ns.Targeting.Restore()
+        if shown then
+            shown = false
+            UnregisterStateDriver(container, "visibility")
+            container:Hide()
+        end
     end
 end
 
@@ -224,8 +227,8 @@ local UNIT_EVENTS = { "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_POWER_UPDATE", "UNI
     "UNIT_DISPLAYPOWER", "UNIT_PORTRAIT_UPDATE", "UNIT_NAME_UPDATE", "UNIT_CONNECTION",
     "PARTY_MEMBER_ENABLE" }
 local STATE_EVENTS = { "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "GROUP_ROSTER_UPDATE",
-    "INPUT_DEVICE_INTERFACE_TRANSITION", "UI_SCALE_CHANGED",
-    "DISPLAY_SIZE_CHANGED" }
+    "INPUT_DEVICE_INTERFACE_TRANSITION", "UI_SCALE_CHANGED", "DISPLAY_SIZE_CHANGED", "UNIT_PET",
+    "CVAR_UPDATE" }
 
 local function OnEvent(_, event, unit)
     if event == "PLAYER_TARGET_CHANGED" then
@@ -233,8 +236,10 @@ local function OnEvent(_, event, unit)
             if UnitExists(button.unit) then UpdateTarget(button) end
         end
     elseif event == "PLAYER_REGEN_ENABLED" then
-        if pending then Update() end
-    elseif event:find("^UNIT_") or event == "PARTY_MEMBER_ENABLE" then
+        Update()
+    elseif event == "CVAR_UPDATE" then
+        if unit == "GamepadRaidTargetingHoverMode" then Schedule() end
+    elseif event ~= "UNIT_PET" and (event:find("^UNIT_") or event == "PARTY_MEMBER_ENABLE") then
         local index = unit and not issecretvalue(unit) and indexes[unit]
         if index then Refresh(buttons[index]) end
     else

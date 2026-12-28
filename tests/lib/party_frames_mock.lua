@@ -219,6 +219,7 @@ end
 function M.Load(options)
     options = options or {}
     local ns = {}
+    M.Blizzard()
     assert(loadfile("DeckCentered/Locales.lua"))("DeckCentered", ns)
     assert(loadfile("DeckCentered/SettingsRegistry.lua"))("DeckCentered", ns)
     if options.oldCore then DeckCentered.supportsOffset = nil end
@@ -235,6 +236,168 @@ function M.Load(options)
     M.Event("PLAYER_LOGIN")
     return ns
 end
+
+-- Blizzard's side of party targeting, as far as the module touches it: the
+-- compact frame, the smart navigation cursor and anchors, and its grid
+-- navigation as in SmartNavigation.lua.
+function M.Blizzard()
+    local function Region(parent, protected) return M.New("Frame", parent, protected) end
+    local frame = Region(UIParent, true)
+    frame.title = Region(frame, true)
+    frame.memberUnitFrames, frame.petUnitFrames = {}, {}
+    local function Button(list)
+        local button = Region(frame, true)
+        button.selectionHighlight = Region(button)
+        button.selectionHighlight.ignoreParentAlpha = true
+        button.readyCheckIcon = Region(button)
+        button.readyCheckIcon.Icon = Region(button.readyCheckIcon)
+        button.centerStatusIcon = Region(button, true)
+        button.shown = false
+        function button:IsRectValid() return true end
+        -- Native positions: see M.Arrange.
+        function button:GetCenter() return self.x, self.y end
+        list[#list + 1] = button
+        return button
+    end
+    for _ = 1, 5 do Button(frame.memberUnitFrames) end
+    for _ = 1, 5 do Button(frame.petUnitFrames) end
+    CompactPartyFrame = frame
+    M.compact = frame
+
+    function CompactUnitFrame_SetUnit(button, unit) button.unit = unit end
+    function CompactUnitFrame_SetUpFrame(button)
+        -- Setup shows the marks and takes the mouse again.
+        button.click, button.motion = true, true
+        button.selectionHighlight.alpha = 1
+    end
+
+    local nav = { Pointer = Region(UIParent) }
+    SmartNavigation = nav
+    function nav:SelectButton(button) self.current = button end
+    function nav:GetCurrentButton() return self.current end
+    local anchors = {}
+    M.anchors = anchors
+    function SmartNavigation_SetCustomCursorAnchorPointForFrame(button, anchor)
+        assert(not M.combat, "secure value written in combat")
+        anchors[button] = anchor
+    end
+    function SmartNavigation_GetCustomCursorAnchorPointForFrame(button) return anchors[button] end
+    function CreateAnchor(point, relativeTo, relativePoint)
+        return { point = point, relativeTo = relativeTo, relativePoint = relativePoint }
+    end
+
+    local function Footer()
+        local footer = {}
+        function footer:RefreshInputLegend()
+            self.inputLegend = self.inputLegend or Region(frame)
+        end
+        return footer
+    end
+    GroupTargeting = { targetingActiveDPadFooter = Footer() }
+    function GroupTargeting:IsActive() return self.active or false end
+    function GroupTargeting:OnGroupTargetingChanged(active) self.active = active end
+    RaidTargetingFreeSelection = { raidTargetingFooter = Footer() }
+    function GetCVarBool(name) return M.cvars[name] or false end
+    function hooksecurefunc(object, name, fn)
+        if type(object) == "string" then object, name, fn = _G, object, name end
+        local original = object[name]
+        assert(type(original) == "function", name)
+        object[name] = function(...)
+            original(...)
+            fn(...)
+        end
+    end
+end
+
+-- CompactPartyFrame:RefreshMembers: the members in the given order, pets after.
+function M.Sort(members, pets)
+    for i, button in ipairs(M.compact.memberUnitFrames) do
+        CompactUnitFrame_SetUnit(button, members[i])
+        button.shown = members[i] ~= nil and (members[i] == "player" or M.units[members[i]] ~= nil)
+    end
+    for i, button in ipairs(M.compact.petUnitFrames) do
+        CompactUnitFrame_SetUnit(button, (pets or {})[i])
+        button.shown = (pets or {})[i] ~= nil
+    end
+end
+
+-- Where Blizzard itself has its buttons: "column" (downward, pets below),
+-- "row" (pets in a second row) or "up" (a column ascending in member order).
+function M.Arrange(kind)
+    local members, pets = M.compact.memberUnitFrames, M.compact.petUnitFrames
+    for i, button in ipairs(members) do
+        if kind == "row" then button.x, button.y = 100 * i, 500
+        else button.x, button.y = 50, kind == "up" and 100 * i or 900 - 100 * i end
+    end
+    for i, button in ipairs(pets) do
+        if kind == "row" then button.x, button.y = 100 * i, 400
+        else button.x, button.y = 50, kind == "up" and 1000 + 100 * i or 300 - 100 * i end
+    end
+end
+
+-- Blizzard's grid navigation over the shown buttons: GroupTargeting turns on
+-- wrapping and grid use, and a press selects the next button.
+local function Place(button)
+    local anchor = M.anchors[button]
+    if not anchor then return button:GetCenter() end
+    local point = anchor.relativeTo.points[1]
+    assert(point and point[1] == "BOTTOMLEFT" and point[2] == UIParent, "anchor without a rectangle")
+    assert(anchor.point == "RIGHT" and anchor.relativePoint == "LEFT")
+    return point[4], point[5] + anchor.relativeTo.height / 2
+end
+function M.Press(direction)
+    local sorted = {}
+    for _, list in ipairs({ M.compact.memberUnitFrames, M.compact.petUnitFrames }) do
+        for _, button in ipairs(list) do
+            if button:IsVisible() then sorted[#sorted + 1] = button end
+        end
+    end
+    table.sort(sorted, function(a, b)
+        local ax, ay = Place(a)
+        local bx, by = Place(b)
+        if ax == bx then return ay > by end
+        return ax < bx
+    end)
+    local grid, last = {}, nil
+    for _, button in ipairs(sorted) do
+        local x = Place(button)
+        if x ~= last then grid[#grid + 1] = {} end
+        table.insert(grid[#grid], button)
+        last = x
+    end
+    local current, column, row = SmartNavigation.current, 1, 1
+    for i, list in ipairs(grid) do
+        for j, button in ipairs(list) do
+            if button == current then column, row = i, j end
+        end
+    end
+    local step = ({ left = { -1, 0 }, right = { 1, 0 }, up = { 0, 1 }, down = { 0, -1 } })[direction]
+    local nx, ny = column + step[1], row - step[2]
+    local found = grid[nx] and grid[nx][ny]
+    if not found then
+        if direction == "up" then nx, ny = column, #grid[column]
+        elseif direction == "down" then nx, ny = column, 1
+        elseif direction == "right" then nx = column + 1 > #grid and 1 or column + 1
+        else nx = column - 1 < 1 and #grid or column - 1 end
+        ny = math.max(1, math.min(ny, #grid[nx]))
+        found = grid[nx][ny]
+    end
+    SmartNavigation:SelectButton(found)
+    return found.unit
+end
+-- Opens or closes party targeting, starting on the given unit.
+function M.Targeting(unit)
+    if unit then
+        for _, list in ipairs({ M.compact.memberUnitFrames, M.compact.petUnitFrames }) do
+            for _, button in ipairs(list) do
+                if button.unit == unit then SmartNavigation:SelectButton(button) end
+            end
+        end
+    end
+    GroupTargeting:OnGroupTargetingChanged(unit ~= nil)
+end
+-- Whether the cursor shows, as the player sees it.
+function M.CursorShown() return SmartNavigation.Pointer.alpha > 0 end
 
 -- A setting row of the module by its label.
 function M.Row(label)
