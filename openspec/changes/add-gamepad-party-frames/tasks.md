@@ -1,0 +1,28 @@
+# Tasks
+
+All runtime verification uses Lua 5.1 tests with client mocks; they cannot prove client behavior.
+
+## 1. Signed offset setting
+
+- [ ] 1.1 Add the `"offset"` type and `supportsOffset` to `DeckCentered/SettingsRegistry.lua`; verify new cases in `tests/settings_registry.lua` cover stepping, off-step values, reset, rejection and existing types.
+- [ ] 1.2 Document the offset type under Settings providers in `DEVELOPMENT.md`; verify field names and steps match the tests.
+
+## 2. Module and frames
+
+- [ ] 2.1 Create `DeckCentered_PartyFrames` (TOC, Lua, README, account-wide defaults, enabled and vertical toggles, two offset items, German and English labels) and add it to `tools/packages.ps1`; verify `tests/party_frames.lua` covers defaults, persistence and an older core, and `tools/check.ps1` passes the package.
+- [ ] 2.2 Verify the atlas names, the secret-boolean widget method and each unit API with `forever_api` and the pinned source; record names, build and any substitution in `DEVELOPMENT.md`.
+- [ ] 2.3 Implement the four secure buttons with art, contents and clicks; verify tests cover existence, each displayed state, secret values and no aura, pet or player frame.
+- [ ] 2.4 Implement row and column layout, offsets and screen fitting; verify tests assert positions for one to four members, gaps, saved values unchanged by fitting, and no protected call in combat.
+
+## 3. Targeting and lifecycle
+
+- [ ] 3.1 Implement compact frame suppression and restoration with the fallback check; verify tests compare every touched value before and after for Gamepad UI off, switch off, Edit Mode, raid, reapply after Blizzard setup, and each missing dependency.
+- [ ] 3.2 Implement proxies, cursor anchors and pet ignore marks; verify tests cover sort order, player entry, roster and reassignment during combat, pet buttons and restoration.
+- [ ] 3.3 Implement the single state update with combat deferral; verify tests cover every activation input changing in combat and applying once, with the latest value, afterwards.
+- [ ] 3.4 Update `README.md` and `ARCHITECTURE.md` with behavior, limits and the Blizzard internals relied on; verify the statements match the specs.
+
+## 4. Integration
+
+- [ ] 4.1 Run `powershell -NoProfile -File tools/check.ps1` and `openspec validate add-gamepad-party-frames --strict`; verify both exit 0.
+- [ ] 4.2 Run `.openchamber/copy-to-forever.ps1 -WhatIf -Package DeckCentered,DeckCentered_PartyFrames`; verify the listed files are the package contents. Do not deploy as part of verification.
+- [ ] 4.3 Verify the party wheel tests still pass and a diff review shows no write to raid frames, bindings, game settings or presets.
