@@ -123,3 +123,44 @@ assert(ns.ReadSetting(reset) == false and ns.ActivateSetting(reset) and reads ==
     "reset can repair state without reading it")
 assert(ns.ReadSetting(anchor) == ns.labels.anchors.TOP and not damaged)
 print("placement reset recovers a throwing getter: ok")
+
+assert(DeckCentered.supportsOffset == true)
+local saved
+local function offset(id, defaults)
+    return { version = 1, id = id, name = id, settings = {
+        { id = "panel", type = "offset", category = "extensions", label = "Row", defaults = defaults,
+            get = function() return saved end, set = function(value) saved = value end },
+    } }
+end
+for _, defaults in ipairs({ false, {}, { x = 0 }, { x = 0, y = "1" }, { x = math.huge, y = 0 },
+    { x = 0, y = -math.huge }, { x = 0 / 0, y = 0 } }) do
+    reject(offset("Bad", defaults or nil), "invalid offset default")
+end
+local mixed = offset("Mixed", { x = 0 })
+table.insert(mixed.settings, 1, provider("x").settings[1])
+reject(mixed, "invalid offset in a mixed contribution")
+
+local count = #ns.categories.extensions
+assert(DeckCentered:RegisterSettings(offset("Moved", { x = 0, y = -220 })))
+assert(#ns.categories.extensions == count + 3, "horizontal, vertical and reset rows")
+local x, y, back = ns.categories.extensions[count + 1], ns.categories.extensions[count + 2],
+    ns.categories.extensions[count + 3]
+assert(x.label == "Row \226\128\148 Horizontal offset" and y.label == "Row \226\128\148 Vertical offset")
+assert(back.label == "Row \226\128\148 Reset placement" and ns.ReadSetting(back) == false)
+assert(ns.ReadSetting(x) == "0 px" and ns.ReadSetting(y) == "-220 px")
+
+local steps = { -512, -384, -256, -192, -128, -96, -64, -48, -32, -24, -16, -8,
+    0, 8, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384, 512 }
+saved = { x = -512 }
+for i = 2, #steps + 1 do
+    assert(ns.ActivateSetting(x))
+    assert(saved.x == steps[(i - 1) % #steps + 1] and saved.y == -220, "ascending steps with wrap")
+end
+for current, expected in pairs({ [-220] = -192, [5] = 8, [-1000] = -512, [1000] = -512 }) do
+    saved = { x = 1, y = current }
+    assert(ns.ActivateSetting(y) and saved.y == expected and saved.x == 1, "off-step value " .. current)
+end
+saved = { x = "no", y = 0 / 0 }
+assert(ns.ReadSetting(x) == "0 px" and ns.ReadSetting(y) == "-220 px", "damaged values use defaults")
+assert(ns.ActivateSetting(back) and saved == nil, "reset")
+print("signed offset rows, stepping, reset and rejection: ok")

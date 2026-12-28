@@ -20,7 +20,7 @@ Follow [DeckClock's TOC](examples/DeckClock/DeckClock.toc) and
    Stop retrying after success.
 3. Pass `version = 1`, a unique provider `id`, a nonblank display `name` and
    `settings`, a nonempty dense array starting at 1. Each row needs a unique
-   `id` within the provider, `type` (`"toggle"` or `"placement"`), nonblank `label` and `category`,
+   `id` within the provider, `type` (`"toggle"`, `"placement"` or `"offset"`), nonblank `label` and `category`,
    and functions `get()` and `set(value)`. Both kinds of ID must match
    `^[%w_%-]+$` (letters, digits, underscore or hyphen).
 
@@ -152,6 +152,22 @@ the path if your ghq root differs):
   }
 }
 ```
+
+### Screen offsets
+
+A `type = "offset"` item moves an element by signed distances from a position
+your addon chooses, for example left or right of a centered one. Only include
+it when `DeckCentered.supportsOffset == true`; older v1 hosts reject any
+contribution that contains one.
+
+Provide `defaults = { x = 0, y = 220 }`, both finite and possibly negative.
+`get()` returns your override table (`x`, `y`) or `nil` for defaults. The host
+shows a horizontal, a vertical and a reset row. Activating a value row calls
+`set` with both values, the activated one raised to the next larger step of
+0, 8, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384 and 512 and their negatives,
+wrapping from 512 to -512. The reset row calls `set(nil)`. Values are UIParent
+units, shown as `px`. Fit them to the screen yourself without changing what is
+saved.
 
 ## Controller wheels (v1)
 

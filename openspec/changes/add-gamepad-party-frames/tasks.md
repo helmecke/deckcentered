@@ -4,8 +4,8 @@ All runtime verification uses Lua 5.1 tests with client mocks; they cannot prove
 
 ## 1. Signed offset setting
 
-- [ ] 1.1 Add the `"offset"` type and `supportsOffset` to `DeckCentered/SettingsRegistry.lua`; verify new cases in `tests/settings_registry.lua` cover stepping, off-step values, reset, rejection and existing types.
-- [ ] 1.2 Document the offset type under Settings providers in `DEVELOPMENT.md`; verify field names and steps match the tests.
+- [x] 1.1 Add the `"offset"` type and `supportsOffset` to `DeckCentered/SettingsRegistry.lua`; verify new cases in `tests/settings_registry.lua` cover stepping, off-step values, reset, rejection and existing types.
+- [x] 1.2 Document the offset type under Settings providers in `DEVELOPMENT.md`; verify field names and steps match the tests.
 
 ## 2. Module and frames
 
