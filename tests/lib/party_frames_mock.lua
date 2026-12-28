@@ -337,9 +337,19 @@ function M.Blizzard()
         self:OnGroupTargetingChanged(false)
         SmartNavigation:SelectButton(nil)
     end
+    -- The session stays open: your target's button, else the first one.
     function GroupTargeting:RefreshTargeting()
         M.BuildGrid()
-        SmartNavigation:SelectButton(SmartNavigation.current, true)
+        local found, first
+        for _, list in ipairs({ frame.memberUnitFrames, frame.petUnitFrames }) do
+            for _, button in ipairs(list) do
+                if button:IsVisible() then
+                    first = first or button
+                    if button.unit == M.target then found = button end
+                end
+            end
+        end
+        SmartNavigation:SelectButton(found or first, true)
     end
     RaidTargetingFreeSelection = { raidTargetingFooter = Footer() }
     function GetCVarBool(name) return M.cvars[name] or false end

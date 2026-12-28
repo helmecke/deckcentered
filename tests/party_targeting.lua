@@ -331,20 +331,61 @@ M.combat = false
 M.Event("PLAYER_REGEN_ENABLED")
 NowColumn(M)
 
--- A roster change during a session: Blizzard's rebuilt grid and the helpers
--- agree, and the row recenters afterwards.
+-- Roster changes during a session, also in a fight. Blizzard keeps targeting
+-- open and rebuilds its grid: the order follows the frames as shown, and they
+-- are arranged anew only after it closes.
+local function Steps(world, key, units)
+    for _, unit in ipairs(units) do
+        assert(world.Press(key) == unit, key .. " missed " .. unit)
+        assert(world.target == unit, "not targeted: " .. unit)
+        local index = tonumber(unit:match("^party(%d)$"))
+        assert(world.CursorShown() == (index ~= nil), "cursor on " .. unit)
+        if index then assert(OnFrame(world, index), "cursor off " .. unit) end
+    end
+end
+for _, fight in ipairs({ false, true }) do
+    M = World()
+    Party(M, 3)
+    RowSession(M)
+    local x = DeckPartyFrame3.points[1][4]
+    M.combat = fight
+    -- The selected member leaves: Blizzard starts over on the first button.
+    M.units.party2, M.target = nil, nil
+    M.Sort({ "player", "party1", "party3" })
+    M.Roster()
+    assert(GroupTargeting:IsActive() and M.target == "player" and not M.CursorShown())
+    Steps(M, "right", { "party1", "party3", "player" })
+    Steps(M, "left", { "party3", "party1" })
+    assert(M.Press("up") == "party1" and M.Press("down") == "party1")
+    -- They return, and Blizzard sorts differently: the target stays selected.
+    M.Join("party2")
+    M.Sort({ "party3", "party2", "player", "party1" })
+    M.Roster()
+    assert(GroupTargeting:IsActive() and M.target == "party1")
+    Steps(M, "right", { "party2", "party3", "player", "party1" })
+    Steps(M, "left", { "player", "party3", "party2" })
+    assert(DeckPartyFrame3.points[1][4] == x, "arranged during targeting")
+    M.combat = false
+    M.Event("PLAYER_REGEN_ENABLED")
+    assert(DeckPartyFrame3.points[1][4] == x, "arranged during targeting")
+    M.Targeting(nil)
+end
+-- Someone who joins during a session is shown past the end and reached there.
 M = World()
-Party(M, 3)
-RowSession(M)
-local x = DeckPartyFrame3.points[1][4]
-M.units.party2 = nil
+M.Join("party1")
+M.Join("party3")
 M.Sort({ "player", "party1", "party3" })
 M.Roster()
-assert(DeckPartyFrame3.points[1][4] == x)
 M.Targeting("player")
-assert(M.Press("right") == "party1" and M.Press("right") == "party3" and OnFrame(M, 3))
+M.Join("party2")
+M.Sort({ "player", "party1", "party2", "party3" })
+M.Roster()
+Steps(M, "right", { "party1", "party3", "party2", "player" })
+local before = DeckPartyFrame2.points[1][4]
 M.Targeting(nil)
-assert(DeckPartyFrame3.points[1][4] ~= x, "recentered")
+assert(DeckPartyFrame2.points[1][4] < before, "back in party order")
+M.Targeting("player")
+Steps(M, "right", { "party1", "party2", "party3", "player" })
 
 -- Switching off during a session, also in a fight: restored when it closes.
 for _, fight in ipairs({ false, true }) do
