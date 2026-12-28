@@ -94,21 +94,45 @@ Changes that the game restricts in combat, including positions, layout, activati
 - **WHEN** the player switches the layout during combat
 - **THEN** it changes when combat ends and no blocked action occurs
 
-### Requirement: D-pad targeting stays Blizzard's
+### Requirement: D-pad targeting keeps every choice
 
-Blizzard's party targeting SHALL keep working with its own buttons and prompts. Its cursor SHALL point at the new frame of the selected member, and at Blizzard's player frame when the player is selected. It SHALL never point at another unit's frame. Pets SHALL NOT be selectable.
+While the classic frames are active, Blizzard's party targeting SHALL reach every unit it reaches without the module, including the player and navigable pets, and SHALL allow returning to each. Not showing a frame for a unit SHALL NOT remove it. No pet or player frame SHALL be added.
+
+#### Scenario: Return to yourself
+- **WHEN** the player moves from themselves to a member and back with the D-pad
+- **THEN** the player is targeted again
+
+#### Scenario: Navigable pet
+- **WHEN** Blizzard's targeting offers a pet without the module
+- **THEN** it can still be selected and left again with the D-pad
+
+### Requirement: Navigation follows the layout axis
+
+In the row, only D-pad left and right SHALL move the selection. In the column, only up and down SHALL. Members SHALL be passed in the order they are shown.
 
 #### Scenario: Row
-- **WHEN** the player navigates left or right in the row
-- **THEN** the cursor moves between neighboring members and targets the one it points at
+- **WHEN** the player presses left or right, then up or down
+- **THEN** left and right move between neighbors and up and down leave the selection unchanged
 
 #### Scenario: Column
-- **WHEN** the player navigates up or down in the column
-- **THEN** the cursor moves between neighboring members
+- **WHEN** the player presses up or down, then left or right
+- **THEN** up and down move between neighbors and left and right leave the selection unchanged
 
 #### Scenario: Roster or order changes
-- **WHEN** Blizzard reassigns its compact buttons to other units, also during combat
-- **THEN** the cursor still points at the frame of the unit that would be targeted
+- **WHEN** Blizzard reassigns its targeting buttons to other units, also during combat
+- **THEN** selection still follows the shown order and targets the selected unit
+
+### Requirement: Accurate targeting feedback
+
+The current target mark SHALL be sufficient feedback; a cursor preview is not required. A cursor or highlight that is shown SHALL mark the selected unit's own visible frame, and SHALL otherwise be hidden.
+
+#### Scenario: Cursor on a member
+- **WHEN** a cursor is shown while a member with a classic frame is selected
+- **THEN** it points at that member's frame
+
+#### Scenario: Unit without a classic frame
+- **WHEN** the player or a pet is selected
+- **THEN** no cursor points at another or empty frame
 
 ### Requirement: No invisible leftovers
 
@@ -122,10 +146,14 @@ While active, Blizzard's compact party frame SHALL be invisible, including its h
 - **WHEN** the player opens party targeting
 - **THEN** Blizzard's prompts are visible
 
-### Requirement: Safe fallback
+### Requirement: Fallback to native frames
 
-If the Blizzard frames or targeting functions the module needs are missing, it SHALL change nothing and leave Blizzard's party frames as they are.
+If the module cannot keep every targeting choice, the layout axis and accurate feedback, it SHALL show no classic frames and leave Blizzard's frames as without the module. A missing cursor anchor alone SHALL NOT cause this when target-only navigation is still correct.
 
-#### Scenario: Missing targeting function
-- **WHEN** the cursor anchoring function does not exist
+#### Scenario: Anchors missing, native arrangement fits
+- **WHEN** cursor anchoring is unavailable and Blizzard's hidden buttons already form one line along the chosen axis in the shown order
+- **THEN** the classic frames are used without a cursor preview
+
+#### Scenario: Navigation cannot be preserved
+- **WHEN** neither anchoring nor Blizzard's own arrangement gives correct navigation
 - **THEN** no classic frame is shown, Blizzard's frames stay unchanged and no error is raised

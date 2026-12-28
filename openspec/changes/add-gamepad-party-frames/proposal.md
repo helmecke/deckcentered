@@ -9,7 +9,8 @@ With the Gamepad UI on, Forever forces raid-style party frames. The player wants
 - Add the module `DeckCentered_PartyFrames` ("DeckCentered: Party Frames"). It requires the core, is on by default and has an account-wide opt-out. It acts only while the Gamepad UI is on.
 - Show classic portrait-and-bar party frames for `party1` to `party4` with Blizzard art: portrait, name, health, power, dead or offline state and current target. No player frame, pets or aura icons.
 - Lay them out horizontally near the bottom center by default, or vertically from the bottom left growing upward, with saved X and Y offsets for each layout.
-- Keep Blizzard's compact party frame shown but invisible, so its D-pad targeting keeps working, and point the targeting cursor at the matching new frame.
+- Keep Blizzard's compact party frame shown but invisible, so its D-pad targeting keeps every choice it offers today, including yourself and navigable pets. A row moves with left and right only, a column with up and down only. The current target mark is the feedback; a targeting cursor shows only where it is accurate.
+- Keep Blizzard's native frames whenever correct navigation cannot be preserved.
 - Restore Blizzard's normal behavior when the Gamepad UI is off, the module is disabled or Edit Mode is open.
 - Add a signed screen offset setting type to the core's settings contract.
 - Leave raid frames, the party wheel, direct targeting bindings and interface presets unchanged.
