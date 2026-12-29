@@ -23,7 +23,7 @@ Start after `add-party-frame-incoming-heals` is implemented and committed.
 ## 3. Checks
 
 - [x] 3.1 Trace the used calls, events and atlases in `tools/forever-source.ps1` and verify the script runs through against the installed client
-- [ ] 3.2 Run `powershell -NoProfile -File tools/check.ps1` and `openspec validate add-party-frame-status --strict` and verify both pass
+- [x] 3.2 Run `powershell -NoProfile -File tools/check.ps1` and `openspec validate add-party-frame-status --strict` and verify both pass
 
 ## Workflow follow-up
 
