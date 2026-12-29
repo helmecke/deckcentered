@@ -1,17 +1,16 @@
 local _, ns = ...
 local de = GetLocale() == "deDE"
 ns.labels = {
-    general = de and "Allgemein" or "General",
-    display = de and "Anzeige" or "Display",
-    extensions = de and "Erweiterungen" or "Extensions",
-    menuDoubleTap = de and "Doppeltippen auf Menü öffnet Einstellungen" or "Double-tap Menu to open settings",
-    nativeWheelSettings = de and "Einstellungszugriff im Spielrad" or "Settings shortcut in gamepad wheel",
-    select = de and " Auswählen" or " Select",
-    close = de and " Schließen" or " Close",
-    move = de and " Zeile" or " Row",
-    source = de and "Quelle: " or "Source: ",
-    on = de and "Ein" or "On",
-    off = de and "Aus" or "Off",
+    introduction = de and "DeckCentered verbessert die Controller-Bedienung und die Lesbarkeit auf kleinen "
+        .. "Bildschirmen. Jedes installierte DeckCentered-Addon hat eine eigene Unterseite mit seinen Optionen."
+        or "DeckCentered improves controller play and readability on small screens. "
+        .. "Each installed DeckCentered addon has its own subpage with its options.",
+    readFailed = de and "Diese Option konnte nicht gelesen werden und lässt sich nicht ändern."
+        or "This option could not be read and cannot be changed.",
+    settingsInCombat = de and "DeckCentered: Die Einstellungen sind erst nach dem Kampf verfügbar."
+        or "DeckCentered: Settings are available after combat.",
+    settingsUnavailable = de and "DeckCentered: Die Einstellungen sind in dieser Spielversion nicht verfügbar."
+        or "DeckCentered: Settings are unavailable in this game version.",
     error = de and "Fehler" or "Error",
     anchor = de and "Anker" or "Anchor",
     x = de and "Horizontaler Randabstand" or "Horizontal inset",
@@ -20,10 +19,6 @@ ns.labels = {
     offsetX = de and "Horizontaler Versatz" or "Horizontal offset",
     offsetY = de and "Vertikaler Versatz" or "Vertical offset",
     resetPlacement = de and "Position zurücksetzen" or "Reset placement",
-    openWindow = de and "DeckCentered öffnen" or "Open DeckCentered",
-    openFailed = de and "DeckCentered: Das Fenster konnte nicht geöffnet werden. Versuche es mit /dc erneut; "
-        .. "melde bei wiederholtem Auftreten: "
-        or "DeckCentered: could not open its window. Retry with /dc; if it repeats, report: ",
     wheelCustom = de and "Benutzerdefiniert" or "Custom",
     wheelBinding = de and "DeckCentered: Benutzerrad öffnen" or "DeckCentered: Open Custom wheel",
     wheelAddonWindows = de and "Addon-Fenster" or "Addon windows",

@@ -169,7 +169,7 @@ try {
         Sort-Object FullName
     Invoke-Lua $luac @($sources | ForEach-Object { , @('-p', $_.FullName) })
     $tests = @(Get-ChildItem -File tests/*.lua | Sort-Object Name | ForEach-Object { , @("tests/$($_.Name)") })
-    Invoke-Lua $lua ($tests + , @('tests/settings_sync.lua', 'cold'))
+    Invoke-Lua $lua $tests
     Invoke-Lint
 
     try {

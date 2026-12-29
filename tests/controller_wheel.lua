@@ -1,10 +1,10 @@
 local frames, named, strings, textures = {}, {}, {}, {}
 local bindings, held = {}, {}
-local combat, pad, native, settings, device = false, true, false, false, 1
+local combat, pad, native, device = false, true, false, 1
 local activeDevice, mapped, connected, cameraName = device, true, true, "Camera"
 local x, y = 0, 0
 local firstKey, secondKey
-local errors, taps, printed = {}, 0, {}
+local errors, printed = {}, {}
 local ns = {}
 
 local function noOp() end
@@ -148,8 +148,6 @@ local function LoadHost()
     Load("DeckCentered/InputState.lua")
     ns.RealNativeInputBlocked = ns.NativeInputBlocked
     ns.NativeInputBlocked = function() return combat or native end
-    ns.AddSurface("window", function() return settings end)
-    ns.AddSurface("gesture", nil, function() taps = taps + 1 end)
     Load("DeckCentered/WheelRing.lua")
     Load("DeckCentered/BindingOwner.lua")
     Load("DeckCentered/Wheel.lua")
@@ -503,12 +501,6 @@ Interrupt(function()
     native = false
 end)
 Interrupt(function()
-    settings = true
-    Aim(0, 0)
-    assert(not DeckCentered:OpenWheel(data))
-    settings = false
-end)
-Interrupt(function()
     pad = false
     Event("GAME_PAD_DISCONNECTED")
     assert(not DeckCentered:OpenWheel(data))
@@ -558,7 +550,7 @@ Click(GAMEPAD_SHOULDER_LEFT)
 Recenter()
 assert(ns.WheelIsOpen() and hits == 1)
 ns.CancelWheel()
-assert(taps > 0 and hits == 1)
+assert(hits == 1)
 
 -- A disabled entry keeps its slot, greyed out, and can never be picked.
 local function GreySlots()

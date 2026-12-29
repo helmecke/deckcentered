@@ -96,15 +96,8 @@ Trace-Source 'ui-code-list.txt' 'Blizzard_Gamepad\Bindings.xml', 'Blizzard_Gamep
 Trace-Source "$pad/Bindings.xml" '<Binding name="OPENRADIAL" category="GAMEPAD_LABEL" bindingContext="GamepadModeInGameCore"', 'GamepadMode.OpenRadial()'
 Trace-Source "$pad/Utility/Bindings/HoldBindings.lua" 'function GamepadMode.OpenRadial()'
 Trace-Source "$pad/Core.lua" 'ActivateBindingContext(Enum.BindingContext.GamepadModeInGameCore)'
-Trace-Source "$pad/UI/Radials/GamepadRadial.lua" 'TriggerEvent("Gamepad.ShowMainMenu")', 'TriggerEvent("Gamepad.HideMainMenu")'
-# Private radial layout and state read by NativeWheelSettings.lua.
+Trace-Source "$pad/UI/Radials/GamepadRadial.lua" 'TriggerEvent("Gamepad.ShowMainMenu")'
 $radial = "$pad/UI/Radials/GamepadRadial"
-Trace-Source "$radial.lua" 'self.mainMenuPages = {', 'self.currentPage = radial;', 'self.SegmentList[segmentIndex]',
-    'self.currentIndex = segmentIndex;', 'self.lastDistanceSq = distanceSq;', 'self.isCancelled = true',
-    'self.inputBindings = GamepadMode.CreateBindingGroup("RadialBindings");',
-    'function GamepadRadialSegmentMixin:GetIconOffset(kind)', 'function GamepadRadialSegmentMixin:GetIconLabelAnchor()'
-Trace-Source "$shared/Blizzard_GamepadSharedUtility.toc" 'InputBindingStack\BindingSetFactory.lua'
-Trace-Source "$shared/InputBindingStack/BindingSetFactory.lua" 'function GamepadMode.IsBindingGroupActive(bindingGroup)'
 # WheelRing.lua reads GamepadRadial.Background, falling back to frame +312, art +10.
 Trace-Source "$radial.xml" '<Frame name="GamepadRadial" mixin="GamepadRadialMixin"', '<Anchor point="CENTER" x="312"/>',
     '<Texture parentKey="Background"',

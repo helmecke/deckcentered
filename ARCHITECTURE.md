@@ -38,10 +38,6 @@ between modules must be explicit; unrelated modules should remain independent.
 Disabling a module should undo its changes where the game permits it. If a
 change requires a reload or cannot be safely undone, the UI should say so.
 
-A built-in module registers its own General row, account-wide default and start
-with the private `ns.AddFeature` in [SettingsRegistry](DeckCentered/SettingsRegistry.lua).
-TOC order is row order.
-
 Internal modules and external extensions should use the same public mechanisms
 where practical. The core may still have private implementation details.
 Develop common infrastructure from real needs rather than building a general
@@ -51,7 +47,7 @@ Temporary controller input outside the secure ring has two private modules.
 [BindingOwner](DeckCentered/BindingOwner.lua) is the only place that takes override
 bindings; it releases them safely around combat and on conflicts.
 [InputState](DeckCentered/InputState.lua) decides when input is blocked and which of the
-settings window, wheel or Menu gesture cancels the others.
+two wheel paths cancels the other. The settings take no input of their own.
 
 ## Wheels in and out of combat
 
@@ -158,31 +154,39 @@ Extensions should be isolated from one another where practical. In particular,
 an error in an extension's settings callbacks should not make unrelated
 settings inaccessible. WoW runtime restrictions may limit isolation.
 
-## Shared settings UI
+## Settings pages
 
-[SettingsWindow](DeckCentered/SettingsWindow.lua) builds and lays out the window and keeps
-its state private. [SettingsInput](DeckCentered/SettingsInput.lua) drives it through a small
-view interface. [DeckCentered](DeckCentered/DeckCentered.lua) only starts the modules and
-opens the window from `/dc` and the AddOns launcher.
+The options live in Blizzard's Settings panel: a DeckCentered entry under
+AddOns with a short introduction and one subpage per registered provider.
+Blizzard's panel owns layout, input, scrolling, search and tooltips.
 
-Modules and participating addons should describe ordinary settings
-declaratively. The shared UI renders the controls and handles layout, scrolling,
-focus, controller navigation, contextual prompts, and mouse and keyboard
-interaction. It should remain readable on a small screen.
+- [SettingsRegistry](DeckCentered/SettingsRegistry.lua) validates a whole
+  registration and turns each item into control descriptions: toggle, dropdown,
+  slider or button with `get`, `set`, `default`, `parent` and `enabled`. It
+  protects the provider's callbacks, maps slider values to positions among their
+  steps and keeps the accepted providers in `ns.providers`.
+- [SettingsPages](DeckCentered/SettingsPages.lua) is the only file that calls
+  `Settings`. `ns.CreateSettingsPages` creates the main page and a subpage per
+  provider with proxy settings and native controls, and later providers get
+  theirs through `ns.ProviderAdded`. After a write it calls `NotifyUpdate` on
+  the page's settings one frame later, so that refused values, reset insets and
+  dependencies several levels deep show. `ns.OpenSettings` opens the page unless
+  the player is in combat or the API is missing.
+- [SettingsPages.xml](DeckCentered/SettingsPages.xml) holds the introduction's
+  template, `DeckCenteredSettingsIntroTemplate`.
+- [DeckCentered](DeckCentered/DeckCentered.lua) creates the pages at the core's
+  `ADDON_LOADED` and serves `/dc`.
 
-The initial set of controls should follow real needs, for example headings,
-toggles, and sliders. Each setting needs a label, a value, and a way to update
-it; descriptions, ranges, and defaults apply where appropriate.
+The native calls were checked against
+[Forever's FrameXML](https://github.com/Gethe/wow-ui-source/tree/2b3f09328bec9bc7ccc08aa3a15090d0307d86ac/Interface/AddOns/Blizzard_Settings_Shared);
+[tests/lib/settings_mock.lua](tests/lib/settings_mock.lua) reproduces the
+behavior the presenter depends on.
 
-DeckCentered-owned modules can use shared account-wide storage and defaults.
-Independent addons can retain their own storage and provide getter and setter
-callbacks instead. Reset behavior and the ownership of defaults must be
-explicit for each setting. A participating addon should not have to migrate
-its data into DeckCentered to appear in the settings UI.
-
-The host supports toggles and provider-declared screen placement. Custom
-controls and additional field types need concrete use cases before they
-become part of the interface.
+Modules and participating addons describe their settings declaratively. They
+keep their own storage and provide getter and setter callbacks, so a
+participating addon does not have to move its data into DeckCentered. Custom
+controls and additional field types need concrete use cases before they become
+part of the interface.
 
 ## Packaging and implementation
 

@@ -20,9 +20,11 @@ When a new reusable controller UI design pattern emerges, propose its behavior, 
 
 ## DeckCentered takes precedence
 
-Keep `/dc` local: observe native focus to yield input only. Never register settings with Blizzard's focus stack through `FrameShown`, `FrameHidden` or equivalent paths. Use temporary addon-owned bindings only while eligible; release them on interruption or close. A native focus-cycle glyph would promise an unavailable action. Pass `focusActionUsable = false` to the hint selector unless an actual usable focus route exists. Menu double tap opens settings; it does not refocus an open window.
+Settings are pages in Blizzard's Settings panel: use its registration functions, take no controller input for them and never touch the panel's frames or focus; see the [settings navigation spec](../../../openspec/specs/settings-navigation/spec.md).
 
-Keep passive overlays out of focus navigation. Native Edit Mode owns HUD selection and saving. Check Menu timing, interruption and opt-out behavior against the [settings navigation spec](../../../openspec/specs/settings-navigation/spec.md).
+For addon-owned windows and wheels, observe native focus to yield input only. Never register them with Blizzard's focus stack through `FrameShown`, `FrameHidden` or equivalent paths. Use temporary addon-owned bindings only while eligible; release them on interruption or close. A native focus-cycle glyph would promise an unavailable action. Pass `focusActionUsable = false` to the hint selector unless an actual usable focus route exists.
+
+Keep passive overlays out of focus navigation. Native Edit Mode owns HUD selection and saving.
 
 ## Window hints
 

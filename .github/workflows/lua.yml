@@ -26,4 +26,3 @@ jobs:
           for test in tests/*.lua; do
             lua5.1 "$test"
           done
-          lua5.1 tests/settings_sync.lua cold

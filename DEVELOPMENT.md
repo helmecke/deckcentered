@@ -641,7 +641,7 @@ From the repository root with Windows PowerShell 5.1+, Lua 5.1 (`lua` and
 powershell -NoProfile -File tools/check.ps1
 ```
 
-The script runs `luac -p`, each `tests/*.lua` and `tests/settings_sync.lua cold`
+The script runs `luac -p` and each `tests/*.lua`
 in separate processes at the same time, so tests must not write shared files.
 Then it runs the advisory lint check. It checks all
 manifests in `tools/packages.ps1` and copies their files, including unlisted

@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: DeckCentered
-## Notes: A shared controller wheel and settings window.
+## Notes: A shared controller wheel and settings pages.
 ## IconTexture: Interface\Icons\inv_gizmo_03
 ## Group: DeckCentered
 ## Version: 0.2.0
@@ -11,13 +11,11 @@ ScreenPlacement.lua
 SettingsRegistry.lua
 InputState.lua
 BindingOwner.lua
-SettingsInput.lua
-MenuDoubleTap.lua
 WheelInput.xml
 WheelRing.lua
 Wheel.lua
 SecureWheel.lua
 CustomWheel.lua
-NativeWheelSettings.lua
-SettingsWindow.lua
+SettingsPages.lua
+SettingsPages.xml
 DeckCentered.lua

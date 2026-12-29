@@ -741,11 +741,12 @@ function M.CursorOn() return SmartNavigation.cursorOn end
 -- Whether the cursor shows, as the player sees it.
 function M.CursorShown() return SmartNavigation.Pointer.alpha > 0 end
 
--- A setting row of the module by its label.
+-- A setting control of the module by its label, and what a press on it does.
 function M.Row(label)
-    for _, row in ipairs(M.ns.categories.extensions) do
-        if row.label == label then return row end
-    end
+    return assert(loadfile("tests/lib/settings_rows.lua"))()(M.ns).Find(label)
+end
+function M.Activate(control)
+    return assert(loadfile("tests/lib/settings_rows.lua"))()(M.ns).Activate(control)
 end
 
 return M

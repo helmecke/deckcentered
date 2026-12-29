@@ -20,8 +20,6 @@ for _, path in ipairs({ "DeckCentered/Locales.lua", "DeckCentered/SettingsRegist
     "DeckCentered/WheelRing.lua", "DeckCentered/Wheel.lua", "DeckCentered/SecureWheel.lua", "DeckCentered/CustomWheel.lua" }) do
     assert(loadfile(path))("DeckCentered", ns)
 end
-local settings = false
-ns.AddSurface("window", function() return settings end)
 
 local ring = DeckCenteredSecureRing
 assert(ring.protected)
@@ -246,7 +244,6 @@ mock.SetCombat(false)
 -- Another UI having input refuses the launcher outside combat.
 for _, owner in ipairs({
     function(on) blocker:SetShown(on) end,
-    function(on) settings = on end,
 }) do
     owner(true)
     mock.Tap("PAD3")
@@ -255,7 +252,7 @@ for _, owner in ipairs({
     Closed()
 end
 mock.Tap("PAD3")
-assert(ns.AnySurfaceOpen())
+assert(ring:IsShown())
 ns.ClaimInput("window")
 Closed()
 

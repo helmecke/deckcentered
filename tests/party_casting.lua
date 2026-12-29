@@ -233,16 +233,17 @@ end
 local function Listed(id)
     return DeckPartyHeader:GetAttribute("spell" .. id)
 end
+local function Rows()
+    return assert(loadfile("tests/lib/settings_rows.lua"))()(ns)
+end
 local function Row()
-    for _, row in ipairs(ns.categories.extensions) do
-        if row.source == "DeckCentered: Party" then return row end
-    end
+    return Rows().Find(nil, "DeckCentered: Party")
 end
 
 -- 3.1 and 3.4: active by default, one switch, stored account-wide.
 DeckPartyDB = nil
 World()
-assert(DeckPartyDB.enabled == true and Row() and ns.ReadToggle(Row()) == true)
+assert(DeckPartyDB.enabled == true and Row() and Row().get() == true)
 assert(Row().label == "Party wheel for friendly spells")
 for _, toc in ipairs({ "DeckCentered_Party/DeckCentered_Party.toc" }) do
     local contents = assert(io.open(toc, "r")):read("*a")
@@ -530,31 +531,31 @@ Direct(7)
 
 -- 3.4: off means off, also with its wheel open.
 Opens(1)
-assert(ns.ActivateSetting(Row()))
+assert(Rows().Activate(Row()))
 H.Closed()
 assert(Press(1), "switched off, the spell did not cast")
-assert(ns.ActivateSetting(Row()))
+assert(Rows().Activate(Row()))
 Close()
 mock.SetCombat(true)
 Opens(1)
-assert(ns.ActivateSetting(Row()))
+assert(Rows().Activate(Row()))
 mock.SetCombat(false)
 H.Closed()
 assert(Press(1), "switched off in the fight, the spell did not cast")
-assert(ns.ActivateSetting(Row()))
+assert(Rows().Activate(Row()))
 Close()
 
 -- 3.4: off at once outside combat.
-assert(ns.ActivateSetting(Row()))
-assert(DeckPartyDB.enabled == false and ns.ReadToggle(Row()) == false)
+assert(Rows().Activate(Row()))
+assert(DeckPartyDB.enabled == false and Row().get() == false)
 Direct(1)
-assert(ns.ActivateSetting(Row()))
+assert(Rows().Activate(Row()))
 Opens(1)
 Close()
 -- In a fight the switch shows off at once and applies when it ends.
 mock.SetCombat(true)
-assert(ns.ActivateSetting(Row()))
-assert(ns.ReadToggle(Row()) == false)
+assert(Rows().Activate(Row()))
+assert(Row().get() == false)
 Opens(1)
 Casts(2061)
 mock.SetCombat(false)
@@ -562,10 +563,10 @@ Direct(1)
 -- After a reload, also on another character, it stays off; then on again.
 World()
 Put(1, "spell", 2061)
-assert(DeckPartyDB.enabled == false and ns.ReadToggle(Row()) == false)
+assert(DeckPartyDB.enabled == false and Row().get() == false)
 Direct(1)
 mock.SetCombat(true)
-assert(ns.ActivateSetting(Row()))
+assert(Rows().Activate(Row()))
 Direct(1)
 mock.SetCombat(false)
 Opens(1)

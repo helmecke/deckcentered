@@ -625,7 +625,7 @@ ring:HookScript("OnAttributeChanged", function(_, name)
     end
 end)
 
-ns.AddSurface("securewheel", function() return ring:IsShown() end, Lose)
+ns.AddSurface("securewheel", Lose)
 
 -- Blizzard's wheel, a menu, a dialog or native focus takes the input.
 EventRegistry:RegisterCallback("Gamepad.ShowMainMenu", function() Lose() end, ring)
@@ -636,7 +636,7 @@ end, ring)
 ns.HookBlockers("OnShow", function() Lose() end)
 
 -- What the snippets cannot ask for: the buttons' keys and indices, the Menu
--- keys (looked up as MenuDoubleTap.lua does) and the right stick's index.
+-- keys and the right stick's index.
 local function RefreshPad()
     if InCombatLockdown() then return end
     local context = Enum.BindingContext.GamepadModeInGameCore

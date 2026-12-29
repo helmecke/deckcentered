@@ -1,0 +1,16 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+    <!-- The introduction on the DeckCentered settings page. The list takes the height from here. -->
+    <Frame name="DeckCenteredSettingsIntroTemplate" mixin="DeckCenteredSettingsIntroMixin" virtual="true">
+        <Size y="90"/>
+        <Layers>
+            <Layer level="ARTWORK">
+                <FontString parentKey="Text" inherits="GameFontHighlight" justifyH="LEFT" justifyV="TOP">
+                    <Anchors>
+                        <Anchor point="TOPLEFT" x="7" y="-8"/>
+                        <Anchor point="BOTTOMRIGHT" x="-20"/>
+                    </Anchors>
+                </FontString>
+            </Layer>
+        </Layers>
+    </Frame>
+</Ui>

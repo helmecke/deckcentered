@@ -177,7 +177,7 @@ function ns.CancelWheel()
     binder.Release()
 end
 
-ns.AddSurface("wheel", ns.WheelIsOpen, ns.CancelWheel)
+ns.AddSurface("wheel", ns.CancelWheel)
 
 local function ReadStick(state, index)
     return state and state.sticks and state.sticks[index]

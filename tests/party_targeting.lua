@@ -126,7 +126,7 @@ M.Event("GROUP_ROSTER_UPDATE")
 M.Event("GROUP_ROSTER_UPDATE")
 local row = M.Row("Classic party frames")
 local inputs = {
-    switch = { function() M.ns.ActivateSetting(row) end, function() M.ns.ActivateSetting(row) end },
+    switch = { function() M.Activate(row) end, function() M.Activate(row) end },
     gamepad = { function() M.gamepad = false M.Event("INPUT_DEVICE_INTERFACE_TRANSITION") end,
         function() M.gamepad = true M.Event("INPUT_DEVICE_INTERFACE_TRANSITION") end },
     editMode = { function() M.EditMode(true) end, function() M.EditMode(false) end },
@@ -171,7 +171,7 @@ for name, input in pairs(inputs) do
 end
 -- The layout switched during a fight.
 M.combat = true
-M.ns.ActivateSetting(M.Row("Party frames in a column"))
+M.Activate(M.Row("Party frames in a column"))
 assert(DeckPartyFrame2.points[1][4] == 642)
 M.combat = false
 M.Event("PLAYER_REGEN_ENABLED")
@@ -304,7 +304,7 @@ assert(Classic())
 -- An open session keeps Blizzard's cached grid, cursor attachment and latched
 -- hover mode, so every change waits until it closes.
 local function Activate(world, label)
-    world.ns.ActivateSetting(world.Row(label))
+    world.Activate(world.Row(label))
     world.Timers()
 end
 -- The cursor stands on a helper that covers the member's classic frame.
