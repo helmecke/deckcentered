@@ -4,11 +4,17 @@ local text = {
     showClock = "Show clock",
     twelveHour = "12-hour format",
     clock = "Clock",
+    showClockHelp = "Shows the server time on the screen. /deckclock switches it too.",
+    twelveHourHelp = "Shows the time with AM and PM instead of counting to 24.",
+    clockHelp = "Where the clock appears on the screen.",
 }
 if GetLocale() == "deDE" then
     text.showClock = "Uhr anzeigen"
     text.twelveHour = "12-Stunden-Format"
     text.clock = "Uhr"
+    text.showClockHelp = "Zeigt die Serverzeit auf dem Bildschirm. Auch /deckclock schaltet sie um."
+    text.twelveHourHelp = "Zeigt die Zeit mit AM und PM statt im 24-Stunden-Format."
+    text.clockHelp = "Wo die Uhr auf dem Bildschirm erscheint."
 end
 
 local clock = CreateFrame("Frame", nil, UIParent)
@@ -74,6 +80,8 @@ local function RegisterSettings()
                 type = "toggle",
                 category = "display",
                 label = text.showClock,
+                tooltip = text.showClockHelp,
+                default = true,
                 get = function() return DeckClockDB.visible end,
                 set = SetVisible,
             },
@@ -82,6 +90,9 @@ local function RegisterSettings()
                 type = "toggle",
                 category = "display",
                 label = text.twelveHour,
+                tooltip = text.twelveHourHelp,
+                default = false,
+                parent = "visible",
                 get = function() return DeckClockDB.twelveHour end,
                 set = function(value)
                     DeckClockDB.twelveHour = value
@@ -96,6 +107,8 @@ local function RegisterSettings()
             type = "placement",
             category = "display",
             label = text.clock,
+            tooltip = text.clockHelp,
+            parent = "visible",
             defaults = defaults,
             editable = { anchor = true, x = true, y = true },
             get = function() return DeckClockDB.placement end,

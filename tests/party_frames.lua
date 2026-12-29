@@ -56,7 +56,7 @@ for _, region in ipairs(Frame(1).children or {}) do
 end
 
 -- Settings rows.
-for _, label in ipairs({ "Classic party frames", "Party frames in a column",
+for _, label in ipairs({ "Classic party frames", "Party frame layout", "Party frame buffs and debuffs",
     "Party row \226\128\148 Horizontal offset", "Party row \226\128\148 Vertical offset",
     "Party row \226\128\148 Reset placement", "Party column \226\128\148 Horizontal offset",
     "Party column \226\128\148 Vertical offset", "Party column \226\128\148 Reset placement" }) do
@@ -122,7 +122,7 @@ assert(M.Activate(M.Row("Party row \226\128\148 Horizontal offset")))
 assert(DeckPartyFramesDB.row.x == 8 and DeckPartyFramesDB.row.y == 220)
 Party(M, 3)
 assert(At(1) == 464)
-assert(M.Activate(M.Row("Party frames in a column")))
+assert(M.Activate(M.Row("Party frame layout")))
 assert(DeckPartyFramesDB.vertical)
 Positions({ 24, 220 }, { 24, 277 }, { 24, 334 })
 assert(M.Activate(M.Row("Party column \226\128\148 Vertical offset")))
@@ -157,7 +157,7 @@ M.combat = true
 M.units.party3 = nil
 M.Roster()
 assert(Count() == 2 and At(1) == 456, "the gap stays in combat")
-M.Activate(M.Row("Party frames in a column"))
+M.Activate(M.Row("Party frame layout"))
 M.Event("DISPLAY_SIZE_CHANGED")
 assert(At(1) == 456 and #M.errors == 0)
 M.Join("party3")
@@ -199,6 +199,38 @@ assert(Count() == 2)
 M.combat, M.raid = true, true
 M.Roster()
 assert(Count() == 0, "the state driver hides them in a fight too")
+
+-- The registered items: explanations, defaults and what depends on what.
+M = World()
+local enabled, layout = M.Row("Classic party frames"), M.Row("Party frame layout")
+local auras = M.Row("Party frame buffs and debuffs")
+assert(enabled.default == true and auras.default == true and auras.parent == enabled)
+assert(layout.kind == "dropdown" and layout.default == "row" and layout.get() == "row" and layout.parent == enabled)
+assert(layout.options[1].value == "row" and layout.options[1].label == "Row"
+    and layout.options[2].value == "column" and layout.options[2].label == "Column")
+for _, control in ipairs(M.ns.providers[1].controls) do
+    assert(control.tooltip and control.tooltip ~= "", control.label)
+end
+local row, column = M.Row("Party row \226\128\148 Vertical offset"), M.Row("Party column \226\128\148 Vertical offset")
+assert(row.parent == layout and column.parent == layout and row.enabled() and not column.enabled())
+layout.set("column")
+assert(DeckPartyFramesDB.vertical == true and column.enabled() and not row.enabled())
+enabled.set(false)
+assert(not auras.enabled() and not layout.enabled() and not column.enabled() and not row.enabled())
+assert(DeckPartyFramesDB.vertical == true and DeckPartyFramesDB.auras == true, "values are kept")
+
+-- A column saved by the former switch stays a column.
+M = World(nil, { vertical = true })
+assert(M.Row("Party frame layout").get() == "column" and DeckPartyFramesDB.vertical == true)
+Party(M, 2)
+Positions({ 24, 220 }, { 24, 277 })
+
+-- A core without sliders and dropdowns keeps the switch.
+M = World({ noControls = true }, { vertical = true })
+local column_switch = M.Row("Party frames in a column")
+assert(column_switch.kind == "toggle" and column_switch.get() == true and not M.Row("Party frame layout"))
+assert(M.Row("Party column \226\128\148 Vertical offset").parent == nil and #M.ns.providers[1].controls == 9)
+assert(M.Activate(column_switch) and DeckPartyFramesDB.vertical == false)
 
 -- An older core takes the switches and keeps default offsets.
 M = World({ oldCore = true })
@@ -301,21 +333,21 @@ M.Auras("party1", { Mine(1), Mine(3) })
 Placed(1, 1, 619, 275)
 Placed(1, 3, 641, 275)
 -- A layout switch moves them with their frames.
-M.Activate(M.Row("Party frames in a column"))
+M.Activate(M.Row("Party frame layout"))
 Placed(1, 1, 148, 225)
 Placed(1, 3, 170, 225)
-M.Activate(M.Row("Party frames in a column"))
+M.Activate(M.Row("Party frame layout"))
 Placed(1, 1, 619, 275)
 -- In combat or with party targeting open the icons wait as the frames do.
 M.combat = true
-M.Activate(M.Row("Party frames in a column"))
+M.Activate(M.Row("Party frame layout"))
 Placed(1, 1, 619, 275)
 M.combat = false
 M.Event("PLAYER_REGEN_ENABLED")
 Placed(1, 1, 148, 225)
 M.Sort({ "player", "party1" })
 M.Targeting("player")
-M.Activate(M.Row("Party frames in a column"))
+M.Activate(M.Row("Party frame layout"))
 M.Timers()
 Placed(1, 1, 148, 225)
 M.Targeting(nil)
@@ -388,6 +420,7 @@ assert(M.Activate(M.Row("Party frame buffs and debuffs")))
 assert(Count() == 2 and #M.containers == 0 and #M.errors == 0)
 
 M = World({ before = function() function GetLocale() return "deDE" end end })
-assert(M.Row("Party frames in a column") == nil and #M.ns.providers[1].controls == 9)
+assert(M.Row("Party frame layout") == nil and #M.ns.providers[1].controls == 9)
+assert(M.Row("Anordnung der Gruppenfenster").options[2].label == "Spalte")
 assert(M.Row("Stärkungs- und Schwächungszauber der Gruppe"))
 print("party frames: settings, contents, secret values and layout: ok")

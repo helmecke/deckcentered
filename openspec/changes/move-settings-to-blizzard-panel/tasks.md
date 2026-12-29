@@ -18,10 +18,10 @@
 
 ## 4. Modules and example
 
-- [ ] 4.1 Give Party, Tooltip and Party Frames explanations in English and German, defaults and dependencies, and make the party frame layout a Row/Column dropdown over the saved boolean; verify `tests/party_casting.lua`, `tests/world_tooltips.lua` and `tests/party_frames.lua` cover the registered items, a saved column and an older core without `supportsControls`
-- [ ] 4.2 Give DeckClock explanations, defaults and dependencies without making it need DeckCentered; verify its tests cover both load orders, standalone use and an older host
-- [ ] 4.3 Update `README.md` and the module READMEs to the new path and name the removed shortcuts; verify a search finds no mention of the old window, tabs or double tap in player documentation
-- [ ] 4.4 Update the settings provider contract in `DEVELOPMENT.md` with the new types, fields and `supportsControls`; verify its example registers successfully in `tests/settings_registry.lua`
+- [x] 4.1 Give Party, Tooltip and Party Frames explanations in English and German, defaults and dependencies, and make the party frame layout a Row/Column dropdown over the saved boolean; verify `tests/party_casting.lua`, `tests/world_tooltips.lua` and `tests/party_frames.lua` cover the registered items, a saved column and an older core without `supportsControls`
+- [x] 4.2 Give DeckClock explanations, defaults and dependencies without making it need DeckCentered; verify its tests cover both load orders, standalone use and an older host
+- [x] 4.3 Update `README.md` and the module READMEs to the new path and name the removed shortcuts; verify a search finds no mention of the old window, tabs or double tap in player documentation
+- [x] 4.4 Update the settings provider contract in `DEVELOPMENT.md` with the new types, fields and `supportsControls`; verify its example registers successfully in `tests/settings_registry.lua`
 
 ## 5. Integration
 

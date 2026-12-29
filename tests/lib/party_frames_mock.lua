@@ -487,7 +487,9 @@ function M.Load(options)
     M.Blizzard()
     assert(loadfile("DeckCentered/Locales.lua"))("DeckCentered", ns)
     assert(loadfile("DeckCentered/SettingsRegistry.lua"))("DeckCentered", ns)
-    if options.oldCore then DeckCentered.supportsOffset = nil end
+    if options.oldCore then DeckCentered.supportsOffset, DeckCentered.supportsControls = nil, nil end
+    -- The release before sliders and dropdowns.
+    if options.noControls then DeckCentered.supportsControls = nil end
     function geterrorhandler() return function(err) M.errors[#M.errors + 1] = err end end
     M.ns = ns
     if options.before then options.before() end

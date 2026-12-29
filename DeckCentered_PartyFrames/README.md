@@ -16,9 +16,9 @@ Party targeting with the D-pad works as before. In the row you move with left an
 ## How to use the addon
 
 1. Copy the `DeckCentered` and `DeckCentered_PartyFrames` folders to `World of Warcraft/_forever_/Interface/AddOns/` and start the game. The module is on by default.
-2. Open `/dc` → **Extensions** to switch **Classic party frames** off for all your characters, or to choose **Party frames in a column**.
+2. Type `/dc` and select the **DeckCentered: Party Frames** subpage. Switch **Classic party frames** off for all your characters, or set **Party frame layout** to **Row** or **Column**.
 3. Switch **Party frame buffs and debuffs** off to show no icons. It applies at once, also in combat, and the frames stay.
-4. Move the row and the column with their **Horizontal offset** and **Vertical offset** rows. Each press moves one step further and wraps around; **Reset placement** returns the default.
+4. Move the chosen layout with its **Horizontal offset** and **Vertical offset** sliders; **Reset placement** returns the default. The other layout's position and, with the frames off, all other options are greyed out.
 
 ## Limits
 

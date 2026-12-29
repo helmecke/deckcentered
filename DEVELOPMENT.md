@@ -5,8 +5,9 @@
 An independent addon can register settings without a core edit. Our own
 modules use the same contract but require DeckCentered, so they declare
 `## Dependencies: DeckCentered` and register without the fallbacks below. The provider
-owns defaults, account-wide storage and behavior. DeckCentered owns layout,
-source labels, focus and input. Version 1 is experimental.
+owns defaults, account-wide storage and behavior. DeckCentered shows each
+provider on its own subpage of the game's Settings panel, which owns layout,
+input and search. Version 1 is experimental.
 
 Follow [DeckClock's TOC](examples/DeckClock/DeckClock.toc) and
 [loader](examples/DeckClock/DeckClock.lua):
@@ -18,23 +19,68 @@ Follow [DeckClock's TOC](examples/DeckClock/DeckClock.toc) and
    Also handle DeckCentered loading later: DeckClock defers the attempt with
    `C_Timer.After(0, RegisterSettings)` after DeckCentered's `ADDON_LOADED`.
    Stop retrying after success.
-3. Pass `version = 1`, a unique provider `id`, a nonblank display `name` and
-   `settings`, a nonempty dense array starting at 1. Each row needs a unique
-   `id` within the provider, `type` (`"toggle"`, `"placement"` or `"offset"`), nonblank `label` and `category`,
-   and functions `get()` and `set(value)`. Both kinds of ID must match
-   `^[%w_%-]+$` (letters, digits, underscore or hyphen).
+3. Pass `version = 1`, a unique provider `id`, a nonblank display `name`, which
+   titles the subpage, and `settings`, a nonempty dense array starting at 1.
+   Each item needs a unique `id` within the provider, a `type`, a nonblank
+   `label` and `category`, and functions `get()` and `set(value)`. Both kinds of
+   ID must match `^[%w_%-]+$` (letters, digits, underscore or hyphen).
 
-`"display"` selects Display; every other valid category goes to Extensions.
-The [registry](DeckCentered/SettingsRegistry.lua) returns `true` on success, including
-late registrations while the window is open. Invalid or duplicate submissions
-return `false, reason` without adding any rows.
+The types are `"toggle"`, `"dropdown"`, `"slider"`,
+[`"placement"`](#screen-placement) and [`"offset"`](#screen-offsets). Items
+appear in registration order. `category` is required for older hosts and does
+not affect where an item appears.
 
-For toggles, `get()` must return a boolean. On activation the host calls `set` with the
-inverse value, then reads back the provider's value. Apply and save the change
-in `set`; its return value is ignored. A thrown callback error or nonboolean
-read marks that row as erroneous. Thrown errors also go to WoW's error handler:
-every time when changing a setting, once per row when reading it. Reopening the
-category reads external changes, such as `/deckclock`, from the same storage.
+```lua
+local spec = { version = 1, id = "MyAddon", name = "My Addon", settings = {
+    { id = "enabled", type = "toggle", category = "extensions", label = "Show meter",
+        tooltip = "Shows the meter near your unit frame.", default = true,
+        get = function() return MyAddonDB.enabled end,
+        set = function(value) MyAddonDB.enabled = value end },
+} }
+-- Sliders and dropdowns need a host that knows them.
+if DeckCentered and DeckCentered.supportsControls then
+    spec.settings[#spec.settings + 1] = { id = "style", type = "dropdown", category = "extensions",
+        label = "Style", default = "bar", parent = "enabled",
+        options = { { value = "bar", label = "Bar" }, { value = "number", label = "Number" } },
+        get = function() return MyAddonDB.style end,
+        set = function(value) MyAddonDB.style = value end }
+    spec.settings[#spec.settings + 1] = { id = "width", type = "slider", category = "extensions",
+        label = "Bar width", min = 50, max = 200, step = 10, default = 100,
+        format = function(value) return value .. " px" end,
+        parent = "style", parentValue = "bar",
+        get = function() return MyAddonDB.width end,
+        set = function(value) MyAddonDB.width = value end }
+end
+if DeckCentered and DeckCentered.RegisterSettings then DeckCentered:RegisterSettings(spec) end
+```
+
+A `"toggle"` reads and writes a boolean. A `"dropdown"` needs a nonempty ordered
+`options` list, each option with a nonblank `label` and a unique `value`; all
+values are strings or all are finite numbers. A `"slider"` needs finite `min`,
+`max` and `step`, with `min` below `max`, a positive `step` and a whole number of
+steps between them; `format(value)` may return the text beside it. Sliders and
+dropdowns exist only when `DeckCentered.supportsControls == true`; an older host
+rejects the whole contribution that contains one.
+
+Any item may give a nonblank `tooltip`. A toggle, slider or dropdown may give a
+`default` that is valid for its type; the panel's Defaults button restores only
+options with a default (placements and offsets have theirs). `parent` names an
+earlier toggle or dropdown of the same provider: the item is indented and only
+changeable while that toggle is on, or that dropdown has the value given as
+`parentValue`, and the parent is changeable itself. Older hosts ignore
+`tooltip`, `default`, `parent` and `parentValue`.
+
+The [registry](DeckCentered/SettingsRegistry.lua) returns `true` on success,
+also for registrations after Settings has been opened. Invalid or duplicate
+submissions return `false, reason` without adding anything.
+
+The host calls `set` with the player's choice, then shows what `get()` returns,
+so a setter may refuse a value by leaving it unchanged. Apply and save the
+change in `set`; its return value is ignored. A thrown callback error or a value
+of the wrong type from `get` greys the option out and says so in its tooltip.
+Thrown errors also go to WoW's error handler: every time when changing a
+setting, once per option when reading it. Reopening the subpage reads external
+changes, such as `/deckclock`, from the same storage.
 
 ### Screen placement
 
@@ -49,13 +95,14 @@ field. Anchors use the nine WoW `FramePoint` names, such as `TOPRIGHT` and
 which the settings display calls `px`.
 
 `get()` reads the provider's override table (`anchor`, `x`, `y`), or `nil`
-for defaults. On activation the host reads and updates the setting through
-`set(overrides)`; on reset it calls `set(nil)`. Apply and save the value
-account-wide. The anchor row cycles all nine anchors and restores both
-provider-default distances on each change. Inset rows cycle 0, 8, 16, 24, 32,
-48, 64, 96, 128, 192 and 256 px and show **Centered** without applying changes
-on centered axes. Keep your getter and setter usable regardless of whether
-the element is currently visible.
+for defaults. The host shows an anchor dropdown, an inset slider per editable
+axis and a reset button. It writes changes through `set(overrides)`, and calls
+`set(nil)` on reset or when the result equals your defaults. Apply and save the
+value account-wide. Choosing another anchor restores both provider-default
+distances. Inset sliders step through 0, 8, 16, 24, 32, 48, 64, 96, 128, 192
+and 256 px and your default, and are greyed out as **Centered** on centered
+axes. A saved value between two steps is shown as it is. Keep your getter and
+setter usable regardless of whether the element is currently visible.
 
 The [placement helper](DeckCentered/ScreenPlacement.lua) resolves preferences
 and applies one same-point anchor to an addon-owned, unrestricted frame.
@@ -162,12 +209,12 @@ contribution that contains one.
 
 Provide `defaults = { x = 0, y = 220 }`, both finite and possibly negative.
 `get()` returns your override table (`x`, `y`) or `nil` for defaults. The host
-shows a horizontal, a vertical and a reset row. Activating a value row calls
-`set` with both values, the activated one raised to the next larger step of
-0, 8, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384 and 512 and their negatives,
-wrapping from 512 to -512. The reset row calls `set(nil)`. Values are UIParent
-units, shown as `px`. Fit them to the screen yourself without changing what is
-saved.
+shows a horizontal slider, a vertical slider and a reset button. The sliders
+step through 0, 8, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384 and 512, their
+negatives and your default, without wrapping. Moving one calls `set` with both
+values, or `set(nil)` when both equal the defaults; the button calls `set(nil)`.
+Values are UIParent units, shown as `px`. Fit them to the screen yourself
+without changing what is saved.
 
 ## Party frames: verified names
 
@@ -507,7 +554,7 @@ methods the combat-safe wheels rely on.
   the secure launcher with override bindings, refreshed outside combat.
 - The index lists `SetOverrideBindingClick`, `GetBindingAction`,
   `GetBindingKey`, `ClearOverrideBindings`, `RegisterAttributeDriver`, and
-  `InCombatLockdown` as runtime globals. The wheel and settings window share
+  `InCombatLockdown` as runtime globals. The wheels share
   `BindingOwner.lua`'s secure state driver to clear overrides at combat entry;
   `Blizzard_RestrictedAddOnEnvironment/SecureStateDriver.lua:8` and
   `RestrictedFrames.lua:537–562` contain the matching source.

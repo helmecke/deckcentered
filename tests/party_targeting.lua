@@ -171,7 +171,7 @@ for name, input in pairs(inputs) do
 end
 -- The layout switched during a fight.
 M.combat = true
-M.Activate(M.Row("Party frames in a column"))
+M.Activate(M.Row("Party frame layout"))
 assert(DeckPartyFrame2.points[1][4] == 642)
 M.combat = false
 M.Event("PLAYER_REGEN_ENABLED")
@@ -333,7 +333,7 @@ end
 M = World()
 Party(M, 3)
 RowSession(M)
-Activate(M, "Party frames in a column")
+Activate(M, "Party frame layout")
 StillRow(M, "switched during targeting")
 M.Targeting(nil)
 NowColumn(M)
@@ -343,7 +343,7 @@ M = World()
 Party(M, 3)
 RowSession(M)
 M.combat = true
-Activate(M, "Party frames in a column")
+Activate(M, "Party frame layout")
 M.combat = false
 M.Event("PLAYER_REGEN_ENABLED")
 StillRow(M, "combat ended during targeting")
@@ -354,7 +354,7 @@ NowColumn(M)
 M = World()
 Party(M, 3)
 RowSession(M)
-Activate(M, "Party frames in a column")
+Activate(M, "Party frame layout")
 M.combat = true
 M.Targeting(nil)
 assert(DeckPartyFrame2.points[1][4] == 580)

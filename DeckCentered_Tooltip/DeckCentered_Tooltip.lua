@@ -5,7 +5,14 @@ local NAME = "DeckCentered: Tooltip"
 
 ns.placementDefaults = { anchor = "TOP", x = 0, y = 80 }
 
-local label = GetLocale() == "deDE" and "Karte für Welt-Tooltips anzeigen" or "Show world tooltip card"
+local de = GetLocale() == "deDE"
+local label = de and "Karte für Welt-Tooltips anzeigen" or "Show world tooltip card"
+local help = de and "Zeigt Einheiten und Objekte, die du in der Welt betrachtest, auf einer gut lesbaren Karte. "
+    .. "Ausgeschaltet erscheint der Tooltip des Spiels."
+    or "Shows the units and objects you inspect in the world on a readable card. "
+    .. "Switched off, the game shows its own tooltip."
+local placementHelp = de and "Wo die Karte auf dem Bildschirm erscheint."
+    or "Where the card appears on the screen."
 local initialized = false
 
 local function Refresh()
@@ -23,6 +30,8 @@ local function RegisterSettings()
                 type = "toggle",
                 category = "display",
                 label = label,
+                tooltip = help,
+                default = true,
                 get = function() return DeckTooltipDB.enabled end,
                 set = function(enabled)
                     DeckTooltipDB.enabled = enabled
@@ -34,6 +43,8 @@ local function RegisterSettings()
                 type = "placement",
                 category = "display",
                 label = NAME,
+                tooltip = placementHelp,
+                parent = "enabled",
                 defaults = ns.placementDefaults,
                 editable = { anchor = true, x = true, y = true },
                 get = function() return DeckTooltipDB.placement end,

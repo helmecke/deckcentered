@@ -600,4 +600,12 @@ for _, older in ipairs({
     Direct(1)
 end
 
+-- The registered switch, in English and German.
+World()
+assert(Row().label == "Party wheel for friendly spells" and Row().default == true)
+assert(Row().tooltip:find("choose a party member", 1, true))
+-- The host sets the locale when it loads; the module reads it as it loads.
+World({ before = function() function GetLocale() return "deDE" end end })
+assert(Row().label == "Gruppenrad für Hilfszauber" and Row().tooltip:find("Gruppenmitglieds", 1, true))
+
 io.write("party casting: ok\n")

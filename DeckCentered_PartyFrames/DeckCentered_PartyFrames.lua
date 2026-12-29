@@ -8,6 +8,23 @@ local text = {
     enabled = de and "Klassische Gruppenfenster" or "Classic party frames",
     vertical = de and "Gruppenfenster untereinander" or "Party frames in a column",
     auras = de and "Stärkungs- und Schwächungszauber der Gruppe" or "Party frame buffs and debuffs",
+    layout = de and "Anordnung der Gruppenfenster" or "Party frame layout",
+    asRow = de and "Reihe" or "Row",
+    asColumn = de and "Spalte" or "Column",
+    enabledHelp = de and "Klassische Fenster mit Porträt für deine Gruppe, solange die Controller-Oberfläche "
+        .. "aktiv ist, anstelle von Blizzards Kompaktfenstern."
+        or "Classic portrait frames for your party while the Gamepad UI is on, in place of Blizzard's "
+        .. "compact ones.",
+    verticalHelp = de and "Stellt die Fenster als Spalte unten links auf statt als Reihe unten in der Mitte."
+        or "Stacks the frames in a column at the bottom left instead of a row at the bottom center.",
+    layoutHelp = de and "Eine Reihe unten in der Mitte oder eine Spalte unten links."
+        or "A row at the bottom center or a column at the bottom left.",
+    aurasHelp = de and "Zeigt Symbole für Stärkungs- und Schwächungszauber an jedem Gruppenfenster."
+        or "Shows buff and debuff icons at each party frame.",
+    rowHelp = de and "Verschiebt die Reihe von ihrem Platz unten in der Mitte."
+        or "Moves the row from its place at the bottom center.",
+    columnHelp = de and "Verschiebt die Spalte von ihrem Platz unten links."
+        or "Moves the column from its place at the bottom left.",
     row = de and "Gruppenreihe" or "Party row",
     column = de and "Gruppenspalte" or "Party column",
     dead = de and "Tot" or "Dead",
@@ -269,27 +286,45 @@ local function OnEvent(_, event, unit)
 end
 
 local function Register()
-    local function Toggle(id, label, key)
-        return { id = id, type = "toggle", category = "extensions", label = label,
-            get = function() return db[key] end,
-            set = function(value)
-                db[key] = value
-                Update()
-            end }
+    -- An older DeckCentered ignores the new fields of a switch.
+    local function Toggle(id, label, help, default, set)
+        return { id = id, type = "toggle", category = "extensions", label = label, tooltip = help,
+            default = default, get = function() return db[id] end, set = set }
     end
-    local settings = { Toggle("enabled", text.enabled, "enabled"), Toggle("vertical", text.vertical, "vertical"),
-        -- Applies at once: nothing here waits for combat or targeting.
-        { id = "auras", type = "toggle", category = "extensions", label = text.auras,
-            get = function() return db.auras end,
-            set = function(value)
-                db.auras = value
-                ns.Auras.SetShown(value)
-            end } }
+    local function Save(key, value)
+        db[key] = value
+        Update()
+    end
+    local settings = { Toggle("enabled", text.enabled, text.enabledHelp, true,
+        function(value) Save("enabled", value) end) }
+
+    local controls = DeckCentered.supportsControls
+    if controls then
+        -- The saved value stays the former switch's boolean.
+        settings[#settings + 1] = { id = "layout", type = "dropdown", category = "extensions",
+            label = text.layout, tooltip = text.layoutHelp, default = "row", parent = "enabled",
+            options = { { value = "row", label = text.asRow }, { value = "column", label = text.asColumn } },
+            get = function() return db.vertical and "column" or "row" end,
+            set = function(value) Save("vertical", value == "column") end }
+    else
+        settings[#settings + 1] = Toggle("vertical", text.vertical, text.verticalHelp, false,
+            function(value) Save("vertical", value) end)
+    end
+
+    -- Applies at once: nothing here waits for combat or targeting.
+    local auras = Toggle("auras", text.auras, text.aurasHelp, true, function(value)
+        db.auras = value
+        ns.Auras.SetShown(value)
+    end)
+    auras.parent = "enabled"
+    settings[#settings + 1] = auras
+
     -- An older DeckCentered rejects a whole registration with offsets in it.
     if DeckCentered.supportsOffset then
         for _, layout in ipairs({ "row", "column" }) do
             settings[#settings + 1] = { id = layout, type = "offset", category = "extensions",
-                label = text[layout], defaults = DEFAULTS[layout],
+                label = text[layout], tooltip = text[layout .. "Help"], defaults = DEFAULTS[layout],
+                parent = controls and "layout" or nil, parentValue = controls and layout or nil,
                 get = function() return db[layout] end,
                 set = function(value)
                     db[layout] = value and { x = value.x, y = value.y }

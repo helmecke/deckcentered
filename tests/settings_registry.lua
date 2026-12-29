@@ -397,3 +397,16 @@ for reason, list in pairs({
 end
 print("declared dependencies: ok")
 
+
+-- DEVELOPMENT.md's example registers as written.
+local document = assert(io.open("DEVELOPMENT.md", "r")):read("*a")
+local contract = assert(document:match("## Settings providers %(v1%)(.*)"), "contract section")
+local example = assert(contract:match("```lua\r?\n(.-)```"), "example")
+local before = #ns.providers
+MyAddonDB = { enabled = true, style = "bar", width = 100 }
+assert(loadstring(example))()
+assert(#ns.providers == before + 1, "the documented example registers")
+local documented = ns.providers[#ns.providers].controls
+assert(#documented == 3, "with sliders and dropdowns")
+for _, control in ipairs(documented) do assert(control.get() ~= nil and control.enabled(), control.key) end
+print("documented example: ok")

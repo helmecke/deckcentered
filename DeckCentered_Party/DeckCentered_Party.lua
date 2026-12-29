@@ -7,6 +7,10 @@ local de = GetLocale() == "deDE"
 local text = {
     title = de and "Gruppe" or "Party",
     toggle = de and "Gruppenrad für Hilfszauber" or "Party wheel for friendly spells",
+    toggleHelp = de and "Ein Hilfszauber auf Blizzards Controller-Leisten öffnet ein Rad zur Wahl des "
+        .. "Gruppenmitglieds, statt sofort zu wirken."
+        or "Pressing a friendly spell on Blizzard's gamepad bars opens a wheel to choose a party member "
+        .. "instead of casting at once.",
 }
 
 -- Spells the range check on the player below cannot be trusted with. One ID
@@ -228,6 +232,8 @@ local function Start()
             type = "toggle",
             category = "extensions",
             label = text.toggle,
+            tooltip = text.toggleHelp,
+            default = true,
             get = function() return DeckPartyDB.enabled end,
             set = function(value)
                 DeckPartyDB.enabled = value

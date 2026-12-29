@@ -1,6 +1,7 @@
 # DeckCentered
 
-DeckCentered adds a shared addon wheel and a controller-friendly settings window to World of Warcraft Forever.
+DeckCentered adds a shared addon wheel to World of Warcraft Forever and a place
+for the options of its modules in the game's own Settings.
 
 It is the core of a small family. Each module has its own folder, requires
 DeckCentered and appears under it in the AddOns list:
@@ -11,9 +12,7 @@ DeckCentered and appears under it in the AddOns list:
 
 ## What it does
 
-- Opens the same settings window from Blizzard’s gamepad wheel, with a Menu double tap, `/dc` or the AddOns settings page.
-- Starts closed with a General side tab. Participating addons contribute switches to Display or Extensions. Each switch shows its source when focused.
-- Lets you change the General switches and close the window with the controller even when no extensions are installed.
+- Gives each module and participating addon its own settings subpage under **AddOns > DeckCentered**, built from the game's own checkboxes, dropdowns and sliders.
 - Opens opted-in addon windows from one alphabetized **Custom** controller wheel, also in combat.
 - Lets addons register their own wheels that work in combat and can cast, use items, run macros or target party members.
 - With the optional [DeckCentered: Party](DeckCentered_Party/README.md), casts a friendly spell from your gamepad bars on a party member with one press and one flick.
@@ -21,27 +20,16 @@ DeckCentered and appears under it in the AddOns list:
 ## How to use the addon
 
 1. Install the `DeckCentered` folder as `.../_forever_/Interface/AddOns/DeckCentered/` and enable it in the AddOns list.
-2. In gamepad mode during normal gameplay, press Menu twice within 350 ms. Release it between presses. You can also type `/dc` or select **Open DeckCentered** under **Settings > AddOns > DeckCentered**.
-3. Under **General**, **Double-tap Menu to open settings** is on by default for all characters on your account. If you turn it off, either launcher in step 2 lets you turn it back on.
-4. Follow the controller hints or click a switch. Shoulder buttons switch between right-side tabs when more than one is available. Use the D-pad or mouse wheel for longer lists. Close with Back, Blizzard's X or Escape.
+2. Outside combat, type `/dc`, or open the game menu, choose **Options** and select **DeckCentered** under **AddOns**. The main page introduces the addon; each installed module has its own subpage below it.
+3. Change options with the game's usual mouse or controller controls. A greyed out option has no effect at the moment, usually because the option it is indented under is off. Its value is kept.
+4. The **Defaults** button of a subpage restores the options that have a default.
 
-### What happens to the game menu?
+In combat `/dc` opens nothing and says so in chat. Closing Settings returns you
+to the game menu.
 
-Open Blizzard’s gamepad wheel, go to the right-hand page and aim at
-**DeckCentered**. Let the stick return to center to open settings.
-The shortcut is available outside combat when the page has room. Turn it
-off in `/dc` → **General** → **Settings shortcut in gamepad wheel**.
-
-A single press reaches WoW immediately, so the radial may appear briefly.
-Holding Menu counts as one press. A double tap leaves an open DeckCentered
-window on its current tab and row.
-
-Combat, dialogs, Edit Mode, another window taking focus or a controller
-disconnect cancel the gesture. If the menu was already open or WoW keeps
-focus, return to gameplay and try two fresh presses.
-
-If you use DeckKit, open `/deckkit` → **Controls** → **Menu** and turn off
-its double-tap switch to avoid opening both addons.
+**Removed shortcuts:** DeckCentered no longer has its own settings window. The
+Menu double tap and the **DeckCentered** entry in Blizzard's gamepad wheel are
+gone with it; use `/dc` or the path above.
 
 ### Use the Custom wheel
 
@@ -119,7 +107,8 @@ again, or **B**, cancels, and another friendly spell switches to that one.
 
 Solo, in a raid, with a party member or their pet already targeted, or with an
 enemy targeted for a spell that can also harm, the press casts as usual. It is
-on by default for all characters; turn it off in `/dc` → **Extensions**.
+on by default for all characters; turn it off on the **DeckCentered: Party**
+subpage (`/dc`).
 
 Do not combine it with ControllerForever's **Open on a Friendly Spell** option:
 both react to the same presses. See [the module's README](DeckCentered_Party/README.md).
@@ -132,7 +121,8 @@ Gamepad UI on, the other party members get Blizzard's portrait frames instead of
 the raid-style ones, in a row near the bottom or, if you choose, a column at the
 bottom left. Each frame also shows your own buffs and the debuffs you can remove
 on that member. Frames and icons are on by default for all characters; their
-switches, the layout and each layout's position are in `/dc` → **Extensions**.
+switches, the layout and each layout's position are on the
+**DeckCentered: Party Frames** subpage.
 
 Party targeting with the D-pad still reaches yourself and pets, though they get
 no frame. See [the module's README](DeckCentered_PartyFrames/README.md) for its
@@ -143,7 +133,7 @@ limits.
 Install `DeckCentered_Tooltip` as a separate
 `Interface/AddOns/DeckCentered_Tooltip` folder beside DeckCentered. Inspecting a
 unit or object in the world shows a card near the top of the screen. Its switch
-and position are in `/dc` → **Display**.
+and position are on the **DeckCentered: Tooltip** subpage.
 
 ## Updating from DeckParty or DeckTooltip
 
@@ -158,26 +148,24 @@ The modules were renamed. With the game closed, delete the old `DeckParty` and
 Install `examples/DeckClock` as a separate `Interface/AddOns/DeckClock` folder.
 Restart the client after adding a folder. With both addons enabled:
 
-1. Open `/dc` outside combat in gamepad mode. Switch to Display. Use the D-pad and confirm to change **12-hour format** and **Show clock**.
-2. Show the clock, then confirm **Clock — Anchor** to cycle its position. Try the horizontal and vertical insets at a corner. An inset has no effect on a centered axis. **Clock — Reset placement** returns the fixed-size clock to top center, 8 px down.
-3. With the window closed, type `/deckclock`. Reopen `/dc` and check that the switch matches the clock.
-4. Choose a nondefault clock position. Close and reopen `/dc`: navigation should still work and the settings window should reopen centered after dragging it. Use `/reload`, reopen Display and check that visibility, format and placement were saved.
-5. With only DeckClock enabled, the chosen placement and `/deckclock` should still work. With only DeckCentered enabled, `/dc` should show General alone.
+1. Type `/dc` outside combat and select the **DeckClock** subpage. Switch **Show clock** and **12-hour format**.
+2. With the clock shown, choose another **Clock — Anchor** and move the insets. An inset is greyed out on a centered axis. **Clock — Reset placement** returns the clock to top center, 8 px down.
+3. Close Settings, type `/deckclock`, reopen the subpage and check that the switch matches the clock.
+4. Use `/reload` and check that visibility, format and placement were saved.
+5. With only DeckClock enabled, the chosen placement and `/deckclock` still work. With only DeckCentered enabled, DeckCentered has no subpages.
 
 ## Questions
 
-In Forever, opening `/dc`, switching tabs with LB/RB, closing and returning to
-normal input, `/deckclock` and persistence after `/reload` have been confirmed.
-D-pad navigation and activation have also been confirmed with both clock switches.
-The revised settings window yields to native gamepad focus instead of joining
-Blizzard's focus stack. The blocked interaction did not recur in the first
-in-game retest after this change.
+In Forever, `/deckclock` and persistence after `/reload` have been confirmed.
+The settings subpages are new and have not yet been tried in the game: they are
+checked against Forever's interface source and simulated tests.
 The manifest targets Forever interface `16001`.
 
 ## For addon authors
 
 Use the [experimental v1 provider contract](DEVELOPMENT.md#settings-providers-v1)
-to add switches or screen placement to `/dc` while keeping your addon's own preferences and behavior.
+to add switches, choices, sliders or screen placement to a settings subpage
+while keeping your addon's own preferences and behavior.
 [DeckClock](examples/DeckClock/DeckClock.lua) is a working example.
 Use the [wheel and window contracts](DEVELOPMENT.md#controller-wheels-v1) for
 an addon-owned controller wheel or to opt a window into Custom.
