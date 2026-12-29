@@ -102,7 +102,9 @@ Install `DeckCentered_Party` as a separate `Interface/AddOns/DeckCentered_Party`
 beside DeckCentered. In a party, pressing a spell on Blizzard's gamepad action
 bars that can go on a party member, such as a heal, buff, dispel or
 resurrection, opens a wheel of the party instead of casting. Aim with the right
-stick and let go to cast it on that member; your target stays. The same press
+stick and let go to cast it on that member; your target stays. Members the spell
+cannot reach are greyed out, and letting go on one casts nothing, with
+[an exception in combat](DeckCentered_Party/README.md#what-it-does). The same press
 again, or **B**, cancels, and another friendly spell switches to that one.
 
 Solo, in a raid, with a party member or their pet already targeted, or with an

@@ -61,6 +61,8 @@ A refusal leaves the wheel open with the aim dropped. Empty and disabled slots o
 
 While that direction is kept, a direction press whose aim (from the stick, or the pressed direction near center) has a cosine below -0.7071 to it, the rule `follow` uses, sets neither `aimed` nor `sticky`, so its release picks nothing. Any other press aims at once and leaves the kept direction in place.
 
+The ignored press's release is an ordinary let-go without an aim, which arms the ring again and would leave `ready` false with the stick still deflected. While a direction is kept, such a let-go sets `ready` to true.
+
 The tick drops the kept direction once it has seen the stick near center (squared length below 0.04) twice in a row, with no direction press between. This check comes before the early return for an unaimed ring. Two sightings, not one: a single tick can sample a spring-back as it crosses center and let its press through. The kept direction is also dropped when the ring opens or closes.
 
 `reach` is a ring attribute written by `cast` from its second argument.
@@ -78,7 +80,7 @@ In combat only this table applies, so a pick it passes goes to the game: a drawn
 
 **2. Reach without spell knowledge in the core.** The Party module maps its spell list to the argument: heal-or-harm spells to `"harm"`, resurrections to `"dead"`, Ritual of Summoning to `"any"`, everything else to nil. Only resurrections are told apart for dead members, so they do not depend on the game calling a dead member assistable. Rejected: a spell list in the core; exempting every dead member, which would let a heal through to a dead member.
 
-**3. State of a share.** Ordinary code reads each share but the player's whose position exists. It is *unreachable* if the check by the table fails (with `UnitCanAssist`, `UnitCanAttack` and `UnitIsDeadOrGhost`), or it is not `UnitIsConnected`, or, unless `reach` is `"any"`, it is not `UnitIsVisible`, has a `UnitPhaseReason` or `IsSpellInRange` is false. A secret or nil answer counts as reachable and alive.
+**3. State of a share.** Ordinary code reads each share but the player's whose position exists. It is *unreachable* if the check by the table fails (with `UnitCanAssist`, `UnitCanAttack` and `UnitIsDeadOrGhost`), or it is not `UnitIsConnected`, or, unless `reach` is `"any"`, it is not `UnitIsVisible`, has a `UnitPhaseReason` or `IsSpellInRange` is false. A secret or nil answer counts as reachable and alive: only a definite answer greys, so under `"dead"` a withheld death state does not grey an unassistable member either.
 
 Unreachable shares are marked `disabled` in `offered`, which `Aim()` already never lights, and drawn grey: desaturated portrait, fill in the existing `GREY`, grey name. The name is added to the confirmed portrait and fill, because a dead member has no fill and an already grey portrait.
 

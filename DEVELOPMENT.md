@@ -456,8 +456,10 @@ differences:
   With no party member there, it does not open.
 - Each share shows a portrait and the name, and fills with the member's class
   color from the hub to the rim as far as their health goes. The aimed share
-  has its inner border lit. A dead member's share is empty, marked "Dead", and can
-  still be picked.
+  has its inner border lit. A dead member's share is empty and marked "Dead".
+- A member the named spell cannot reach is greyed out (portrait, fill and name)
+  and never lit, also while the wheel stays open. See
+  [members out of reach](#members-out-of-reach).
 
 Name the spell through the launcher's `cast` snippet, from your own secure
 code. Get the reference outside combat, after `RegisterWheel` has created the
@@ -477,7 +479,7 @@ if DeckCentered and DeckCentered.RegisterWheel and DeckCentered:RegisterWheel({
 end
 ```
 
-`wheel:RunAttribute("cast", spellID)` opens the wheel for that spell and
+`wheel:RunAttribute("cast", spellID, reach)` opens the wheel for that spell and
 returns `"opened"`. While the wheel is open, the same spell closes it without a
 cast and returns `"closed"`, and another spell stays open for that one, drops
 the aim and returns `"opened"`. It returns nil when the wheel cannot be used,
@@ -486,6 +488,39 @@ such as without a controller or a mapped right stick, and captures nothing.
 the wheel was open for that spell and nil otherwise, so you can ask before your
 own conditions. A pick casts the spell ID, and so that rank, on the member
 without changing the target.
+
+#### Members out of reach
+
+The optional `reach` of `cast` says which members the game can cast the spell
+on. DeckCentered keeps no spell lists, so name it with the spell, also when
+switching:
+
+| `reach` | Targets |
+| --- | --- |
+| nil | Living members the game lets the player help. |
+| `"harm"` | Also living members the player can attack, for spells that heal or harm. |
+| `"dead"` | Also dead and ghost members, for resurrections. |
+| `"any"` | Everyone, at any distance, for spells such as Ritual of Summoning. |
+
+Without a reach, a hostile, unassistable, dead or ghost member is refused. A
+member is greyed if the reach does not include them, or they are offline or,
+except for `"any"`, out of the spell's range, not drawn by the client or in
+another phase. A withheld or missing answer counts as reachable. The player's
+own share is never greyed.
+
+Letting go on a greyed share casts nothing and leaves the wheel open. The next
+aim works at once; until the stick has rested, only an aim more than 135 degrees
+from the refused one is ignored. B and naming the same spell again close the
+wheel.
+
+**In combat**, only the game's own checks (alive, assistable, attackable) can
+refuse a pick: snippets cannot see range, visibility or connection. So for a
+drawn member who is a valid target but out of range, the wheel closes and the
+pick goes to the game, which is expected to answer with its out-of-range error.
+The same happens for a resurrection on a dead member who is not drawn or offline
+and for `"any"` on an offline member. A heal on a member who is not drawn,
+offline or in another phase is refused in combat only because the game is assumed
+to call them unassistable; this is not observed in the client.
 
 An older DeckCentered refuses the `layout = "party"` registration, so test the
 result of `RegisterWheel`. [DeckCentered: Party](DeckCentered_Party/DeckCentered_Party.lua) uses
