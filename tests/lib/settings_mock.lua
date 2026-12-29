@@ -171,6 +171,8 @@ local View = {}
 View.__index = View
 
 function View:Evaluate()
+    -- A checkbox reads its setting here: its data always has an options table.
+    if self.initializer.template == "checkbox" then self.initializer.data.setting:GetValue() end
     self.enabled = self.initializer:EvaluateModifyPredicates()
 end
 function View:Format(value)
@@ -295,11 +297,15 @@ end
 
 -- The list header's Defaults button: settings of the category only, in no
 -- particular order.
-function M.Defaults(category)
+function M.Defaults(category, order)
     M.restoring = true
     local settings = {}
     for _, setting in ipairs(category.settings) do
         table.insert(settings, M.reverse and 1 or #settings + 1, setting)
+    end
+    if order then
+        settings = {}
+        for i, index in ipairs(order) do settings[i] = category.settings[index] end
     end
     for _, setting in ipairs(settings) do setting:SetValueToDefault() end
     M.restoring = false

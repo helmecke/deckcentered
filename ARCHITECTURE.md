@@ -169,7 +169,8 @@ Blizzard's panel owns layout, input, scrolling, search and tooltips.
   `Settings`. `ns.CreateSettingsPages` creates the main page and a subpage per
   provider with proxy settings and native controls, and later providers get
   theirs through `ns.ProviderAdded`. After a write it calls `NotifyUpdate` on
-  the page's settings, on a checkbox only for a change, because checkboxes sound.
+  the page's settings, on a checkbox only for a change since before the write,
+  because checkboxes sound.
   This runs one frame later, so that refused values, reset insets and
   dependencies several levels deep show. `ns.OpenSettings` opens the page unless
   the player is in combat or the API is missing.

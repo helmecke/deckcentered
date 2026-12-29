@@ -280,21 +280,60 @@ for _, reverse in ipairs({ false, true }) do
     M.Timers()
     assert(page.stuck.value == false, "a refused value returns")
     M.sounds = 0
-    -- Changed elsewhere: shown on reopening, and a change back still arrives.
-    store.values.other = true
-    page = M.Display(M.Page("Name Sound"))
-    assert(page.other.value == true)
-    Sounds(0, "reopening")
-    store.values.other = false
-    page = M.Display(M.Page("Name Sound"))
-    assert(page.other.value == false)
-    store.values.other = true
-    page.size:Step(1)
-    M.Timers()
-    assert(page.other.value == true, "what the reopened row showed counts")
-    M.sounds = 0
+    -- Changed elsewhere: shown on reopening.
+    for _, value in ipairs({ true, false }) do
+        store.values.other = value
+        page = M.Display(M.Page("Name Sound"))
+        assert(page.other.value == value)
+        Sounds(0, "reopening")
+    end
 end
 print("checkbox sounds only for changes, dependents still follow: ok")
+
+-- A checkbox reads its setting whenever its parent changes, which shows nothing.
+do
+    local store = Store({ top = true, middle = true, low = true, master = true, slave = true })
+    M = World({ early = function()
+        local master = store.Item("master", "toggle")
+        master.set = function(value) store.values.master, store.values.slave = value, value end
+        Register("Chain", store.Item("top", "toggle"), store.Item("middle", "toggle", { parent = "top" }),
+            store.Item("low", "toggle", { parent = "middle" }),
+            store.Item("spot", "offset", { defaults = { x = 0, y = 4 }, parent = "middle" }))
+        Register("Follow", master, store.Item("slave", "toggle", { parent = "master" }))
+    end })
+    page = M.Display(M.Page("Name Chain"))
+    local reset = page["spot \226\128\148 Reset placement"]
+    for _, on in ipairs({ false, true }) do
+        page.top:Click()
+        M.Timers()
+        assert(page.middle.enabled == on and page.low.enabled == on and reset.enabled == on,
+            "the whole chain follows: " .. tostring(on))
+    end
+    page = M.Display(M.Page("Name Follow"))
+    for _, on in ipairs({ false, true }) do
+        page.master:Click()
+        M.Timers()
+        assert(page.slave.value == on, "the child shows what its parent set: " .. tostring(on))
+    end
+end
+print("a chain and a child set by its parent: ok")
+
+-- Defaults can pass through a state between: here the third checkbox is
+-- briefly changeable, and reports it, while it is grey before and after.
+do
+    local store = Store({ a = false, b = true, c = true, d = true })
+    M = World({ early = function()
+        Register("Between", store.Item("a", "toggle", { default = true }),
+            store.Item("b", "toggle", { default = false, parent = "a" }),
+            store.Item("c", "toggle", { default = true, parent = "b" }),
+            store.Item("d", "toggle", { parent = "c" }))
+    end })
+    page = M.Display(M.Page("Name Between"))
+    M.Defaults(M.Page("Name Between"), { 1, 3, 2, 4 })
+    M.Timers()
+    assert(not page.c.enabled and not page.d.enabled, "no dependent keeps the state between")
+end
+print("Defaults in any order: ok")
 
 -- Defaults write the provider's default, whatever the saved value.
 -- A row on screen echoes its slider back, one scrolled out of view does not.

@@ -45,19 +45,40 @@ local function AddPage(provider)
 
     local rows, initializers, checkboxes = {}, {}, {}
     local scheduled, refreshing = false, false
+    -- What the checkbox rows showed before this frame's first write. A getter
+    -- cannot tell: a row also reads its setting without showing it.
+    local before
+    local function Snapshot()
+        if not before then
+            before = {}
+            for control, box in pairs(checkboxes) do
+                before[control] = { value = box.value(), enabled = control.enabled() }
+            end
+        end
+        -- Defaults write in no set order, so a dependent may have seen a state
+        -- in between: every parent reports again.
+        if Restoring() then
+            for control, box in pairs(checkboxes) do
+                if box.dependents then before[control].enabled = nil end
+            end
+        end
+        return before
+    end
     local function Refresh()
         scheduled, refreshing = false, true
+        local seen = assert(before)
         for _, row in ipairs(rows) do
             -- A checkbox plays its sound whenever it is told its value, so it
             -- hears of a change only. Its dependents re-evaluate on the same
             -- signal, so it also reports that it was greyed out or restored.
-            local shown = checkboxes[row.control]
-            if not shown or shown.value ~= row.value()
-                or (shown.dependents and shown.enabled ~= row.control.enabled()) then
+            local box = checkboxes[row.control]
+            local shown = box and seen[row.control]
+            if not box or shown.value ~= box.value()
+                or (box.dependents and shown.enabled ~= row.control.enabled()) then
                 row.setting:NotifyUpdate()
             end
         end
-        refreshing = false
+        before, refreshing = nil, false
     end
     -- A setting shows the requested value after its setter returns, so the page
     -- reads the providers' values one frame later.
@@ -75,21 +96,12 @@ local function AddPage(provider)
         local initializer
         if control.kind == "button" then
             initializer = CreateSettingsButtonInitializer(control.label, L.resetPlacement, function()
+                Snapshot()
                 control.click()
                 Schedule()
             end, Tooltip, true)
             Settings.RegisterInitializer(category, initializer)
         else
-            -- What the checkbox row last showed.
-            local shown
-            if control.kind == "toggle" then
-                shown = {}
-                checkboxes[control] = shown
-            end
-            local function Show(value)
-                if shown then shown.value, shown.enabled = value, control.enabled() end
-                return value
-            end
             local function Value()
                 local value = control.get()
                 if value == nil then return control.neutral end
@@ -97,22 +109,23 @@ local function AddPage(provider)
             end
             local setting = Settings.RegisterProxySetting(category,
                 "DeckCentered." .. provider.id .. "." .. control.key, control.type, control.label, control.default,
-                -- A row reads its setting before it shows it.
                 function()
                     -- The panel writes a default only over a different value.
                     if control.restore and Restoring() and not control.atDefault() then return -1 end
-                    return Show(Value())
+                    return Value()
                 end,
                 function(value)
                     -- A control repeating what a refresh showed is not a choice.
                     if refreshing then return end
+                    local seen = Snapshot()
                     if control.restore and Restoring() then control.restore() else control.set(value) end
                     -- The row shows the choice, also one the provider refuses.
-                    Show(value)
+                    if checkboxes[control] then seen[control].value = value end
                     Schedule()
                 end)
-            rows[#rows + 1] = { control = control, setting = setting, value = Value }
+            rows[#rows + 1] = { control = control, setting = setting }
             if control.kind == "toggle" then
+                checkboxes[control] = { value = Value }
                 initializer = Settings.CreateCheckbox(category, setting, Tooltip)
             elseif control.kind == "dropdown" then
                 initializer = Settings.CreateDropdown(category, setting, Options(control), Tooltip)
