@@ -57,7 +57,7 @@ end
 
 -- Settings rows.
 for _, label in ipairs({ "Classic party frames", "Party frame layout", "Party frame buffs and debuffs",
-    "Party row \226\128\148 Horizontal offset", "Party row \226\128\148 Vertical offset",
+    "Party frame incoming heals", "Party row \226\128\148 Horizontal offset", "Party row \226\128\148 Vertical offset",
     "Party row \226\128\148 Reset placement", "Party column \226\128\148 Horizontal offset",
     "Party column \226\128\148 Vertical offset", "Party column \226\128\148 Reset placement" }) do
     assert(M.Row(label), label)
@@ -229,7 +229,7 @@ Positions({ 24, 220 }, { 24, 277 })
 M = World({ noControls = true }, { vertical = true })
 local column_switch = M.Row("Party frames in a column")
 assert(column_switch.kind == "toggle" and column_switch.get() == true and not M.Row("Party frame layout"))
-assert(M.Row("Party column \226\128\148 Vertical offset").parent == nil and #M.ns.providers[1].controls == 9)
+assert(M.Row("Party column \226\128\148 Vertical offset").parent == nil and #M.ns.providers[1].controls == 10)
 assert(M.Activate(column_switch) and DeckPartyFramesDB.vertical == false)
 
 -- An older core takes the switches and keeps default offsets.
@@ -507,6 +507,56 @@ for i = 1, 4 do
     assert(button.healMine.barColor[2] == 0.6 and button.healAll.barColor[2] == 0.4, "each its color")
 end
 
+-- The heals' own switch: after the aura switch, on by default, saved, applied
+-- at once even in combat and under open targeting, and greyed out with the
+-- frames off.
+local SWITCH = "Party frame incoming heals"
+-- Whether every heal bar, or none, shows.
+local function Segments(M, shown, why)
+    for i = 1, 4 do
+        assert(Frame(i).healAll.shown == shown and Frame(i).healMine.shown == shown, why)
+        assert(Frame(i).health.shown, why)
+    end
+end
+M = World()
+local switch = M.Row(SWITCH)
+assert(DeckPartyFramesDB.heals == true and switch.default == true and switch.parent == M.Row("Classic party frames"))
+local order = {}
+for index, control in ipairs(M.ns.providers[1].controls) do order[control.label] = index end
+assert(order[SWITCH] == order["Party frame buffs and debuffs"] + 1)
+Party(M, 2)
+Segments(M, true, "on")
+assert(M.Activate(M.Row(SWITCH)))
+assert(DeckPartyFramesDB.heals == false and Count() == 2 and At(1) == 518)
+Segments(M, false, "off")
+Heal(M, "party1", "UNIT_HEAL_PREDICTION", { health = 40, healMine = 20 })
+Segments(M, false, "off stays off through a report")
+assert(Frame(1).health.value == 40)
+M = World(nil, DeckPartyFramesDB)
+Party(M, 2, { health = 40, healMine = 20 })
+assert(DeckPartyFramesDB.heals == false)
+Segments(M, false, "off after a reload")
+assert(M.Activate(M.Row(SWITCH)))
+Segments(M, true, "on again")
+Bars(M, 1, 20, 20) -- a reported heal shows at once
+assert(M.Activate(M.Row("Classic party frames")) and not M.Row(SWITCH).enabled())
+assert(DeckPartyFramesDB.heals == true, "value kept")
+assert(M.Activate(M.Row("Classic party frames")) and M.Row(SWITCH).enabled())
+M.combat = true
+assert(M.Activate(M.Row(SWITCH)))
+Segments(M, false, "off in combat")
+assert(M.Activate(M.Row(SWITCH)))
+Segments(M, true, "on in combat")
+M.combat = false
+M.Sort({ "player", "party1", "party2" })
+M.Targeting("player")
+assert(M.Activate(M.Row(SWITCH)))
+Segments(M, false, "off under open targeting")
+assert(M.Activate(M.Row(SWITCH)))
+Segments(M, true, "on under open targeting")
+M.Targeting(nil)
+assert(#M.errors == 0)
+
 -- A game without any part of the prediction: the frames work as before, and
 -- no heal event is registered.
 local missing = {
@@ -546,7 +596,8 @@ assert(M.Activate(M.Row("Party frame buffs and debuffs")))
 assert(Count() == 2 and #M.containers == 0 and #M.errors == 0)
 
 M = World({ before = function() function GetLocale() return "deDE" end end })
-assert(M.Row("Party frame layout") == nil and #M.ns.providers[1].controls == 9)
+assert(M.Row("Party frame layout") == nil and #M.ns.providers[1].controls == 10)
 assert(M.Row("Anordnung der Gruppenfenster").options[2].label == "Spalte")
 assert(M.Row("Stärkungs- und Schwächungszauber der Gruppe"))
+assert(M.Row("Eingehende Heilung an Gruppenfenstern"))
 print("party frames: settings, contents, secret values and layout: ok")

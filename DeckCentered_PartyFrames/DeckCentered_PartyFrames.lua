@@ -8,6 +8,7 @@ local text = {
     enabled = de and "Klassische Gruppenfenster" or "Classic party frames",
     vertical = de and "Gruppenfenster untereinander" or "Party frames in a column",
     auras = de and "Stärkungs- und Schwächungszauber der Gruppe" or "Party frame buffs and debuffs",
+    heals = de and "Eingehende Heilung an Gruppenfenstern" or "Party frame incoming heals",
     layout = de and "Anordnung der Gruppenfenster" or "Party frame layout",
     asRow = de and "Reihe" or "Row",
     asColumn = de and "Spalte" or "Column",
@@ -21,6 +22,8 @@ local text = {
         or "A row at the bottom center or a column at the bottom left.",
     aurasHelp = de and "Zeigt Symbole für Stärkungs- und Schwächungszauber an jedem Gruppenfenster."
         or "Shows buff and debuff icons at each party frame.",
+    healsHelp = de and "Zeigt eingehende Heilung an den Lebensbalken der Gruppenfenster."
+        or "Shows incoming heals on the party frames' health bars.",
     rowHelp = de and "Verschiebt die Reihe von ihrem Platz unten in der Mitte."
         or "Moves the row from its place at the bottom center.",
     columnHelp = de and "Verschiebt die Spalte von ihrem Platz unten links."
@@ -320,6 +323,12 @@ local function Register()
     end)
     auras.parent = "enabled"
     settings[#settings + 1] = auras
+    local heals = Toggle("heals", text.heals, text.healsHelp, true, function(value)
+        db.heals = value
+        ns.Heals.SetShown(value)
+    end)
+    heals.parent = "enabled"
+    settings[#settings + 1] = heals
 
     -- An older DeckCentered rejects a whole registration with offsets in it.
     if DeckCentered.supportsOffset then
@@ -345,6 +354,7 @@ local function Start()
     db.enabled = db.enabled ~= false
     db.vertical = db.vertical == true
     db.auras = db.auras ~= false
+    db.heals = db.heals ~= false
 
     container = CreateFrame("Frame", "DeckPartyFramesContainer", UIParent, "SecureHandlerStateTemplate")
     container:SetAllPoints(UIParent)
@@ -354,6 +364,7 @@ local function Start()
         buttons[index] = CreateButton(index)
     end
     ns.Auras.SetShown(db.auras)
+    ns.Heals.SetShown(db.heals)
 
     local events = CreateFrame("Frame")
     for _, list in ipairs({ UNIT_EVENTS, STATE_EVENTS }) do
