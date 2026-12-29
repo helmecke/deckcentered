@@ -50,6 +50,8 @@ session. "Lead" is the lead session and "Planner" the planning agent (Sonnet
 | 7 | Plain anchoring to the health fill; no clip frame | Planner, on the lead's request to settle it | See "Anchor on the secret fill" | |
 | 8 | The frame with target mark and status text moves one level up | Planner | Keeps both heal bars above the health bar and below the mark | |
 | 9 | Do not follow the game's `raidFramesDisplayIncomingHeals` | Planner | Decision 5 gives the module its own switch; Blizzard's classic frames ignore that CVar too | |
+| 10 | A missing color global gets a color of the module's own instead of turning heals off | Lead, from the independent review | The source only names the globals | Narrows "Missing API" |
+| 11 | Refresh on `UNIT_HEAL_ABSORB_AMOUNT_CHANGED` too | Lead, from the independent review | The calculator reduces the amount by heal absorbs; Blizzard refreshes on it | |
 
 ### Calculator instead of raw values
 
@@ -117,7 +119,10 @@ heals), impossible: it needs the sum of two secrets.
 
 ### Events and order
 
-`UNIT_HEAL_PREDICTION` joins the unit events. Every unit event already runs the
+`UNIT_HEAL_PREDICTION` joins the unit events, and so does
+`UNIT_HEAL_ABSORB_AMOUNT_CHANGED`: `amount` includes reductions from heal
+absorbs (`API/UnitHealPredictionCalculatorAPIDocumentation.lua:186`), and
+Blizzard refreshes on it (`UF/Mainline/UnitFrame.lua:87`). Every unit event already runs the
 whole `Refresh`, which now also sets maximum and heals from a fresh calculator
 fill, so the order in which health and prediction events arrive does not matter.
 Between them the bars stay joined to the health fill by their anchor. Roster
@@ -126,10 +131,15 @@ heals.
 
 ### Missing API
 
-Heal bars are created, and `UNIT_HEAL_PREDICTION` registered, only when
+Heal bars are created, and the two heal events registered, only when
 `CreateUnitHealPredictionCalculator`, `UnitGetDetailedHealPrediction`, the clamp
-enum, the three calculator methods and both color globals exist. Otherwise the
-heal code does nothing. The switch stays in the settings, as the aura switch
+enum and the three calculator methods exist. Otherwise the heal code does
+nothing.
+
+The two color globals are only named in the source (`UF/Shared/UnitFrame.xml`);
+they come from client color data. A missing one is replaced by a `CreateColor`
+value: pale cyan for own heals, blue for others', both unlike the green health
+fill. The switch stays in the settings, as the aura switch
 does without its container.
 
 ### Secure frames, targeting and deferral

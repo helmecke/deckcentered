@@ -266,8 +266,9 @@ the source does not prove the client's art data holds it.
   `UnitGetDetailedHealPrediction(unit, "player", calculator)`, the calculator's
   `SetIncomingHealClampMode` (`Enum.UnitIncomingHealClampMode.MissingHealth`),
   `SetIncomingHealOverflowPercent` and `GetIncomingHeals` (`amount`,
-  `amountFromHealer`, `amountFromOthers`, `clamped`), the event
-  `UNIT_HEAL_PREDICTION`, `StatusBar:SetStatusBarColor` and the atlas
+  `amountFromHealer`, `amountFromOthers`, `clamped`), the events
+  `UNIT_HEAL_PREDICTION` and `UNIT_HEAL_ABSORB_AMOUNT_CHANGED` (heal absorbs
+  lower the amount), `StatusBar:SetStatusBarColor` and the atlas
   `UI-HUD-UnitFrame-Party-PortraitOn-Bar-Health-Status`. The docs do not mark
   the results as secret or not; the module treats them as secret.
 - Range and phase: `UnitInRange` (`inRange`, `checkedRange`, both secret),
@@ -288,7 +289,7 @@ the source does not prove the client's art data holds it.
   `HEALTHBAR_OTHER_HEAL_PREDICTION_COLOR`: Blizzard's `UnitFrame.xml` names
   them, but no Lua file defines them. `SharedXMLBase/Color.lua` creates such
   globals from `C_UIColor.GetColors()`, so the source does not prove the client
-  has these two. Which heals the server reports is not visible either.
+  has these two; `CreateColor` stands in for a missing one. Which heals the server reports is not visible either.
 
 ## Controller wheels (v1)
 

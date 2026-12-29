@@ -455,6 +455,11 @@ Heal(M, "party1", "UNIT_MAXHEALTH", { maxHealth = 200 })
 Bars(M, 1, 40, 25, 200)
 Heal(M, "party1", "UNIT_HEALTH", { health = 40, maxHealth = 100 })
 Bars(M, 1, 40, 25)
+-- A heal absorb lands or fades while the heal is on the way.
+Heal(M, "party1", "UNIT_HEAL_ABSORB_AMOUNT_CHANGED", { healAbsorb = 30 })
+Bars(M, 1, 10, 10)
+Heal(M, "party1", "UNIT_HEAL_ABSORB_AMOUNT_CHANGED", { healAbsorb = 0 })
+Bars(M, 1, 40, 25)
 -- A dead or offline member shows none, whatever the game still reports.
 Heal(M, "party1", "UNIT_HEALTH", { dead = true })
 Bars(M, 1, 0, 0)
@@ -507,6 +512,25 @@ for i = 1, 4 do
     assert(button.target.parent:GetFrameLevel() == health:GetFrameLevel() + 3)
     assert(button.status.parent == button.target.parent)
     assert(button.healMine.barColor[2] == 0.6 and button.healAll.barColor[2] == 0.4, "each its color")
+end
+
+-- A missing color global takes the module's own color, not the feature.
+for _, case in ipairs({
+    { "HEALTHBAR_MY_HEAL_PREDICTION_COLOR", { 0.6, 1, 1 }, { 0, 0.4, 0.3 } },
+    { "HEALTHBAR_OTHER_HEAL_PREDICTION_COLOR", { 0, 0.6, 0.5 }, { 0.1, 0.45, 0.9 } },
+}) do
+    DeckPartyFramesDB = nil
+    for i = 1, 4 do _G["DeckPartyFrame" .. i] = nil end
+    local mock = assert(loadfile("tests/lib/party_frames_mock.lua"))()
+    mock.Load({ before = function() _G[case[1]] = nil end })
+    mock.Join("party1", { health = 40, healMine = 20 })
+    mock.Roster()
+    for part, bar in ipairs({ Frame(1).healMine, Frame(1).healAll }) do
+        local expected = case[part + 1]
+        for channel = 1, 3 do assert(bar.barColor[channel] == expected[channel], case[1]) end
+        assert(bar:IsVisible() and bar.value == 20, case[1])
+    end
+    assert(#mock.errors == 0)
 end
 
 -- The heals' own switch: after the aura switch, on by default, saved, applied
@@ -569,8 +593,6 @@ local missing = {
     function(mock) mock.Calculator.GetIncomingHeals = nil end,
     function(mock) mock.Calculator.SetIncomingHealClampMode = nil end,
     function(mock) mock.Calculator.SetIncomingHealOverflowPercent = nil end,
-    function() HEALTHBAR_MY_HEAL_PREDICTION_COLOR = nil end,
-    function() HEALTHBAR_OTHER_HEAL_PREDICTION_COLOR = nil end,
 }
 for index, remove in ipairs(missing) do
     DeckPartyFramesDB = nil
@@ -580,7 +602,8 @@ for index, remove in ipairs(missing) do
     mock.Join("party1", { health = 40, healMine = 20 })
     mock.Roster()
     for _, frame in ipairs(mock.frames) do
-        assert(not frame.events.UNIT_HEAL_PREDICTION, "registered without prediction " .. index)
+        assert(not frame.events.UNIT_HEAL_PREDICTION and not frame.events.UNIT_HEAL_ABSORB_AMOUNT_CHANGED,
+            "registered without prediction " .. index)
         assert(frame.parent == nil or frame.parent.kind ~= "StatusBar", "heal bar " .. index)
     end
     assert(Frame(1).healAll == nil and Frame(1).healMine == nil)

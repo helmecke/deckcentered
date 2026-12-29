@@ -22,7 +22,7 @@ Each frame SHALL use Blizzard's party frame art and show portrait, name, health,
 
 ### Requirement: Incoming heals on the health bar
 
-A member's health bar SHALL show the incoming heals the game reports for that member, continuing from the current health: the player's own heals first, those of others after them, each in the game's color for it. The module SHALL NOT estimate heals the game does not report.
+A member's health bar SHALL show the incoming heals the game reports for that member, continuing from the current health: the player's own heals first, those of others after them, each in the game's color for it, or a color of the module's own where the game has none. The module SHALL NOT estimate heals the game does not report.
 
 #### Scenario: Own heal and another's
 - **WHEN** the game reports a heal by the player and one by someone else for a hurt member

@@ -205,7 +205,8 @@ Trace-Source 'AddOns/Blizzard_FrameXMLUtil/Mainline/Cooldown.xml' 'name="Cooldow
 # DeckCentered_PartyFrames/Heals.lua: heal calculator, event, art and colors. The
 # color globals are made from client data, so only their use can be traced.
 Trace-Source "$api/UnitDocumentation.lua" 'Name = "CreateUnitHealPredictionCalculator"',
-    'Name = "UnitGetDetailedHealPrediction"', 'LiteralName = "UNIT_HEAL_PREDICTION"'
+    'Name = "UnitGetDetailedHealPrediction"', 'LiteralName = "UNIT_HEAL_PREDICTION"',
+    'LiteralName = "UNIT_HEAL_ABSORB_AMOUNT_CHANGED"'
 Trace-Source "$api/UnitHealPredictionCalculatorAPIDocumentation.lua" 'Name = "GetIncomingHeals"',
     'Name = "amountFromHealer"', 'Name = "SetIncomingHealClampMode"', 'Name = "SetIncomingHealOverflowPercent"'
 Trace-Source "$api/UnitHealPredictionCalculatorSharedDocumentation.lua" 'Name = "UnitIncomingHealClampMode"',
@@ -215,7 +216,8 @@ $unitFrame = 'AddOns/Blizzard_UnitFrame'
 Trace-Source "$unitFrame/Mainline/PartyFrameTemplates.xml" 'UI-HUD-UnitFrame-Party-PortraitOn-Bar-Health-Status'
 Trace-Source "$unitFrame/Shared/UnitFrame.xml" 'value="HEALTHBAR_MY_HEAL_PREDICTION_COLOR"',
     'value="HEALTHBAR_OTHER_HEAL_PREDICTION_COLOR"'
-Trace-Source 'AddOns/Blizzard_SharedXMLBase/Color.lua' 'C_UIColor.GetColors()', 'envTbl[dbColor.baseTag] = color;'
+Trace-Source "$unitFrame/Mainline/UnitFrame.lua" 'self:RegisterUnitEvent("UNIT_HEAL_ABSORB_AMOUNT_CHANGED", unit);'
+Trace-Source 'AddOns/Blizzard_SharedXMLBase/Color.lua' 'function CreateColor(r, g, b, a)', 'C_UIColor.GetColors()', 'envTbl[dbColor.baseTag] = color;'
 # DeckCentered_PartyFrames/Status.lua: range, phase, marks, events and art.
 Trace-Source "$api/UnitDocumentation.lua" 'Name = "UnitInRange"', 'Name = "checkedRange"', 'Name = "UnitPhaseReason"',
     'Name = "UnitThreatSituation"', 'LiteralName = "UNIT_IN_RANGE_UPDATE"', 'LiteralName = "UNIT_PHASE"',

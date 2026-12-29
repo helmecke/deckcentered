@@ -130,9 +130,10 @@ above. One heal prediction calculator fills them, clamped to the missing health.
 Health and heals may be secret, so the results only pass into `SetValue`; a dead
 or offline member gets zeros. The bars' geometry is secret through their anchor,
 so nothing is anchored to them and no clip frame is used. Every unit event,
-`UNIT_HEAL_PREDICTION` too, refreshes the whole frame. The switch only shows or
-hides the bars. Without the calculator, the prediction call, the clamp enum or
-the color globals, no bars are made and the event is not registered.
+`UNIT_HEAL_PREDICTION` and `UNIT_HEAL_ABSORB_AMOUNT_CHANGED` too, refreshes the
+whole frame. The switch only shows or hides the bars. Without the calculator, the
+prediction call or the clamp enum, no bars are made and neither heal event is
+registered. A missing color global is replaced by a color of the module's own.
 
 Without the anchor functions the frames are used only if Blizzard's own buttons
 already form the wanted line, with no cursor. With hover targeting, or a missing

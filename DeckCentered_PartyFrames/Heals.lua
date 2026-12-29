@@ -9,19 +9,23 @@ local ATLAS = "UI-HUD-UnitFrame-Party-PortraitOn-Bar-Health-Status"
 local bars = {}
 local calculator
 
--- Without the game's prediction the frames work as before. The colors are
--- globals the game makes from its color data, which the linter does not know.
+-- The game makes these color globals from its color data, so they may be
+-- missing; the linter does not know them. The fallbacks stand out from the green
+-- health fill: pale cyan for the player's heals, blue for the others'.
 ---@diagnostic disable-next-line: undefined-global
-local myColor, otherColor = HEALTHBAR_MY_HEAL_PREDICTION_COLOR, HEALTHBAR_OTHER_HEAL_PREDICTION_COLOR
+local myColor = HEALTHBAR_MY_HEAL_PREDICTION_COLOR or CreateColor(0.6, 1, 1)
+---@diagnostic disable-next-line: undefined-global
+local otherColor = HEALTHBAR_OTHER_HEAL_PREDICTION_COLOR or CreateColor(0.1, 0.45, 0.9)
+-- Without the game's prediction the frames work as before.
 local clamp = Enum and Enum.UnitIncomingHealClampMode and Enum.UnitIncomingHealClampMode.MissingHealth
-if CreateUnitHealPredictionCalculator and UnitGetDetailedHealPrediction and clamp and myColor and otherColor then
+if CreateUnitHealPredictionCalculator and UnitGetDetailedHealPrediction and clamp then
     local made = CreateUnitHealPredictionCalculator()
     if made and made.GetIncomingHeals and made.SetIncomingHealClampMode and made.SetIncomingHealOverflowPercent then
         calculator = made
         calculator:SetIncomingHealClampMode(clamp)
         calculator:SetIncomingHealOverflowPercent(1.0)
-        -- What to refresh a frame for.
-        Heals.event = "UNIT_HEAL_PREDICTION"
+        -- What to refresh a frame for. A heal absorb lowers the amounts.
+        Heals.events = { "UNIT_HEAL_PREDICTION", "UNIT_HEAL_ABSORB_AMOUNT_CHANGED" }
     end
 end
 

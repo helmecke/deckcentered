@@ -397,7 +397,7 @@ local function Start()
     end
     events:RegisterEvent("PLAYER_TARGET_CHANGED")
     events:RegisterEvent("PLAYER_REGEN_ENABLED")
-    if ns.Heals.event then events:RegisterEvent(ns.Heals.event) end
+    for _, event in ipairs(ns.Heals.events or {}) do events:RegisterEvent(event) end
     events:SetScript("OnEvent", OnEvent)
     EventRegistry:RegisterCallback("EditMode.Enter", Schedule, events)
     EventRegistry:RegisterCallback("EditMode.Exit", Schedule, events)

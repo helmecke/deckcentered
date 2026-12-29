@@ -90,7 +90,7 @@ local EVENTS = {}
 for name in ([[ADDON_LOADED PLAYER_LOGIN PLAYER_ENTERING_WORLD PLAYER_TARGET_CHANGED PLAYER_REGEN_ENABLED
     GROUP_ROSTER_UPDATE INPUT_DEVICE_INTERFACE_TRANSITION UI_SCALE_CHANGED DISPLAY_SIZE_CHANGED CVAR_UPDATE
     UNIT_PET UNIT_HEALTH UNIT_MAXHEALTH UNIT_POWER_UPDATE UNIT_MAXPOWER UNIT_DISPLAYPOWER UNIT_PORTRAIT_UPDATE
-    UNIT_NAME_UPDATE UNIT_CONNECTION PARTY_MEMBER_ENABLE UNIT_HEAL_PREDICTION UNIT_IN_RANGE_UPDATE
+    UNIT_NAME_UPDATE UNIT_CONNECTION PARTY_MEMBER_ENABLE UNIT_HEAL_PREDICTION UNIT_HEAL_ABSORB_AMOUNT_CHANGED UNIT_IN_RANGE_UPDATE
     UNIT_PHASE READY_CHECK READY_CHECK_CONFIRM READY_CHECK_FINISHED INCOMING_RESURRECT_CHANGED
     INCOMING_SUMMON_CHANGED UNIT_THREAT_SITUATION_UPDATE]]):gmatch("%S+") do
     EVENTS[name] = true
@@ -348,7 +348,8 @@ end
 
 -- The heal calculator (UnitHealPredictionCalculatorAPIDocumentation.lua,
 -- Forever 71619), only the three methods the module may use. A unit's healMine
--- is what the healer unit has on the way, healOthers what everyone else has.
+-- is what the healer unit has on the way, healOthers what everyone else has,
+-- healAbsorb what a heal absorb takes from the incoming amount.
 -- Only the missing health clamp is simulated. In combat every result is secret.
 Enum.UnitIncomingHealClampMode = { MissingHealth = 0, MaximumHealth = 1 }
 local calculators = setmetatable({}, { __mode = "k" })
@@ -385,19 +386,19 @@ function UnitGetDetailedHealPrediction(unit, healer, calculator)
     assert(state.clamp == Enum.UnitIncomingHealClampMode.MissingHealth, "clamp not simulated")
     local data = M.units[unit] or {}
     local mine, others = data.healMine or 0, data.healOthers or 0
-    local all = mine + others
+    local all = math.max(0, mine + others - (data.healAbsorb or 0))
     local limit = math.max(0, M.Reveal(data.maxHealth or 0) * state.overflow - M.Reveal(data.health or 0))
     local amount = math.min(all, limit)
     state.result = { amount = amount, mine = healer == "player" and math.min(mine, amount) or 0,
         clamped = all > limit }
 end
 
--- Made-up values: the game fills these globals from its color data.
-local function Color(r, g, b)
-    return { GetRGB = function() return r, g, b end, GetRGBA = function() return r, g, b, 1 end }
+function CreateColor(r, g, b, a)
+    return { GetRGB = function() return r, g, b end, GetRGBA = function() return r, g, b, a or 1 end }
 end
-HEALTHBAR_MY_HEAL_PREDICTION_COLOR = Color(0, 0.6, 0.5)
-HEALTHBAR_OTHER_HEAL_PREDICTION_COLOR = Color(0, 0.4, 0.3)
+-- Made-up values: the game fills these globals from its color data.
+HEALTHBAR_MY_HEAL_PREDICTION_COLOR = CreateColor(0, 0.6, 0.5)
+HEALTHBAR_OTHER_HEAL_PREDICTION_COLOR = CreateColor(0, 0.4, 0.3)
 
 -- Range and phase. Both answers of UnitInRange are always secret
 -- (SecretReturns, UnitDocumentation.lua); a unit's fields are inRange,
