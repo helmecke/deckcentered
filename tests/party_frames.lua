@@ -278,6 +278,82 @@ M.Join("party2", { auras = { Mine(11) } })
 M.Roster()
 assert(Ids(M, 2) == "11" and #M.errors == 0)
 
+-- Placement: above the frame and centered in the row, right of it in the
+-- column; the debuff line lies above the buffs and an empty line collapses.
+local function Rect(i, id)
+    for _, icon in ipairs(M.Icons(Frame(i))) do
+        if icon.id == id then return icon.x, icon.y end
+    end
+    error("no icon " .. id)
+end
+local function Placed(i, id, x, y)
+    local ax, ay = Rect(i, id)
+    assert(ax == x and ay == y, ("icon %d at %s,%s, expected %s,%s"):format(id, ax, ay, x, y))
+end
+M = World()
+Party(M, 1)
+M.Auras("party1", { Debuff(2, true, "Magic") })
+Placed(1, 2, 630, 275)
+M.Auras("party1", { Mine(1), Debuff(2, true, "Magic") })
+Placed(1, 1, 630, 275)
+Placed(1, 2, 630, 297)
+M.Auras("party1", { Mine(1), Mine(3) })
+Placed(1, 1, 619, 275)
+Placed(1, 3, 641, 275)
+-- A layout switch moves them with their frames.
+M.ns.ActivateSetting(M.Row("Party frames in a column"))
+Placed(1, 1, 148, 225)
+Placed(1, 3, 170, 225)
+M.ns.ActivateSetting(M.Row("Party frames in a column"))
+Placed(1, 1, 619, 275)
+-- In combat or with party targeting open the icons wait as the frames do.
+M.combat = true
+M.ns.ActivateSetting(M.Row("Party frames in a column"))
+Placed(1, 1, 619, 275)
+M.combat = false
+M.Event("PLAYER_REGEN_ENABLED")
+Placed(1, 1, 148, 225)
+M.Sort({ "player", "party1" })
+M.Targeting("player")
+M.ns.ActivateSetting(M.Row("Party frames in a column"))
+M.Timers()
+Placed(1, 1, 148, 225)
+M.Targeting(nil)
+Placed(1, 1, 619, 275)
+assert(#M.errors == 0)
+
+-- Full lines: no icon covers a frame or another icon. At the default offsets
+-- the buff line ends below the player and target frames, which start at 295.
+local function Overlap(a, b)
+    return a.x < b.x + b.width and b.x < a.x + a.width and a.y < b.y + b.height and b.y < a.y + a.height
+end
+for _, vertical in ipairs({ false, true }) do
+    M = World(nil, { vertical = vertical })
+    Party(M, 4)
+    local rects, icons = {}, 0
+    for i = 1, 4 do
+        local auras = {}
+        for id = 1, 5 do
+            auras[#auras + 1] = Mine(id)
+            auras[#auras + 1] = Debuff(10 + id, true, "Magic")
+        end
+        M.Auras("party" .. i, auras)
+        local x, y = At(i)
+        rects[#rects + 1] = { x = x, y = y, width = 120, height = 53 }
+    end
+    for i = 1, 4 do
+        for _, icon in ipairs(M.Icons(Frame(i))) do
+            icons = icons + 1
+            for _, other in ipairs(rects) do assert(not Overlap(icon, other), "overlap") end
+            rects[#rects + 1] = icon
+            if not vertical and icon.filter == BUFFS then
+                assert(icon.y >= 273 and icon.y + icon.height <= 295)
+            end
+        end
+    end
+    assert(icons == 40)
+end
+
 -- Without the game's container the frames work as before.
 M = World({ before = function() AuraContainerSortMethod = nil end })
 Party(M, 2)

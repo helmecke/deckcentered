@@ -10,7 +10,7 @@ ns.Auras = Auras
 local BUFFS, DEBUFFS = "HELPFUL|PLAYER", "HARMFUL|RAID"
 local SIZE, GAP, LIMIT = 20, 2, 5
 
-local containers = {}
+local containers = {}    -- button -> its container
 
 -- A new icon. Returns the frame for what lies over the cooldown sweep.
 local function Setup(icon)
@@ -67,10 +67,24 @@ function Auras.Attach(button, unit)
         -- groupLineSpacing defaults to 0, not to lineSpacing.
         layout = { elementSpacing = GAP, forceNewLine = true, groupLineSpacing = GAP },
     })
-    containers[#containers + 1] = container
+    containers[button] = container
+end
+
+-- Above the frame in the row, beside it in the column: neighbors are only 4
+-- apart along the layout. Called in the layout step, so the icons move with
+-- their frames.
+function Auras.Place(button, vertical)
+    local container = containers[button]
+    if not container then return end
+    container:ClearAllPoints()
+    if vertical then
+        container:SetPoint("BOTTOMLEFT", button, "BOTTOMRIGHT", 4, 5)
+    else
+        container:SetPoint("BOTTOM", button, "TOP", 0, 2)
+    end
 end
 
 -- The container does not notice by itself that a unit is now someone else.
 function Auras.Update()
-    for _, container in ipairs(containers) do container:UpdateAllAuras() end
+    for _, container in pairs(containers) do container:UpdateAllAuras() end
 end

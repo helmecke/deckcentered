@@ -189,6 +189,7 @@ local function Layout()
         button:ClearAllPoints()
         button:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT",
             left + (place - 1) * line.dx, bottom + (place - 1) * line.dy)
+        ns.Auras.Place(button, vertical)
     end
     return line
 end
