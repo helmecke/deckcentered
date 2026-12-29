@@ -68,7 +68,11 @@ function Region:IsVisible()
     end
     return true
 end
-function Region:SetAlpha(value) self.alpha = value end
+-- Takes a secret, which then stays secret to whoever reads it.
+function Region:SetAlpha(value)
+    assert(type(M.Reveal(value)) == "number", "alpha")
+    self.alpha = value
+end
 function Region:GetAlpha() return self.alpha end
 function Region:SetAlphaFromBoolean(value, yes, no) self.alpha = M.Reveal(value) and yes or no end
 function Region:SetIgnoreParentAlpha(value) self.ignoreParentAlpha = value end
@@ -86,12 +90,20 @@ local EVENTS = {}
 for name in ([[ADDON_LOADED PLAYER_LOGIN PLAYER_ENTERING_WORLD PLAYER_TARGET_CHANGED PLAYER_REGEN_ENABLED
     GROUP_ROSTER_UPDATE INPUT_DEVICE_INTERFACE_TRANSITION UI_SCALE_CHANGED DISPLAY_SIZE_CHANGED CVAR_UPDATE
     UNIT_PET UNIT_HEALTH UNIT_MAXHEALTH UNIT_POWER_UPDATE UNIT_MAXPOWER UNIT_DISPLAYPOWER UNIT_PORTRAIT_UPDATE
-    UNIT_NAME_UPDATE UNIT_CONNECTION PARTY_MEMBER_ENABLE UNIT_HEAL_PREDICTION]]):gmatch("%S+") do
+    UNIT_NAME_UPDATE UNIT_CONNECTION PARTY_MEMBER_ENABLE UNIT_HEAL_PREDICTION UNIT_IN_RANGE_UPDATE
+    UNIT_PHASE]]):gmatch("%S+") do
     EVENTS[name] = true
 end
 function Region:RegisterEvent(event)
     assert(EVENTS[event], "unknown event: " .. tostring(event))
     self.events[event] = true
+end
+-- The client filters by unit, also for events with a secret payload.
+function Region:RegisterUnitEvent(event, unit)
+    assert(EVENTS[event] and event:find("^UNIT_"), "not a unit event: " .. tostring(event))
+    assert(type(unit) == "string" and not issecretvalue(unit), "unit")
+    self.events[event] = unit
+    return true
 end
 function Region:UnregisterEvent(event) self.events[event] = nil end
 function Region:SetScript(name, fn) self.scripts[name] = fn end
@@ -386,6 +398,26 @@ end
 HEALTHBAR_MY_HEAL_PREDICTION_COLOR = Color(0, 0.6, 0.5)
 HEALTHBAR_OTHER_HEAL_PREDICTION_COLOR = Color(0, 0.4, 0.3)
 
+-- Range and phase. Both answers of UnitInRange are always secret
+-- (SecretReturns, UnitDocumentation.lua); a unit's fields are inRange,
+-- checkedRange and phase, the PhaseReason, which may be given secret.
+function UnitInRange(unit)
+    local data = M.units[unit] or {}
+    return M.Secret(data.inRange ~= false), M.Secret(data.checkedRange ~= false)
+end
+function UnitPhaseReason(unit)
+    return (M.units[unit] or {}).phase
+end
+C_CurveUtil = {
+    EvaluateColorValueFromBoolean = function(boolean, yes, no)
+        local result = yes
+        if not M.Reveal(boolean) then result = no end
+        assert(type(M.Reveal(boolean)) == "boolean" and type(M.Reveal(result)) == "number", "curve arguments")
+        if issecretvalue(boolean) or issecretvalue(result) then return M.Secret(M.Reveal(result)) end
+        return result
+    end,
+}
+
 local FRACTIONS = { BOTTOMLEFT = { 0, 0 }, BOTTOM = { 0.5, 0 }, BOTTOMRIGHT = { 1, 0 },
     TOPLEFT = { 0, 1 }, TOP = { 0.5, 1 }, TOPRIGHT = { 1, 1 } }
 
@@ -456,7 +488,10 @@ UIParent.width, UIParent.height = 1280, 800
 
 function M.Event(event, ...)
     for _, frame in ipairs(M.frames) do
-        if frame.events[event] and frame.scripts.OnEvent then frame.scripts.OnEvent(frame, event, ...) end
+        local filter = frame.events[event]
+        if filter and frame.scripts.OnEvent and (filter == true or filter == M.Reveal((...))) then
+            frame.scripts.OnEvent(frame, event, ...)
+        end
     end
     -- GroupTargeting:RefreshTargeting, a frame later.
     if event == "GROUP_ROSTER_UPDATE" and GroupTargeting and GroupTargeting.isTargetingActive then
