@@ -216,4 +216,22 @@ Trace-Source "$unitFrame/Mainline/PartyFrameTemplates.xml" 'UI-HUD-UnitFrame-Par
 Trace-Source "$unitFrame/Shared/UnitFrame.xml" 'value="HEALTHBAR_MY_HEAL_PREDICTION_COLOR"',
     'value="HEALTHBAR_OTHER_HEAL_PREDICTION_COLOR"'
 Trace-Source 'AddOns/Blizzard_SharedXMLBase/Color.lua' 'C_UIColor.GetColors()', 'envTbl[dbColor.baseTag] = color;'
+# DeckCentered_PartyFrames/Status.lua: range, phase, marks, events and art.
+Trace-Source "$api/UnitDocumentation.lua" 'Name = "UnitInRange"', 'Name = "checkedRange"', 'Name = "UnitPhaseReason"',
+    'Name = "UnitThreatSituation"', 'LiteralName = "UNIT_IN_RANGE_UPDATE"', 'LiteralName = "UNIT_PHASE"',
+    'LiteralName = "INCOMING_RESURRECT_CHANGED"', 'LiteralName = "INCOMING_SUMMON_CHANGED"',
+    'LiteralName = "UNIT_THREAT_SITUATION_UPDATE"'
+Trace-Source "$api/CurveUtilDocumentation.lua" 'Name = "EvaluateColorValueFromBoolean"'
+Trace-Source "$api/IncomingSummonDocumentation.lua" 'Name = "HasIncomingSummon"', 'Name = "IncomingSummonStatus"',
+    'Name = "Declined", Type = "SummonStatus"'
+Trace-Source "$api/PartyInfoDocumentation.lua" 'LiteralName = "READY_CHECK"', 'LiteralName = "READY_CHECK_CONFIRM"',
+    'LiteralName = "READY_CHECK_FINISHED"'
+Trace-Source "$api/SimpleFrameAPIDocumentation.lua" 'Name = "RegisterUnitEvent"', 'Name = "SetIgnoreParentAlpha"'
+Trace-Source "$unitFrame/Shared/CompactUnitFrame.lua" 'GetReadyCheckStatus(frame.unit)',
+    'UnitHasIncomingResurrection(frame.unit)', 'atlas = "RaidFrame-Icon-Rez"', 'atlas = "RaidFrame-Icon-SummonPending"',
+    'atlas = "RaidFrame-Icon-SummonAccepted"', 'atlas = "RaidFrame-Icon-SummonDeclined"'
+Trace-Source 'AddOns/Blizzard_FrameXML/Mainline/ReadyCheck.lua' '"UI-LFG-PendingMark-Raid"', '"UI-LFG-ReadyMark-Raid"',
+    '"UI-LFG-DeclineMark-Raid"'
+Trace-Source 'AddOns/Blizzard_FrameXMLBase/Constants.lua' 'DEFAULT_READY_CHECK_STAY_TIME = 10;'
+Trace-Source "$unitFrame/Mainline/PlayerFrame.xml" 'UI-HUD-UnitFrame-Player-CombatIcon'
 Write-Output 'Static evidence only. Verify API contracts, runtime loading, input delivery and taint separately.'

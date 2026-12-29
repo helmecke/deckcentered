@@ -138,6 +138,17 @@ Without the anchor functions the frames are used only if Blizzard's own buttons
 already form the wanted line, with no cursor. With hover targeting, or a missing
 frame or function, Blizzard's frames are left alone.
 
+[Status](DeckCentered_PartyFrames/Status.lua) fades a button and draws its
+marks. The range answers are secret: they pass through
+`C_CurveUtil.EvaluateColorValueFromBoolean` into the button's `SetAlpha`, which
+is not protected, and nothing reads that alpha back. The other answers are
+checked with `issecretvalue` before any use, and a secret one shows nothing.
+Each button has one unprotected child frame for the slot and the aggro badge,
+which ignores the button's alpha and hides with the button. It hears the events
+itself and repaints only that button, without reading payloads. The ready check
+answer is the only stored state, kept for ten seconds after the check. Each part
+is set up, and its events registered, only when its calls exist.
+
 ## Extension interface
 
 The first public prototype is `DeckCentered:RegisterSettings(spec)`.

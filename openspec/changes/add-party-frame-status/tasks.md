@@ -18,11 +18,11 @@ Start after `add-party-frame-incoming-heals` is implemented and committed.
 - [x] 2.4 Add the aggro badge. Verify with tests: states nil, 0, 1, 2, 3 and secret, dead and offline, the event, and the target mark unchanged
 - [x] 2.5 Add the switch `marks` with its German label after `range`, on by default. Verify with tests: off and on while marks apply, during a ready check, reload, disabled with the frames off, switching in combat and under open party targeting
 - [x] 2.6 Verify with tests that each missing call drops only its own mark and registers none of its events
-- [ ] 2.7 Update the module README (marks, switch, that switching them off leaves no ready check marks, replace the sentence that ready check marks are hidden), the party frame paragraph of the root `README.md`, `ARCHITECTURE.md` and the verified names in `DEVELOPMENT.md`, and verify each mentions the new displays
+- [x] 2.7 Update the module README (marks, switch, that switching them off leaves no ready check marks, replace the sentence that ready check marks are hidden), the party frame paragraph of the root `README.md`, `ARCHITECTURE.md` and the verified names in `DEVELOPMENT.md`, and verify each mentions the new displays
 
 ## 3. Checks
 
-- [ ] 3.1 Trace the used calls, events and atlases in `tools/forever-source.ps1` and verify the script runs through against the installed client
+- [x] 3.1 Trace the used calls, events and atlases in `tools/forever-source.ps1` and verify the script runs through against the installed client
 - [ ] 3.2 Run `powershell -NoProfile -File tools/check.ps1` and `openspec validate add-party-frame-status --strict` and verify both pass
 
 ## Workflow follow-up

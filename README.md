@@ -121,9 +121,11 @@ Gamepad UI on, the other party members get Blizzard's portrait frames instead of
 the raid-style ones, in a row near the bottom or, if you choose, a column at the
 bottom left. Each frame's health bar also shows the incoming heals the game
 reports, yours first, and the frame shows your own buffs and the debuffs you can
-remove on that member. Frames, incoming heals and icons are on by default for all
-characters; their switches, the layout and each layout's position are on the
-**DeckCentered: Party Frames** subpage.
+remove on that member. A frame is faded while its member is out of range or in
+another phase, and marks on the portrait show ready check answers, an incoming
+resurrection or summon and whether an enemy is attacking the member. All of this
+is on by default for all characters; the switches, the layout and each layout's
+position are on the **DeckCentered: Party Frames** subpage.
 
 Party targeting with the D-pad still reaches yourself and pets, though they get
 no frame. See [the module's README](DeckCentered_PartyFrames/README.md) for its

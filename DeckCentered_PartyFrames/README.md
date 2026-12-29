@@ -8,6 +8,15 @@ Incoming heals the game reports show on a member's health bar, continuing from t
 
 A frame is faded while the game reports its member as out of range or in another phase. It shows fully when the member is in range, when the game could not check the range and when the member is offline. The range is the one the game checks, which may not match your healing spells.
 
+Marks on a member's portrait show what is happening to them. They stay fully visible on a faded frame:
+
+- **ready check**: waiting, ready or not ready. When the check ends, a member who had not answered shows as not ready, and the marks stay for ten seconds;
+- **incoming summon**: pending, accepted or declined;
+- **incoming resurrection**, while someone is casting it. "Dead" stays on the health bar;
+- **aggro**: crossed swords at the lower left of the portrait while an enemy is attacking the member.
+
+The first three share one place, in this order: a ready check comes before a summon, a summon before a resurrection. A dead or offline member shows no aggro mark.
+
 Each frame also shows icons for two things only, in and out of combat:
 
 - **your buffs** on that member, however long they last, permanent ones included;
@@ -24,7 +33,8 @@ Party targeting with the D-pad works as before. In the row you move with left an
 3. Switch **Party frame buffs and debuffs** off to show no icons. It applies at once, also in combat, and the frames stay.
 4. Switch **Party frame incoming heals** off to show no heals on the health bars. It also applies at once, and everything else stays.
 5. Switch **Party frame range fading** off to show every frame fully. It also applies at once.
-6. Move the chosen layout with its **Horizontal offset** and **Vertical offset** sliders; **Reset placement** returns the default. The other layout's position and, with the frames off, all other options are greyed out.
+6. Switch **Party frame status marks** off to show none of the marks, ready check, resurrection, summon and aggro together. The game's own ready check marks on its party frames stay hidden with those frames, so no ready check marks show then. It also applies at once.
+7. Move the chosen layout with its **Horizontal offset** and **Vertical offset** sliders; **Reset placement** returns the default. The other layout's position and, with the frames off, all other options are greyed out.
 
 ## Limits
 
@@ -46,6 +56,14 @@ About the incoming heals:
 
 If a game update removes the game's range or phase check, frames are not faded for it.
 
+About the marks:
+
+- A change to the group during the ten seconds after a ready check can remove its marks early.
+- A resurrection that is waiting to be accepted shows no mark; only the cast does.
+- Where the game keeps a ready check, resurrection, summon or threat answer secret, that mark does not show.
+- If a game update removes one of these calls, only its mark is missing.
+- Marks are not dimmed when something else fades the whole interface; hiding the interface still hides them.
+
 About the icons:
 
 - "Your" buffs include those cast by your pet or vehicle, for example an Imp's Blood Pact.
@@ -54,7 +72,7 @@ About the icons:
 - In a row of four, the debuff line of the outer frames reaches into the lower edge of the player and target frames' area. Move the row if that bothers you.
 - If a game update removes the game's aura display, the frames work without icons.
 
-While the classic frames show, the game's ready check marks and controller button prompts on its party frames are hidden with them. The buttons themselves work as before.
+While the classic frames show, the game's ready check marks and controller button prompts on its party frames are hidden with them. The classic frames show ready check marks of their own. The buttons themselves work as before.
 
 ## Questions
 

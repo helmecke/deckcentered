@@ -270,6 +270,20 @@ the source does not prove the client's art data holds it.
   `UNIT_HEAL_PREDICTION`, `StatusBar:SetStatusBarColor` and the atlas
   `UI-HUD-UnitFrame-Party-PortraitOn-Bar-Health-Status`. The docs do not mark
   the results as secret or not; the module treats them as secret.
+- Range and phase: `UnitInRange` (`inRange`, `checkedRange`, both secret),
+  `C_CurveUtil.EvaluateColorValueFromBoolean`, `Frame:SetAlpha` and
+  `UnitPhaseReason`, with `UNIT_IN_RANGE_UPDATE` and `UNIT_PHASE` through
+  `Frame:RegisterUnitEvent`.
+- Status marks: `GetReadyCheckStatus` and `UnitHasIncomingResurrection` (not in
+  the generated documentation; Blizzard's unit frames call them),
+  `C_IncomingSummon.HasIncomingSummon` and `IncomingSummonStatus` with
+  `Enum.SummonStatus`, `UnitThreatSituation(unit)`, the events `READY_CHECK`,
+  `READY_CHECK_CONFIRM`, `READY_CHECK_FINISHED`, `INCOMING_RESURRECT_CHANGED`,
+  `INCOMING_SUMMON_CHANGED` and `UNIT_THREAT_SITUATION_UPDATE`,
+  `Region:SetIgnoreParentAlpha`, and the atlases `UI-LFG-ReadyMark-Raid`,
+  `-DeclineMark-Raid`, `-PendingMark-Raid`, `RaidFrame-Icon-Rez`,
+  `RaidFrame-Icon-SummonPending`, `-Accepted`, `-Declined` and
+  `UI-HUD-UnitFrame-Player-CombatIcon`.
 - `HEALTHBAR_MY_HEAL_PREDICTION_COLOR` and
   `HEALTHBAR_OTHER_HEAL_PREDICTION_COLOR`: Blizzard's `UnitFrame.xml` names
   them, but no Lua file defines them. `SharedXMLBase/Color.lua` creates such
