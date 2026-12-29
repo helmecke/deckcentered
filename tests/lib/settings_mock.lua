@@ -5,7 +5,7 @@
 -- Defaults skips settings without a default, a slider repeats a changed value
 -- to its setting, and the inbound layer refuses bare function arguments.
 local M = { categories = {}, listed = {}, variables = {}, timers = {}, views = {}, combat = false,
-    opened = {}, messages = {}, reverse = false }
+    opened = {}, messages = {}, reverse = false, sounds = 0 }
 
 -- A Slider holds single-precision numbers.
 local function Single(value)
@@ -201,6 +201,7 @@ function View:Show(value)
         end
     else
         self.value = value
+        M.sounds = M.sounds + 1
     end
 end
 function View:Click()
@@ -264,6 +265,8 @@ function M.Display(category)
                 local options = initializer.data.options
                 view.position = Single(math.max(options.minValue, math.min(options.maxValue, setting:GetValue())))
                 view:Format(setting:GetValue())
+            elseif initializer.template == "checkbox" then
+                view.value = setting:GetValue()
             else
                 view:Show(setting:GetValue())
             end

@@ -236,6 +236,66 @@ M.Timers()
 Enabled("111000111")
 print("dependencies across several levels: ok")
 
+-- A checkbox sounds when it is told its value, so only changes may tell it.
+for _, reverse in ipairs({ false, true }) do
+    local store = Store({ main = true, sub = true, leaf = true, other = true, size = 5, mode = "a", stuck = false })
+    M = World({ early = function()
+        local stuck = store.Item("stuck", "toggle")
+        stuck.set = function() end
+        Register("Sound", store.Item("main", "toggle", { default = true }),
+            store.Item("sub", "toggle", { parent = "main" }),
+            store.Item("leaf", "toggle", { parent = "sub" }),
+            store.Item("spot", "offset", { defaults = { x = 0, y = 4 }, parent = "sub" }),
+            store.Item("other", "toggle"),
+            store.Item("size", "slider", { min = 0, max = 10, step = 1 }),
+            store.Item("mode", "dropdown", { options = { { value = "a", label = "A" }, { value = "b", label = "B" } } }),
+            stuck)
+    end })
+    M.reverse = reverse
+    page = M.Display(M.Page("Name Sound"))
+    local reset = page["spot \226\128\148 Reset placement"]
+    local function Sounds(expected, what)
+        M.Timers()
+        assert(M.sounds == expected, what .. ": " .. M.sounds)
+        M.sounds = 0
+    end
+    Sounds(0, "showing a page")
+    page.size:Step(1)
+    Sounds(0, "a slider step")
+    page.mode:Choose("b")
+    Sounds(0, "a choice")
+    page.other:Click()
+    Sounds(1, "the clicked checkbox only")
+    -- A grandchild and a button under a checkbox whose value stays.
+    page.main:Click()
+    M.Timers()
+    assert(not page.sub.enabled and not page.leaf.enabled and not reset.enabled)
+    assert(M.sounds == 2, "the click and the parent of the grandchild: " .. M.sounds)
+    M.sounds = 0
+    page.main:Click()
+    M.Timers()
+    assert(page.sub.enabled and page.leaf.enabled and reset.enabled)
+    M.sounds = 0
+    page.stuck:Click()
+    M.Timers()
+    assert(page.stuck.value == false, "a refused value returns")
+    M.sounds = 0
+    -- Changed elsewhere: shown on reopening, and a change back still arrives.
+    store.values.other = true
+    page = M.Display(M.Page("Name Sound"))
+    assert(page.other.value == true)
+    Sounds(0, "reopening")
+    store.values.other = false
+    page = M.Display(M.Page("Name Sound"))
+    assert(page.other.value == false)
+    store.values.other = true
+    page.size:Step(1)
+    M.Timers()
+    assert(page.other.value == true, "what the reopened row showed counts")
+    M.sounds = 0
+end
+print("checkbox sounds only for changes, dependents still follow: ok")
+
 -- Failing and mistyped callbacks stay local.
 local bad = Store({ text = "yes", after = true, fine = true, spot = nil })
 M = World({ early = function()

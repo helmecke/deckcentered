@@ -38,11 +38,20 @@ local function AddPage(provider)
     -- For a subpage this rebuilds the category list, also after it was shown.
     Settings.RegisterAddOnCategory(category)
 
-    local settings, initializers = {}, {}
+    local rows, initializers, checkboxes = {}, {}, {}
     local scheduled, refreshing = false, false
     local function Refresh()
         scheduled, refreshing = false, true
-        for _, setting in ipairs(settings) do setting:NotifyUpdate() end
+        for _, row in ipairs(rows) do
+            -- A checkbox plays its sound whenever it is told its value, so it
+            -- hears of a change only. Its dependents re-evaluate on the same
+            -- signal, so it also reports that it was greyed out or restored.
+            local shown = checkboxes[row.control]
+            if not shown or shown.value ~= row.value()
+                or (shown.dependents and shown.enabled ~= row.control.enabled()) then
+                row.setting:NotifyUpdate()
+            end
+        end
         refreshing = false
     end
     -- A setting shows the requested value after its setter returns, so the page
@@ -66,20 +75,34 @@ local function AddPage(provider)
             end, Tooltip, true)
             Settings.RegisterInitializer(category, initializer)
         else
+            -- What the checkbox row last showed.
+            local shown
+            if control.kind == "toggle" then
+                shown = {}
+                checkboxes[control] = shown
+            end
+            local function Show(value)
+                if shown then shown.value, shown.enabled = value, control.enabled() end
+                return value
+            end
+            local function Value()
+                local value = control.get()
+                if value == nil then return control.neutral end
+                return value
+            end
             local setting = Settings.RegisterProxySetting(category,
                 "DeckCentered." .. provider.id .. "." .. control.key, control.type, control.label, control.default,
-                function()
-                    local value = control.get()
-                    if value == nil then return control.neutral end
-                    return value
-                end,
+                -- A row reads its setting before it shows it.
+                function() return Show(Value()) end,
                 function(value)
                     -- A control repeating what a refresh showed is not a choice.
                     if refreshing then return end
                     control.set(value)
+                    -- The row shows the choice, also one the provider refuses.
+                    Show(value)
                     Schedule()
                 end)
-            settings[#settings + 1] = setting
+            rows[#rows + 1] = { control = control, setting = setting, value = Value }
             if control.kind == "toggle" then
                 initializer = Settings.CreateCheckbox(category, setting, Tooltip)
             elseif control.kind == "dropdown" then
@@ -92,7 +115,10 @@ local function AddPage(provider)
                 initializer.reinitializeOnValueChanged = true
             end
         end
-        if control.parent then initializer:SetParentInitializer(initializers[control.parent]) end
+        if control.parent then
+            initializer:SetParentInitializer(initializers[control.parent])
+            if checkboxes[control.parent] then checkboxes[control.parent].dependents = true end
+        end
         initializer:AddModifyPredicate(control.enabled)
         initializers[control] = initializer
     end
