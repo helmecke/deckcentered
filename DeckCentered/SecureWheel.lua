@@ -120,9 +120,21 @@ ring:SetAttribute("_onstate-tick", [[
     if newstate ~= "tick" or not self:IsShown() then return end
     self:SetAttribute("state-tick", nil)
     if self:GetAttribute("waiting") then self:RunAttribute("take") end
-    if not self:GetAttribute("aimed") then return end
     local state = GetGamePadState()
     local stick = state and state.sticks and state.sticks[self:GetAttribute("stick")]
+    if self:GetAttribute("refusedx") then
+        -- Two sightings: one can catch a spring back as it crosses the center.
+        if not (stick and stick.x * stick.x + stick.y * stick.y < 0.04) then
+            self:SetAttribute("calm", nil)
+        elseif not self:GetAttribute("calm") then
+            self:SetAttribute("calm", true)
+        else
+            self:SetAttribute("calm", nil)
+            self:SetAttribute("refusedx", nil)
+            self:SetAttribute("refusedy", nil)
+        end
+    end
+    if not self:GetAttribute("aimed") then return end
     if stick and stick.x * stick.x + stick.y * stick.y >= 0.04 then
         self:SetAttribute("resting", nil)
         if self:GetAttribute("held1") or self:GetAttribute("held2")
@@ -160,6 +172,7 @@ local AIM = [[
     ring:RunAttribute("take")
 
     local direction = self:GetAttribute("direction")
+    if down then ring:SetAttribute("calm", nil) end
     ring:SetAttribute("held" .. direction, down or nil)
     -- Opposite directions cannot both be held: one release went missing.
     if down then ring:SetAttribute("held" .. (direction + 1) % 4 + 1, nil) end
@@ -186,14 +199,21 @@ local AIM = [[
     end
 
     if down then
-        ring:SetAttribute("resting", nil)
-        ring:SetAttribute("aimed", true)
         local slot, atx, aty = ring:RunAttribute("steer")
         if not slot then
             -- Too near the center to read: the pressed direction itself.
             local angle = math.pi / 2 - (direction - 1) * math.pi / 2
             slot, atx, aty = ring:RunAttribute("steer", 0, math.cos(angle), math.sin(angle))
         end
+        -- After a refused pick, the stick springing back must not aim across
+        -- the wheel, where the player's own share may be.
+        local rx, ry = ring:GetAttribute("refusedx"), ring:GetAttribute("refusedy")
+        if rx and atx * rx + aty * ry
+            < -0.7071 * math.sqrt((atx * atx + aty * aty) * (rx * rx + ry * ry)) then
+            return false
+        end
+        ring:SetAttribute("resting", nil)
+        ring:SetAttribute("aimed", true)
         ring:SetAttribute("aimx", atx)
         ring:SetAttribute("aimy", aty)
         ring:SetAttribute("sticky", slot)
@@ -207,13 +227,38 @@ local AIM = [[
     local pick = ring:GetAttribute("sticky")
     ring:RunAttribute("arm")
     for index = 1, 4 do ring:SetAttribute("held" .. index, nil) end
-    if not aimed then return false end
+    if not aimed then
+        -- The release of a press ignored above must not disarm the ring.
+        if ring:GetAttribute("refusedx") then ring:SetAttribute("ready", true) end
+        return false
+    end
 
     local active = ring:GetAttribute("active")
     local kind, value, unit
     if ring:GetAttribute("w" .. active .. "-party") then
         kind, value = "spell", ring:GetAttribute("spell")
         unit = ring:GetAttribute("share" .. pick)
+        -- A spell the game finds no target for goes to the player by Auto Self
+        -- Cast, so such a pick is refused and the wheel stays open.
+        if unit ~= "player" and UnitExists(unit) then
+            local reach = ring:GetAttribute("reach")
+            local gone = UnitIsDead(unit) or UnitIsGhost(unit)
+            local target
+            if reach == "any" then
+                target = true
+            elseif reach == "dead" then
+                target = gone or PlayerCanAssist(unit)
+            else
+                target = not gone and (PlayerCanAssist(unit)
+                    or reach == "harm" and PlayerCanAttack(unit))
+            end
+            if not target then
+                ring:SetAttribute("ready", true)
+                ring:SetAttribute("refusedx", ring:GetAttribute("aimx"))
+                ring:SetAttribute("refusedy", ring:GetAttribute("aimy"))
+                return false
+            end
+        end
     else
         local prefix = "w" .. active .. "-" .. ring:GetAttribute("page") .. "-" .. pick
         kind = ring:GetAttribute(prefix .. "-kind")
@@ -322,10 +367,12 @@ local CLOSE = [[
     end
 ]]
 
--- launcher:RunAttribute("cast", spell) opens the party wheel for a spell, or
--- switches the open one to it: "opened", "closed" or nil.
+-- launcher:RunAttribute("cast", spell, reach) opens the party wheel for a
+-- spell, or switches the open one to it: "opened", "closed" or nil. "reach" is
+-- the members the game can cast it on: nil for living ones it lets the player
+-- help, "harm" also hostile ones, "dead" also dead ones, "any" all.
 local CAST = [[
-    local spell = ...
+    local spell, reach = ...
     local ring = self:GetFrameRef("ring")
     local wheel = self:GetAttribute("wheel")
     if not spell or not ring:GetAttribute("w" .. wheel .. "-party") then return end
@@ -334,6 +381,7 @@ local CAST = [[
     local stick = ring:GetAttribute("stick")
     if not (stick and state and state.sticks and state.sticks[stick]) then return end
     if ring:IsShown() and ring:GetAttribute("active") == wheel then
+        ring:SetAttribute("reach", reach)
         ring:SetAttribute("spell", spell)
         ring:RunAttribute("arm")
         return "opened"
@@ -343,6 +391,7 @@ local CAST = [[
         or UnitExists("party3") or UnitExists("party4")) then return end
     -- Written before the wheel shows, for its drawing.
     ring:Hide()
+    ring:SetAttribute("reach", reach)
     ring:SetAttribute("spell", spell)
     if self:RunAttribute("open") then return "opened" end
 ]]
@@ -573,6 +622,9 @@ end
 
 SecureHandlerWrapScript(ring, "OnShow", ring, [[
     self:SetAttribute("state-tick", nil)
+    self:SetAttribute("refusedx", nil)
+    self:SetAttribute("refusedy", nil)
+    self:SetAttribute("calm", nil)
     self:RunAttribute("take")
     self:RunAttribute("arm")
 ]])
@@ -581,6 +633,9 @@ SecureHandlerWrapScript(ring, "OnHide", ring, [[
     self:Hide()
     self:ClearBindings()
     self:SetAttribute("aimed", nil)
+    self:SetAttribute("refusedx", nil)
+    self:SetAttribute("refusedy", nil)
+    self:SetAttribute("calm", nil)
     self:SetAttribute("waiting", nil)
     for index = 1, 5 do
         self:SetAttribute("bound" .. index, nil)

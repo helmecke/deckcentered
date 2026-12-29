@@ -43,6 +43,10 @@ local NAMED = {
     -- Heals or harms.
     [20473] = "both",   -- Holy Shock
 }
+-- What the wheel may refuse to pick is up to the spell: resurrections go on the
+-- dead, and Ritual of Summoning on anyone, wherever they are.
+local RESURRECT = { 2006, 7328, 2008, 20484, 437138 }
+local ANYONE = 698
 -- Helpful, but only for the caster's own pet.
 local PET_ONLY = {
     [136] = true,       -- Mend Pet
@@ -75,7 +79,7 @@ local HOOK = [[
         if PlayerInGroup() ~= "party" then return end
         if flavor == "both" and PlayerCanAttack("target") then return end
         if UnitPlayerOrPetInParty("target") then return end
-        if not wheel:RunAttribute("cast", spell) then return end
+        if not wheel:RunAttribute("cast", spell, control:GetAttribute("reach" .. spell)) then return end
         control:SetAttribute("opened", spell)
     end
     self:SetAttribute("*type-deckparty", "")
@@ -96,6 +100,7 @@ local SHUT = [[
 local header
 local wrapped = {}
 local listed = {}  -- the spell attributes on the header
+local reaches = {}  -- the reach attributes on the header
 local linked
 
 -- MainActionBarFrame.xml: the four pageable bars. The top bar's right cluster
@@ -154,10 +159,23 @@ local function Classify(id, name, named, pets)
     return "party"
 end
 
+-- The members a spell of this flavor can target, as DeckCentered's "cast"
+-- takes it; nil for living members the game lets the player help.
+local function Reach(id, name, flavor, summon, raising)
+    if id == ANYONE or name == summon then return "any" end
+    if raising[name] then return "dead" end
+    if flavor == "both" then return "harm" end
+end
+
 local function RefreshSpells()
     if InCombatLockdown() then return end
     local named, pets = Names(NAMED), Names(PET_ONLY)
-    local found = {}
+    local summon, raising = C_Spell.GetSpellName(ANYONE), {}
+    for _, id in ipairs(RESURRECT) do
+        local name = C_Spell.GetSpellName(id)
+        if name then raising[name] = true end
+    end
+    local found, reach = {}, {}
     local bank = Enum.SpellBookSpellBank.Player
     for line = 1, C_SpellBook.GetNumSpellBookSkillLines() or 0 do
         local skill = C_SpellBook.GetSpellBookSkillLineInfo(line)
@@ -169,8 +187,9 @@ local function RefreshSpells()
                     -- A bar may hold either ID of an overridden spell.
                     local id = item.spellID or item.actionID
                     local flavor = Classify(id, item.name, named, pets)
-                    found[id] = flavor
-                    if item.actionID then found[item.actionID] = flavor end
+                    local targets = flavor and Reach(id, item.name, flavor, summon, raising)
+                    found[id], reach[id] = flavor, targets
+                    if item.actionID then found[item.actionID], reach[item.actionID] = flavor, targets end
                 end
             end
         end
@@ -181,7 +200,13 @@ local function RefreshSpells()
     for id, flavor in pairs(found) do
         header:SetAttribute("spell" .. id, flavor)
     end
-    listed = found
+    for id in pairs(reaches) do
+        if not reach[id] then header:SetAttribute("reach" .. id, nil) end
+    end
+    for id, targets in pairs(reach) do
+        header:SetAttribute("reach" .. id, targets)
+    end
+    listed, reaches = found, reach
 end
 
 local function ApplySwitch()

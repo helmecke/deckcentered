@@ -79,9 +79,12 @@ local function World(options)
         IsSpellHelpful = function(id) return (Spell(id) or {}).helpful or false end,
         IsSpellHarmful = function(id) return (Spell(id) or {}).harmful or false end,
         SpellHasRange = function(id) return (Spell(id) or {}).range ~= false end,
+        -- For the player the spell's own answer, for others the mock's.
         IsSpellInRange = function(id, unit)
-            assert(unit == "player")
-            return (Spell(id) or {}).range or nil
+            if unit == "player" then return (Spell(id) or {}).range or nil end
+            local range = mock.range[unit]
+            if range == nil then return true end
+            return range
         end,
     }
     Enum.SpellBookSpellBank = { Player = 0 }
@@ -607,5 +610,63 @@ assert(Row().tooltip:find("choose a party member", 1, true))
 -- The host sets the locale when it loads; the module reads it as it loads.
 World({ before = function() function GetLocale() return "deDE" end end })
 assert(Row().label == "Gruppenrad für Hilfszauber" and Row().tooltip:find("Gruppenmitglieds", 1, true))
+
+-- A pick the spell has no target in casts nothing, on the player neither; what
+-- the spell can target goes with its name to DeckCentered.
+World()
+local REACH = { [2006] = "dead", [2010] = "dead", [7328] = "dead", [2008] = "dead", [20484] = "dead",
+    [437138] = "dead", [698] = "any", [527] = "harm", [988] = "harm", [20473] = "harm", [70001] = "harm" }
+for flavor, ids in pairs(RECOGNIZED) do
+    for _, id in ipairs(ids) do
+        local got = DeckPartyHeader:GetAttribute("reach" .. id)
+        assert(got == (flavor ~= "none" and REACH[id] or nil), ("reach %s for %d"):format(tostring(got), id))
+    end
+end
+Put(1, "spell", 2061)
+Put(2, "spell", 2006)
+Put(3, "spell", 527)
+Put(4, "spell", 698)
+local function Standing(standing)
+    mock.assist, mock.attack, mock.dead, mock.connected, mock.visible, mock.phase, mock.range
+        = {}, {}, {}, {}, {}, {}, {}
+    for switch, value in pairs(standing) do mock[switch].party1 = value end
+end
+local function Nobody(number, what)
+    Opens(number)
+    assert(#Flick() == 0 and #mock.refusals == 0 and ring:IsShown(), what)
+    Close()
+end
+for _, combat in ipairs({ false, true }) do
+    mock.SetCombat(combat)
+    Close()
+    Standing({ assist = false })
+    Nobody(1, "a heal on an unassistable member")
+    Standing({ dead = true })
+    Nobody(1, "a heal on a dead member")
+    Standing({ assist = false, dead = true })
+    Opens(2)
+    Casts(2006)
+    Standing({ assist = false, attack = true })
+    Opens(3)
+    Casts(527)
+    Standing({ assist = false, visible = false, phase = 1, range = false })
+    Opens(4)
+    Casts(698)
+    assert(#mock.refusals == 0)
+end
+-- Only in combat: snippets cannot tell that a member is not drawn or offline.
+for _, standing in ipairs({ { visible = false }, { connected = false } }) do
+    standing.assist, standing.dead = false, true
+    Standing(standing)
+    Opens(2)
+    Casts(2006)
+end
+-- Known and unprotected: should the game call an undrawn member assistable, a
+-- heal picked on them goes to the game, which may put it on the player.
+Standing({ visible = false })
+Opens(1)
+Casts(2061)
+mock.SetCombat(false)
+Standing({})
 
 io.write("party casting: ok\n")

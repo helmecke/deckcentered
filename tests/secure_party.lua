@@ -113,16 +113,18 @@ SecureHandlerSetFrameRef(addon, "wheel", launcher)
 addon:SetAttribute("_onclick", [[
     local wheel = self:GetFrameRef("wheel")
     local call = self:GetAttribute("call")
-    self:SetAttribute("answer", wheel:RunAttribute(call, self:GetAttribute("spell")) or "nil")
+    self:SetAttribute("answer",
+        wheel:RunAttribute(call, self:GetAttribute("spell"), self:GetAttribute("reach")) or "nil")
 ]])
-local function Call(call, spell)
+local function Call(call, spell, reach)
+    mock.Engine(addon.SetAttribute, addon, "reach", reach)
     mock.Engine(addon.SetAttribute, addon, "call", call)
     mock.Engine(addon.SetAttribute, addon, "spell", spell)
     mock.Click("Addon", "LeftButton", true)
     return addon:GetAttribute("answer")
 end
-local function Cast(spell, answer)
-    local got = Call("cast", spell)
+local function Cast(spell, answer, reach)
+    local got = Call("cast", spell, reach)
     assert(got == (answer or "opened"), "cast answered " .. got)
 end
 
@@ -1132,13 +1134,16 @@ for _, combat in ipairs({ false, true }) do
     Cast(2061)
     assert(Listening() and mock.layouts == layouts, "laid out again")
 
-    -- Dead members have no fill, are marked and stay selectable.
+    -- Dead members have no fill and are marked.
     assert(not H.Shown("Dead"))
     mock.dead.party1 = true
     mock.Event("UNIT_HEALTH", "party1")
     assert(H.Shown("Dead") and Portraits().party1.desaturated)
     local fills = Fills(3)
     assert(fills[1] and not fills[2] and fills[3], "a dead member has a fill")
+    assert(#Flick(120) == 0 and ring:IsShown(), "a heal picked a dead member")
+    Close()
+    Cast(2006, nil, "dead")
     local picked = Flick(120)
     assert(#picked == 1 and picked[1].unit == "party1")
 
@@ -1175,6 +1180,205 @@ for _, combat in ipairs({ false, true }) do
         H.Closed()
     end
 end
+
+-- A pick the game would have no target for is refused: nothing is cast, on
+-- the player neither, and the wheel stays open.
+assert(DeckCentered:RegisterWheel(H.Spec("Units", { { title = "Ann", icon = 1, unit = "party1", spell = 77 } })))
+-- One spring back after a refusal: the stick's own press and release.
+local function Spring(degrees, length, release)
+    Stick(degrees, length)
+    mock.Press(Key(degrees))
+    Stick(degrees, release or 0.3)
+    mock.Release(Key(degrees))
+end
+local function Rest(ticks)
+    Stick(0, 0)
+    for _ = 1, ticks or 2 do mock.Update() end
+end
+-- Refused: nothing at all is cast or even handed to the game.
+local function Kept(what)
+    assert(#mock.actions == 0 and #mock.refusals == 0 and ring:IsShown() and H.Drawn(), what)
+end
+for _, combat in ipairs({ false, true }) do
+    mock.SetCombat(combat)
+
+    -- A normal next flick casts at once, however far the stick sprang back.
+    for _, length in ipairs({ 0.3, 0.6, 1 }) do
+        Size(3)
+        Close()
+        mock.assist = { party1 = false }
+        Cast(2061)
+        Flick(120, 300, length)
+        Kept("not assistable, sprung to " .. length)
+        local actions = Flick(240)
+        assert(#actions == 1 and actions[1].unit == "party2", "the next flick at " .. length)
+        H.Closed()
+    end
+
+    -- A spring back with its own press and release picks nothing, with two to
+    -- five shares, also onto the player's share.
+    for size = 2, 5 do
+        Size(size)
+        for share = 2, size do
+            local angle = (share - 1) * 360 / size
+            local back = (angle + 180) % 360
+            mock.assist = { [units[share]] = false }
+            for _, case in ipairs({ { 0.6 }, { 1 }, { 1, 1 }, { 0.15 }, { 0.6, nil, true }, { 1, 1, true } }) do
+                local length, release, ticked = case[1], case[2], case[3]
+                local what = ("%d shares, share %d, sprung to %g, release %s, ticked %s"):format(
+                    size, share, length, tostring(release), tostring(ticked))
+                Close()
+                Cast(2061)
+                Flick(angle, back, 0.3)
+                -- A single tick at center, as when the stick crosses it.
+                if ticked then Rest(1) end
+                -- 0.15: too near the center to read, so the pressed direction.
+                Spring(back, length, release)
+                Kept(what)
+                if size > 2 then
+                    -- The next aim still works at once.
+                    local other = share % size + 1
+                    local actions = Flick((other - 1) * 360 / size)
+                    assert(#actions == 1 and actions[1].unit == units[other], "the next aim: " .. what)
+                else
+                    Rest()
+                    assert(#Flick(0) == 1, "the next aim: " .. what)
+                end
+                H.Closed()
+            end
+        end
+    end
+
+    -- A deliberate flick to the opposite side waits for two ticks at rest with
+    -- no press between.
+    Size(2)
+    mock.assist = { party1 = false }
+    Close()
+    Cast(2061)
+    Flick(180)
+    Rest(1)
+    assert(#Flick(0) == 0, "one tick at rest sufficed")
+    Kept("opposite, one tick")
+    Rest(1)
+    assert(#Flick(0) == 0, "ticks with a press between counted")
+    Rest()
+    local actions = Flick(0)
+    assert(#actions == 1 and actions[1].unit == "player", "opposite after rest")
+    H.Closed()
+    -- Closed and opened again, it casts at once.
+    Cast(2061)
+    Flick(180)
+    Close()
+    Cast(2061)
+    assert(#Flick(0) == 1, "a refused aim outlived its wheel")
+    H.Closed()
+    -- So does another wheel opened in its place.
+    Cast(2061)
+    Flick(180)
+    Rest(0)
+    H.Open("Full")
+    assert(#Flick(0) == 1, "a refused aim crossed to another wheel")
+    H.Closed()
+
+    -- B and the same spell close.
+    Size(3)
+    Close()
+    mock.assist = { party1 = false }
+    Cast(2061)
+    Flick(120)
+    mock.Tap("PAD2")
+    H.Closed()
+    Cast(2061)
+    Flick(120)
+    Cast(2061, "closed")
+    H.Closed()
+    assert(#mock.actions == 0)
+
+    -- What each reach lets the game be handed. { standing, reaches that pass }
+    local standings = {
+        living = { {}, { "nil", "harm", "dead", "any" } },
+        hostile = { { assist = false, attack = true }, { "harm", "any" } },
+        unassistable = { { assist = false }, { "any" } },
+        restricted = { { assist = mock.Secret(false) }, { "any" } },
+        dead = { { assist = false, dead = true }, { "dead", "any" } },
+        ["assistable dead"] = { { dead = true }, { "dead", "any" } },
+        ghost = { { assist = false, ghost = true }, { "dead", "any" } },
+        ["assistable ghost"] = { { ghost = true }, { "dead", "any" } },
+    }
+    for name, standing in pairs(standings) do
+        local passes = {}
+        for _, reach in ipairs(standing[2]) do passes[reach] = true end
+        for _, reach in ipairs({ "nil", "harm", "dead", "any" }) do
+            Close()
+            mock.assist, mock.attack, mock.dead, mock.ghost = {}, {}, {}, {}
+            for switch, value in pairs(standing[1]) do mock[switch].party1 = value end
+            Cast(2061, nil, reach ~= "nil" and reach or nil)
+            local picked = Flick(120)
+            if passes[reach] then
+                assert(#picked == 1 and picked[1].unit == "party1", name .. " refused for " .. reach)
+                H.Closed()
+            else
+                assert(#picked == 0 and ring:IsShown(), name .. " picked for " .. reach)
+                Kept(name .. " for " .. reach)
+            end
+        end
+    end
+    mock.assist, mock.attack, mock.dead, mock.ghost = {}, {}, {}, {}
+
+    -- The reach is the named spell's: a switch writes it anew, without one too.
+    Close()
+    mock.dead.party1 = true
+    Cast(2061, nil, "any")
+    Cast(2062)
+    assert(#Flick(120) == 0)
+    Cast(2006, nil, "dead")
+    assert(#Flick(120) == 1)
+    Cast(2006, nil, "dead")
+    Close()
+    Cast(2061)
+    assert(#Flick(120) == 0, "a reach outlived its spell")
+    mock.dead = {}
+
+    -- The player always passes.
+    Close()
+    mock.assist.player, mock.dead.player, mock.ghost.player = false, true, true
+    Cast(2061)
+    local own = Flick(0)
+    assert(#own == 1 and own[1].unit == "player", "the player was refused")
+    mock.assist, mock.dead, mock.ghost = {}, {}, {}
+
+    -- An emptied position still closes the wheel.
+    Close()
+    Cast(2061)
+    mock.units.party2, mock.assist.party2 = nil, false
+    assert(#Flick(240) == 0)
+    H.Closed()
+    mock.units.party2, mock.assist = true, {}
+
+    -- Checked at release: the member can change while the stick is held.
+    Close()
+    Cast(2061)
+    Stick(120)
+    mock.Press(Key(120))
+    mock.assist.party1 = false
+    Stick(120, 0.3)
+    mock.Release(Key(120))
+    Kept("unassistable between press and release")
+    mock.assist = {}
+
+    -- Other wheels are as they were, whoever their units are.
+    mock.assist.party1, mock.dead.party1 = false, true
+    for _, id in ipairs({ "Units", "Full" }) do
+        Close()
+        H.Open(id)
+        local picked = Flick(0)
+        assert(#picked == 1 and picked[1].unit == (id == "Units" and "party1" or nil), id .. " changed")
+        H.Closed()
+    end
+    mock.assist, mock.dead = {}, {}
+end
+mock.SetCombat(false)
+Close()
 
 -- 1.5: DEVELOPMENT.md's snippet runs as written.
 mock.SetCombat(false)
