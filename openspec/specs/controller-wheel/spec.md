@@ -93,7 +93,7 @@ DeckCentered SHALL leave the wheel open on ordinary mouse movement and preserve 
 
 ### Requirement: Cancellation and input cleanup
 
-DeckCentered SHALL cancel a wheel on B, a press of the launcher that opened it, the opening of Blizzard's wheel, or loss of eligible controller input. It SHALL release temporary input ownership on close, interruption or reload and SHALL NOT change saved bindings. It SHALL preserve native single-Menu handling and DeckCentered's eligible Menu double tap.
+DeckCentered SHALL cancel a wheel on B, a press of the launcher that opened it, the opening of Blizzard's wheel, or loss of eligible controller input. It SHALL release temporary input ownership on close, interruption or reload and SHALL NOT change saved bindings. It SHALL preserve native Menu handling.
 
 #### Scenario: Cancel while aimed
 - **WHEN** a player aims at an entry and presses B or the launcher that opened the wheel before returning the stick to center
@@ -140,8 +140,8 @@ DeckCentered SHALL cancel a wheel on B, a press of the launcher that opened it, 
 - **AND** a disconnect notification or loss of the opening device before confirmation discards the pending selection without invoking it
 
 #### Scenario: Existing Menu interaction
-- **WHEN** the player presses Menu from normal gameplay with the wheel closed
-- **THEN** a single press reaches WoW normally and an eligible double tap still opens the DeckCentered settings window
+- **WHEN** the player presses Menu once or repeatedly from normal gameplay with the wheel closed
+- **THEN** every press reaches WoW normally
 
 ### Requirement: Only combat-safe wheels work in combat
 

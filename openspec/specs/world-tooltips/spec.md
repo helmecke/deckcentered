@@ -69,13 +69,13 @@ The addon SHALL default to a top-center anchor with an inset below the default t
 
 ### Requirement: DeckCentered controls
 
-The addon SHALL require DeckCentered and offer its opt-out and placement controls under Display in `/dc`, using its own saved values. It SHALL have no settings page of its own.
+The addon SHALL require DeckCentered and offer its opt-out and placement controls on its own subpage of the DeckCentered settings, using its own saved values. It SHALL have no settings entry outside DeckCentered.
 
 #### Scenario: Adjust and reset placement
-- **WHEN** the player changes an anchor or inset under Display in `/dc`
+- **WHEN** the player changes an anchor or inset on the Tooltip subpage
 - **THEN** the addon applies and saves the placement
 - **AND** resetting placement restores the top-center default
 
 #### Scenario: Look for a separate page
 - **WHEN** the player opens Options → AddOns
-- **THEN** there is no tooltip page
+- **THEN** the tooltip page appears only under DeckCentered

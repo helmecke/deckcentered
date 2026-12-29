@@ -124,7 +124,7 @@ The feature SHALL be on by default and have one account-wide switch in the DeckC
 
 ### Requirement: Family module
 
-Party casting SHALL ship as the module "DeckCentered: Party", which requires DeckCentered and has its switch under Extensions in `/dc`.
+Party casting SHALL ship as the module "DeckCentered: Party", which requires DeckCentered and has its switch on its own subpage of the DeckCentered settings.
 
 #### Scenario: Older core without party wheels
 - **WHEN** the installed DeckCentered refuses a party wheel

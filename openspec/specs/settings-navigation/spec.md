@@ -2,119 +2,76 @@
 
 ## Purpose
 
-Provide a single controller- and mouse-accessible window organized by what the player wants to adjust.
+Let players find and change every DeckCentered option in the game's own Settings panel, by controller or mouse, with one subpage per provider.
 
 ## Requirements
 
-### Requirement: Categories and source attribution
+### Requirement: Native settings pages
 
-DeckCentered SHALL open the same window through `/dc`, the AddOns settings launcher and an eligible Menu double tap. It SHALL keep General on the right-side tab rail and only show additional tabs with content.
+DeckCentered SHALL have one entry in the AddOns list of the game's Settings panel. Its main page SHALL show only a short introduction. Each registered provider SHALL have its own subpage, named after the provider, with that provider's options in registration order.
 
-#### Scenario: Native gamepad wheel shortcut
-- **WHEN** the player aims at DeckCentered on the native wheel's right-hand page and releases the stick outside combat
-- **THEN** DeckCentered opens the same settings window after the native wheel dismisses and releases its bindings
-- **AND** the shortcut uses an empty wedge, leaving the first available wedge free for Questie Forever Gamepad
-- **AND** the account-wide shortcut is enabled by default and can be disabled in General
+#### Scenario: Core alone
+- **WHEN** the player opens the DeckCentered entry and no provider has registered
+- **THEN** the page explains what DeckCentered is, and there are no subpages
 
-#### Scenario: No spare wedge
-- **WHEN** the right-hand page has fewer than two empty wedges
-- **THEN** DeckCentered leaves the page alone and its other settings launchers remain available
+#### Scenario: Several providers
+- **WHEN** Party Frames and Tooltip have registered
+- **THEN** each has its own subpage under DeckCentered containing only its own options
 
-#### Scenario: No extensions
-- **WHEN** the player opens the window without registered extension settings
-- **THEN** General is the only tab and the player can operate the built-in gesture switch and close the window with the controller
-- **AND** there are no tab-switch prompts or tab-switch bindings
+#### Scenario: Late registration
+- **WHEN** a provider registers after the player has already opened Settings
+- **THEN** its subpage becomes available without a reload
 
-#### Scenario: Shared categories
-- **WHEN** providers contribute `display` settings and settings with unrecognized categories
-- **THEN** Display contains the former and Extensions contains the latter
-- **AND** the focused setting identifies its provider
+### Requirement: Opening the settings
 
-### Requirement: Navigable settings
+`/dc` SHALL open the Settings panel at the DeckCentered page. During combat it SHALL open nothing and tell the player in chat that settings are available after combat. DeckCentered SHALL NOT open its settings through a Menu gesture or an entry in Blizzard's gamepad wheel.
 
-The window SHALL support shoulder-button tab selection, vertical D-pad movement, confirmation of the highlighted setting, controller close and mouse access.
+#### Scenario: Outside combat
+- **WHEN** the player enters `/dc` outside combat
+- **THEN** the Settings panel opens at the DeckCentered page
 
-#### Scenario: Change one setting
-- **WHEN** the player switches to Display, moves down to 12-hour format and confirms
-- **THEN** the highlighted switch changes the format without changing clock visibility
-- **AND** moving up highlights Show clock
+#### Scenario: During combat
+- **WHEN** the player enters `/dc` during combat
+- **THEN** a chat message explains why nothing opened, and the settings do not open later on their own
 
-#### Scenario: Longer lists
-- **WHEN** a player moves past the last visible row using the D-pad or mouse wheel
-- **THEN** the window brings the next row into view and the player can activate it
+#### Scenario: Menu pressed twice
+- **WHEN** the player presses Menu twice in quick succession
+- **THEN** both presses reach WoW and DeckCentered does nothing
 
-### Requirement: Settings window fits when opened
+### Requirement: Native controls
 
-When opening from a closed state, DeckCentered SHALL center the settings window and fit it to the available UI area, reserving room for the right-side tabs.
+Options SHALL use the Settings panel's own controls, so that its mouse, controller, search and tooltip behavior applies. DeckCentered SHALL NOT take controller input of its own for its settings.
 
-#### Scenario: Reopen after dragging
-- **WHEN** the player moves the settings window, closes it and opens it again
-- **THEN** the window opens centered
+#### Scenario: Controls by kind of option
+- **WHEN** a subpage has a switch, a choice, a number and a reset
+- **THEN** they appear as a checkbox, a dropdown, a slider and a button
 
-#### Scenario: Limited vertical space
-- **WHEN** the window opens with too little space for its usual number of rows
-- **THEN** it displays fewer rows while keeping category tabs accessible
-- **AND** if no row fits, mouse or controller input cannot activate a hidden setting
+#### Scenario: Value changed elsewhere
+- **WHEN** a provider's preference changes outside the Settings panel, such as through `/deckclock`
+- **THEN** the control shows the current value the next time the page is opened
 
-### Requirement: Local input ownership
+### Requirement: Options without effect
 
-DeckCentered SHALL use temporary navigation input only while its visible settings window has usable settings and is eligible in gamepad mode. It SHALL yield to native UI focus, dialogs, combat and competing bindings without modifying saved bindings or joining the native focus stack. Observing Menu presses SHALL NOT require taking ownership of the Menu binding.
+An option that currently has no effect because of another option SHALL stay visible but be unchangeable and greyed out the way the Settings panel greys out its own options; a reset button is greyed out while its row label stays bright. A dependent option SHALL be indented as the Settings panel indents it: one level, however long the chain of dependencies. Its saved value SHALL be kept.
 
-#### Scenario: Interruption
-- **WHEN** a native window takes focus or combat begins
-- **THEN** settings stop accepting controller actions and hide their active prompts
+#### Scenario: Main switch off
+- **WHEN** the player switches the party frames off
+- **THEN** the aura switch, the layout and both positions are greyed out at once
+- **AND** switching the frames on again makes them changeable with their former values
 
-#### Scenario: Return to gameplay
-- **WHEN** the player closes the settings window
-- **THEN** the window releases its temporary controls and normal gameplay input resumes
+#### Scenario: Unselected layout
+- **WHEN** the party frames are on and the layout is Row
+- **THEN** the row position can be changed and the column position is greyed out
+- **AND** choosing Column reverses this at once
 
-#### Scenario: Extension loads while General is open
-- **WHEN** a provider adds the first additional category to an eligible open window
-- **THEN** shoulder-button tab navigation and its prompts become available without reopening the window
+### Requirement: Restoring defaults
 
-### Requirement: Menu double tap opens settings
+The Settings panel's Defaults function SHALL restore every DeckCentered option with a known default and leave the others unchanged.
 
-In gamepad mode with the gesture enabled, DeckCentered SHALL open the existing `/dc` window once for two distinct Menu presses separated by a release and at most 350 ms from first press to second press, starting in normal gameplay. It SHALL preserve the immediate native response to a single press.
+#### Scenario: Restore a subpage
+- **WHEN** the player restores the defaults of the Tooltip subpage
+- **THEN** the card is switched on and returns to its default anchor and distances
 
-#### Scenario: Successful handoff
-- **WHEN** the player presses Menu twice within the interval from normal gameplay
-- **THEN** the first press reaches WoW immediately, even if its menu briefly appears
-- **AND** after the second press the existing settings window is usable without a competing native menu
-
-#### Scenario: Single press, hold or late second press
-- **WHEN** the player presses Menu once, holds it through repeated input or waits longer than 350 ms between presses
-- **THEN** DeckCentered does not open and WoW handles the input normally
-
-#### Scenario: Already open
-- **WHEN** the player double taps Menu while DeckCentered is visible
-- **THEN** the gesture neither closes nor reopens DeckCentered and does not change the selected tab or row
-
-### Requirement: Reject interrupted or ineligible gestures
-
-DeckCentered SHALL reject gestures begun in combat, a dialog, Edit Mode or an already focused native UI. It SHALL cancel pending gestures on interruption and SHALL NOT replay them when the blocker clears. Only the native menu transition caused by the first press is eligible for the handoff.
-
-#### Scenario: Menu already open
-- **WHEN** a double tap begins with a native menu already focused
-- **THEN** DeckCentered does not open or dismiss the menu on the player's behalf
-
-#### Scenario: Interruption before opening
-- **WHEN** combat begins, a dialog or Edit Mode opens, unrelated UI takes focus, the controller disconnects or gamepad mode ends between the first press and the handoff
-- **THEN** the pending gesture is discarded even if gameplay resumes immediately
-- **AND** opening settings by gesture requires two fresh presses
-
-#### Scenario: Native focus cannot be released safely
-- **WHEN** the native menu retains focus after the second press and no safe handoff is available
-- **THEN** DeckCentered leaves native focus intact and does not open later
-
-### Requirement: Account-wide gesture preference
-
-DeckCentered SHALL enable the gesture by default and provide an account-wide toggle under General. Disabling it SHALL cancel any pending gesture and leave `/dc` and the AddOns launcher available. DeckCentered SHALL NOT change another addon's settings or saved key bindings.
-
-#### Scenario: New account preference
-- **WHEN** no gesture preference has been saved
-- **THEN** the General switch is on and the gesture is available in normal gameplay
-
-#### Scenario: Opt out and restore
-- **WHEN** the player disables the switch and reloads or switches characters
-- **THEN** double tapping Menu no longer opens DeckCentered
-- **AND** either existing launcher lets the player enable the gesture again
+#### Scenario: Provider without defaults
+- **WHEN** the player restores defaults and a provider registered a switch without a default
+- **THEN** that switch keeps its value
