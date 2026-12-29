@@ -81,7 +81,18 @@ function Region:SetMouseMotionEnabled(value) Guard(self, "SetMouseMotionEnabled"
 function Region:SetAttribute(name, value) Guard(self, "SetAttribute") self.attributes[name] = value end
 function Region:GetAttribute(name) return self.attributes[name] end
 function Region:RegisterForClicks(...) self.clicks = { ... } end
-function Region:RegisterEvent(event) self.events[event] = true end
+-- As in the game, an unknown event name is an error. Only the module's.
+local EVENTS = {}
+for name in ([[ADDON_LOADED PLAYER_LOGIN PLAYER_ENTERING_WORLD PLAYER_TARGET_CHANGED PLAYER_REGEN_ENABLED
+    GROUP_ROSTER_UPDATE INPUT_DEVICE_INTERFACE_TRANSITION UI_SCALE_CHANGED DISPLAY_SIZE_CHANGED CVAR_UPDATE
+    UNIT_PET UNIT_HEALTH UNIT_MAXHEALTH UNIT_POWER_UPDATE UNIT_MAXPOWER UNIT_DISPLAYPOWER UNIT_PORTRAIT_UPDATE
+    UNIT_NAME_UPDATE UNIT_CONNECTION PARTY_MEMBER_ENABLE UNIT_HEAL_PREDICTION]]):gmatch("%S+") do
+    EVENTS[name] = true
+end
+function Region:RegisterEvent(event)
+    assert(EVENTS[event], "unknown event: " .. tostring(event))
+    self.events[event] = true
+end
 function Region:UnregisterEvent(event) self.events[event] = nil end
 function Region:SetScript(name, fn) self.scripts[name] = fn end
 function Region:GetScript(name) return self.scripts[name] end
@@ -117,6 +128,10 @@ end
 function Region:GetStatusBarTexture() return self.fill end
 function Region:SetMinMaxValues(low, high) self.min, self.max = low, high end
 function Region:SetValue(value) self.value = value end
+function Region:SetStatusBarColor(r, g, b, a)
+    assert(type(r) == "number" and type(g) == "number" and type(b) == "number", "color")
+    self.barColor = { r, g, b, a }
+end
 
 -- The game's aura container (Blizzard_AuraContainer, Forever 71619), only the
 -- names the module may use: anything else is a nil method or an error. The
@@ -317,6 +332,59 @@ function M.Container(button)
         if container.parent == button then return container end
     end
 end
+
+-- The heal calculator (UnitHealPredictionCalculatorAPIDocumentation.lua,
+-- Forever 71619), only the three methods the module may use. A unit's healMine
+-- is what the healer unit has on the way, healOthers what everyone else has.
+-- Only the missing health clamp is simulated. In combat every result is secret.
+Enum.UnitIncomingHealClampMode = { MissingHealth = 0, MaximumHealth = 1 }
+local calculators = setmetatable({}, { __mode = "k" })
+M.Calculator = {}
+local Calculator = M.Calculator
+Calculator.__index = Calculator
+-- SecretArguments = "NotAllowed".
+function Calculator:SetIncomingHealClampMode(mode)
+    assert(not issecretvalue(mode) and mode == Enum.UnitIncomingHealClampMode.MissingHealth, "clamp mode")
+    calculators[self].clamp = mode
+end
+function Calculator:SetIncomingHealOverflowPercent(percent)
+    assert(not issecretvalue(percent) and type(percent) == "number", "overflow percent")
+    calculators[self].overflow = percent
+end
+-- amount, amountFromHealer, amountFromOthers, clamped.
+function Calculator:GetIncomingHeals()
+    local result = calculators[self].result
+    local values = { result.amount, result.mine, result.amount - result.mine, result.clamped }
+    if M.combat then
+        for i = 1, 4 do values[i] = M.Secret(values[i]) end
+    end
+    return values[1], values[2], values[3], values[4]
+end
+function CreateUnitHealPredictionCalculator()
+    local calculator = setmetatable({}, Calculator)
+    -- The game's defaults are not the module's: it has to set both.
+    calculators[calculator] = { clamp = 1, overflow = 1.05, result = { amount = 0, mine = 0, clamped = false } }
+    return calculator
+end
+function UnitGetDetailedHealPrediction(unit, healer, calculator)
+    assert(type(unit) == "string" and (healer == nil or type(healer) == "string"), "plain unit tokens")
+    local state = assert(calculators[calculator], "not a heal prediction calculator")
+    assert(state.clamp == Enum.UnitIncomingHealClampMode.MissingHealth, "clamp not simulated")
+    local data = M.units[unit] or {}
+    local mine, others = data.healMine or 0, data.healOthers or 0
+    local all = mine + others
+    local limit = math.max(0, M.Reveal(data.maxHealth or 0) * state.overflow - M.Reveal(data.health or 0))
+    local amount = math.min(all, limit)
+    state.result = { amount = amount, mine = healer == "player" and math.min(mine, amount) or 0,
+        clamped = all > limit }
+end
+
+-- Made-up values: the game fills these globals from its color data.
+local function Color(r, g, b)
+    return { GetRGB = function() return r, g, b end, GetRGBA = function() return r, g, b, 1 end }
+end
+HEALTHBAR_MY_HEAL_PREDICTION_COLOR = Color(0, 0.6, 0.5)
+HEALTHBAR_OTHER_HEAL_PREDICTION_COLOR = Color(0, 0.4, 0.3)
 
 local FRACTIONS = { BOTTOMLEFT = { 0, 0 }, BOTTOM = { 0.5, 0 }, BOTTOMRIGHT = { 1, 0 },
     TOPLEFT = { 0, 1 }, TOP = { 0.5, 1 }, TOPRIGHT = { 1, 1 } }
