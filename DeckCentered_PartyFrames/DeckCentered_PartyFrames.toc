@@ -8,4 +8,5 @@
 ## SavedVariables: DeckPartyFramesDB
 
 Targeting.lua
+Auras.lua
 DeckCentered_PartyFrames.lua

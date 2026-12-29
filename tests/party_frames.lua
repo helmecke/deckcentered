@@ -207,6 +207,83 @@ assert(not M.Row("Party row \226\128\148 Horizontal offset"))
 Party(M, 1)
 Positions({ 580, 220 })
 
+-- Aura icons. The mock's engine selects; see its Auras and Icons.
+local BUFFS, DEBUFFS = "HELPFUL|PLAYER", "HARMFUL|RAID"
+local function Aura(id, fields)
+    local aura = { id = id, icon = "icon" .. id, from = "other" }
+    for key, value in pairs(fields or {}) do aura[key] = value end
+    return aura
+end
+local function Mine(id, expires) return Aura(id, { from = "player", expires = expires }) end
+local function Debuff(id, removable, dispel)
+    return Aura(id, { harmful = true, removable = removable, dispel = dispel })
+end
+local function Ids(M, i, filter)
+    local ids = {}
+    for _, icon in ipairs(M.Icons(Frame(i))) do
+        if not filter or icon.filter == filter then ids[#ids + 1] = icon.id end
+    end
+    return table.concat(ids, ",")
+end
+
+M = World()
+Party(M, 2)
+for i = 1, 4 do
+    local container = assert(M.Container(Frame(i)), "a container per button")
+    assert(container.unit == "party" .. i and #container.groups == 2)
+    local buffs, debuffs = container.groups[1], container.groups[2]
+    assert(buffs.filter == BUFFS and buffs.limit == 5 and buffs.sort == AuraContainerSortMethod.ExpirationOnly)
+    assert(debuffs.filter == DEBUFFS and debuffs.limit == 5 and debuffs.layout.forceNewLine)
+end
+-- Own buffs of any duration (a permanent one too) and removable debuffs only.
+M.Auras("party1", { Mine(1), Aura(2, { from = "other", expires = 10 }), Debuff(3, true, "Magic"),
+    Debuff(4, false, "Curse"), Aura(5, { from = "player", expires = 3600, count = 3 }) })
+assert(Ids(M, 1, BUFFS) == "5,1" and Ids(M, 1, DEBUFFS) == "3", Ids(M, 1))
+assert(Ids(M, 2) == "", "each frame its own member")
+local icons = M.Icons(Frame(1))
+assert(icons[1].texture == "icon5" and icons[1].count == 3 and icons[1].expires == 3600)
+assert(icons[2].count == "" and icons[3].dispel == "Magic")
+for _, icon in ipairs(icons) do
+    assert(icon.width == 20 and icon.height == 20)
+    assert(not rawget(icon.frame, "click") and not rawget(icon.frame, "motion"), "no mouse")
+    assert(rawget(icon.frame, "cooldown").reverse and rawget(icon.frame, "cooldown").hideNumbers)
+    assert(not pcall(function() return icon.frame:GetSize() end), "addon access is denied")
+end
+-- Six own buffs, one permanent: the shortest five, the permanent one is left out.
+M.Auras("party1", { Mine(1), Mine(2, 60), Mine(3, 20), Mine(4, 900), Mine(5, 30), Mine(6, 120) })
+assert(Ids(M, 1, BUFFS) == "3,5,2,6,4")
+-- In combat secret auras appear, change and go without addon code seeing them.
+M.combat = true
+M.Auras("party2", { Debuff(7, true, "Poison") })
+local icon = M.Icons(Frame(2))[1]
+assert(icon.id == 7 and issecretvalue(icon.texture) and M.Reveal(icon.dispel) == "Poison")
+M.Auras("party2", {})
+assert(Ids(M, 2) == "" and #M.errors == 0)
+
+-- Another character in the same place: the roster update makes the frame follow.
+M.Auras("party2", { Mine(8) })
+assert(Ids(M, 2) == "8")
+M.Join("party2", { auras = { Mine(9) } })
+assert(Ids(M, 2) == "8", "the game alone does not notice")
+M.Roster()
+assert(Ids(M, 2) == "9")
+M.Join("party2", { auras = { Mine(10) } })
+M.Event("PARTY_MEMBER_ENABLE", "party2")
+assert(Ids(M, 2) == "10")
+-- Leaving and joining again, also in combat.
+M.units.party2 = nil
+M.Roster()
+assert(Ids(M, 2) == "")
+M.Join("party2", { auras = { Mine(11) } })
+M.Roster()
+assert(Ids(M, 2) == "11" and #M.errors == 0)
+
+-- Without the game's container the frames work as before.
+M = World({ before = function() AuraContainerSortMethod = nil end })
+Party(M, 2)
+M.Event("PARTY_MEMBER_ENABLE", "party1")
+assert(Count() == 2 and #M.containers == 0 and #M.errors == 0)
+
 M = World({ before = function() function GetLocale() return "deDE" end end })
 assert(M.Row("Party frames in a column") == nil and #M.ns.categories.extensions == 8)
 print("party frames: settings, contents, secret values and layout: ok")

@@ -152,6 +152,8 @@ local function CreateButton(index)
     button.status = over:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     button.status:SetPoint("CENTER", button.health, "CENTER", 0, 0)
 
+    ns.Auras.Attach(button, unit)
+
     button:SetScript("OnShow", Refresh)
     RegisterUnitWatch(button)
     return button
@@ -243,6 +245,8 @@ local STATE_EVENTS = { "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "GROUP_ROSTER_UP
     "CVAR_UPDATE" }
 
 local function OnEvent(_, event, unit)
+    -- A unit token may now be someone else.
+    if event == "GROUP_ROSTER_UPDATE" or event == "PARTY_MEMBER_ENABLE" then ns.Auras.Update() end
     if event == "PLAYER_TARGET_CHANGED" then
         for _, button in ipairs(buttons) do
             if UnitExists(button.unit) then UpdateTarget(button) end
