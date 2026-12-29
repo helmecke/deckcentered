@@ -85,6 +85,7 @@ local function Refresh(button)
     else
         button.health:SetValue(UnitHealth(unit))
     end
+    ns.Heals.Refresh(button, dead, offline)
 
     local power, token = UnitPowerType(unit)
     local info = token and not issecretvalue(token) and PowerBarColor and PowerBarColor[token]
@@ -153,14 +154,15 @@ local function CreateButton(index)
 
     button.health = Bar(button, 70, 10, 47, -20)
     button.health:SetStatusBarTexture(ART .. "-Bar-Health")
-    button.health:GetStatusBarTexture():AddMaskTexture(
-        Mask(button.health, ART .. "-Bar-Health-Mask", button.health, -30, 3))
+    button.healthMask = Mask(button.health, ART .. "-Bar-Health-Mask", button.health, -30, 3)
+    button.health:GetStatusBarTexture():AddMaskTexture(button.healthMask)
+    ns.Heals.Attach(button)
     button.power = Bar(button, 74, 7, 44, -31)
     button.powerMask = Mask(button.power, ART .. "-Bar-Mana-Mask", button, 16, -26)
 
     local over = CreateFrame("Frame", nil, button)
     over:SetAllPoints(button)
-    over:SetFrameLevel(button.health:GetFrameLevel() + 2)
+    over:SetFrameLevel(button.health:GetFrameLevel() + 3)
     over:EnableMouse(false)
     button.target = over:CreateTexture(nil, "ARTWORK")
     button.target:SetAtlas(ART .. "-Status", true)
@@ -359,6 +361,7 @@ local function Start()
     end
     events:RegisterEvent("PLAYER_TARGET_CHANGED")
     events:RegisterEvent("PLAYER_REGEN_ENABLED")
+    if ns.Heals.event then events:RegisterEvent(ns.Heals.event) end
     events:SetScript("OnEvent", OnEvent)
     EventRegistry:RegisterCallback("EditMode.Enter", Schedule, events)
     EventRegistry:RegisterCallback("EditMode.Exit", Schedule, events)

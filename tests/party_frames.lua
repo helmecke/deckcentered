@@ -412,6 +412,132 @@ assert(Ids(M, 1) == "1", "on under open targeting")
 M.Targeting(nil)
 assert(#M.errors == 0)
 
+-- Incoming heals. The mock's calculator fills from a unit's healMine and
+-- healOthers and clamps to the missing health.
+local ATLAS = "UI-HUD-UnitFrame-Party-PortraitOn-Bar-Health-Status"
+local function Heal(M, unit, event, fields)
+    for key, value in pairs(fields) do M.units[unit][key] = value end
+    M.Event(event, unit)
+end
+-- What the own and the others' segments hold, as the bars got it.
+local function Bars(M, i, all, mine, max)
+    local button = Frame(i)
+    local a, b = button.healAll, button.healMine
+    assert(M.Reveal(a.value) == all and M.Reveal(b.value) == mine,
+        ("heals %s,%s, expected %s,%s"):format(tostring(M.Reveal(a.value)), tostring(M.Reveal(b.value)), all, mine))
+    assert(M.Reveal(a.max) == (max or 100) and M.Reveal(b.max) == (max or 100) and a.min == 0 and b.min == 0)
+end
+
+M = World()
+Party(M, 2)
+assert(M.ns and Frame(1).healAll and Frame(1).healMine)
+Bars(M, 1, 0, 0)
+Heal(M, "party1", "UNIT_HEAL_PREDICTION", { health = 40, healMine = 25 })
+Bars(M, 1, 25, 25) -- own only: the own bar covers the other one
+Heal(M, "party1", "UNIT_HEAL_PREDICTION", { healMine = 0, healOthers = 15 })
+Bars(M, 1, 15, 0) -- others only
+Heal(M, "party1", "UNIT_HEAL_PREDICTION", { healMine = 25 })
+Bars(M, 1, 40, 25) -- both: own to 25, the others' from there to 40
+Bars(M, 2, 0, 0)
+Heal(M, "party1", "UNIT_HEAL_PREDICTION", { healMine = 50, healOthers = 90 })
+Bars(M, 1, 60, 50) -- overheal ends at the missing health
+Heal(M, "party1", "UNIT_HEAL_PREDICTION", { health = 100 })
+Bars(M, 1, 0, 0) -- full health
+Heal(M, "party1", "UNIT_HEAL_PREDICTION", { health = 40, healMine = 0, healOthers = 0 })
+Bars(M, 1, 0, 0) -- the heal ended
+-- Health and maximum health change without a prediction event.
+Heal(M, "party1", "UNIT_HEAL_PREDICTION", { healMine = 25, healOthers = 15 })
+Heal(M, "party1", "UNIT_HEALTH", { health = 90 })
+Bars(M, 1, 10, 10)
+Heal(M, "party1", "UNIT_MAXHEALTH", { maxHealth = 200 })
+Bars(M, 1, 40, 25, 200)
+Heal(M, "party1", "UNIT_HEALTH", { health = 40, maxHealth = 100 })
+Bars(M, 1, 40, 25)
+-- A dead or offline member shows none, whatever the game still reports.
+Heal(M, "party1", "UNIT_HEALTH", { dead = true })
+Bars(M, 1, 0, 0)
+Heal(M, "party1", "UNIT_HEALTH", { dead = false })
+Bars(M, 1, 40, 25)
+Heal(M, "party1", "UNIT_CONNECTION", { offline = true })
+Bars(M, 1, 0, 0)
+Heal(M, "party1", "UNIT_CONNECTION", { offline = false })
+Bars(M, 1, 40, 25)
+-- Another character in the same place, and one leaving and joining again.
+M.Join("party1", { health = 30, healOthers = 5 })
+M.Roster()
+Bars(M, 1, 5, 0)
+M.units.party1 = nil
+M.Roster()
+M.Join("party1", { health = 50, healMine = 7 })
+M.Roster()
+Bars(M, 1, 7, 7)
+-- In combat every result and health value is secret and only passes on.
+M.combat = true
+Heal(M, "party1", "UNIT_HEAL_PREDICTION",
+    { health = M.Secret(40), maxHealth = M.Secret(100), healMine = 25, healOthers = 15 })
+Bars(M, 1, 40, 25)
+assert(issecretvalue(Frame(1).healAll.value) and issecretvalue(Frame(1).healMine.value)
+    and issecretvalue(Frame(1).healAll.max))
+Heal(M, "party1", "UNIT_HEAL_PREDICTION", { healMine = 0, healOthers = 0 })
+Bars(M, 1, 0, 0)
+M.Join("party1", { health = 10, healOthers = 30 })
+M.Roster()
+Bars(M, 1, 30, 0)
+assert(#M.errors == 0)
+
+-- Both bars start at the health fill, are cut by the health mask, take no
+-- mouse and lie above the health bar and below the mark and status text. No
+-- clip frame: the mock has no SetClipsChildren, so a call would have failed.
+for i = 1, 4 do
+    local button = Frame(i)
+    local health = button.health
+    for _, bar in ipairs({ button.healAll, button.healMine }) do
+        assert(bar.kind == "StatusBar" and bar.parent == health and bar.width == 70 and bar.height == 10)
+        assert(bar.fill.atlas == ATLAS and bar.fill.mask == button.healthMask and health.fill.mask == bar.fill.mask)
+        assert(not bar.click and not bar.motion and not bar.protected)
+        local top, bottom = bar.points[1], bar.points[2]
+        assert(#bar.points == 2 and top[1] == "TOPLEFT" and top[2] == health.fill and top[3] == "TOPRIGHT"
+            and bottom[1] == "BOTTOMLEFT" and bottom[2] == health.fill and bottom[3] == "BOTTOMRIGHT")
+        assert(top[4] == 0 and top[5] == 0 and bottom[4] == 0 and bottom[5] == 0)
+    end
+    assert(button.healAll:GetFrameLevel() == health:GetFrameLevel() + 1)
+    assert(button.healMine:GetFrameLevel() == health:GetFrameLevel() + 2)
+    assert(button.target.parent:GetFrameLevel() == health:GetFrameLevel() + 3)
+    assert(button.status.parent == button.target.parent)
+    assert(button.healMine.barColor[2] == 0.6 and button.healAll.barColor[2] == 0.4, "each its color")
+end
+
+-- A game without any part of the prediction: the frames work as before, and
+-- no heal event is registered.
+local missing = {
+    function() CreateUnitHealPredictionCalculator = nil end,
+    function() CreateUnitHealPredictionCalculator = function() end end,
+    function() UnitGetDetailedHealPrediction = nil end,
+    function() Enum.UnitIncomingHealClampMode = nil end,
+    function(mock) mock.Calculator.GetIncomingHeals = nil end,
+    function(mock) mock.Calculator.SetIncomingHealClampMode = nil end,
+    function(mock) mock.Calculator.SetIncomingHealOverflowPercent = nil end,
+    function() HEALTHBAR_MY_HEAL_PREDICTION_COLOR = nil end,
+    function() HEALTHBAR_OTHER_HEAL_PREDICTION_COLOR = nil end,
+}
+for index, remove in ipairs(missing) do
+    DeckPartyFramesDB = nil
+    for i = 1, 4 do _G["DeckPartyFrame" .. i] = nil end
+    local mock = assert(loadfile("tests/lib/party_frames_mock.lua"))()
+    mock.Load({ before = function() remove(mock) end })
+    mock.Join("party1", { health = 40, healMine = 20 })
+    mock.Roster()
+    for _, frame in ipairs(mock.frames) do
+        assert(not frame.events.UNIT_HEAL_PREDICTION, "registered without prediction " .. index)
+        assert(frame.parent == nil or frame.parent.kind ~= "StatusBar", "heal bar " .. index)
+    end
+    assert(Frame(1).healAll == nil and Frame(1).healMine == nil)
+    Heal(mock, "party1", "UNIT_HEALTH", { health = 55 })
+    assert(Frame(1).health.value == 55 and Frame(1).power.value == 30 and #mock.errors == 0)
+    Heal(mock, "party1", "UNIT_HEALTH", { dead = true })
+    assert(Frame(1).status.text == "Dead" and Frame(1).health.value == 0)
+end
+
 -- Without the game's container the frames work as before.
 M = World({ before = function() AuraContainerSortMethod = nil end })
 Party(M, 2)
