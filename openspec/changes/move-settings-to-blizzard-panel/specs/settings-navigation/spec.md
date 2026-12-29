@@ -48,7 +48,7 @@ Options SHALL use the Settings panel's own controls, so that its mouse, controll
 
 ### Requirement: Options without effect
 
-An option that currently has no effect because of another option SHALL stay visible but be greyed out and unchangeable. A dependent option SHALL be indented below the option it depends on. Its saved value SHALL be kept.
+An option that currently has no effect because of another option SHALL stay visible but be unchangeable and greyed out the way the Settings panel greys out its own options; a reset button is greyed out while its row label stays bright. A dependent option SHALL be indented as the Settings panel indents it: one level, however long the chain of dependencies. Its saved value SHALL be kept.
 
 #### Scenario: Main switch off
 - **WHEN** the player switches the party frames off

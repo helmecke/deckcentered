@@ -55,11 +55,15 @@ The facts below come from reading `Gethe/wow-ui-source` at `2b3f09328bec9bc7ccc0
 
 **Uneven steps as slider positions.** The slider runs over positions in the ordered step list; the label shows the px value. The provider's own default is merged into the list, because a default such as 220 px is not one of the steps and must be reachable by Defaults. A saved value between two steps maps to a fractional position, so it is shown exactly and differs from every step. On a move, the position is rounded toward the old one: down when moving up, up when moving down. That yields the nearest step in the direction of movement. Nothing is written until the player moves the slider.
 
-Provider sliders run over positions too, with their values from `min` to `max` as the step list, so decimal steps reach `set` without binary noise and a default between two steps stays reachable. Positions are compared with a tolerance, because a `Slider` reports single-precision numbers. The label reads the provider's value rather than the position. A saved value beyond the first or last step keeps the thumb on that end, and one step from there selects that step. `SetValue` on a slider is assumed not to snap to steps: `MinimalSliderMixin` only sets `SetObeyStepOnDrag`, which concerns mouse input.
+Provider sliders run over positions too, with their values from `min` to `max` as the step list, so decimal steps reach `set` without binary noise and a default between two steps stays reachable. Positions are compared with a tolerance of a few single-precision units, because a `Slider` reports single-precision numbers and a saved value may lie very close to a step. Blizzard disables an arrow within half a position of its end, so a value between an end and its neighbor sits just over half a position from that end, and a slider with a single interval uses two positions for it.
+
+While the panel's Defaults run (`SettingsPanel:CheckIsSettingDefaults`, only read), a slider whose value is not the default reads as out of range, so that the panel writes, and the provider gets its default itself instead of the step next to a saved value beyond the range. The label reads the provider's value rather than the position. A saved value beyond the first or last step keeps the thumb on that end, and one step from there selects that step. `SetValue` on a slider is assumed not to snap to steps: `MinimalSliderMixin` only sets `SetObeyStepOnDrag`, which concerns mouse input.
 
 **Defaults are stored as "no override".** If an edit leaves a placement or offset equal to its defaults, the host calls `set(nil)`.
 
-**Declarative dependencies.** `parent` and `parentValue` name an earlier toggle or dropdown. A predicate callback would be more flexible, but it could not tell the panel what to indent under, and it would run provider code on every evaluation. Requiring an earlier item rules out cycles. The host adds one dependency itself: an inset depends on its axis not being centered.
+**Declarative dependencies.** `parent` and `parentValue` name an earlier toggle or dropdown. A predicate callback would be more flexible, but it could not tell the panel what to indent under, and it would run provider code on every evaluation. Requiring an earlier item rules out cycles. The host adds one dependency itself: an inset depends on its axis not being centered. Under decision 8, two limits of Blizzard's panel are accepted: it indents one level only, so an option depending on a dependent option is not indented further, and a disabled reset button keeps a bright row label, because a button row greys its label only for kiosk mode (`SettingsButtonControlMixin:EvaluateState`).
+
+**A checkbox hears only of changes.** `SettingsCheckboxControlMixin:SetValue` plays a sound, so the refresh notifies a checkbox only if its value differs from what its row last showed, or if it has dependents and was greyed out or restored since: they re-evaluate on its notification alone. The second case can make that parent sound once more.
 
 **Failures stay local.** Getters and setters keep running protected. Because a proxy setting must always return its declared type, a failed read returns the default or a neutral value, disables the control and explains this in the tooltip. A failing getter is reported once per option, a failing setter every time.
 
@@ -83,6 +87,7 @@ Provider sliders run over positions too, with their values from `min` to `max` a
 - [A step list with a merged default has one uneven extra step] → Accepted; the label always shows the px value.
 - [Blizzard may change the settings API in a client update] → Only `SettingsPages.lua` depends on it. If a required function is missing, `RegisterSettings` still succeeds, modules keep running with saved values, and `/dc` says that settings are unavailable.
 - [Players may miss the double tap] → Name the removal in the README.
+- [A getter that starts failing while its page is open is greyed out only on reopening] → Accepted; writes over it are already refused.
 
 ## Migration Plan
 
