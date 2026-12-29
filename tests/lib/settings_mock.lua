@@ -210,6 +210,17 @@ function View:Click()
     self.value = not self.value
     self.initializer.data.setting:SetValue(self.value)
 end
+-- The mouse's arrow buttons, disabled within half a step of their end. The
+-- D-pad (Step) calls OnStepperClicked whatever their state.
+function View:Arrow(direction)
+    assert(self.initializer.template == "slider")
+    local options = self.initializer.data.options
+    local step = (options.maxValue - options.minValue) / options.steps
+    if direction < 0 and self.position <= options.minValue + step / 2 then return false end
+    if direction > 0 and self.position >= options.maxValue - step / 2 then return false end
+    self:Step(direction)
+    return true
+end
 function View:Step(direction)
     assert(self.initializer.template == "slider")
     if self.enabled then self:Slide(self.position + direction) end

@@ -21,8 +21,10 @@ local anchors = { "TOPLEFT", "TOP", "TOPRIGHT", "LEFT", "CENTER", "RIGHT",
 local distances = { 0, 8, 16, 24, 32, 48, 64, 96, 128, 192, 256 }
 local offsets = { -512, -384, -256, -192, -128, -96, -64, -48, -32, -24, -16, -8,
     0, 8, 16, 24, 32, 48, 64, 96, 128, 192, 256, 384, 512 }
--- Sliders report single-precision numbers, so positions are compared loosely.
-local NEAR = 0.01
+-- A Slider holds single-precision numbers: a few units in their last place.
+local function Noise(position)
+    return math.max(1, math.abs(position)) * 2 ^ -22
+end
 
 local function Write(write)
     return xpcall(write, geterrorhandler())
@@ -57,26 +59,47 @@ local function WithDefault(values, default)
     return list
 end
 
--- A slider runs over positions 0 to #values - 1. A value between two steps is a
--- fraction, so it shows exactly and differs from every step.
+-- A single interval gets two positions, so that a value inside it has room
+-- for both arrows.
+local function Scale(values)
+    return #values == 2 and 2 or 1
+end
+
+-- A slider runs over positions, one per step. A value between two steps is a
+-- fraction, so it shows exactly and differs from every step. Next to an end the
+-- fraction stays more than half a position away from it: Blizzard disables the
+-- arrow within that distance.
 local function Position(values, value)
+    local scale = Scale(values)
+    local last = (#values - 1) * scale
     if value <= values[1] then return 0 end
     for i = 2, #values do
-        if value <= values[i] then
-            return i - 2 + (value - values[i - 1]) / (values[i] - values[i - 1])
+        if value < values[i] then
+            local position = (i - 2 + (value - values[i - 1]) / (values[i] - values[i - 1])) * scale
+            return math.max(0.501, math.min(last - 0.501, position))
+        elseif value == values[i] then
+            return (i - 1) * scale
         end
     end
-    return #values - 1
+    return last
 end
 
 -- The step a move to this position selects: the nearest one in that direction.
 -- nil when the slider has not moved.
 local function Moved(values, value, position)
-    local from = Position(values, value)
-    if math.abs(position - from) < NEAR then return end
-    local index = position > from and math.floor(position + NEAR) or math.ceil(position - NEAR)
-    -- A value beyond the ends sits on the end, so the first step leads to it.
-    if (value < values[1] or value > values[#values]) and math.abs(index - from) == 1 then index = from end
+    local from, scale = Position(values, value), Scale(values)
+    local noise = Noise(from)
+    if math.abs(position - from) <= noise then return end
+    local up = position > from
+    local index = up and math.floor((position + noise) / scale) or math.ceil((position - noise) / scale)
+    if (value < values[1] or value > values[#values]) and math.abs(position - from) <= 1 + noise then
+        -- A value beyond the ends sits on the end, so the first step leads to it.
+        index = from / scale
+    elseif up and values[index + 1] <= value then
+        index = index + 1
+    elseif not up and values[index + 1] >= value then
+        index = index - 1
+    end
     return values[index + 1]
 end
 
@@ -103,7 +126,7 @@ local function Button(control, set, depends)
 end
 
 local function Slider(control, values, default, read, write, depends, format)
-    control.kind, control.type, control.max = "slider", "number", #values - 1
+    control.kind, control.type, control.max = "slider", "number", (#values - 1) * Scale(values)
     if default ~= nil then
         control.default = Position(values, default)
         -- Restoring writes the provider's value itself: moving to its position

@@ -326,6 +326,60 @@ for _, case in ipairs({ { false, true }, { true, true }, { false, false }, { tru
 end
 print("Defaults from beyond and next to the range: ok")
 
+-- A value close to a step still reaches every step, and a long slider's
+-- rounding writes nothing.
+do
+    local store = Store({ below = { x = 383, y = 511 }, above = { x = 385, y = -511 }, long = 33333.3 })
+    M = World({ early = function()
+        Register("Near", store.Item("below", "offset", { defaults = { x = 0, y = 0 } }),
+            store.Item("above", "offset", { defaults = { x = 0, y = 0 } }),
+            store.Item("long", "slider", { min = 0, max = 100000, step = 1 }))
+    end })
+    page = M.Display(M.Page("Name Near"))
+    page.long:Step(0)
+    M.Page("Name Near").settings[5]:NotifyUpdate()
+    assert(#store.writes == 0, "rounding is no move")
+    page["below \226\128\148 Horizontal offset"]:Step(1)
+    assert(store.values.below.x == 384, store.values.below.x)
+    page["below \226\128\148 Vertical offset"]:Step(1)
+    assert(store.values.below.y == 512, store.values.below.y)
+    page["above \226\128\148 Horizontal offset"]:Step(-1)
+    assert(store.values.above.x == 384, store.values.above.x)
+    page["above \226\128\148 Vertical offset"]:Step(-1)
+    assert(store.values.above.y == -512, store.values.above.y)
+    page.long:Step(1)
+    assert(store.values.long == 33334)
+end
+print("values next to a step: ok")
+
+-- The mouse arrows reach both ends from values between steps.
+do
+    local placed = { defaults = { anchor = "TOPLEFT", x = 0, y = 0 }, editable = { x = true, y = true } }
+    local store = Store({ low = { x = 3, y = 250 }, one = 0.5, two = 0.5, tiny = 7, over = 105 })
+    M = World({ early = function()
+        Register("Arrows", store.Item("low", "placement", placed),
+            store.Item("one", "slider", { min = 0, max = 1, step = 1 }),
+            store.Item("two", "slider", { min = 0, max = 1, step = 1 }),
+            store.Item("tiny", "slider", { min = 0, max = 100, step = 5 }),
+            store.Item("over", "slider", { min = 0, max = 100, step = 5 }))
+    end })
+    page = M.Display(M.Page("Name Arrows"))
+    local x, y = page["low \226\128\148 Horizontal inset"], page["low \226\128\148 Vertical inset"]
+    assert(x.label == "3 px" and y.label == "250 px" and page.one.label == "0.5" and #store.writes == 0)
+    assert(x:Arrow(-1) and store.values.low.x == 0, "3 px down to 0")
+    assert(y:Arrow(1) and store.values.low.y == 256, "250 px up to 256")
+    assert(page.one:Arrow(-1) and store.values.one == 0)
+    assert(page.two:Arrow(1) and store.values.two == 1)
+    assert(page.tiny:Arrow(1) and store.values.tiny == 10)
+    assert(page.over:Arrow(-1) and store.values.over == 100)
+    M.Timers()
+    assert(not x:Arrow(-1) and x.label == "0 px" and not page.over:Arrow(1), "no arrow past an end")
+    assert(page.two:Arrow(-1) and store.values.two == 0)
+    M.Timers()
+    assert(page.two:Arrow(1) and store.values.two == 1, "a single interval steps between its ends")
+end
+print("mouse arrows reach both ends: ok")
+
 -- Failing and mistyped callbacks stay local.
 local bad = Store({ text = "yes", after = true, fine = true, spot = nil })
 M = World({ early = function()
