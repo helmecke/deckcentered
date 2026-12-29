@@ -89,7 +89,7 @@ function Region:RegisterForClicks(...) self.clicks = { ... } end
 local EVENTS = {}
 for name in ([[ADDON_LOADED PLAYER_LOGIN PLAYER_ENTERING_WORLD PLAYER_TARGET_CHANGED PLAYER_REGEN_ENABLED
     GROUP_ROSTER_UPDATE INPUT_DEVICE_INTERFACE_TRANSITION UI_SCALE_CHANGED DISPLAY_SIZE_CHANGED CVAR_UPDATE
-    UNIT_PET UNIT_HEALTH UNIT_MAXHEALTH UNIT_POWER_UPDATE UNIT_MAXPOWER UNIT_DISPLAYPOWER UNIT_PORTRAIT_UPDATE
+    UNIT_PET UNIT_AURA UNIT_HEALTH UNIT_MAXHEALTH UNIT_POWER_UPDATE UNIT_MAXPOWER UNIT_DISPLAYPOWER UNIT_PORTRAIT_UPDATE
     UNIT_NAME_UPDATE UNIT_CONNECTION PARTY_MEMBER_ENABLE UNIT_HEAL_PREDICTION UNIT_HEAL_ABSORB_AMOUNT_CHANGED UNIT_IN_RANGE_UPDATE
     UNIT_PHASE READY_CHECK READY_CHECK_CONFIRM READY_CHECK_FINISHED INCOMING_RESURRECT_CHANGED
     INCOMING_SUMMON_CHANGED UNIT_THREAT_SITUATION_UPDATE]]):gmatch("%S+") do
@@ -212,7 +212,12 @@ end
 local FILTERS = {
     HELPFUL = function(aura) return not aura.harmful end,
     HARMFUL = function(aura) return aura.harmful end,
-    PLAYER = function(aura) return aura.from == "player" or aura.from == "pet" end,
+    -- A member the client does not see sends auras without their caster, and
+    -- then every one passes (the reported bug; the engine's code is not visible).
+    PLAYER = function(aura, unit)
+        if unit.visible ~= nil and not M.Reveal(unit.visible) then return true end
+        return aura.from == "player" or aura.from == "pet"
+    end,
     RAID = function(aura)
         if aura.harmful then return aura.removable end
         return aura.canApply
@@ -252,7 +257,7 @@ function Container:AddAuraGroup(key, filter, options)
         -- The game's defaults are 0, not nil, for all of these.
         layout = { elementSpacing = layout.elementSpacing or 0, lineSpacing = layout.lineSpacing or 0,
             groupLineSpacing = layout.groupLineSpacing or 0, forceNewLine = layout.forceNewLine or false },
-        frames = {} }
+        key = key, enabled = true, frames = {} }
     self.groups[#self.groups + 1] = group
     -- A batch of ten, set up before access is restricted.
     for index = 1, 10 do
@@ -266,6 +271,19 @@ function Container:AddAuraGroup(key, filter, options)
         for _, object in ipairs(rawget(button, "objects")) do rawset(object, "locked", true) end
     end
     self.dirty = true
+end
+
+-- A disabled group holds nothing and takes no room; enabled again, the
+-- container reads everything anew.
+function Container:SetAuraGroupEnabled(key, enabled)
+    assert(type(enabled) == "boolean", "enabled")
+    for _, group in ipairs(self.groups) do
+        if group.key == key then
+            if group.enabled ~= enabled then group.enabled, self.dirty = enabled, true end
+            return
+        end
+    end
+    error("aura group not found: " .. tostring(key))
 end
 
 local function ByExpiration(a, b)
@@ -307,9 +325,9 @@ local function Render(container)
     local x, y, lineHeight, width, height, placed = 0, 0, 0, 0, 0, false
     for _, group in ipairs(container.groups) do
         local selected = {}
-        for _, aura in ipairs(auras) do
+        for _, aura in ipairs(group.enabled and auras or {}) do
             local matches = true
-            for _, part in ipairs(group.parts) do matches = matches and part(aura) and true or false end
+            for _, part in ipairs(group.parts) do matches = matches and part(aura, unit) and true or false end
             if matches then selected[#selected + 1] = aura end
         end
         table.sort(selected, group.sort == AuraContainerSortMethod.ExpirationOnly and ByExpiration or ById)
@@ -406,6 +424,13 @@ HEALTHBAR_OTHER_HEAL_PREDICTION_COLOR = CreateColor(0, 0.4, 0.3)
 function UnitInRange(unit)
     local data = M.units[unit] or {}
     return M.Secret(data.inRange ~= false), M.Secret(data.checkedRange ~= false)
+end
+-- A unit's visible field: true when left out, may be given secret.
+function UnitIsVisible(unit)
+    local data = M.units[unit]
+    if not data then return false end
+    if data.visible == nil then return true end
+    return data.visible
 end
 function UnitPhaseReason(unit)
     return (M.units[unit] or {}).phase
@@ -543,6 +568,10 @@ function M.Elapse(seconds)
     delayed = {}
     for _, timer in ipairs(waiting) do
         if timer.due <= now then timer.fn() else delayed[#delayed + 1] = timer end
+    end
+    -- OnUpdate runs only on visible frames. One call stands for the time passed.
+    for _, frame in ipairs(M.frames) do
+        if frame.scripts.OnUpdate and frame:IsVisible() then frame.scripts.OnUpdate(frame, seconds) end
     end
     M.Timers()
 end

@@ -1035,6 +1035,59 @@ for _, part in ipairs(parts) do
     assert(Frame(1).health.value == 80 and #mock.errors == 0, name)
 end
 
+-- A member the client does not see (another zone, continent or instance): the
+-- game cannot tell who cast their buffs, so none show. Debuffs stay.
+M = World()
+Party(M, 2)
+local function Auras(visible)
+    M.units.party1.visible = visible
+    M.Auras("party1", { Mine(1), Aura(2, { expires = 10 }), Debuff(3, true, "Magic"),
+        Debuff(4, false, "Curse") })
+end
+Auras(false)
+assert(Ids(M, 1) == "3", Ids(M, 1))
+assert(M.Icons(Frame(1))[1].y == 275, "the debuffs take the lower line")
+Auras(true)
+assert(Ids(M, 1) == "1,3", "own buffs are back")
+-- Leaving and returning in combat without any event: a look while shown.
+M.combat = true
+M.units.party1.visible = false
+M.Elapse(0.5)
+assert(Ids(M, 1) == "3", "left")
+M.units.party1.visible = true
+M.Elapse(0.5)
+assert(Ids(M, 1) == "1,3", "returned")
+assert(M.Icons(Frame(1))[2].y == 297, "debuffs above the buffs again")
+-- A removable debuff comes and goes on a distant member.
+M.units.party1.visible = false
+M.Auras("party1", { Aura(2), Debuff(5, true, "Poison") })
+assert(Ids(M, 1) == "5")
+M.Auras("party1", { Aura(2) })
+assert(Ids(M, 1) == "")
+-- Out of range but visible keeps them.
+M.combat = false
+M.units.party1.inRange = false
+Auras(true)
+assert(Ids(M, 1) == "1,3", "merely out of range")
+-- A secret answer counts as not seen.
+M.combat = true
+Auras(M.Secret(true))
+assert(Ids(M, 1) == "3", "secret visibility")
+Auras(true)
+assert(Ids(M, 1) == "1,3")
+-- Someone else takes the place while distant.
+M.Join("party1", { visible = false, auras = { Aura(6), Debuff(7, true, "Magic") } })
+M.Roster()
+assert(Ids(M, 1) == "7")
+-- The aura switch still wins, whatever the member does.
+assert(M.Activate(M.Row("Party frame buffs and debuffs")))
+assert(Ids(M, 1) == "")
+M.units.party1.visible = true
+M.Elapse(0.5)
+assert(Ids(M, 1) == "")
+assert(M.Activate(M.Row("Party frame buffs and debuffs")))
+assert(Ids(M, 1) == "7" and #M.errors == 0)
+
 -- Without the game's container the frames work as before.
 M = World({ before = function() AuraContainerSortMethod = nil end })
 Party(M, 2)

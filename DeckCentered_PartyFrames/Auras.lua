@@ -10,7 +10,22 @@ ns.Auras = Auras
 local BUFFS, DEBUFFS = "HELPFUL|PLAYER", "HARMFUL|RAID"
 local SIZE, GAP, LIMIT = 20, 2, 5
 
+local LOOK = 0.5    -- seconds between two looks at whether a member is seen
+
 local containers = {}    -- button -> its container
+local watched = {}       -- container -> its unit and whether the buffs are on
+
+-- The game knows who cast an aura only for a member the client sees. For one in
+-- another zone, continent or instance the own-cast filter lets every buff pass,
+-- so the buffs are off then. Removable debuffs need no caster.
+local function Look(container)
+    local state = watched[container]
+    local seen = UnitIsVisible(state.unit)
+    seen = not issecretvalue(seen) and seen and true or false
+    if seen == state.seen then return end
+    state.seen = seen
+    container:SetAuraGroupEnabled("buffs", seen)
+end
 
 -- A new icon. Returns the frame for what lies over the cooldown sweep.
 local function Setup(icon)
@@ -68,6 +83,22 @@ function Auras.Attach(button, unit)
         layout = { elementSpacing = GAP, forceNewLine = true, groupLineSpacing = GAP },
     })
     containers[button] = container
+    watched[container] = { unit = unit, seen = true }
+    Look(container)
+
+    -- No event tells reliably that a member came into sight or left it, so look
+    -- regularly. A child of the button, so only while the frame shows.
+    local watch, waited = CreateFrame("Frame", nil, button), 0
+    watch:SetScript("OnShow", function() Look(container) end)
+    watch:SetScript("OnUpdate", function(_, elapsed)
+        waited = waited + elapsed
+        if waited < LOOK then return end
+        waited = 0
+        Look(container)
+    end)
+    -- Also at once when the auras change, without waiting for the next look.
+    watch:RegisterUnitEvent("UNIT_AURA", unit)
+    watch:SetScript("OnEvent", function() Look(container) end)
 end
 
 -- Above the frame in the row, beside it in the column: neighbors are only 4
@@ -91,5 +122,8 @@ end
 
 -- The container does not notice by itself that a unit is now someone else.
 function Auras.Update()
-    for _, container in pairs(containers) do container:UpdateAllAuras() end
+    for _, container in pairs(containers) do
+        Look(container)
+        container:UpdateAllAuras()
+    end
 end

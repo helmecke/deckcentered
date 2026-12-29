@@ -187,6 +187,8 @@ Trace-Source "$auraDir/Blizzard_CustomAuraContainer.lua" 'function CustomAuraCon
 Trace-Source "$auraDir/Blizzard_AuraContainer.lua" 'function AuraContainerSharedMixin:SetUnit(unitToken)',
     'AuraContainerUtil.AddUnitEventRegistration(unitEvents, "UNIT_AURA", self:GetUnit());'
 Trace-Source "$auraDir/Blizzard_ManagedAuraContainer.lua" 'function ManagedAuraContainerSharedMixin:UpdateAllAuras()'
+Trace-Source "$auraDir/Blizzard_CustomAuraContainer.lua" 'function CustomAuraContainerSharedMixin:SetAuraGroupEnabled(groupKey, enabled)'
+Trace-Source "$api/UnitDocumentation.lua" 'Name = "UnitIsVisible"'
 Trace-Source "$auraDir/Blizzard_AuraContainerFlowLayout.lua" 'function AuraContainerFlowLayoutSharedMixin:SetFlowLayoutAnchorPoint(anchorPoint)',
     'function AuraContainerFlowLayoutSharedMixin:SetFlowLayoutGrowthDirection(horizontalDirection, verticalDirection)'
 Trace-Source "$auraDir/Blizzard_AuraContainerShared.lua" 'ExpirationOnly = 5,', 'FrameCreationBatchSize = 10;',

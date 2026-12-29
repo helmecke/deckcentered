@@ -174,7 +174,11 @@ If the module cannot keep every targeting choice, the layout axis and accurate f
 
 ### Requirement: Aura selection
 
-Each member frame SHALL show icons only for debuffs on that member that the game reports the player can remove, and for buffs on that member that the game reports as cast by the player. Buffs of any duration count, permanent ones included. No other aura, and no aura of the player or a pet, SHALL be shown.
+Each member frame SHALL show icons only for debuffs on that member that the game reports the player can remove, and for buffs on that member that the game reports as cast by the player. Buffs of any duration count, permanent ones included. No other aura, and no aura of the player or a pet, SHALL be shown. While the client does not see a member, the game cannot tell who cast their buffs, so the frame SHALL show none of their buffs.
+
+#### Scenario: Member out of sight
+- **WHEN** a member with the player's and somebody else's buffs is in another zone, continent or instance, and later comes back, in or out of combat
+- **THEN** no buff is shown while they are away, removable debuffs still are, and the player's buffs return on their own
 
 #### Scenario: Removable and other debuffs
 - **WHEN** a member has a debuff the player can remove and one the player cannot

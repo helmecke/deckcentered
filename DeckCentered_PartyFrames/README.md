@@ -67,6 +67,7 @@ About the marks:
 About the icons:
 
 - "Your" buffs include those cast by your pet or vehicle, for example an Imp's Blood Pact.
+- A member too far away to be seen, for example in another zone or instance, shows no buffs, not even yours: the game cannot tell there who cast them.
 - Auras the game shows on nameplates only are left out.
 - With offsets that push the frames to a screen edge, icons can end up off screen: only the frames are fitted.
 - In a row of four, the debuff line of the outer frames reaches into the lower edge of the player and target frames' area. Move the row if that bothers you.
