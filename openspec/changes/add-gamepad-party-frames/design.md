@@ -43,6 +43,7 @@ Reference only: the installed EllesmereUIRaidFrames 10.2.5 uses a secure group h
 | 10 | Preserve D-pad targeting; the current target mark suffices, no preview | Player | Controller use | Row navigates left/right only, column up/down only |
 | 11 | No competing party frame replacements are assumed | Player | Scope | |
 | 12 | Keep `CompactPartyFrame` shown and transparent instead of replacing Blizzard's selector; map cursor anchors by unit, accounting for player, sorting and roster changes; never mislead | Opus 5.6 review, adopted | Targeting needs visible, valid compact buttons | Falls back to unchanged Blizzard frames if unavailable. Supersedes the Ellesmere-like replacement with a secure group header and its own selection handling |
+| 13 | Hide the whole prompt legend on the compact party frame while the classic frames show, targeting closed or open | Player | 2026-12-29, after seeing it in the client below the classic row: it belongs to Blizzard's party frames and should be removed | LB and D-pad bindings stay. Supersedes the planner's requirement that the targeting prompts stay visible |
 
 ### Scope reconciliation
 
@@ -83,7 +84,7 @@ Without anchors, navigation uses the compact buttons' own positions. The module 
 
 ### Suppressing the compact frame
 
-While active: compact frame alpha 0; highlight and ready-check regions alpha 0; mouse off on its buttons; `SetIgnoreParentAlpha(true)` on the two targeting prompt legends, also when a footer creates its legend later (hook on `RefreshInputLegend`); alpha 0 on `SmartNavigation.Pointer`, not the cursor frame, whose alpha Blizzard rewrites. Nothing is hidden, reparented or unregistered, so Blizzard's selector keeps working. The prompts stay at Blizzard's frame position. The module records each prior value and restores exactly what it changed, reapplying after Blizzard sets the frames up again.
+While active: compact frame alpha 0; highlight and ready-check regions alpha 0; mouse off on its buttons; alpha 0 on `SmartNavigation.Pointer`, not the cursor frame, whose alpha Blizzard rewrites. Nothing is hidden, reparented or unregistered, so Blizzard's selector keeps working. The prompt legends are children of the compact frame and nothing in them ignores parent alpha or takes the mouse, so they need no handling of their own (decision 13). The module records each prior value and restores exactly what it changed, reapplying after Blizzard sets the frames up again.
 
 ### One state function
 

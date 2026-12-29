@@ -31,3 +31,7 @@ All runtime verification uses Lua 5.1 tests with client mocks; they cannot prove
 
 - [x] 5.1 Keep grid, cursor anchors and frames unchanged while party targeting is open and apply the latest state after it closes, also across combat; verify tests with a cached grid and cursor cover layout switch, disable, enable and roster change.
 - [x] 5.2 Keep Blizzard's frames for a session latched in hover mode and re-evaluate when it closes; verify tests latch hover independently of the option.
+
+## 6. Player feedback
+
+- [x] 6.1 Hide Blizzard's prompt legend with the compact frame (design decision 13); verify tests find no visible legend part with targeting closed and open, no mouse, and the legend unchanged while the module is inactive.

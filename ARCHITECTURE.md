@@ -108,9 +108,9 @@ of Forever 1.60.1 and changes them reversibly:
 
 - `CompactPartyFrame` stays shown, because Blizzard's D-pad targeting selects its
   buttons. It gets alpha 0, its `selectionHighlight` and `readyCheckIcon` too, and
-  its buttons take no mouse. Nothing is hidden, reparented or unregistered.
-- The prompt legends of `GroupTargeting` and `RaidTargetingFreeSelection` ignore
-  that alpha.
+  its buttons take no mouse. Nothing is hidden, reparented or unregistered. The
+  controller prompt legends are its children and disappear with it; their
+  bindings are untouched.
 - Each compact button gets a custom smart navigation cursor anchor on an
   invisible helper frame. Targeting uses grid navigation, one column per exact x,
   so the helpers' places fix the axis: you, the members as shown, then pets. A

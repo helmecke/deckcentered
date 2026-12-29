@@ -197,6 +197,10 @@ the source does not prove the client's art data holds it.
   `SmartNavigation.lua` caches the grid (`UpdateGrid`) until a roster refresh and
   anchors the cursor only in `SelectButton`. The module therefore changes
   nothing while targeting is open.
+- Prompt legends: `PromptedBindingFooter.lua` parents them to the footer's
+  frame, here `CompactPartyFrame`. No part of the legend, prompt or icon
+  templates ignores parent alpha or takes the mouse, so the frame's alpha hides
+  them.
 
 ## Controller wheels (v1)
 

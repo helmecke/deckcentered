@@ -21,8 +21,27 @@ end
 local function Legends()
     GroupTargeting.targetingActiveDPadFooter:RefreshInputLegend()
     RaidTargetingFreeSelection.raidTargetingFooter:RefreshInputLegend()
-    return GroupTargeting.targetingActiveDPadFooter.inputLegend,
-        RaidTargetingFreeSelection.raidTargetingFooter.inputLegend
+end
+-- The alpha a region is drawn with.
+local function Drawn(region)
+    local alpha = 1
+    while region do
+        alpha = alpha * region.alpha
+        if region.ignoreParentAlpha then break end
+        region = region.parent
+    end
+    return alpha
+end
+-- Every part of both prompt legends is drawn with this alpha and takes no mouse.
+local function Prompts(alpha, why)
+    for _, footer in ipairs({ GroupTargeting.targetingActiveDPadFooter,
+        RaidTargetingFreeSelection.raidTargetingFooter }) do
+        assert(footer.parts and #footer.parts > 0)
+        for _, part in ipairs(footer.parts) do
+            assert(Drawn(part) == alpha, why .. ": prompt drawn with " .. Drawn(part))
+            assert(not part.click and not part.motion, why .. ": prompt takes the mouse")
+        end
+    end
 end
 -- Every value the module may touch.
 local function State(M)
@@ -44,9 +63,11 @@ local function State(M)
             Add("status" .. i, button.centerStatusIcon)
         end
     end
-    local a, b = GroupTargeting.targetingActiveDPadFooter.inputLegend,
-        RaidTargetingFreeSelection.raidTargetingFooter.inputLegend
-    if a then Add("prompts", a) Add("raidPrompts", b) end
+    for name, footer in pairs({ prompts = GroupTargeting and GroupTargeting.targetingActiveDPadFooter,
+        raidPrompts = RaidTargetingFreeSelection and RaidTargetingFreeSelection.raidTargetingFooter }) do
+        for i = 1, footer.parts and 4 or 0 do Add(name .. i, footer.parts[i]) end
+    end
+    table.sort(state)
     return table.concat(state, "\n")
 end
 local function Same(M, before, why)
@@ -84,14 +105,21 @@ local function Suppressed(world)
     end
 end
 
--- Active: invisible, deaf to the mouse, prompts kept; also after Blizzard sets
--- its buttons up again. Every activation input restores all of it.
+-- Active: invisible with its prompts and deaf to the mouse; also after Blizzard
+-- sets its buttons up again. Every activation input restores all of it.
 M = World()
 Party(M, 2)
-local prompts, raidPrompts = Legends()
+Legends()
 assert(Classic())
 Suppressed(M)
-assert(prompts.ignoreParentAlpha and raidPrompts.ignoreParentAlpha)
+Prompts(0, "targeting closed")
+M.Targeting("player")
+Prompts(0, "targeting open")
+assert(M.Press("right") == "party1")
+Legends()
+Prompts(0, "prompts refreshed during targeting")
+M.Targeting(nil)
+Prompts(0, "targeting closed again")
 CompactUnitFrame_SetUpFrame(M.compact.memberUnitFrames[2])
 Suppressed(M)
 M.Event("GROUP_ROSTER_UPDATE")
@@ -111,9 +139,12 @@ local inputs = {
 for name, input in pairs(inputs) do
     input[1]()
     Untouched(M, name)
+    Legends()
+    Prompts(1, name)
     input[2]()
     assert(Classic(), name)
     Suppressed(M)
+    Prompts(0, name .. " back")
 
     -- In combat nothing changes; the latest value applies once, afterwards.
     M.combat = true
@@ -147,7 +178,7 @@ M.Event("PLAYER_REGEN_ENABLED")
 assert(DeckPartyFrame2.points[1][4] == 24)
 
 -- Missing pieces leave Blizzard's frames alone, without an error.
-for _, name in ipairs({ "CompactPartyFrame", "GroupTargeting", "RaidTargetingFreeSelection",
+for _, name in ipairs({ "CompactPartyFrame", "GroupTargeting",
     "SmartNavigation", "CompactUnitFrame_SetUnit", "CompactUnitFrame_SetUpFrame" }) do
     local value
     M = World({ before = function() value, _G[name] = _G[name], nil end })
@@ -155,8 +186,7 @@ for _, name in ipairs({ "CompactPartyFrame", "GroupTargeting", "RaidTargetingFre
     assert(not DeckPartyFramesContainer:IsShown() and M.compact.alpha == 1 and M.compact.click, name)
     assert(next(M.anchors) == nil and #M.errors == 0, name)
 end
-for _, path in ipairs({ { "GroupTargeting", "targetingActiveDPadFooter" },
-    { "RaidTargetingFreeSelection", "raidTargetingFooter" }, { "SmartNavigation", "Pointer" },
+for _, path in ipairs({ { "SmartNavigation", "Pointer" },
     { "SmartNavigation", "SelectButton" }, { "CompactPartyFrame", "petUnitFrames" } }) do
     M = World({ before = function() _G[path[1]][path[2]] = nil end })
     assert(not DeckPartyFramesContainer:IsShown() and M.compact.alpha == 1, path[2])
@@ -221,11 +251,12 @@ assert(not M.CursorShown())
 SmartNavigation:SelectButton({})
 assert(M.CursorShown(), "another panel's button")
 
--- A prompt legend created later also stays visible.
+-- A prompt legend created later is invisible too.
 M = World()
 Party(M, 1)
-GroupTargeting.targetingActiveDPadFooter:RefreshInputLegend()
-assert(GroupTargeting.targetingActiveDPadFooter.inputLegend.ignoreParentAlpha)
+assert(not GroupTargeting.targetingActiveDPadFooter.inputLegend)
+Legends()
+Prompts(0, "created later")
 
 -- No anchors: Blizzard's own buttons must already fit the axis.
 local function Unanchored(kind, vertical, count, pets)

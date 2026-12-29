@@ -146,15 +146,19 @@ The current target mark SHALL be sufficient feedback; a cursor preview is not re
 
 ### Requirement: No invisible leftovers
 
-While active, Blizzard's compact party frame SHALL be invisible, including its highlight and ready-check marks, and SHALL NOT take the mouse. The controller prompts of party targeting SHALL stay visible.
+While active, Blizzard's compact party frame SHALL be invisible, including its highlight and ready-check marks and the controller prompt legend attached to it, and SHALL NOT take the mouse. The controller bindings that legend names SHALL keep working.
 
 #### Scenario: Mouse over the old position
 - **WHEN** the pointer is where Blizzard's compact frame would be
 - **THEN** no invisible frame reacts to it
 
 #### Scenario: Targeting mode
-- **WHEN** the player opens party targeting
-- **THEN** Blizzard's prompts are visible
+- **WHEN** the classic frames show, with party targeting closed or open
+- **THEN** no prompt legend of Blizzard's party frame is visible, and LB and D-pad targeting work as without the module
+
+#### Scenario: Prompts without the classic frames
+- **WHEN** the module restores Blizzard's party frames
+- **THEN** their prompt legend shows as without the module
 
 ### Requirement: Fallback to native frames
 

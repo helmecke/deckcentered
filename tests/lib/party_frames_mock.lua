@@ -303,10 +303,33 @@ function M.Blizzard()
         return { point = point, relativeTo = relativeTo, relativePoint = relativePoint }
     end
 
+    -- A footer's prompt legend on the compact frame: a frame with a background,
+    -- a border and prompts with glyph and text. None of them takes the mouse or
+    -- ignores the parent's alpha.
     local function Footer()
         local footer = {}
+        local function Part(parent)
+            local part = Region(parent)
+            part.click, part.motion = false, false
+            footer.parts[#footer.parts + 1] = part
+            return part
+        end
+        -- Shows it again, here with a new prompt each time.
         function footer:RefreshInputLegend()
-            self.inputLegend = self.inputLegend or Region(frame)
+            if not self.inputLegend then
+                self.parts = {}
+                self.inputLegend = Part(frame)
+                self.container = Part(self.inputLegend)
+                Part(self.container)
+                Part(self.container)
+            end
+            local prompt = Part(self.container)
+            Part(prompt)
+            Part(prompt)
+            self.inputLegend.shown = true
+        end
+        function footer:Hide()
+            if self.inputLegend then self.inputLegend.shown = false end
         end
         return footer
     end
@@ -330,12 +353,16 @@ function M.Blizzard()
         end
         self.isTargetingActive = true
         self:OnGroupTargetingChanged(true)
+        RaidTargetingFreeSelection.raidTargetingFooter:Hide()
+        self.targetingActiveDPadFooter:RefreshInputLegend()
     end
     function GroupTargeting:StopTargeting()
         if not self.isTargetingActive then return end
         self.isTargetingActive = false
         self:OnGroupTargetingChanged(false)
         SmartNavigation:SelectButton(nil)
+        self.targetingActiveDPadFooter:Hide()
+        RaidTargetingFreeSelection.raidTargetingFooter:RefreshInputLegend()
     end
     -- The session stays open: your target's button, else the first one.
     function GroupTargeting:RefreshTargeting()

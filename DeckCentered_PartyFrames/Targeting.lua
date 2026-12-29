@@ -1,5 +1,6 @@
 -- Blizzard's D-pad party targeting selects the buttons of CompactPartyFrame, so
--- that frame stays shown and is only made invisible. Each of its buttons gets a
+-- that frame stays shown and is only made invisible, with the controller prompts
+-- that hang on it. Each of its buttons gets a
 -- cursor anchor on a helper frame of ours, which puts all of them on one line
 -- along the classic frames' axis. Nothing here writes a field on Blizzard's
 -- frames, and every changed value is recorded and put back.
@@ -18,13 +19,6 @@ local function Compact()
     return _G["CompactPartyFrame"]
 end
 
--- The prompt footers of party targeting.
-local function Footers()
-    local group, raid = _G["GroupTargeting"], _G["RaidTargetingFreeSelection"]
-    ---@diagnostic disable-next-line: undefined-field
-    return group and group.targetingActiveDPadFooter, raid and raid.raidTargetingFooter
-end
-
 local function Buttons()
     local found = {}
     for _, list in ipairs({ Compact().memberUnitFrames, Compact().petUnitFrames }) do
@@ -37,10 +31,8 @@ end
 -- own button positions, which must then already form the wanted line.
 function Targeting.Check(vertical)
     local frame, group, nav = Compact(), GroupTargeting, SmartNavigation
-    local targeting, raid = Footers()
     if not (frame and frame.memberUnitFrames and frame.petUnitFrames
         and group and group.IsActive and group.OnGroupTargetingChanged
-        and targeting and targeting.RefreshInputLegend and raid and raid.RefreshInputLegend
         and nav and nav.SelectButton and nav.GetCurrentButton and nav.Pointer
         and CompactUnitFrame_SetUnit and CompactUnitFrame_SetUpFrame) then return end
     -- Hovering does not target, so yourself and pets would show no selection.
@@ -122,17 +114,6 @@ local function Suppress(button)
     Fade(button.readyCheckIcon and button.readyCheckIcon.Icon)
 end
 
-local function GetIgnore(object) return object:IsIgnoringParentAlpha() end
-local function SetIgnore(object, value) object:SetIgnoreParentAlpha(value) end
-
--- The targeting prompts hang on the compact frame and must stay visible. A
--- footer creates its legend when first shown.
-local function KeepPrompts()
-    for _, footer in ipairs({ Footers() }) do
-        if footer.inputLegend then Set(footer.inputLegend, "ignore", GetIgnore, SetIgnore, true) end
-    end
-end
-
 -- Yourself first, then the members as shown, then pets. Ordinary frames, so
 -- they can follow Blizzard's reassignments also in combat.
 local function Place(button)
@@ -197,9 +178,6 @@ local function Hook()
     end)
     hooksecurefunc(SmartNavigation, "SelectButton", function() if mode then Cursor() end end)
     hooksecurefunc(GroupTargeting, "OnGroupTargetingChanged", function() if mode then Cursor() end end)
-    for _, footer in ipairs({ Footers() }) do
-        hooksecurefunc(footer, "RefreshInputLegend", function() if mode then KeepPrompts() end end)
-    end
 end
 
 -- Blizzard builds its navigation grid and reads hover targeting when party
@@ -230,7 +208,6 @@ function Targeting.Apply(wanted, places)
     Fade(frame)
     Deaf(frame)
     Deaf(frame.title)
-    KeepPrompts()
     for _, button in ipairs(Buttons()) do
         Suppress(button)
         if mode == "anchored" then

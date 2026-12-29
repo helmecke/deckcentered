@@ -24,7 +24,7 @@ Changes that the game forbids in combat wait until the fight ends: moving or swi
 
 The same changes also wait while party targeting is open, and apply when you close it.
 
-While the classic frames show, the game's ready check marks on its party frames are hidden with them. The D-pad prompts stay where the game's own party frame would be.
+While the classic frames show, the game's ready check marks and controller button prompts on its party frames are hidden with them. The buttons themselves work as before.
 
 ## Questions
 
