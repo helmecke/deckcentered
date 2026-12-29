@@ -510,7 +510,8 @@ own share is never greyed.
 
 Letting go on a greyed share casts nothing and leaves the wheel open. The next
 aim works at once; until the stick has rested, only an aim more than 135 degrees
-from the refused one is ignored. B and naming the same spell again close the
+from the refused one is ignored, or, where the stick reads too near center to
+tell, a direction more than 90 degrees from it. B and naming the same spell again close the
 wheel.
 
 **In combat**, only the game's own checks (alive, assistable, attackable) can

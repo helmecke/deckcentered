@@ -201,8 +201,13 @@ local AIM = [[
 
     if down then
         local slot, atx, aty = ring:RunAttribute("steer")
+        -- A cosine just under 135 degrees', as in "follow".
+        local limit = -0.7071
         if not slot then
-            -- Too near the center to read: the pressed direction itself.
+            -- Too near the center to read: the pressed direction itself. A
+            -- diagonal spring back presses either of two, down to just over 90
+            -- degrees from the refused aim.
+            limit = 0
             local angle = math.pi / 2 - (direction - 1) * math.pi / 2
             slot, atx, aty = ring:RunAttribute("steer", 0, math.cos(angle), math.sin(angle))
         end
@@ -210,7 +215,7 @@ local AIM = [[
         -- the wheel, where the player's own share may be.
         local rx, ry = ring:GetAttribute("refusedx"), ring:GetAttribute("refusedy")
         if rx and atx * rx + aty * ry
-            < -0.7071 * math.sqrt((atx * atx + aty * aty) * (rx * rx + ry * ry)) then
+            < limit * math.sqrt((atx * atx + aty * aty) * (rx * rx + ry * ry)) then
             return false
         end
         ring:SetAttribute("resting", nil)

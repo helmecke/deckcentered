@@ -45,6 +45,7 @@ See [proposal.md](proposal.md) for motivation, and the [party-casting](specs/par
 | Dead members | Without a reach and with `"harm"`, dead and ghost members are refused and greyed, in and out of combat. Resurrections keep them pickable. | The user's goal: a heal on a dead member must not land on the player. Supersedes "a heal picked on a dead member is unchanged". |
 | Next aim after a refusal | The ring is ready at once. Until the stick has rested, a new direction press more than 135 degrees from the refused aim sets no aim. | "The next aim works", yet a spring-back that sends its own press must never pick: the opposite share can be the player, the reported bug. Accepted cost: a deliberate flick to the opposite side in that moment is ignored. Supersedes "ready at once, whatever the stick reads", and narrows the confirmed "next aim works". |
 | Combat guard for far marks | The game's `[combat]` condition; marks are not cleared when a fight starts. | Restricted `PlayerInCombat` also counts the pet's fight. Supersedes the clearing, the write stop and the pet exception. |
+| Near-center press after a refusal (2026-12-29, after the code review) | While a refused aim is kept, a press read too near center, where the pressed direction stands in, is ignored when its cosine to the refused aim is below 0. The 135-degree rule stays for presses with a readable stick. | A spring-back can only press directions more than 90 degrees from the refused aim, so this covers every one; a diagonal one presses two, one of them under 135 degrees. Narrows the row above and the confirmed "next aim works". |
 | Phase and Ritual of Summoning | Phase does not stop the ritual, like range and visibility. | Aligns the spec with the design; the game decides. |
 
 ### Implementation choices (proposed by the planning agent, open to revision)
@@ -59,7 +60,7 @@ A refusal leaves the wheel open with the aim dropped. Empty and disabled slots o
 - sets `ready` to true, so the next aim works whatever the stick reads;
 - keeps the refused aim's direction (`aimx`, `aimy`) in ring attributes of its own.
 
-While that direction is kept, a direction press whose aim (from the stick, or the pressed direction near center) has a cosine below -0.7071 to it, the rule `follow` uses, sets neither `aimed` nor `sticky`, so its release picks nothing. Any other press aims at once and leaves the kept direction in place.
+While that direction is kept, a direction press sets neither `aimed` nor `sticky`, so its release picks nothing, if its aim from the stick has a cosine below -0.7071 to it, the rule `follow` uses, or if the stick is too near center to read and the pressed direction has a cosine below 0 to it. Any other press aims at once and leaves the kept direction in place.
 
 The ignored press's release is an ordinary let-go without an aim, which arms the ring again and would leave `ready` false with the stick still deflected. While a direction is kept, such a let-go sets `ready` to true.
 
@@ -107,7 +108,7 @@ Rejected as a backstop: switching `autoSelfCast` off while a party wheel is open
 - [In combat, undrawn, offline and phased members are protected only if `PlayerCanAssist` is false for them, which is unverified] → If it is true, the pick goes to the game and Auto Self Cast may put it on the player, the reported problem. No backstop in this change; the mock records the hand-over.
 - [Outside combat, a member leaves range after the last read] → Same outcome as in combat, for one frame.
 - [A dead member who is out of range looks almost like one in range for a resurrection] → Grey name and no highlight tell them apart.
-- [After a refusal, a deliberate flick to the opposite side is ignored until the stick has rested, usually about 0.4 seconds] → Accepted by the lead; flick again.
+- [After a refusal, a deliberate flick to the opposite side, or one read near center towards the far half, is ignored until the stick has rested, usually about 0.4 seconds] → Accepted by the lead; flick again.
 - [A spring-back's press might be handled before the aimed direction's release] → The aim would move before any refusal, for reachable picks too, as it does today. Not covered by this change; unverified.
 - [Another addon's party wheel names a spell without its reach] → Hostile, unassistable and dead members are refused. Documented in `DEVELOPMENT.md`.
 

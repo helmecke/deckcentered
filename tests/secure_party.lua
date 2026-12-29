@@ -1380,6 +1380,46 @@ end
 mock.SetCombat(false)
 Close()
 
+-- A spring back read near the center counts by its pressed directions, and a
+-- diagonal one presses two, either of them well under 135 degrees from the
+-- refused aim. So each direction more than 90 degrees from it is ignored, alone
+-- or both together.
+for _, combat in ipairs({ false, true }) do
+    mock.SetCombat(combat)
+    for size = 2, 5 do
+        Size(size)
+        for share = 2, size do
+            local angle = (share - 1) * 360 / size
+            local far = {}
+            for cardinal = 0, 270, 90 do
+                if math.abs((cardinal - angle + 180) % 360 - 180) > 90.5 then far[#far + 1] = Key(cardinal) end
+            end
+            local presses = {}
+            for _, key in ipairs(far) do presses[#presses + 1] = { key } end
+            if far[2] then
+                presses[#presses + 1] = { far[1], far[2] }
+                presses[#presses + 1] = { far[2], far[1] }
+            end
+            mock.assist = { [units[share]] = false }
+            for _, keys in ipairs(presses) do
+                local what = ("%d shares, share %d, %s, combat %s"):format(size, share,
+                    table.concat(keys, "+"), tostring(combat))
+                Close()
+                Cast(2061)
+                Flick(angle)
+                Stick((angle + 180) % 360, 0.15)
+                for _, key in ipairs(keys) do mock.Press(key) end
+                assert(ring:GetAttribute("sticky") == nil and #Lit() == 0, "aimed: " .. what)
+                for _, key in ipairs(keys) do mock.Release(key) end
+                Kept(what)
+            end
+        end
+    end
+    mock.assist = {}
+end
+mock.SetCombat(false)
+Close()
+
 -- A member out of reach is drawn grey, never lit, while the wheel stays open.
 local GREY, WHITE = "0.5 0.5 0.5", "1 1 1"
 -- The fill's color, the name's color, the portrait, the health reached and

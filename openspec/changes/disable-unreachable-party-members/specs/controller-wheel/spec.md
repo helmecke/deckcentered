@@ -42,7 +42,7 @@ Letting go on an unreachable share SHALL pick nothing and leave the wheel open. 
 - **THEN** the wheel closes and the game is asked to cast on that member
 
 ### Requirement: The next aim after a refused pick
-After a let-go that left the wheel open, the next aim SHALL work at once, whether or not the stick has returned to center. Until the stick has rested, only an aim more than 135 degrees from the refused one SHALL be ignored.
+After a let-go that left the wheel open, the next aim SHALL work at once, whether or not the stick has returned to center. Until the stick has rested, only these SHALL be ignored: an aim more than 135 degrees from the refused one and, where the stick reads too near center to tell its aim, a pressed direction more than 90 degrees from it.
 
 #### Scenario: The stick springs back after a refusal
 - **WHEN** after such a let-go the stick springs past center and sends a direction press and release of its own, in or out of combat, with two to five shares
