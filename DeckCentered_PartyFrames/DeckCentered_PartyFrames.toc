@@ -10,4 +10,5 @@
 Targeting.lua
 Auras.lua
 Heals.lua
+Status.lua
 DeckCentered_PartyFrames.lua

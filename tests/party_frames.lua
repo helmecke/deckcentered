@@ -57,7 +57,8 @@ end
 
 -- Settings rows.
 for _, label in ipairs({ "Classic party frames", "Party frame layout", "Party frame buffs and debuffs",
-    "Party frame incoming heals", "Party row \226\128\148 Horizontal offset", "Party row \226\128\148 Vertical offset",
+    "Party frame incoming heals",
+    "Party frame range fading", "Party row \226\128\148 Horizontal offset", "Party row \226\128\148 Vertical offset",
     "Party row \226\128\148 Reset placement", "Party column \226\128\148 Horizontal offset",
     "Party column \226\128\148 Vertical offset", "Party column \226\128\148 Reset placement" }) do
     assert(M.Row(label), label)
@@ -229,7 +230,7 @@ Positions({ 24, 220 }, { 24, 277 })
 M = World({ noControls = true }, { vertical = true })
 local column_switch = M.Row("Party frames in a column")
 assert(column_switch.kind == "toggle" and column_switch.get() == true and not M.Row("Party frame layout"))
-assert(M.Row("Party column \226\128\148 Vertical offset").parent == nil and #M.ns.providers[1].controls == 10)
+assert(M.Row("Party column \226\128\148 Vertical offset").parent == nil and #M.ns.providers[1].controls == 11)
 assert(M.Activate(column_switch) and DeckPartyFramesDB.vertical == false)
 
 -- An older core takes the switches and keeps default offsets.
@@ -588,6 +589,124 @@ for index, remove in ipairs(missing) do
     assert(Frame(1).status.text == "Dead" and Frame(1).health.value == 0)
 end
 
+-- Range fading. Nothing may read a button's alpha: it may be secret.
+local FADE = "Party frame range fading"
+local function Guarded(M)
+    for i = 1, 4 do Frame(i).GetAlpha = function() error("the button's alpha was read") end end
+    return M
+end
+-- What the button was last given.
+local function Shade(i) return M.Reveal(Frame(i).alpha) end
+local function Ranged(M, unit, fields, event)
+    for key, value in pairs(fields) do M.units[unit][key] = value end
+    M.Event(event or "UNIT_IN_RANGE_UPDATE", M.Secret(unit), M.Secret(false))
+end
+M = Guarded(World())
+Party(M, 2)
+assert(Shade(1) == 1 and Shade(2) == 1, "in range")
+M.units.party2.inRange = false
+Ranged(M, "party1", { inRange = false })
+assert(Shade(1) == 0.5 and Shade(2) == 1, "out of range; only the event's frame")
+assert(issecretvalue(Frame(1).alpha), "the alpha stays secret")
+Ranged(M, "party1", { inRange = true })
+assert(Shade(1) == 1, "back")
+Ranged(M, "party1", { inRange = false, checkedRange = false })
+assert(Shade(1) == 1, "unchecked range shows fully")
+Ranged(M, "party1", { checkedRange = true })
+assert(Shade(1) == 0.5)
+M.units.party1.offline = true
+M.Event("UNIT_CONNECTION", "party1", false)
+assert(Shade(1) == 1 and Frame(1).status.text == "Offline", "offline is not faded")
+M.units.party1.offline = false
+M.Event("UNIT_CONNECTION", "party1", true)
+assert(Shade(1) == 0.5)
+M.units.party1.inRange = true
+M.Event("UNIT_HEALTH", "party1")
+assert(Shade(1) == 1, "every refresh asks again")
+-- Another phase, also phase 0; a secret reason is left alone.
+Ranged(M, "party1", { phase = 0 }, "UNIT_PHASE")
+assert(Shade(1) == 0.5 and not issecretvalue(Frame(1).alpha))
+Ranged(M, "party1", { phase = M.Secret(1) }, "UNIT_PHASE")
+assert(Shade(1) == 1, "secret phase")
+Ranged(M, "party1", { inRange = false }, "UNIT_PHASE")
+assert(Shade(1) == 0.5, "secret phase: the range decides")
+M.units.party1.phase = nil
+M.combat = true
+Ranged(M, "party1", { inRange = false })
+assert(Shade(1) == 0.5)
+Ranged(M, "party1", { inRange = true })
+assert(Shade(1) == 1 and #M.errors == 0)
+-- A hidden frame's member is not asked about.
+M.combat = false
+M.units.party2 = nil
+M.Roster()
+M.Event("UNIT_IN_RANGE_UPDATE", M.Secret("party2"), M.Secret(true))
+assert(#M.errors == 0)
+
+-- Its switch, after the heals one: on by default, saved, applied at once.
+M = Guarded(World())
+local switch = M.Row(FADE)
+assert(DeckPartyFramesDB.range == true and switch.default == true and switch.parent == M.Row("Classic party frames"))
+local order = {}
+for index, control in ipairs(M.ns.providers[1].controls) do order[control.label] = index end
+assert(order[FADE] == order["Party frame incoming heals"] + 1)
+Party(M, 2, { inRange = false })
+assert(Shade(1) == 0.5 and Shade(2) == 0.5)
+assert(M.Activate(M.Row(FADE)))
+assert(DeckPartyFramesDB.range == false and Shade(1) == 1 and Shade(2) == 1 and Count() == 2)
+Ranged(M, "party1", { phase = 2 }, "UNIT_PHASE")
+assert(Shade(1) == 1, "off stays off")
+M = Guarded(World(nil, DeckPartyFramesDB))
+Party(M, 2, { inRange = false })
+assert(DeckPartyFramesDB.range == false and Shade(1) == 1, "off after a reload")
+M.combat = true
+assert(M.Activate(M.Row(FADE)) and Shade(1) == 0.5, "on in combat")
+assert(M.Activate(M.Row(FADE)) and Shade(1) == 1, "off in combat")
+M.combat = false
+M.Sort({ "player", "party1", "party2" })
+M.Targeting("player")
+assert(M.Activate(M.Row(FADE)) and Shade(1) == 0.5, "on under open targeting")
+assert(M.Activate(M.Row(FADE)) and Shade(1) == 1, "off under open targeting")
+M.Targeting(nil)
+assert(M.Activate(M.Row("Classic party frames")) and not M.Row(FADE).enabled())
+assert(#M.errors == 0)
+
+-- Each missing call drops only its own part, and its event.
+local function Events(M)
+    local registered = {}
+    for _, frame in ipairs(M.frames) do
+        for event in pairs(frame.events) do registered[event] = true end
+    end
+    return registered
+end
+local function Without(remove)
+    DeckPartyFramesDB = nil
+    for i = 1, 4 do _G["DeckPartyFrame" .. i] = nil end
+    local mock = assert(loadfile("tests/lib/party_frames_mock.lua"))()
+    mock.Load({ before = function() remove(mock) end })
+    mock.Join("party1")
+    mock.Join("party2")
+    mock.Roster()
+    return mock
+end
+for _, remove in ipairs({
+    function() UnitInRange = nil end,
+    function() C_CurveUtil = nil end,
+    function() C_CurveUtil.EvaluateColorValueFromBoolean = nil end,
+}) do
+    local mock = Without(remove)
+    assert(not Events(mock).UNIT_IN_RANGE_UPDATE and Events(mock).UNIT_PHASE)
+    mock.units.party1.inRange = false
+    Heal(mock, "party1", "UNIT_HEALTH", { health = 55 })
+    assert(Frame(1).health.value == 55 and mock.Reveal(Frame(1).alpha) == 1)
+    Heal(mock, "party1", "UNIT_PHASE", { phase = 1 })
+    assert(mock.Reveal(Frame(1).alpha) == 0.5 and #mock.errors == 0, "the phase still fades")
+end
+M = Without(function() UnitPhaseReason = nil end)
+assert(Events(M).UNIT_IN_RANGE_UPDATE and not Events(M).UNIT_PHASE)
+Ranged(M, "party1", { inRange = false, phase = 1 })
+assert(Shade(1) == 0.5 and Shade(2) == 1 and #M.errors == 0, "the range still fades")
+
 -- Without the game's container the frames work as before.
 M = World({ before = function() AuraContainerSortMethod = nil end })
 Party(M, 2)
@@ -596,8 +715,9 @@ assert(M.Activate(M.Row("Party frame buffs and debuffs")))
 assert(Count() == 2 and #M.containers == 0 and #M.errors == 0)
 
 M = World({ before = function() function GetLocale() return "deDE" end end })
-assert(M.Row("Party frame layout") == nil and #M.ns.providers[1].controls == 10)
+assert(M.Row("Party frame layout") == nil and #M.ns.providers[1].controls == 11)
 assert(M.Row("Anordnung der Gruppenfenster").options[2].label == "Spalte")
 assert(M.Row("Stärkungs- und Schwächungszauber der Gruppe"))
 assert(M.Row("Eingehende Heilung an Gruppenfenstern"))
+assert(M.Row("Gruppenfenster außer Reichweite abdunkeln"))
 print("party frames: settings, contents, secret values and layout: ok")
