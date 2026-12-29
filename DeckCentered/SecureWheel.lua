@@ -13,6 +13,7 @@ local AXIS = "GamePadStickAxisButtons"
 local wheels, order = {}, {}  -- by ID, and by the number the attributes use
 local visual
 local offered, emptyText  -- what the drawing shows, to aim at
+local party  -- whether those are a party's shares
 local highlighted  -- the slot the drawing shows as aimed
 local due  -- an aim started or was dropped since the last look
 local lost  -- shown, but invisible: another UI or a disconnect took the input
@@ -528,8 +529,49 @@ local function Aim()
     end
 end
 
+-- Only a definite answer counts: none, or a restricted one, keeps the member
+-- pickable and leaves the game to decide.
+local function Says(value, answer)
+    return not issecretvalue(value) and value == answer
+end
+
+-- Whether the named spell cannot reach a member: the pick's own check, and
+-- what only addon code can ask.
+local function Unreachable(unit)
+    if unit == "player" or not UnitExists(unit) then return false end
+    local reach = ring:GetAttribute("reach")
+    if reach ~= "any" then
+        local dead = UnitIsDeadOrGhost(unit)
+        local helpless = Says(UnitCanAssist("player", unit), false)
+        if reach == "dead" then
+            if helpless and Says(dead, false) then return true end
+        elseif Says(dead, true)
+            or helpless and (reach ~= "harm" or Says(UnitCanAttack("player", unit), false)) then
+            return true
+        end
+    end
+    if Says(UnitIsConnected(unit), false) then return true end
+    if reach == "any" then return false end
+    if Says(UnitIsVisible(unit), false) then return true end
+    local phase = UnitPhaseReason(unit)
+    if not issecretvalue(phase) and phase ~= nil then return true end
+    return Says(C_Spell.IsSpellInRange(ring:GetAttribute("spell"), unit), false)
+end
+
+-- Members move, die and drop offline with no event for all of it.
+local function Reread()
+    if not party then return end
+    for index, share in ipairs(offered) do
+        local gone = Unreachable(share.unit)
+        if gone ~= share.disabled then
+            share.disabled = gone
+            visual.grey(index, gone)
+        end
+    end
+end
+
 -- What the open wheel offers, a page's entries or a party's shares, changes
--- only with what is drawn.
+-- only with what is drawn, except which shares are out of reach.
 local function Render()
     local wheel = order[ring:GetAttribute("active")]
     local function Prompt(index, fallback)
@@ -537,11 +579,12 @@ local function Render()
             and ns.WheelGlyph(ring:GetAttribute("key" .. index), fallback)
     end
     local data = wheel.data
-    emptyText, highlighted = data.emptyText, nil
-    if data.party then
+    emptyText, highlighted, party = data.emptyText, nil, data.party
+    if party then
         offered = {}
         for index = 1, ring:GetAttribute("shares") do
-            offered[index] = { unit = ring:GetAttribute("share" .. index) }
+            local unit = ring:GetAttribute("share" .. index)
+            offered[index] = { unit = unit, disabled = Unreachable(unit) }
         end
         visual.party(offered, ring:GetAttribute("spell"))
     else
@@ -602,6 +645,7 @@ function Check()
     if lost then return end
     local state = Connected(device)
     if not state or StickStale(state) or ns.WheelInputTaken() then return Lose() end
+    Reread()
     Aim()
 end
 

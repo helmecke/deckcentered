@@ -956,7 +956,7 @@ mock.SetCombat(false)
 for size = 2, 5 do
     Size(size)
     mock.dead.party1 = true
-    Cast(2061)
+    Cast(2061, nil, "dead")
     local base = assert(Regions(function(region) return rawget(region, "texture") == ATLAS.file end)[1])
         .frame:GetFrameLevel()
     local top = Portraits().player.frame
@@ -1377,6 +1377,152 @@ for _, combat in ipairs({ false, true }) do
     end
     mock.assist, mock.dead = {}, {}
 end
+mock.SetCombat(false)
+Close()
+
+-- A member out of reach is drawn grey, never lit, while the wheel stays open.
+local GREY, WHITE = "0.5 0.5 0.5", "1 1 1"
+-- The fill's color, the name's color, the portrait, the health reached and
+-- "Dead" of share 2 of 3.
+local function Share()
+    local fill, name = Fills(3)[2], nil
+    for _, region in ipairs(Portraits().player.frame.regions) do
+        if region.text == "Ann" then name = region end
+    end
+    return fill and table.concat(fill.art.vertexColor, " ", 1, 3), table.concat(name.textColor, " "),
+        Portraits().party1.desaturated and true or false, fill and Depth(fill), H.Shown("Dead")
+end
+local function Aimed()
+    Stick(120)
+    mock.Press(Key(120))
+    local count = #Lit()
+    Stick(0, 0)
+    -- Ended without a pick: the same spell closes.
+    mock.Tap("PAD2")
+    mock.held = {}
+    return count > 0
+end
+local rogue = "1 0.96 0.41"
+mock.classes = { party1 = "ROGUE" }
+local ways = {
+    ["too far"] = { "range", false }, unseen = { "visible", false }, offline = { "connected", false },
+    phased = { "phase", 0 }, unassistable = { "assist", false }, ghost = { "ghost", true },
+}
+local function Plain()
+    mock.assist, mock.attack, mock.connected, mock.visible, mock.phase, mock.range, mock.dead, mock.ghost
+        = {}, {}, {}, {}, {}, {}, {}, {}
+end
+for _, combat in ipairs({ false, true }) do
+    mock.SetCombat(combat)
+    Size(3)
+    Close()
+    Plain()
+    mock.health.party1 = 50
+    for name, way in pairs(ways) do
+        Plain()
+        Cast(2061)
+        local color, text, greyed, depth = Share()
+        assert(color == rogue and text == WHITE and not greyed, "colored before " .. name)
+        -- While open: grey at the same depth, not lit.
+        mock[way[1]].party1 = way[2]
+        mock.Update(0.1)
+        local now, nameColor, portrait, reached = Share()
+        assert(nameColor == GREY and portrait, name .. " is not grey")
+        if way[1] ~= "ghost" then
+            assert(now == GREY and math.abs(reached - depth) < 0.01, name .. " fill")
+        end
+        -- Health events keep the grey.
+        mock.health.party1 = 20
+        mock.Event("UNIT_HEALTH", "party1")
+        local after, afterName, afterPortrait = Share()
+        assert(afterName == GREY and afterPortrait and (after == nil or after == GREY), name .. " after health")
+        mock.health.party1 = 50
+        mock.Event("UNIT_HEALTH", "party1")
+        -- Back within reach: color again, without reopening.
+        mock[way[1]].party1 = nil
+        mock.Update(0.1)
+        local back, backName, backPortrait = Share()
+        assert(back == rogue and backName == WHITE and not backPortrait, name .. " did not come back")
+        Close()
+        -- At opening, and never lit.
+        mock[way[1]].party1 = way[2]
+        Cast(2061)
+        assert(select(2, Share()) == GREY, name .. " at opening")
+        assert(not Aimed(), name .. " was lit")
+        Close()
+        Plain()
+    end
+    -- The light goes and returns under a held aim.
+    Cast(2061)
+    Stick(120)
+    mock.Press(Key(120))
+    assert(#Lit() > 0)
+    mock.range.party1 = false
+    mock.Update(0.1)
+    assert(#Lit() == 0, "a member moved away stayed lit")
+    mock.range.party1 = nil
+    mock.Update(0.1)
+    assert(#Lit() > 0, "a member back in range is not lit")
+    Close()
+
+    -- A dead member: "Dead" stays, grey for a heal, pickable for a resurrection
+    -- within range and grey beyond it.
+    mock.dead.party1 = true
+    Cast(2061)
+    local _, name, _, _, dead = Share()
+    assert(name == GREY and dead and not Fills(3)[2], "a dead member for a heal")
+    -- A switch of spell re-reads.
+    Cast(2006, nil, "dead")
+    _, name, _, _, dead = Share()
+    assert(name == WHITE and dead and Portraits().party1.desaturated and Aimed(), "a resurrection")
+    Cast(2006, nil, "dead")
+    mock.range.party1 = false
+    mock.Update(0.1)
+    _, name, _, _, dead = Share()
+    assert(name == GREY and dead and not Aimed(), "a dead member out of range")
+    Plain()
+    -- Ritual of Summoning: only offline and a missing member stop it.
+    mock.assist.party1, mock.visible.party1, mock.phase.party1, mock.range.party1 = false, false, 1, false
+    Close()
+    Cast(698, nil, "any")
+    assert(select(2, Share()) == WHITE, "the ritual greyed a far member")
+    mock.connected.party1 = false
+    mock.Update(0.1)
+    assert(select(2, Share()) == GREY, "the ritual did not grey an offline member")
+    Plain()
+
+    -- No answer and a restricted one keep the member colored and lit.
+    for _, switch in ipairs({ "range", "assist", "connected", "visible", "phase", "attack" }) do
+        for _, value in ipairs({ "none", mock.Secret(switch == "phase" and 1 or false) }) do
+            if not (switch == "phase" and value == "none") then
+                Close()
+                Plain()
+                mock[switch].party1 = value
+                if switch == "attack" then mock.assist.party1 = false end
+                Cast(2061, nil, switch == "attack" and "harm" or nil)
+                assert(select(2, Share()) == WHITE or value == "none" and switch == "attack",
+                    switch .. " greyed on no answer")
+            end
+        end
+    end
+    Close()
+    Plain()
+    mock.dead.party1 = mock.Secret(true)
+    Cast(2061)
+    assert(select(2, Share()) == WHITE, "a restricted death greyed")
+    Close()
+    -- The player is never greyed.
+    Plain()
+    mock.assist.player, mock.range.player, mock.connected.player, mock.dead.player = false, false, false, true
+    Cast(2061)
+    for _, region in ipairs(Portraits().player.frame.regions) do
+        if region.text == "Me" then assert(table.concat(region.textColor, " ") == WHITE, "the player is grey") end
+    end
+    assert(Fills(3)[1] == nil or table.concat(Fills(3)[1].art.vertexColor, " ", 1, 3) ~= GREY)
+    Close()
+    Plain()
+end
+mock.classes, mock.health = {}, {}
 mock.SetCombat(false)
 Close()
 

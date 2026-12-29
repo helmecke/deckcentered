@@ -9,11 +9,24 @@ end
 H.Load()
 local ring = H.ring
 
-local calls = {}
+local calls, perUnit = {}, {}
 local function Count(name) calls[name] = (calls[name] or 0) + 1 end
 local function Counted(owner, key)
     local real = owner[key]
     owner[key] = function(...) Count(key); return real(...) end
+end
+-- What tells whether a member is within reach, and how often per member.
+local REACH = { UnitExists = 1, UnitIsConnected = 1, UnitCanAssist = 2, UnitCanAttack = 2, UnitIsDeadOrGhost = 1,
+    UnitIsVisible = 1, UnitPhaseReason = 1, IsSpellInRange = 2 }
+for key, argument in pairs(REACH) do
+    local owner = key == "IsSpellInRange" and C_Spell or _G
+    local real = owner[key]
+    owner[key] = function(...)
+        local of = key .. " " .. select(argument, ...)
+        perUnit[of] = (perUnit[of] or 0) + 1
+        if key ~= "UnitExists" then Count(key) end
+        return real(...)
+    end
 end
 for _, key in ipairs({ "GetDeviceMappedState", "GetAllDeviceIDs", "StickIndexToConfigName" }) do
     Counted(C_GamePad, key)
@@ -26,7 +39,9 @@ assert(DeckCentered:RegisterWheel({ version = 1, id = "Party", title = "Party", 
 local addon = CreateFrame("Button", "Addon", UIParent, "SecureHandlerClickTemplate")
 addon:RegisterForClicks("AnyDown")
 SecureHandlerSetFrameRef(addon, "wheel", DeckCenteredWheel_Party)
-addon:SetAttribute("_onclick", [[ self:GetFrameRef("wheel"):RunAttribute("cast", 2061) ]])
+-- The reach that asks the most: every member only attackable, so each question
+-- is put for each of them.
+addon:SetAttribute("_onclick", [[ self:GetFrameRef("wheel"):RunAttribute("cast", 2061, "harm") ]])
 local function Open()
     mock.Click("Addon", "LeftButton", true)
     assert(ring:IsShown() and H.Drawn())
@@ -34,6 +49,9 @@ end
 
 mock.group = "party"
 mock.units = { player = true, party1 = true, party2 = true, party3 = true, party4 = true }
+for index = 1, 4 do
+    mock.assist["party" .. index], mock.attack["party" .. index] = false, true
+end
 Open()
 
 -- Every change to a drawn widget from here on. The capture frames are input
@@ -74,7 +92,7 @@ end
 assert(Pictures() == 5, "pictures: " .. Pictures())
 
 local function Measure(run)
-    calls, writes = {}, 0
+    calls, perUnit, writes = {}, {}, 0
     run()
     return calls, writes
 end
@@ -84,7 +102,8 @@ local function Nothing(run, what)
 end
 -- A second at 60 frames, nothing drawn. Idle, nothing can be cast and ten
 -- looks at the controller do. With a pick armed every frame looks once, so no
--- release can cast on an aim whose controller has gone.
+-- release can cast on an aim whose controller has gone. Each member's reach is
+-- read with each look.
 local function Second(what, looks, least)
     local made, wrote = Measure(function()
         for _ = 1, 60 do mock.Update(1 / 60) end
@@ -94,8 +113,16 @@ local function Second(what, looks, least)
     assert((made.GetAllDeviceIDs or 0) <= looks, what .. ": device lists " .. tostring(made.GetAllDeviceIDs))
     assert((made.StickIndexToConfigName or 0) <= 2 * looks, what .. ": stick names")
     for name in pairs(made) do
-        assert(name == "GetDeviceMappedState" or name == "GetAllDeviceIDs" or name == "StickIndexToConfigName",
-            what .. " called " .. name)
+        assert(name == "GetDeviceMappedState" or name == "GetAllDeviceIDs" or name == "StickIndexToConfigName"
+            or REACH[name], what .. " called " .. name)
+    end
+    local most = looks == 60 and 61 or looks
+    for name in pairs(REACH) do
+        for index = 1, 4 do
+            local count = perUnit[name .. " party" .. index] or 0
+            assert(count <= most and count >= least, what .. ": " .. name .. " " .. count .. " times")
+        end
+        assert(not perUnit[name .. " player"] or name == "UnitExists", what .. " read the player's reach")
     end
     assert(wrote == 0, what .. " wrote " .. wrote .. " times")
 end
@@ -113,10 +140,22 @@ for _, combat in ipairs({ false, true }) do
     mock.stick = { x = 0, y = 0 }
     if not ring:IsShown() then Open() end
 
-    -- A member's health moves their four bars and nothing else.
+    -- A member going out of reach and coming back is drawn once each way.
+    for _, range in ipairs({ false, true }) do
+        mock.range.party1 = range
+        local _, wrote = Measure(function() mock.Update(0.1) end)
+        assert(wrote > 0 and wrote <= 12, "a change wrote " .. wrote .. " times")
+        Nothing(function() mock.Event("UNIT_NAME_UPDATE", "target") end, "after a change")
+        _, wrote = Measure(function() mock.Update(0.1) end)
+        assert(wrote == 0, "a settled change wrote " .. wrote .. " times")
+    end
+
+    -- A member's health moves their four bars and nothing else, greyed or not.
     for _, event in ipairs({ "UNIT_HEALTH", "UNIT_MAXHEALTH" }) do
         for _, health in ipairs({ 50, mock.Secret(20) }) do
             mock.health.party1 = health
+            mock.range.party1 = event == "UNIT_HEALTH"
+            mock.Update(0.1)
             local made, wrote = Measure(function() mock.Event(event, "party1") end)
             assert(made.UnitHealthPercent == 1, "curve reads " .. tostring(made.UnitHealthPercent))
             -- Four bars, and the fill and "Dead" shown or hidden (the mock
@@ -124,7 +163,8 @@ for _, combat in ipairs({ false, true }) do
             assert(wrote <= 8, event .. " wrote " .. wrote .. " times")
             assert(Pictures() == 5)
         end
-        mock.health = {}
+        mock.health, mock.range = {}, {}
+        mock.Update(0.1)
     end
     -- The rest of the world's units cost nothing.
     Nothing(function()
@@ -149,10 +189,12 @@ for _ = 1, 5 do
     mock.Tap("PAD2")
 end
 assert(#mock.frames == frames, "openings pile up frames")
+mock.range.party1 = false
 Nothing(function()
     for _ = 1, 60 do mock.Update(1 / 60) end
     mock.Event("UNIT_HEALTH", "party1")
     mock.Event("UNIT_NAME_UPDATE", "party1")
+    assert(next(perUnit) == nil, "a closed wheel read a member")
 end, "closed")
 assert(#H.errors == 0, H.errors[1])
 io.write("wheel budget: ok\n")

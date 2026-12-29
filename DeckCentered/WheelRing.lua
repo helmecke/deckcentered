@@ -489,8 +489,9 @@ local function ClassColor(unit)
     return C_ClassColor.GetClassColor(class) or GREEN
 end
 
--- The party drawing on ring: show(units) lays the shares out, highlight(pick)
--- lights one's border. Health is followed while it is visible.
+-- The party drawing on ring: show(units) lays the shares out, grey(index,
+-- gone) marks one out of reach and highlight(pick) lights one's border. Health
+-- is followed while it is visible.
 local function CreateShares(ring)
     local frame = CreateFrame("Frame", nil, ring)
     frame:SetAllPoints(ring)
@@ -545,7 +546,7 @@ local function CreateShares(ring)
         -- A member who left: the share stays, empty, until the wheel closes.
         member.fill:SetShown(exists and not dead)
         member.dead:SetShown(dead)
-        member.icon:SetDesaturated(dead)
+        member.icon:SetDesaturated(dead or member.gone)
         if not exists or dead then return end
         local reach = UnitHealthPercent(unit, true, curve)
         for _, bar in ipairs(member.bars) do bar:SetValue(reach) end
@@ -582,9 +583,22 @@ local function CreateShares(ring)
         end
     end
 
+    -- The fill and name; a member out of reach is grey, like a disabled entry.
     local function Color(member, unit)
-        local color = ClassColor(unit)
-        member.picture:SetVertexColor(color.r, color.g, color.b, FILL_ALPHA)
+        if member.gone then
+            member.picture:SetVertexColor(GREY[1], GREY[2], GREY[3], FILL_ALPHA)
+            member.name:SetTextColor(unpack(GREY))
+        else
+            local color = ClassColor(unit)
+            member.picture:SetVertexColor(color.r, color.g, color.b, FILL_ALPHA)
+            member.name:SetTextColor(1, 1, 1)
+        end
+    end
+
+    local function Grey(index, gone)
+        members[index].gone = gone
+        Color(members[index], units[index])
+        Health(index)
     end
 
     local function Show(shares)
@@ -600,6 +614,7 @@ local function CreateShares(ring)
             member.icon:SetShown(entry ~= nil)
             member.name:SetShown(entry ~= nil)
             if entry then
+                member.gone = entry.disabled
                 Color(member, entry.unit)
                 SetPortraitTexture(member.icon, entry.unit)
                 member.name:SetText(UnitLabel(entry.unit))
@@ -622,7 +637,7 @@ local function CreateShares(ring)
         art.hide()
     end
 
-    return { show = Show, hide = Hide, highlight = Highlight }
+    return { show = Show, hide = Hide, highlight = Highlight, grey = Grey }
 end
 
 function ns.CreateWheelRing()
@@ -869,5 +884,11 @@ function ns.CreateWheelRing()
         Highlight(page.entries, nil, data.emptyText)
     end
 
-    return { frame = ring, fit = Fit, render = Render, party = Party, highlight = Highlight, pick = Pick }
+    -- Only a party wheel, once drawn, has shares to mark.
+    local function Grey(index, gone)
+        shares.grey(index, gone)
+    end
+
+    return { frame = ring, fit = Fit, render = Render, party = Party, highlight = Highlight, pick = Pick,
+        grey = Grey }
 end

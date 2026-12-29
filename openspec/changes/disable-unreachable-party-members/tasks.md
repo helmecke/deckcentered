@@ -10,8 +10,8 @@ A case where nothing may be cast asserts that the secure mock records no cast at
 
 ## 2. Greying and range
 
-- [ ] 2.1 In `SecureWheel.lua` and `WheelRing.lua`, compute each share's state and draw unreachable ones grey (portrait, fill, name), never lit; verify in `tests/secure_party.lua` for too far, unseen, offline, phased and dead, in and out of combat (drawing only): grey with the fill at the same depth, no lit border, "Dead" kept, color and highlight back when reachable again while open, health events keep the grey, a spell switch re-reads, nil and secret answers and the player stay colored
-- [ ] 2.2 Read the shares on every render and in `Check`; extend `tests/wheel_budget.lua`: allow `Check` to call `UnitExists`, `UnitIsConnected`, `UnitCanAssist`, `UnitCanAttack`, `UnitIsDeadOrGhost`, `UnitIsVisible`, `UnitPhaseReason` and `IsSpellInRange`, each per other member at most 10 times a second idle, 61 armed and none closed; verify no writes without a change, a bounded number for one change and no added write on a health event
+- [x] 2.1 In `SecureWheel.lua` and `WheelRing.lua`, compute each share's state and draw unreachable ones grey (portrait, fill, name), never lit; verify in `tests/secure_party.lua` for too far, unseen, offline, phased and dead, in and out of combat (drawing only): grey with the fill at the same depth, no lit border, "Dead" kept, color and highlight back when reachable again while open, health events keep the grey, a spell switch re-reads, nil and secret answers and the player stay colored
+- [x] 2.2 Read the shares on every render and in `Check`; extend `tests/wheel_budget.lua`: allow `Check` to call `UnitExists`, `UnitIsConnected`, `UnitCanAssist`, `UnitCanAttack`, `UnitIsDeadOrGhost`, `UnitIsVisible`, `UnitPhaseReason` and `IsSpellInRange`, each per other member at most 10 times a second idle, 61 armed and none closed; verify no writes without a change, a bounded number for one change and no added write on a health event
 
 ## 3. Far mark outside combat
 
