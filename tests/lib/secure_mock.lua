@@ -14,6 +14,12 @@ local M = {
     group = nil, target = {}, slots = {}, secrets = {}, health = {}, maxHealth = {}, dead = {},
     -- Class file names per unit, and how often a region was laid out.
     classes = {}, layouts = 0,
+    -- The game's answers about other units, per unit. Unset is the usual answer
+    -- (assistable, not attackable, connected, visible, same phase, in range),
+    -- "none" stands for nil, and a restricted value stays restricted.
+    assist = {}, attack = {}, connected = {}, visible = {}, phase = {}, range = {}, ghost = {},
+    -- Casts on a unit which the game refuses; see ActionClick.
+    refusals = {},
 }
 
 -- A restricted value: addon code may only pass it on. Truth tests and == on
@@ -36,6 +42,13 @@ function M.Reveal(value)
 end
 
 local function noOp() end
+
+local function Answer(switch, unit, usual)
+    local value = switch[unit]
+    if value == nil then return usual end
+    if value == "none" then return nil end
+    return value
+end
 
 local function Blocked(frame, what)
     if M.combat and M.secure == 0 and (not frame or frame.protected) then
@@ -286,14 +299,26 @@ function SetPortraitTexture(texture, unit) texture.portrait = unit end
 function UnitExists(unit) return M.units[unit] or false end
 function UnitHealth(unit) return M.health[unit] or 100 end
 function UnitHealthMax(unit) return M.maxHealth[unit] or 100 end
-function UnitIsDeadOrGhost(unit) return M.dead[unit] or false end
+function UnitIsDeadOrGhost(unit) return M.dead[unit] or M.ghost[unit] or false end
+function UnitCanAssist(player, unit)
+    assert(player == "player")
+    return Answer(M.assist, unit, true)
+end
+function UnitCanAttack(player, unit)
+    assert(player == "player")
+    return Answer(M.attack, unit, false)
+end
+function UnitIsConnected(unit) return Answer(M.connected, unit, true) end
+function UnitIsVisible(unit) return Answer(M.visible, unit, true) end
+function UnitPhaseReason(unit) return Answer(M.phase, unit, nil) end
 -- M.untextured[id] stands for a spell the client has no texture for.
 C_Spell = { GetSpellName = function(id)
         if not (M.unnamed and M.unnamed[id]) then return "Spell " .. id end
     end,
     GetSpellTexture = function(id)
         if not (M.untextured and M.untextured[id]) then return 100000 + id end
-    end }
+    end,
+    IsSpellInRange = function(_, unit) return Answer(M.range, unit, true) end }
 function issecretvalue(value) return M.secrets[value] == true end
 -- A curve's result for the health percentage (0 to 1), restricted when the
 -- health is. Only step curves: a point's value holds until the next point.
@@ -346,6 +371,14 @@ local function ActionClick(self, button, down)
     elseif kind == "item" then value = get("item")
     elseif kind == "macro" then value = get("macrotext")
     else assert(kind == "target", "Unmodelled action " .. kind) end
+    -- Assumed, not observed: a spell on a drawn unit that is only out of range
+    -- gets the game's out-of-range error and casts nothing, on nobody. Ritual
+    -- of Summoning (698) needs no range.
+    if kind == "spell" and value ~= 698 and unit and unit ~= "player"
+        and M.Reveal(Answer(M.visible, unit, true)) and M.Reveal(Answer(M.range, unit, true)) == false then
+        M.refusals[#M.refusals + 1] = { value = value, unit = unit }
+        return
+    end
     M.actions[#M.actions + 1] = { kind = kind, value = value, unit = unit }
 end
 
@@ -537,9 +570,21 @@ env = {
     IsGamePadEnabled = function() return M.pad end,
     GetBindingKey = GetBindingKey,
     UnitExists = function(unit) return M.units[unit] or false end,
-    PlayerInCombat = function() return M.combat end,
+    -- The pet's fight counts here, but not for the [combat] condition.
+    PlayerInCombat = function() return M.combat or M.petCombat or false end,
+    SecureCmdOptionParse = function(options)
+        assert(options == "[combat] 1", "Unmodelled condition " .. options)
+        if M.combat then return "1" end
+    end,
     PlayerInGroup = function() return M.group end,
-    PlayerCanAttack = function(unit) return M.target[unit == "target" and "attackable" or unit] or false end,
+    PlayerCanAttack = function(unit)
+        if unit == "target" then return M.target.attackable or false end
+        return M.Reveal(Answer(M.attack, unit, false)) or false
+    end,
+    -- Snippets run securely and see what restricted values stand for.
+    PlayerCanAssist = function(unit) return M.Reveal(Answer(M.assist, unit, true)) or false end,
+    UnitIsDead = function(unit) return M.Reveal(M.dead[unit]) or false end,
+    UnitIsGhost = function(unit) return M.Reveal(M.ghost[unit]) or false end,
     -- The player, the party and their pets count; "target" is whoever the
     -- test says it is.
     UnitPlayerOrPetInParty = function(unit)

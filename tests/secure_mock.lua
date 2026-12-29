@@ -56,6 +56,38 @@ for _, body in ipairs({ "local t = {}", "local f = function() end" }) do
 end
 assert(mock.secure == 0, "errors restore the security level")
 
+-- A cast on a drawn unit out of range is refused: nothing is cast on anyone.
+mock.SetCombat(false)
+local action = CreateFrame("Button", "Caster", UIParent, "SecureActionButtonTemplate")
+action:SetAttribute("useOnKeyDown", false)
+action:SetAttribute("type", "spell")
+action:SetAttribute("unit", "party1")
+mock.units.party1 = true
+local function Casts(spell)
+    mock.actions, mock.refusals = {}, {}
+    mock.Engine(action.SetAttribute, action, "spell", spell)
+    mock.Click("Caster", "LeftButton", false)
+    return #mock.actions, #mock.refusals
+end
+for _, combat in ipairs({ false, true }) do
+    mock.combat = combat
+    for _, range in ipairs({ false, mock.Secret(false) }) do
+        mock.range.party1 = range
+        local cast, refused = Casts(2061)
+        assert(cast == 0 and refused == 1 and mock.refusals[1].unit == "party1", "refusal recorded a cast")
+        assert(Casts(698) == 1, "Ritual of Summoning needs no range")
+    end
+    for _, range in ipairs({ true, "none" }) do
+        mock.range.party1 = range
+        assert(Casts(2061) == 1 and mock.actions[1].unit == "party1")
+    end
+    -- An undrawn unit is not refused: the game is handed the cast.
+    mock.range.party1, mock.visible.party1 = false, false
+    assert(Casts(2061) == 1)
+    mock.range.party1, mock.visible.party1 = nil, nil
+end
+mock.combat = false
+
 -- Parents hiding run the wrapped snippet in combat.
 mock.Engine(UIParent.Hide, UIParent)
 assert(not mock.Override("PAD2"))
