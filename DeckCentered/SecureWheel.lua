@@ -245,6 +245,12 @@ local AIM = [[
             local reach = ring:GetAttribute("reach")
             local gone = UnitIsDead(unit) or UnitIsGhost(unit)
             local target
+            -- Range and sight are addon code's marks, written outside combat.
+            -- In a fight they are old and count for nothing; "[combat]" leaves
+            -- out the pet's fight, and the state lags its end until the marks
+            -- are fresh.
+            local far = ring:GetAttribute("far-" .. unit) and not SecureCmdOptionParse("[combat] 1")
+                and ring:GetAttribute("state-combat") ~= "combat"
             if reach == "any" then
                 target = true
             elseif reach == "dead" then
@@ -253,7 +259,7 @@ local AIM = [[
                 target = not gone and (PlayerCanAssist(unit)
                     or reach == "harm" and PlayerCanAttack(unit))
             end
-            if not target then
+            if far or not target then
                 ring:SetAttribute("ready", true)
                 ring:SetAttribute("refusedx", ring:GetAttribute("aimx"))
                 ring:SetAttribute("refusedy", ring:GetAttribute("aimy"))
@@ -558,11 +564,21 @@ local function Unreachable(unit)
     return Says(C_Spell.IsSpellInRange(ring:GetAttribute("spell"), unit), false)
 end
 
+-- Reads a member's reach, and tells the ring outside combat.
+local function Read(unit)
+    local gone = Unreachable(unit)
+    if unit ~= "player" and not InCombatLockdown() then
+        local name, mark = "far-" .. unit, gone or nil
+        if ring:GetAttribute(name) ~= mark then ring:SetAttribute(name, mark) end
+    end
+    return gone
+end
+
 -- Members move, die and drop offline with no event for all of it.
 local function Reread()
     if not party then return end
     for index, share in ipairs(offered) do
-        local gone = Unreachable(share.unit)
+        local gone = Read(share.unit)
         if gone ~= share.disabled then
             share.disabled = gone
             visual.grey(index, gone)
@@ -584,7 +600,7 @@ local function Render()
         offered = {}
         for index = 1, ring:GetAttribute("shares") do
             local unit = ring:GetAttribute("share" .. index)
-            offered[index] = { unit = unit, disabled = Unreachable(unit) }
+            offered[index] = { unit = unit, disabled = Read(unit) }
         end
         visual.party(offered, ring:GetAttribute("spell"))
     else
@@ -890,6 +906,12 @@ events:SetScript("OnEvent", function(_, event, unit)
         -- The fight's end clears what a lost wheel still holds.
         if lost then ring:Hide() end
         Flush()
+        -- Marks are old after a fight: write an open wheel's before the ring
+        -- next sees the fight's end and honors them.
+        if visual and visual.frame:IsShown() then
+            Reread()
+            Aim()
+        end
     elseif event ~= "UNIT_NAME_UPDATE" then
         -- PLAYER_REGEN_DISABLED still precedes the lockdown.
         RefreshPad()

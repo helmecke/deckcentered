@@ -9,6 +9,14 @@ end
 H.Load()
 local ring = H.ring
 
+-- What addon code writes to the ring about members out of reach.
+local marks = 0
+local write = ring.SetAttribute
+ring.SetAttribute = function(self, name, value)
+    if name:match("^far%-") then marks = marks + 1 end
+    return write(self, name, value)
+end
+
 local calls, perUnit = {}, {}
 local function Count(name) calls[name] = (calls[name] or 0) + 1 end
 local function Counted(owner, key)
@@ -92,13 +100,13 @@ end
 assert(Pictures() == 5, "pictures: " .. Pictures())
 
 local function Measure(run)
-    calls, perUnit, writes = {}, {}, 0
+    calls, perUnit, writes, marks = {}, {}, 0, 0
     run()
     return calls, writes
 end
 local function Nothing(run, what)
     local made, wrote = Measure(run)
-    assert(next(made) == nil and wrote == 0, what .. ": " .. tostring(next(made)) .. ", " .. wrote .. " writes")
+    assert(next(made) == nil and wrote == 0 and marks == 0, what .. ": " .. tostring(next(made)) .. ", " .. wrote .. " writes")
 end
 -- A second at 60 frames, nothing drawn. Idle, nothing can be cast and ten
 -- looks at the controller do. With a pick armed every frame looks once, so no
@@ -125,6 +133,7 @@ local function Second(what, looks, least)
         assert(not perUnit[name .. " player"] or name == "UnitExists", what .. " read the player's reach")
     end
     assert(wrote == 0, what .. " wrote " .. wrote .. " times")
+    assert(marks == 0, what .. " marked the ring " .. marks .. " times")
 end
 
 for _, combat in ipairs({ false, true }) do
@@ -145,9 +154,11 @@ for _, combat in ipairs({ false, true }) do
         mock.range.party1 = range
         local _, wrote = Measure(function() mock.Update(0.1) end)
         assert(wrote > 0 and wrote <= 12, "a change wrote " .. wrote .. " times")
+        -- One mark outside combat; in combat the ring takes none.
+        assert(marks == (combat and 0 or 1), "a change marked the ring " .. marks .. " times")
         Nothing(function() mock.Event("UNIT_NAME_UPDATE", "target") end, "after a change")
         _, wrote = Measure(function() mock.Update(0.1) end)
-        assert(wrote == 0, "a settled change wrote " .. wrote .. " times")
+        assert(wrote == 0 and marks == 0, "a settled change wrote " .. wrote .. " times")
     end
 
     -- A member's health moves their four bars and nothing else, greyed or not.

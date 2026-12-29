@@ -1526,6 +1526,173 @@ mock.classes, mock.health = {}, {}
 mock.SetCombat(false)
 Close()
 
+-- Range and sight reach the ring as marks, which it honors outside combat
+-- only. Share 2 is party1 at 120 degrees, share 3 party2 at 240.
+local function Both(actions, unit)
+    return #actions == 1 and actions[1].unit == unit and #mock.refusals == 0
+end
+local function Mark() return ring:GetAttribute("far-party1") end
+mock.SetCombat(false)
+Size(3)
+Close()
+Plain()
+Cast(2061)
+assert(Mark() == nil, "a mark without cause")
+Close()
+
+-- Outside combat a pick on a member too far keeps the wheel open.
+mock.range.party1 = false
+Cast(2061)
+assert(Mark() == true)
+mock.refusals = {}
+assert(#Flick(120) == 0)
+Kept("too far outside combat")
+assert(Both(Flick(240), "party2"), "the next flick")
+H.Closed()
+Cast(2061)
+Flick(120)
+mock.Tap("PAD2")
+H.Closed()
+Cast(2061)
+Flick(120)
+Cast(2061, "closed")
+H.Closed()
+-- A pet's fight changes nothing.
+mock.petCombat = true
+Cast(2061)
+assert(#Flick(120) == 0)
+Kept("too far while the pet fights")
+Close()
+mock.petCombat = nil
+Plain()
+
+-- Moving out of range between press and release casts nothing.
+Cast(2061)
+Stick(120)
+mock.Press(Key(120))
+mock.range.party1 = false
+mock.Update(0.1)
+Stick(120, 0.3)
+mock.Release(Key(120))
+Kept("moved away while held")
+Close()
+
+-- A whole flick between two frames right after opening casts nothing.
+Cast(2061)
+Stick(120)
+mock.Press(Key(120))
+Stick(120, 0.3)
+mock.Release(Key(120))
+Kept("flicked before a frame")
+Close()
+
+-- An offline member is not picked for the ritual outside combat; in combat the
+-- pick goes to that member alone.
+Plain()
+mock.connected.party1 = false
+Cast(698, nil, "any")
+assert(#Flick(120) == 0)
+Kept("an offline member for the ritual")
+Close()
+mock.SetCombat(true)
+Cast(698, nil, "any")
+assert(Both(Flick(120), "party1"), "an offline member for the ritual in combat")
+H.Closed()
+mock.SetCombat(false)
+
+-- In combat a pick on a member too far closes the wheel; the game refuses it
+-- for that member, and nothing is cast.
+Plain()
+mock.SetCombat(true)
+mock.range.party1 = false
+Cast(2061)
+mock.refusals = {}
+local actions = Flick(120)
+assert(#actions == 0 and #mock.refusals == 1 and mock.refusals[1].unit == "party1"
+    and mock.refusals[1].value == 2061, "too far in combat")
+H.Closed()
+mock.refusals = {}
+-- Also moving out of range while the stick is held.
+Plain()
+Cast(2061)
+Stick(120)
+mock.Press(Key(120))
+mock.range.party1 = false
+mock.Update(0.1)
+Stick(120, 0.3)
+mock.Release(Key(120))
+assert(#mock.actions == 0 and #mock.refusals == 1 and mock.refusals[1].unit == "party1")
+H.Closed()
+mock.refusals = {}
+mock.SetCombat(false)
+
+-- A mark from before a fight does not count in it.
+Plain()
+mock.range.party1 = false
+Cast(2061)
+Close()
+mock.SetCombat(true)
+mock.range.party1 = nil
+assert(Mark() == true, "no mark to ignore")
+Cast(2061)
+assert(Mark() == true, "written in combat")
+assert(Both(Flick(120), "party1"), "a mark counted in combat")
+H.Closed()
+mock.SetCombat(false)
+
+-- Nor while the ring still says combat after the fight ended.
+Plain()
+mock.range.party1 = false
+Cast(2061)
+Close()
+mock.SetCombat(true)
+mock.range.party1 = nil
+Cast(2061)
+mock.combat = false
+assert(ring:GetAttribute("state-combat") == "combat" and Mark() == true)
+Stick(120)
+mock.Press(Key(120))
+Stick(120, 0.3)
+mock.Release(Key(120))
+assert(Both(mock.actions, "party1"), "a mark counted before the ring saw the fight end")
+mock.actions = {}
+H.Closed()
+mock.SetCombat(false)
+
+-- The wheel open across the fight's end: the marks are fresh at once.
+Plain()
+mock.SetCombat(true)
+mock.range.party1 = false
+Cast(2061)
+assert(Mark() ~= true)
+mock.SetCombat(false)
+assert(Mark() == true, "the fight's end read nothing")
+assert(#Flick(120) == 0)
+Kept("too far after the fight")
+Close()
+-- And a member back in range is picked, without a look in between.
+mock.range.party1 = false
+Cast(2061)
+mock.SetCombat(true)
+mock.range.party1 = nil
+mock.SetCombat(false)
+assert(Mark() == nil and Both(Flick(120), "party1"), "a mark outlived the fight")
+H.Closed()
+
+-- Open before a fight and again in it: nobody in range is refused.
+Plain()
+mock.range.party1 = false
+Cast(2061)
+Close()
+mock.range.party1 = nil
+mock.SetCombat(true)
+Cast(2061)
+assert(Both(Flick(120), "party1"), "refused from an old mark")
+H.Closed()
+mock.SetCombat(false)
+Plain()
+Close()
+
 -- 1.5: DEVELOPMENT.md's snippet runs as written.
 mock.SetCombat(false)
 Size(3)
