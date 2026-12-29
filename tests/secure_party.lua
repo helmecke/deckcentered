@@ -1586,6 +1586,26 @@ mock.Release(Key(120))
 Kept("flicked before a frame")
 Close()
 
+-- A heal on a member who is not drawn, offline or phased casts nothing: outside
+-- combat by the mark alone, in combat only if the game also calls them
+-- unassistable.
+for switch, value in pairs({ visible = false, connected = false, phase = 1 }) do
+    for _, combat in ipairs({ false, true }) do
+        mock.SetCombat(combat)
+        Plain()
+        mock[switch].party1 = value
+        if combat then mock.assist.party1 = false end
+        Close()
+        Cast(2061)
+        mock.refusals = {}
+        assert(#Flick(120) == 0)
+        Kept(("%s, combat %s"):format(switch, tostring(combat)))
+        Close()
+    end
+end
+mock.SetCombat(false)
+Plain()
+
 -- An offline member is not picked for the ritual outside combat; in combat the
 -- pick goes to that member alone.
 Plain()
