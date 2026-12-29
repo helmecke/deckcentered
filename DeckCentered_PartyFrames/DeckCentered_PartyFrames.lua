@@ -10,6 +10,7 @@ local text = {
     auras = de and "Stärkungs- und Schwächungszauber der Gruppe" or "Party frame buffs and debuffs",
     heals = de and "Eingehende Heilung an Gruppenfenstern" or "Party frame incoming heals",
     range = de and "Gruppenfenster außer Reichweite abdunkeln" or "Party frame range fading",
+    marks = de and "Statussymbole an Gruppenfenstern" or "Party frame status marks",
     layout = de and "Anordnung der Gruppenfenster" or "Party frame layout",
     asRow = de and "Reihe" or "Row",
     asColumn = de and "Spalte" or "Column",
@@ -27,6 +28,9 @@ local text = {
         or "Shows incoming heals on the party frames' health bars.",
     rangeHelp = de and "Dunkelt Fenster von Mitgliedern außer Reichweite oder in einer anderen Phase ab."
         or "Fades the frames of members out of range or in another phase.",
+    marksHelp = de and "Zeigt Bereitschaftscheck, Wiederbelebung, Beschwörung und Aggro an den "
+        .. "Gruppenfenstern."
+        or "Shows ready checks, resurrections, summons and aggro on the party frames.",
     rowHelp = de and "Verschiebt die Reihe von ihrem Platz unten in der Mitte."
         or "Moves the row from its place at the bottom center.",
     columnHelp = de and "Verschiebt die Spalte von ihrem Platz unten links."
@@ -180,7 +184,7 @@ local function CreateButton(index)
     button.status:SetPoint("CENTER", button.health, "CENTER", 0, 0)
 
     ns.Auras.Attach(button, unit)
-    ns.Status.Attach(button, unit)
+    ns.Status.Attach(button, unit, over:GetFrameLevel() + 1)
 
     button:SetScript("OnShow", Refresh)
     RegisterUnitWatch(button)
@@ -340,6 +344,12 @@ local function Register()
     end)
     range.parent = "enabled"
     settings[#settings + 1] = range
+    local marks = Toggle("marks", text.marks, text.marksHelp, true, function(value)
+        db.marks = value
+        ns.Status.SetMarks(value)
+    end)
+    marks.parent = "enabled"
+    settings[#settings + 1] = marks
 
     -- An older DeckCentered rejects a whole registration with offsets in it.
     if DeckCentered.supportsOffset then
@@ -367,6 +377,7 @@ local function Start()
     db.auras = db.auras ~= false
     db.heals = db.heals ~= false
     db.range = db.range ~= false
+    db.marks = db.marks ~= false
 
     container = CreateFrame("Frame", "DeckPartyFramesContainer", UIParent, "SecureHandlerStateTemplate")
     container:SetAllPoints(UIParent)
@@ -378,6 +389,7 @@ local function Start()
     ns.Auras.SetShown(db.auras)
     ns.Heals.SetShown(db.heals)
     ns.Status.SetRange(db.range)
+    ns.Status.SetMarks(db.marks)
 
     local events = CreateFrame("Frame")
     for _, list in ipairs({ UNIT_EVENTS, STATE_EVENTS }) do

@@ -13,11 +13,11 @@ Start after `add-party-frame-incoming-heals` is implemented and committed.
 ## 2. Status marks
 
 - [x] 2.1 Extend the mock with `GetReadyCheckStatus`, `UnitHasIncomingResurrection`, `C_IncomingSummon`, `UnitThreatSituation` (each able to return a secret), `SetIgnoreParentAlpha` on the new frame and the new events. Verify the existing party tests still pass
-- [ ] 2.2 Add the mark frame with slot and badge and the ready check to `Status.lua`. Verify with tests: the three states, a confirm, finish with an unanswered member, removal after 10 s, a new check during the wait, a roster change, a secret answer without error, place, size and ignored parent alpha
-- [ ] 2.3 Add summon and resurrection to the slot. Verify with tests: each summon state, a resurrection starting and ending on a dead member with "Dead" staying, the order ready check, summon, resurrection, the lower one returning, secret results without error
-- [ ] 2.4 Add the aggro badge. Verify with tests: states nil, 0, 1, 2, 3 and secret, dead and offline, the event, and the target mark unchanged
-- [ ] 2.5 Add the switch `marks` with its German label after `range`, on by default. Verify with tests: off and on while marks apply, during a ready check, reload, disabled with the frames off, switching in combat and under open party targeting
-- [ ] 2.6 Verify with tests that each missing call drops only its own mark and registers none of its events
+- [x] 2.2 Add the mark frame with slot and badge and the ready check to `Status.lua`. Verify with tests: the three states, a confirm, finish with an unanswered member, removal after 10 s, a new check during the wait, a roster change, a secret answer without error, place, size and ignored parent alpha
+- [x] 2.3 Add summon and resurrection to the slot. Verify with tests: each summon state, a resurrection starting and ending on a dead member with "Dead" staying, the order ready check, summon, resurrection, the lower one returning, secret results without error
+- [x] 2.4 Add the aggro badge. Verify with tests: states nil, 0, 1, 2, 3 and secret, dead and offline, the event, and the target mark unchanged
+- [x] 2.5 Add the switch `marks` with its German label after `range`, on by default. Verify with tests: off and on while marks apply, during a ready check, reload, disabled with the frames off, switching in combat and under open party targeting
+- [x] 2.6 Verify with tests that each missing call drops only its own mark and registers none of its events
 - [ ] 2.7 Update the module README (marks, switch, that switching them off leaves no ready check marks, replace the sentence that ready check marks are hidden), the party frame paragraph of the root `README.md`, `ARCHITECTURE.md` and the verified names in `DEVELOPMENT.md`, and verify each mentions the new displays
 
 ## 3. Checks

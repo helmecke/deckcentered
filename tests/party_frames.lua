@@ -58,7 +58,8 @@ end
 -- Settings rows.
 for _, label in ipairs({ "Classic party frames", "Party frame layout", "Party frame buffs and debuffs",
     "Party frame incoming heals",
-    "Party frame range fading", "Party row \226\128\148 Horizontal offset", "Party row \226\128\148 Vertical offset",
+    "Party frame range fading",
+    "Party frame status marks", "Party row \226\128\148 Horizontal offset", "Party row \226\128\148 Vertical offset",
     "Party row \226\128\148 Reset placement", "Party column \226\128\148 Horizontal offset",
     "Party column \226\128\148 Vertical offset", "Party column \226\128\148 Reset placement" }) do
     assert(M.Row(label), label)
@@ -230,7 +231,7 @@ Positions({ 24, 220 }, { 24, 277 })
 M = World({ noControls = true }, { vertical = true })
 local column_switch = M.Row("Party frames in a column")
 assert(column_switch.kind == "toggle" and column_switch.get() == true and not M.Row("Party frame layout"))
-assert(M.Row("Party column \226\128\148 Vertical offset").parent == nil and #M.ns.providers[1].controls == 11)
+assert(M.Row("Party column \226\128\148 Vertical offset").parent == nil and #M.ns.providers[1].controls == 12)
 assert(M.Activate(column_switch) and DeckPartyFramesDB.vertical == false)
 
 -- An older core takes the switches and keeps default offsets.
@@ -707,6 +708,261 @@ assert(Events(M).UNIT_IN_RANGE_UPDATE and not Events(M).UNIT_PHASE)
 Ranged(M, "party1", { inRange = false, phase = 1 })
 assert(Shade(1) == 0.5 and Shade(2) == 1 and #M.errors == 0, "the range still fades")
 
+-- Status marks: one slot on the portrait and the aggro badge.
+local WAITING, READY, DECLINED = "UI-LFG-PendingMark-Raid", "UI-LFG-ReadyMark-Raid", "UI-LFG-DeclineMark-Raid"
+local REZ, PENDING = "RaidFrame-Icon-Rez", "RaidFrame-Icon-SummonPending"
+-- What shows in the slot, if anything.
+local function Slot(i)
+    local slot = Frame(i).marks.slot
+    return slot:IsVisible() and slot.atlas or nil
+end
+local function Badge(i) return Frame(i).marks.badge:IsVisible() end
+local function Answer(M, unit, status)
+    M.units[unit].readyCheck = status
+    M.Event("READY_CHECK_CONFIRM", unit, true)
+end
+local function Check(M, ...)
+    for i, status in ipairs({ ... }) do M.units["party" .. i].readyCheck = status end
+    M.Event("READY_CHECK", "Ann", 30)
+end
+-- The game forgets the answers when the check ends.
+local function Finish(M)
+    for _, unit in pairs(M.units) do unit.readyCheck = nil end
+    M.Event("READY_CHECK_FINISHED", false)
+end
+
+M = World()
+Party(M, 3)
+assert(Slot(1) == nil and not Badge(1))
+Check(M, "waiting", "waiting", "waiting")
+assert(Slot(1) == WAITING and Slot(2) == WAITING and Slot(3) == WAITING)
+Answer(M, "party1", "ready")
+assert(Slot(1) == READY and Slot(2) == WAITING)
+Answer(M, "party3", "notready")
+assert(Slot(3) == DECLINED)
+Finish(M)
+assert(Slot(1) == READY and Slot(2) == DECLINED and Slot(3) == DECLINED, "no answer is not ready")
+M.Event("UNIT_HEALTH", "party1")
+M.Elapse(9)
+assert(Slot(1) == READY and Slot(2) == DECLINED, "they stay")
+M.Elapse(1)
+assert(Slot(1) == nil and Slot(2) == nil and Slot(3) == nil, "gone after ten seconds")
+-- A new check during the wait keeps its own marks.
+Check(M, "ready", "waiting", "waiting")
+Finish(M)
+M.Elapse(5)
+Check(M, "waiting", "waiting", "waiting")
+M.Elapse(6)
+assert(Slot(1) == WAITING and Slot(2) == WAITING, "the earlier wait does not clear them")
+-- A roster change asks again: another member, another answer.
+M.Join("party2", { readyCheck = "ready" })
+M.Roster()
+assert(Slot(2) == READY and Slot(1) == WAITING)
+M.units.party1.readyCheck = nil
+M.Event("PLAYER_ENTERING_WORLD")
+assert(Slot(1) == nil)
+-- A secret answer counts as none, also when the check ends.
+M.combat = true
+Check(M, M.Secret("ready"), "ready", M.Secret("waiting"))
+assert(Slot(1) == nil and Slot(2) == READY and Slot(3) == nil and #M.errors == 0)
+Finish(M)
+assert(Slot(1) == nil and Slot(3) == nil)
+M.Elapse(10)
+assert(Slot(2) == nil and #M.errors == 0)
+
+-- Place and size: on the portrait, left of name and bars at 44, inside the
+-- frame's height; above the status text, unfaded and without mouse.
+for i = 1, 4 do
+    local button = Frame(i)
+    local marks, slot, badge = button.marks, button.marks.slot, button.marks.badge
+    assert(marks.parent == button and marks.points[1][1] == "ALL" and marks.points[1][2] == button)
+    assert(marks:IsIgnoringParentAlpha() and not marks.click and not marks.motion and not marks.protected)
+    assert(marks:GetFrameLevel() == button.target.parent:GetFrameLevel() + 1)
+    assert(slot.parent == marks and badge.parent == marks)
+    assert(slot.width == 22 and slot.height == 22 and badge.width == 16 and badge.height == 16)
+    local a, b = slot.points[1], badge.points[1]
+    assert(a[1] == "CENTER" and a[2] == button.portrait and a[3] == "CENTER" and a[4] == 0 and a[5] == 0)
+    assert(b[1] == "CENTER" and b[2] == button.portrait and b[3] == "BOTTOMLEFT" and b[4] == 0 and b[5] == 0)
+    assert(badge.atlas == "UI-HUD-UnitFrame-Player-CombatIcon")
+    local portrait = button.portrait.points[1]
+    assert(portrait[4] + button.portrait.width / 2 + slot.width / 2 <= button.name.points[1][4])
+    assert(portrait[4] + badge.width / 2 <= button.power.points[1][4])
+    assert(button.portrait.height - portrait[5] + badge.height / 2 <= button.height)
+end
+
+-- Summon and resurrection share the slot.
+M = World()
+Party(M, 2)
+local function Summon(M, unit, status)
+    M.units[unit].summon = status
+    M.Event("INCOMING_SUMMON_CHANGED", unit)
+end
+local function Rez(M, unit, coming)
+    M.units[unit].rez = coming
+    M.Event("INCOMING_RESURRECT_CHANGED", unit)
+end
+for status, atlas in pairs({ PENDING, "RaidFrame-Icon-SummonAccepted", "RaidFrame-Icon-SummonDeclined" }) do
+    Summon(M, "party1", status)
+    assert(Slot(1) == atlas and Slot(2) == nil)
+end
+Summon(M, "party1", nil)
+assert(Slot(1) == nil)
+Heal(M, "party1", "UNIT_HEALTH", { dead = true })
+Rez(M, "party1", true)
+assert(Slot(1) == REZ and Frame(1).status.text == "Dead")
+Rez(M, "party1", false)
+assert(Slot(1) == nil and Frame(1).status.text == "Dead")
+-- Ready check before summon before resurrection, the lower one returning.
+Rez(M, "party1", true)
+Summon(M, "party1", 1)
+assert(Slot(1) == PENDING)
+Check(M, "waiting")
+assert(Slot(1) == WAITING)
+Finish(M)
+M.Elapse(10)
+assert(Slot(1) == PENDING)
+Summon(M, "party1", nil)
+assert(Slot(1) == REZ)
+M.combat = true
+Rez(M, "party1", M.Secret(true))
+assert(Slot(1) == nil, "secret resurrection")
+Rez(M, "party1", true)
+M.units.party1.hasSummon = M.Secret(true)
+Summon(M, "party1", 1)
+assert(Slot(1) == REZ, "secret summon")
+M.units.party1.hasSummon = nil
+Summon(M, "party1", M.Secret(1))
+assert(Slot(1) == REZ and #M.errors == 0, "secret summon state")
+
+-- Aggro: threat 2 and 3, on the event and on every refresh.
+M = World()
+Party(M, 2)
+local function Threat(M, unit, state)
+    M.units[unit].threat = state
+    M.Event("UNIT_THREAT_SITUATION_UPDATE", unit)
+end
+M.target = "party1"
+M.Event("PLAYER_TARGET_CHANGED")
+for _, case in ipairs({ { 0, false }, { 1, false }, { 2, true }, { 3, true }, { nil, false } }) do
+    Threat(M, "party1", case[1])
+    assert(Badge(1) == case[2] and not Badge(2), tostring(case[1]))
+    assert(Frame(1).target.shown and Frame(1).target.alpha == 1, "the target mark is its own")
+end
+M.combat = true
+Threat(M, "party1", M.Secret(3))
+assert(not Badge(1) and #M.errors == 0)
+Threat(M, "party1", 3)
+assert(Badge(1))
+M.units.party2.threat = 3
+M.Event("UNIT_THREAT_SITUATION_UPDATE", "party1")
+assert(not Badge(2), "only its own event")
+M.Event("UNIT_HEALTH", "party2")
+assert(Badge(2))
+Heal(M, "party1", "UNIT_HEALTH", { dead = true })
+assert(not Badge(1))
+Heal(M, "party1", "UNIT_HEALTH", { dead = false })
+assert(Badge(1))
+Heal(M, "party1", "UNIT_CONNECTION", { offline = true })
+assert(not Badge(1) and #M.errors == 0)
+
+-- Unfaded on a faded frame, and gone with the frame however it is hidden.
+M = World()
+Party(M, 2, { inRange = false, threat = 3, readyCheck = "ready" })
+Check(M)
+local function Marked(shown, why)
+    for i = 1, 2 do
+        assert((Slot(i) == READY) == shown and Badge(i) == shown, why)
+    end
+end
+Marked(true, "out of range")
+assert(M.Reveal(Frame(1).alpha) == 0.5 and Frame(1).marks:IsIgnoringParentAlpha())
+M.gamepad = false
+M.Event("INPUT_DEVICE_INTERFACE_TRANSITION")
+Marked(false, "gamepad off")
+M.gamepad = true
+M.Event("INPUT_DEVICE_INTERFACE_TRANSITION")
+Marked(true, "back")
+M.EditMode(true)
+Marked(false, "Edit Mode")
+M.EditMode(false)
+M.raid = true
+M.Roster()
+Marked(false, "raid")
+M.raid = false
+M.Roster()
+M.combat, M.raid = true, true
+M.Roster()
+Marked(false, "raid in combat")
+M.combat, M.raid = false, false
+M.Roster()
+Marked(true, "back")
+assert(M.Activate(M.Row("Classic party frames")))
+Marked(false, "switched off")
+
+-- The marks' switch, after the range one.
+local MARKS = "Party frame status marks"
+M = World()
+local marks = M.Row(MARKS)
+assert(DeckPartyFramesDB.marks == true and marks.default == true and marks.parent == M.Row("Classic party frames"))
+local order = {}
+for index, control in ipairs(M.ns.providers[1].controls) do order[control.label] = index end
+assert(order[MARKS] == order["Party frame range fading"] + 1)
+Party(M, 2, { threat = 3 })
+assert(Badge(1))
+assert(M.Activate(M.Row(MARKS)) and DeckPartyFramesDB.marks == false)
+assert(not Badge(1) and not Badge(2) and Count() == 2)
+Check(M, "waiting", "waiting")
+assert(Slot(1) == nil and not Badge(1), "off during a ready check")
+assert(M.Activate(M.Row(MARKS)) and Slot(1) == WAITING and Badge(1), "the current ones return")
+assert(M.Activate(M.Row(MARKS)))
+M = World(nil, DeckPartyFramesDB)
+Party(M, 2, { threat = 3 })
+assert(DeckPartyFramesDB.marks == false and not Badge(1), "off after a reload")
+M.combat = true
+assert(M.Activate(M.Row(MARKS)) and Badge(1), "on in combat")
+assert(M.Activate(M.Row(MARKS)) and not Badge(1), "off in combat")
+M.combat = false
+M.Sort({ "player", "party1", "party2" })
+M.Targeting("player")
+assert(M.Activate(M.Row(MARKS)) and Badge(1), "on under open targeting")
+assert(M.Activate(M.Row(MARKS)) and not Badge(1), "off under open targeting")
+M.Targeting(nil)
+assert(M.Activate(M.Row("Classic party frames")) and not M.Row(MARKS).enabled())
+assert(#M.errors == 0)
+
+-- Each missing call drops only its own mark, and registers none of its events.
+local READY_EVENTS = { "READY_CHECK", "READY_CHECK_CONFIRM", "READY_CHECK_FINISHED", "GROUP_ROSTER_UPDATE",
+    "PLAYER_ENTERING_WORLD" }
+local parts = {
+    { "ready", function() GetReadyCheckStatus = nil end, READY_EVENTS },
+    { "resurrect", function() UnitHasIncomingResurrection = nil end, { "INCOMING_RESURRECT_CHANGED" } },
+    { "summon", function() C_IncomingSummon = nil end, { "INCOMING_SUMMON_CHANGED" } },
+    { "summon", function() C_IncomingSummon.HasIncomingSummon = nil end, { "INCOMING_SUMMON_CHANGED" } },
+    { "summon", function() C_IncomingSummon.IncomingSummonStatus = nil end, { "INCOMING_SUMMON_CHANGED" } },
+    { "summon", function() Enum.SummonStatus = nil end, { "INCOMING_SUMMON_CHANGED" } },
+    { "aggro", function() UnitThreatSituation = nil end, { "UNIT_THREAT_SITUATION_UPDATE" } },
+}
+for _, part in ipairs(parts) do
+    local name, remove, events = part[1], part[2], part[3]
+    local mock = Without(remove)
+    for _, event in ipairs(events) do assert(not Frame(1).marks.events[event], name .. " " .. event) end
+    local unit = mock.units.party1
+    unit.threat = 3
+    mock.Event("UNIT_HEALTH", "party1")
+    assert(Badge(1) == (name ~= "aggro"), name)
+    unit.rez = true
+    mock.Event("UNIT_HEALTH", "party1")
+    assert(Slot(1) == (name ~= "resurrect" and REZ or nil), name)
+    unit.rez, unit.summon = false, 1
+    mock.Event("UNIT_HEALTH", "party1")
+    assert(Slot(1) == (name ~= "summon" and PENDING or nil), name)
+    unit.summon, unit.readyCheck = nil, "ready"
+    mock.Event("READY_CHECK", "Ann", 30)
+    mock.Event("UNIT_HEALTH", "party1")
+    assert(Slot(1) == (name ~= "ready" and READY or nil), name)
+    assert(Frame(1).health.value == 80 and #mock.errors == 0, name)
+end
+
 -- Without the game's container the frames work as before.
 M = World({ before = function() AuraContainerSortMethod = nil end })
 Party(M, 2)
@@ -715,9 +971,10 @@ assert(M.Activate(M.Row("Party frame buffs and debuffs")))
 assert(Count() == 2 and #M.containers == 0 and #M.errors == 0)
 
 M = World({ before = function() function GetLocale() return "deDE" end end })
-assert(M.Row("Party frame layout") == nil and #M.ns.providers[1].controls == 11)
+assert(M.Row("Party frame layout") == nil and #M.ns.providers[1].controls == 12)
 assert(M.Row("Anordnung der Gruppenfenster").options[2].label == "Spalte")
 assert(M.Row("Stärkungs- und Schwächungszauber der Gruppe"))
 assert(M.Row("Eingehende Heilung an Gruppenfenstern"))
 assert(M.Row("Gruppenfenster außer Reichweite abdunkeln"))
+assert(M.Row("Statussymbole an Gruppenfenstern"))
 print("party frames: settings, contents, secret values and layout: ok")
