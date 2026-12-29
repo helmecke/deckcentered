@@ -2,7 +2,14 @@ DeckCentered: Party Frames brings classic portrait party frames to World of Warc
 
 ## What it does
 
-With the Gamepad UI on, the game shows raid-style party frames. This module shows Blizzard's party portraits and bars for the other party members instead: name, health, power, "Dead" or "Offline", and a yellow mark on the member you target. There is no frame for yourself or for pets, and no buff or debuff icons. A click targets a member, a right click opens their menu.
+With the Gamepad UI on, the game shows raid-style party frames. This module shows Blizzard's party portraits and bars for the other party members instead: name, health, power, "Dead" or "Offline", and a yellow mark on the member you target. There is no frame for yourself or for pets. A click targets a member, a right click opens their menu.
+
+Each frame also shows icons for two things only, in and out of combat:
+
+- **your buffs** on that member, however long they last, permanent ones included;
+- **debuffs you can remove**, with a border in the color of their dispel type.
+
+The game itself decides which auras these are. Each icon has a sweep for the time left and a number when there are several stacks. At most five of each show; of your buffs, those running out soonest come first, so permanent ones drop out first. Buffs are in the lower line and removable debuffs above it. In the row the icons sit above their frame, in the column to its right. They take no mouse, show no tooltip and change nothing about clicks or D-pad targeting.
 
 Party targeting with the D-pad works as before. In the row you move with left and right, in the column with up and down. You and your pets can still be selected, past the ends of the frames: you before the first member, pets after the last. The targeting cursor shows on a member's frame only; for yourself and pets, your target tells you what is selected.
 
@@ -10,7 +17,8 @@ Party targeting with the D-pad works as before. In the row you move with left an
 
 1. Copy the `DeckCentered` and `DeckCentered_PartyFrames` folders to `World of Warcraft/_forever_/Interface/AddOns/` and start the game. The module is on by default.
 2. Open `/dc` → **Extensions** to switch **Classic party frames** off for all your characters, or to choose **Party frames in a column**.
-3. Move the row and the column with their **Horizontal offset** and **Vertical offset** rows. Each press moves one step further and wraps around; **Reset placement** returns the default.
+3. Switch **Party frame buffs and debuffs** off to show no icons. It applies at once, also in combat, and the frames stay.
+4. Move the row and the column with their **Horizontal offset** and **Vertical offset** rows. Each press moves one step further and wraps around; **Reset placement** returns the default.
 
 ## Limits
 
@@ -23,6 +31,14 @@ The game's own party frames stay, unchanged:
 Changes that the game forbids in combat wait until the fight ends: moving or switching the frames, turning them on or off, and recentering after someone leaves or joins. Until then the row can be off center.
 
 The same changes also wait while party targeting is open, and apply when you close it.
+
+About the icons:
+
+- "Your" buffs include those cast by your pet or vehicle, for example an Imp's Blood Pact.
+- Auras the game shows on nameplates only are left out.
+- With offsets that push the frames to a screen edge, icons can end up off screen: only the frames are fitted.
+- In a row of four, the debuff line of the outer frames reaches into the lower edge of the player and target frames' area. Move the row if that bothers you.
+- If a game update removes the game's aura display, the frames work without icons.
 
 While the classic frames show, the game's ready check marks and controller button prompts on its party frames are hidden with them. The buttons themselves work as before.
 

@@ -186,4 +186,29 @@ Trace-Source "$api/SimpleTextureBaseAPIDocumentation.lua" 'Name = "SetRotation"'
 Trace-Source "$api/SimpleRegionAPIDocumentation.lua" 'Name = "SetVertexColor"'
 Trace-Source "$api/SimpleFrameAPIDocumentation.lua" 'Name = "CreateMaskTexture"'
 Trace-Source "$api/SimpleTextureAPIDocumentation.lua" 'Name = "AddMaskTexture"'
+# DeckCentered_PartyFrames/Auras.lua: the game's aura container and filters.
+$auraDir = 'AddOns/Blizzard_AuraContainer'
+Trace-Source "$auraDir/Blizzard_AuraContainer.toc" '## AllowLoad: game', 'Blizzard_CustomAuraContainer.lua',
+    'Blizzard_CustomAuraContainer.xml [LoadIntoEnvironment global]'
+Trace-Source "$auraDir/Blizzard_CustomAuraContainer.xml" 'name="CustomAuraContainerTemplate"',
+    'key="CustomAuraContainerInboundMixin"'
+Trace-Source "$auraDir/Blizzard_CustomAuraContainer.lua" 'function CustomAuraContainerSharedMixin:AddAuraGroup(groupKey, filterString, options)'
+Trace-Source "$auraDir/Blizzard_AuraContainer.lua" 'function AuraContainerSharedMixin:SetUnit(unitToken)',
+    'AuraContainerUtil.AddUnitEventRegistration(unitEvents, "UNIT_AURA", self:GetUnit());'
+Trace-Source "$auraDir/Blizzard_ManagedAuraContainer.lua" 'function ManagedAuraContainerSharedMixin:UpdateAllAuras()'
+Trace-Source "$auraDir/Blizzard_AuraContainerFlowLayout.lua" 'function AuraContainerFlowLayoutSharedMixin:SetFlowLayoutAnchorPoint(anchorPoint)',
+    'function AuraContainerFlowLayoutSharedMixin:SetFlowLayoutGrowthDirection(horizontalDirection, verticalDirection)'
+Trace-Source "$auraDir/Blizzard_AuraContainerShared.lua" 'ExpirationOnly = 5,', 'FrameCreationBatchSize = 10;',
+    'DenyTaintedAccessWhenAurasAreSecret', 'maxFrameCount = math.huge;', 'groupLineSpacing = 0;',
+    'forceNewLine = false;', '_G.AuraContainerSortMethod'
+Trace-Source "$auraDir/Blizzard_AuraContainerFrameProviders.lua" 'securecallfunction(self.initializeFrame, auraFrame:GetObjectTable());'
+Trace-Source "$auraDir/Blizzard_CustomAuraButton.lua" 'function CustomAuraButtonSharedMixin:SetIcon(texture)',
+    'function CustomAuraButtonSharedMixin:SetApplicationCount(fontString, options)',
+    'function CustomAuraButtonSharedMixin:SetDurationCooldown(cooldown)',
+    'function CustomAuraButtonSharedMixin:AddDispelTypeTexture(texture, options)'
+Trace-Source "$api/AuraContainerSharedDocumentation.lua" 'Name = "Border", Type = "CustomAuraButtonDispelTypeTextureStyle"'
+Trace-Source 'AddOns/Blizzard_SharedXMLBase/AnchorUtil.lua' 'AnchorUtil.FlowDirection =', 'group.groupLineSpacing or lineSpacing'
+Trace-Source 'AddOns/Blizzard_FrameXMLUtil/AuraUtil.lua' 'Player = "PLAYER",', 'Raid = "RAID",', 'Helpful = "HELPFUL",',
+    'Harmful = "HARMFUL",'
+Trace-Source 'AddOns/Blizzard_FrameXMLUtil/Mainline/Cooldown.xml' 'name="CooldownFrameTemplate"'
 Write-Output 'Static evidence only. Verify API contracts, runtime loading, input delivery and taint separately.'

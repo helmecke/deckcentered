@@ -130,8 +130,9 @@ Install `DeckCentered_PartyFrames` as a separate
 `Interface/AddOns/DeckCentered_PartyFrames` folder beside DeckCentered. With the
 Gamepad UI on, the other party members get Blizzard's portrait frames instead of
 the raid-style ones, in a row near the bottom or, if you choose, a column at the
-bottom left. It is on by default for all characters; the switch, the layout and
-each layout's position are in `/dc` → **Extensions**.
+bottom left. Each frame also shows your own buffs and the debuffs you can remove
+on that member. Frames and icons are on by default for all characters; their
+switches, the layout and each layout's position are in `/dc` → **Extensions**.
 
 Party targeting with the D-pad still reaches yourself and pets, though they get
 no frame. See [the module's README](DeckCentered_PartyFrames/README.md) for its

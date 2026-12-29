@@ -117,6 +117,16 @@ of Forever 1.60.1 and changes them reversibly:
   hook on `CompactUnitFrame_SetUnit` moves them, also in combat.
 - The smart navigation pointer gets alpha 0 while you or a pet is selected.
 
+[Auras](DeckCentered_PartyFrames/Auras.lua) gives each button one
+`CustomAuraContainerTemplate`, a child of the button that is not protected. Its
+filter strings are kept there. The game's secure code selects, sorts and draws
+the auras, including secret ones in combat; addon code reads no aura data and
+sets up each icon only in `initializeFrame`, after which the game denies access
+while auras are secret. The containers are anchored in the layout step, so they
+wait exactly as long as the frames; the icons' switch only shows or hides them.
+`UpdateAllAuras` runs on `GROUP_ROSTER_UPDATE` and `PARTY_MEMBER_ENABLE`,
+because a unit token changing hands raises no `UNIT_AURA`.
+
 Without the anchor functions the frames are used only if Blizzard's own buttons
 already form the wanted line, with no cursor. With hover targeting, or a missing
 frame or function, Blizzard's frames are left alone.

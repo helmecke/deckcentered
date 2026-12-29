@@ -9,6 +9,6 @@
 
 ## 2. Documentation and checks
 
-- [ ] 2.1 Update the module README (icons, placement, switch, limits including pet casts), `ARCHITECTURE.md` and the verified names in `DEVELOPMENT.md`, and verify the README no longer says there are no aura icons
-- [ ] 2.2 Trace the used aura container and filter names in `tools/forever-source.ps1` and verify the script runs through against the installed client
-- [ ] 2.3 Run `powershell -NoProfile -File tools/check.ps1` and `openspec validate add-party-frame-auras --strict` and verify both pass
+- [x] 2.1 Update the module README (icons, placement, switch, limits including pet casts), `ARCHITECTURE.md` and the verified names in `DEVELOPMENT.md`, and verify the README no longer says there are no aura icons
+- [x] 2.2 Trace the used aura container and filter names in `tools/forever-source.ps1` and verify the script runs through against the installed client
+- [x] 2.3 Run `powershell -NoProfile -File tools/check.ps1` and `openspec validate add-party-frame-auras --strict` and verify both pass

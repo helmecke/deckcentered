@@ -201,6 +201,20 @@ the source does not prove the client's art data holds it.
   frame, here `CompactPartyFrame`. No part of the legend, prompt or icon
   templates ignores parent alpha or takes the mouse, so the frame's alpha hides
   them.
+- Aura icons, from `Blizzard_AuraContainer`: `CreateFrame("AuraContainer", ...,
+  "CustomAuraContainerTemplate")` with `SetUnit`, `SetFlowLayoutAnchorPoint`,
+  `SetFlowLayoutGrowthDirection`, `AddAuraGroup(key, filter, options)` and
+  `UpdateAllAuras`; the group options `maxFrameCount`, `sortMethod`
+  (`AuraContainerSortMethod.ExpirationOnly`), `initializeFrame(button)` and
+  `layout` with `elementSpacing`, `forceNewLine` and `groupLineSpacing`. The
+  layout defaults are 0, so the gap between the lines needs `groupLineSpacing`.
+  On each button `SetIcon`, `SetApplicationCount`, `SetDurationCooldown` and
+  `AddDispelTypeTexture` with
+  `Enum.CustomAuraButtonDispelTypeTextureStyle.Border`. Regions must be
+  descendants of the button.
+- Aura filters `HELPFUL|PLAYER` and `HARMFUL|RAID` (`AuraUtil.AuraFilters`).
+  `PLAYER` includes pet and vehicle casts. Which debuffs the engine counts for
+  `RAID` is not visible in the source.
 
 ## Controller wheels (v1)
 
