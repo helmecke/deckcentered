@@ -17,6 +17,11 @@ local function Available()
     return true
 end
 
+-- True while the panel's Defaults run.
+local function Restoring()
+    return SettingsPanel and SettingsPanel.CheckIsSettingDefaults and SettingsPanel:CheckIsSettingDefaults()
+end
+
 -- The text on the DeckCentered page; see SettingsPages.xml.
 ---@diagnostic disable-next-line: create-global
 DeckCenteredSettingsIntroMixin = {}
@@ -93,11 +98,15 @@ local function AddPage(provider)
             local setting = Settings.RegisterProxySetting(category,
                 "DeckCentered." .. provider.id .. "." .. control.key, control.type, control.label, control.default,
                 -- A row reads its setting before it shows it.
-                function() return Show(Value()) end,
+                function()
+                    -- The panel writes a default only over a different value.
+                    if control.restore and Restoring() and not control.atDefault() then return -1 end
+                    return Show(Value())
+                end,
                 function(value)
                     -- A control repeating what a refresh showed is not a choice.
                     if refreshing then return end
-                    control.set(value)
+                    if control.restore and Restoring() then control.restore() else control.set(value) end
                     -- The row shows the choice, also one the provider refuses.
                     Show(value)
                     Schedule()

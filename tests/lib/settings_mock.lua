@@ -285,11 +285,13 @@ end
 -- The list header's Defaults button: settings of the category only, in no
 -- particular order.
 function M.Defaults(category)
+    M.restoring = true
     local settings = {}
     for _, setting in ipairs(category.settings) do
         table.insert(settings, M.reverse and 1 or #settings + 1, setting)
     end
     for _, setting in ipairs(settings) do setting:SetValueToDefault() end
+    M.restoring = false
 end
 
 function M.Timers()
@@ -302,6 +304,7 @@ end
 
 function M.Install()
     _G.Settings = Settings
+    _G.SettingsPanel = { CheckIsSettingDefaults = function() return M.restoring == true end }
     _G.MinimalSliderWithSteppersMixin = { Label = { Right = 2 } }
     _G.CreateSettingsButtonInitializer = M.ButtonInitializer
     _G.C_Timer = { After = function(_, callback) M.timers[#M.timers + 1] = callback end }

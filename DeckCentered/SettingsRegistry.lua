@@ -104,7 +104,16 @@ end
 
 local function Slider(control, values, default, read, write, depends, format)
     control.kind, control.type, control.max = "slider", "number", #values - 1
-    if default ~= nil then control.default = Position(values, default) end
+    if default ~= nil then
+        control.default = Position(values, default)
+        -- Restoring writes the provider's value itself: moving to its position
+        -- would stop next to it from a saved value beyond the range.
+        control.atDefault = function() return read() == default end
+        control.restore = function()
+            local current = read()
+            if current ~= nil and current ~= default then write(default) end
+        end
+    end
     control.neutral = control.default or 0
     Control(control, function()
         local value = read()

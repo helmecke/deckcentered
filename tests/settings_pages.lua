@@ -296,6 +296,36 @@ for _, reverse in ipairs({ false, true }) do
 end
 print("checkbox sounds only for changes, dependents still follow: ok")
 
+-- Defaults write the provider's default, whatever the saved value.
+-- A row on screen echoes its slider back, one scrolled out of view does not.
+for _, case in ipairs({ { false, true }, { true, true }, { false, false }, { true, false } }) do
+    local reverse, displayed = case[1], case[2]
+    local store = Store({ over = 105, under = -20, edge = 105, far = { x = 600, y = -600 }, near = { x = 511, y = 0 },
+        fine = 40 })
+    M = World({ early = function()
+        local range = { min = 0, max = 100, step = 5 }
+        local function Range(id, default)
+            return store.Item(id, "slider", { min = range.min, max = range.max, step = range.step, default = default })
+        end
+        Register("Restore", Range("over", 95), Range("under", 5), Range("edge", 100),
+            store.Item("far", "offset", { defaults = { x = 384, y = -384 } }),
+            store.Item("near", "offset", { defaults = { x = 512, y = 0 } }),
+            Range("fine", 40))
+    end })
+    M.reverse = reverse
+    page = M.Display(M.Page("Name Restore"))
+    if not displayed then M.Hide() end
+    M.Defaults(M.Page("Name Restore"))
+    M.Timers()
+    local values = store.values
+    assert(values.over == 95 and values.under == 5 and values.edge == 100,
+        ("%s %s %s"):format(values.over, values.under, values.edge))
+    assert(values.far == nil and values.near == nil, "offsets back to their defaults")
+    assert(not displayed or (page.over.label == "95" and page.edge.label == "100"))
+    for _, id in ipairs(store.writes) do assert(id ~= "fine", "no write over a default") end
+end
+print("Defaults from beyond and next to the range: ok")
+
 -- Failing and mistyped callbacks stay local.
 local bad = Store({ text = "yes", after = true, fine = true, spot = nil })
 M = World({ early = function()
