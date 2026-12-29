@@ -25,8 +25,8 @@
 
 ## 5. Integration
 
-- [ ] 5.1 Run `powershell -NoProfile -File tools/check.ps1` and `openspec validate move-settings-to-blizzard-panel --strict`; verify both exit 0 with no new lint findings
-- [ ] 5.2 Preview the deployment with `.openchamber/copy-to-forever.ps1 -WhatIf`; verify it adds the new files and deletes the removed ones
+- [x] 5.1 Run `powershell -NoProfile -File tools/check.ps1` and `openspec validate move-settings-to-blizzard-panel --strict`; verify both exit 0 with no new lint findings
+- [x] 5.2 Preview the deployment with `.openchamber/copy-to-forever.ps1 -WhatIf`; verify it adds the new files and deletes the removed ones
 
 ## Workflow follow-up
 
