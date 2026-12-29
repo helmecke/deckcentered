@@ -88,22 +88,26 @@ function Status.Refresh(button)
 end
 
 -- The ready check answer is kept, because the game forgets it when the check
--- ends and the mark stays a while.
+-- ends and the mark stays a while. Until then only a new check asks again, as on
+-- Blizzard's compact frames.
 local function OnEvent(button, event)
     local marks = button.marks
     if event == "READY_CHECK_FINISHED" then
         if marks.ready == "waiting" then marks.ready = "notready" end
+        marks.held = true
         local check = marks.check
         C_Timer.After(STAY, function()
             if marks.check ~= check then return end
-            marks.ready = nil
+            marks.ready, marks.held = nil, false
             Status.Refresh(button)
         end)
     elseif event == "READY_CHECK" or event == "READY_CHECK_CONFIRM" or event == "GROUP_ROSTER_UPDATE"
         or event == "PLAYER_ENTERING_WORLD" then
         -- The payloads are not read: READY_CHECK's can be secret.
-        if event == "READY_CHECK" then marks.check = marks.check + 1 end
-        if readyCheck then
+        if event == "READY_CHECK" then marks.check, marks.held = marks.check + 1, false end
+        if not UnitExists(button.unit) then
+            marks.ready = nil
+        elseif readyCheck and not marks.held then
             local status = GetReadyCheckStatus(button.unit)
             marks.ready = not issecretvalue(status) and status or nil
         end

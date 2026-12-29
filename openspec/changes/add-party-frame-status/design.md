@@ -41,6 +41,7 @@ session. "Lead" is the lead session and "Planner" the planning agent (Sonnet
 | 9 | No icon while a resurrection offer waits for acceptance | Planner | The game reports the cast only; no own timer | |
 | 10 | Aggro is threat state 2 or 3; a crossed-swords badge, no red outline | Planner | See "Aggro" | |
 | 11 | Marks ignore the frame's fading | Planner | Blizzard's ready check mark does (`UF/Shared/CompactUnitFrame.xml:87-90`) | |
+| 12 | Finished ready check marks stay the full 10 s through group changes | Lead | The spec holds; same rule as Blizzard's compact frames | Narrows "`GROUP_ROSTER_UPDATE` and `PLAYER_ENTERING_WORLD` query too" |
 
 ### Range
 
@@ -89,6 +90,18 @@ is secret under chat messaging lockdown). `GROUP_ROSTER_UPDATE` and
 a stored `waiting` becomes `notready`, and the stored states are dropped after
 10 s (`DEFAULT_READY_CHECK_STAY_TIME`,
 `Blizzard_FrameXMLBase/Constants.lua:378`), unless a newer check started.
+
+While they are held, only a new `READY_CHECK` queries again; roster updates,
+entering the world and late confirms keep them. Blizzard's compact frames do the
+same: `CompactUnitFrame_UpdateReadyCheck` returns while the mark decays and no
+check runs (`UF/Shared/CompactUnitFrame.lua:1366-1374`). The module knows a new
+check from its event instead of `GetReadyCheckTimeLeft`.
+
+A frame whose unit no longer exists drops its mark. A member who takes over a
+place that was never empty keeps the previous mark for the rest of the hold, as
+on the compact frames, which reset it only when a frame's unit token changes
+(`CompactUnitFrame_SetUnit`, `:240-248`). No never-secret value tells the two
+members apart (`UnitGUID` is `SecretWhenUnitIdentityRestricted`).
 
 Alternative: Blizzard's `ReadyCheckStatusTemplate` and `ReadyCheck_*` functions,
 rejected: they own the frame's `OnUpdate` and hiding, which a slot shared with

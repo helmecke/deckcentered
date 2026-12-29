@@ -747,6 +747,33 @@ M.Elapse(9)
 assert(Slot(1) == READY and Slot(2) == DECLINED, "they stay")
 M.Elapse(1)
 assert(Slot(1) == nil and Slot(2) == nil and Slot(3) == nil, "gone after ten seconds")
+-- While finished marks are held, nothing asks again: the game has forgotten.
+Check(M, "ready", "waiting", "notready")
+Finish(M)
+M.Elapse(3)
+M.Roster()
+M.Event("PLAYER_ENTERING_WORLD")
+M.Event("READY_CHECK_CONFIRM", "party1", true)
+assert(Slot(1) == READY and Slot(2) == DECLINED and Slot(3) == DECLINED, "a group change keeps them")
+-- An emptied place drops its mark, so whoever takes it later has none.
+M.units.party3 = nil
+M.Roster()
+M.Join("party3")
+M.Roster()
+assert(Slot(3) == nil and Slot(1) == READY)
+-- Another member in a place never empty keeps it, as on Blizzard's compact frames.
+M.Join("party2")
+M.Roster()
+assert(Slot(2) == DECLINED)
+M.Elapse(7)
+assert(Slot(1) == nil and Slot(2) == nil, "still the full ten seconds")
+-- Afterwards a group change asks again.
+M.units.party1.readyCheck = "ready"
+M.Roster()
+assert(Slot(1) == READY)
+M.units.party1.readyCheck = nil
+M.Roster()
+assert(Slot(1) == nil)
 -- A new check during the wait keeps its own marks.
 Check(M, "ready", "waiting", "waiting")
 Finish(M)
