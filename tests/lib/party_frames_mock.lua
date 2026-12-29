@@ -91,7 +91,8 @@ for name in ([[ADDON_LOADED PLAYER_LOGIN PLAYER_ENTERING_WORLD PLAYER_TARGET_CHA
     GROUP_ROSTER_UPDATE INPUT_DEVICE_INTERFACE_TRANSITION UI_SCALE_CHANGED DISPLAY_SIZE_CHANGED CVAR_UPDATE
     UNIT_PET UNIT_HEALTH UNIT_MAXHEALTH UNIT_POWER_UPDATE UNIT_MAXPOWER UNIT_DISPLAYPOWER UNIT_PORTRAIT_UPDATE
     UNIT_NAME_UPDATE UNIT_CONNECTION PARTY_MEMBER_ENABLE UNIT_HEAL_PREDICTION UNIT_IN_RANGE_UPDATE
-    UNIT_PHASE]]):gmatch("%S+") do
+    UNIT_PHASE READY_CHECK READY_CHECK_CONFIRM READY_CHECK_FINISHED INCOMING_RESURRECT_CHANGED
+    INCOMING_SUMMON_CHANGED UNIT_THREAT_SITUATION_UPDATE]]):gmatch("%S+") do
     EVENTS[name] = true
 end
 function Region:RegisterEvent(event)
@@ -418,6 +419,29 @@ C_CurveUtil = {
     end,
 }
 
+-- Status answers, each from a unit's field and each able to be secret:
+-- readyCheck, rez, summon (the SummonStatus), hasSummon and threat.
+Enum.SummonStatus = { None = 0, Pending = 1, Accepted = 2, Declined = 3 }
+local function Data(unit)
+    assert(type(unit) == "string", "unit")
+    return M.units[unit] or {}
+end
+function GetReadyCheckStatus(unit) return Data(unit).readyCheck end
+function UnitHasIncomingResurrection(unit) return Data(unit).rez or false end
+C_IncomingSummon = {
+    HasIncomingSummon = function(unit)
+        local data = Data(unit)
+        if data.hasSummon ~= nil then return data.hasSummon end
+        return data.summon ~= nil
+    end,
+    IncomingSummonStatus = function(unit) return Data(unit).summon or Enum.SummonStatus.None end,
+}
+-- Only the query with a single unit token.
+function UnitThreatSituation(unit, mob)
+    assert(mob == nil, "no second unit")
+    return Data(unit).threat
+end
+
 local FRACTIONS = { BOTTOMLEFT = { 0, 0 }, BOTTOM = { 0.5, 0 }, BOTTOMRIGHT = { 1, 0 },
     TOPLEFT = { 0, 1 }, TOP = { 0.5, 1 }, TOPRIGHT = { 1, 1 } }
 
@@ -502,7 +526,25 @@ end
 function M.Timers()
     while #M.timers > 0 do table.remove(M.timers, 1)() end
 end
-C_Timer = { After = function(_, fn) M.timers[#M.timers + 1] = fn end }
+-- A zero delay runs a frame later; anything longer waits for M.Elapse.
+local delayed, now = {}, 0
+C_Timer = { After = function(seconds, fn)
+    assert(type(seconds) == "number" and type(fn) == "function")
+    if seconds == 0 then
+        M.timers[#M.timers + 1] = fn
+    else
+        delayed[#delayed + 1] = { due = now + seconds, fn = fn }
+    end
+end }
+function M.Elapse(seconds)
+    now = now + seconds
+    local waiting = delayed
+    delayed = {}
+    for _, timer in ipairs(waiting) do
+        if timer.due <= now then timer.fn() else delayed[#delayed + 1] = timer end
+    end
+    M.Timers()
+end
 
 local callbacks = {}
 EventRegistry = { RegisterCallback = function(_, event, fn, owner)

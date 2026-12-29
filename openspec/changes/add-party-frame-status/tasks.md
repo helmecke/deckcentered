@@ -12,7 +12,7 @@ Start after `add-party-frame-incoming-heals` is implemented and committed.
 
 ## 2. Status marks
 
-- [ ] 2.1 Extend the mock with `GetReadyCheckStatus`, `UnitHasIncomingResurrection`, `C_IncomingSummon`, `UnitThreatSituation` (each able to return a secret), `SetIgnoreParentAlpha` on the new frame and the new events. Verify the existing party tests still pass
+- [x] 2.1 Extend the mock with `GetReadyCheckStatus`, `UnitHasIncomingResurrection`, `C_IncomingSummon`, `UnitThreatSituation` (each able to return a secret), `SetIgnoreParentAlpha` on the new frame and the new events. Verify the existing party tests still pass
 - [ ] 2.2 Add the mark frame with slot and badge and the ready check to `Status.lua`. Verify with tests: the three states, a confirm, finish with an unanswered member, removal after 10 s, a new check during the wait, a roster change, a secret answer without error, place, size and ignored parent alpha
 - [ ] 2.3 Add summon and resurrection to the slot. Verify with tests: each summon state, a resurrection starting and ending on a dead member with "Dead" staying, the order ready check, summon, resurrection, the lower one returning, secret results without error
 - [ ] 2.4 Add the aggro badge. Verify with tests: states nil, 0, 1, 2, 3 and secret, dead and offline, the event, and the target mark unchanged
