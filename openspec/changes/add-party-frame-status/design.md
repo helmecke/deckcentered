@@ -42,6 +42,7 @@ session. "Lead" is the lead session and "Planner" the planning agent (Sonnet
 | 10 | Aggro is threat state 2 or 3; a crossed-swords badge, no red outline | Planner | See "Aggro" | |
 | 11 | Marks ignore the frame's fading | Planner | Blizzard's ready check mark does (`UF/Shared/CompactUnitFrame.xml:87-90`) | |
 | 12 | Finished ready check marks stay the full 10 s through group changes | Lead | The spec holds; same rule as Blizzard's compact frames | Narrows "`GROUP_ROSTER_UPDATE` and `PLAYER_ENTERING_WORLD` query too" |
+| 13 | A held mark is dropped when the frame's member changes | Lead, from the independent review | A mark must not move to another member; `UnitGUID` is readable for party members | A secret GUID keeps decision 12 alone |
 
 ### Range
 
@@ -97,11 +98,14 @@ same: `CompactUnitFrame_UpdateReadyCheck` returns while the mark decays and no
 check runs (`UF/Shared/CompactUnitFrame.lua:1366-1374`). The module knows a new
 check from its event instead of `GetReadyCheckTimeLeft`.
 
-A frame whose unit no longer exists drops its mark. A member who takes over a
-place that was never empty keeps the previous mark for the rest of the hold, as
-on the compact frames, which reset it only when a frame's unit token changes
-(`CompactUnitFrame_SetUnit`, `:240-248`). No never-secret value tells the two
-members apart (`UnitGUID` is `SecretWhenUnitIdentityRestricted`).
+A frame whose unit no longer exists drops its mark, and so does a frame whose
+member changed: the answer is kept with `UnitGUID`, which is secret only for
+units that are neither player-controlled nor in the party or raid
+(`API/UnitDocumentation.lua:1241`, `API/SecretPredicatesDocumentation.lua:129-132`).
+A member who moves to another place shows no mark for the rest of the hold. If
+either GUID is secret, the mark stays with the place, as on the compact frames,
+which reset it only when a frame's unit token changes
+(`CompactUnitFrame_SetUnit`, `:240-248`).
 
 Alternative: Blizzard's `ReadyCheckStatusTemplate` and `ReadyCheck_*` functions,
 rejected: they own the frame's `OnUpdate` and hiding, which a slot shared with

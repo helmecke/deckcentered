@@ -615,8 +615,13 @@ InputUtil = { IsGamepadUIEnabled = function() return M.gamepad end }
 EditModeManagerFrame = { IsEditModeActive = function() return M.editMode end }
 function GetLocale() return M.locale or "enUS" end
 
+-- Each joining character has a GUID of its own, which moves with its table.
+local joined = 0
+function UnitGUID(token) return (M.units[token] or {}).guid end
 function M.Join(token, fields)
-    local unit = { name = token, health = 80, maxHealth = 100, power = 30, maxPower = 90 }
+    joined = joined + 1
+    local unit = { name = token, guid = "Player-" .. joined, health = 80, maxHealth = 100, power = 30,
+        maxPower = 90 }
     for key, value in pairs(fields or {}) do unit[key] = value end
     M.units[token] = unit
     return unit

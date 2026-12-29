@@ -784,12 +784,34 @@ M.Roster()
 M.Join("party3")
 M.Roster()
 assert(Slot(3) == nil and Slot(1) == READY)
--- Another member in a place never empty keeps it, as on Blizzard's compact frames.
+-- Another member in a place never empty takes no mark with it.
 M.Join("party2")
 M.Roster()
-assert(Slot(2) == DECLINED)
+assert(Slot(2) == nil and Slot(1) == READY)
 M.Elapse(7)
-assert(Slot(1) == nil and Slot(2) == nil, "still the full ten seconds")
+assert(Slot(1) == nil, "still the full ten seconds")
+-- The first member leaves and the others move down a place: nobody gets the
+-- answer of the one who was there.
+local function Shift(M)
+    M.units.party1, M.units.party2, M.units.party3 = M.units.party2, M.units.party3, nil
+    M.Roster()
+end
+Party(M, 3)
+Check(M, "ready", "notready", "ready")
+Finish(M)
+Shift(M)
+assert(Slot(1) == nil and Slot(2) == nil, "a moved member shows another's answer")
+M.Elapse(10)
+-- A secret GUID, then or now, tells nothing: the mark stays with the place.
+Party(M, 3)
+M.units.party1.guid = M.Secret("Player-a")
+Check(M, "ready", "notready", "ready")
+Finish(M)
+M.units.party3.guid = M.Secret("Player-b")
+Shift(M)
+assert(Slot(1) == READY and Slot(2) == DECLINED and #M.errors == 0, "secret GUIDs keep the mark")
+M.Elapse(10)
+Party(M, 3)
 -- Afterwards a group change asks again.
 M.units.party1.readyCheck = "ready"
 M.Roster()

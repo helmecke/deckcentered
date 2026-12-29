@@ -58,7 +58,7 @@ If a game update removes the game's range or phase check, frames are not faded f
 
 About the marks:
 
-- If another member takes over a frame during the ten seconds after a ready check, they can show the previous member's mark for that time, as on the game's compact frames.
+- If members change places during the ten seconds after a ready check, the frames with a new member show no mark for the rest of that time.
 - A resurrection that is waiting to be accepted shows no mark; only the cast does.
 - Where the game keeps a ready check, resurrection, summon or threat answer secret, that mark does not show.
 - If a game update removes one of these calls, only its mark is missing.

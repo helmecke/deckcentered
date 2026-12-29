@@ -220,7 +220,7 @@ Trace-Source "$unitFrame/Mainline/UnitFrame.lua" 'self:RegisterUnitEvent("UNIT_H
 Trace-Source 'AddOns/Blizzard_SharedXMLBase/Color.lua' 'function CreateColor(r, g, b, a)', 'C_UIColor.GetColors()', 'envTbl[dbColor.baseTag] = color;'
 # DeckCentered_PartyFrames/Status.lua: range, phase, marks, events and art.
 Trace-Source "$api/UnitDocumentation.lua" 'Name = "UnitInRange"', 'Name = "checkedRange"', 'Name = "UnitPhaseReason"',
-    'Name = "UnitThreatSituation"', 'LiteralName = "UNIT_IN_RANGE_UPDATE"', 'LiteralName = "UNIT_PHASE"',
+    'Name = "UnitThreatSituation"', 'Name = "UnitGUID"', 'LiteralName = "UNIT_IN_RANGE_UPDATE"', 'LiteralName = "UNIT_PHASE"',
     'LiteralName = "INCOMING_RESURRECT_CHANGED"', 'LiteralName = "INCOMING_SUMMON_CHANGED"',
     'LiteralName = "UNIT_THREAT_SITUATION_UPDATE"'
 Trace-Source "$api/CurveUtilDocumentation.lua" 'Name = "EvaluateColorValueFromBoolean"'

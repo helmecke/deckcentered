@@ -13,6 +13,12 @@ local READY = { ready = "UI-LFG-ReadyMark-Raid", notready = "UI-LFG-DeclineMark-
 local RESURRECTION = "RaidFrame-Icon-Rez"
 local AGGRO = "UI-HUD-UnitFrame-Player-CombatIcon"
 
+-- Whose answer a mark holds, or nil when the game keeps that secret.
+local function Member(unit)
+    local guid = UnitGUID(unit)
+    if not issecretvalue(guid) then return guid end
+end
+
 -- Each part only with the calls it needs: without them the frames work as before.
 local curve = C_CurveUtil and C_CurveUtil.EvaluateColorValueFromBoolean
 local ranged = UnitInRange and curve
@@ -89,7 +95,7 @@ end
 
 -- The ready check answer is kept, because the game forgets it when the check
 -- ends and the mark stays a while. Until then only a new check asks again, as on
--- Blizzard's compact frames.
+-- Blizzard's compact frames, but a mark does not pass to another member.
 local function OnEvent(button, event)
     local marks = button.marks
     if event == "READY_CHECK_FINISHED" then
@@ -110,6 +116,10 @@ local function OnEvent(button, event)
         elseif readyCheck and not marks.held then
             local status = GetReadyCheckStatus(button.unit)
             marks.ready = not issecretvalue(status) and status or nil
+            marks.guid = Member(button.unit)
+        elseif marks.guid then
+            local guid = Member(button.unit)
+            if guid and guid ~= marks.guid then marks.ready = nil end
         end
     end
     Status.Refresh(button)
