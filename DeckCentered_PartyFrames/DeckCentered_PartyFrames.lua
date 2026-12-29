@@ -7,6 +7,7 @@ local de = GetLocale() == "deDE"
 local text = {
     enabled = de and "Klassische Gruppenfenster" or "Classic party frames",
     vertical = de and "Gruppenfenster untereinander" or "Party frames in a column",
+    auras = de and "Stärkungs- und Schwächungszauber der Gruppe" or "Party frame buffs and debuffs",
     row = de and "Gruppenreihe" or "Party row",
     column = de and "Gruppenspalte" or "Party column",
     dead = de and "Tot" or "Dead",
@@ -276,7 +277,14 @@ local function Register()
                 Update()
             end }
     end
-    local settings = { Toggle("enabled", text.enabled, "enabled"), Toggle("vertical", text.vertical, "vertical") }
+    local settings = { Toggle("enabled", text.enabled, "enabled"), Toggle("vertical", text.vertical, "vertical"),
+        -- Applies at once: nothing here waits for combat or targeting.
+        { id = "auras", type = "toggle", category = "extensions", label = text.auras,
+            get = function() return db.auras end,
+            set = function(value)
+                db.auras = value
+                ns.Auras.SetShown(value)
+            end } }
     -- An older DeckCentered rejects a whole registration with offsets in it.
     if DeckCentered.supportsOffset then
         for _, layout in ipairs({ "row", "column" }) do
@@ -299,6 +307,7 @@ local function Start()
     db = DeckPartyFramesDB
     db.enabled = db.enabled ~= false
     db.vertical = db.vertical == true
+    db.auras = db.auras ~= false
 
     container = CreateFrame("Frame", "DeckPartyFramesContainer", UIParent, "SecureHandlerStateTemplate")
     container:SetAllPoints(UIParent)
@@ -307,6 +316,7 @@ local function Start()
         indexes["party" .. index] = index
         buttons[index] = CreateButton(index)
     end
+    ns.Auras.SetShown(db.auras)
 
     local events = CreateFrame("Frame")
     for _, list in ipairs({ UNIT_EVENTS, STATE_EVENTS }) do

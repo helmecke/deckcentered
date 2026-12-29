@@ -354,12 +354,40 @@ for _, vertical in ipairs({ false, true }) do
     assert(icons == 40)
 end
 
+-- The icons' own switch: on by default, saved, and applied at once even in
+-- combat and under open targeting. The frames stay.
+M = World()
+assert(DeckPartyFramesDB.auras == true)
+Party(M, 2)
+M.Auras("party1", { Mine(1) })
+assert(Ids(M, 1) == "1")
+assert(M.ns.ActivateSetting(M.Row("Party frame buffs and debuffs")))
+assert(DeckPartyFramesDB.auras == false and Ids(M, 1) == "" and Count() == 2 and At(1) == 518)
+M = World(nil, DeckPartyFramesDB)
+Party(M, 2)
+M.Auras("party1", { Mine(1) })
+assert(DeckPartyFramesDB.auras == false and Ids(M, 1) == "" and Count() == 2, "off after a reload")
+M.combat = true
+assert(M.ns.ActivateSetting(M.Row("Party frame buffs and debuffs")))
+assert(Ids(M, 1) == "1", "on again in combat")
+assert(M.ns.ActivateSetting(M.Row("Party frame buffs and debuffs")))
+assert(Ids(M, 1) == "" and Count() == 2)
+M.combat = false
+M.Sort({ "player", "party1", "party2" })
+M.Targeting("player")
+assert(M.ns.ActivateSetting(M.Row("Party frame buffs and debuffs")))
+assert(Ids(M, 1) == "1", "on under open targeting")
+M.Targeting(nil)
+assert(#M.errors == 0)
+
 -- Without the game's container the frames work as before.
 M = World({ before = function() AuraContainerSortMethod = nil end })
 Party(M, 2)
 M.Event("PARTY_MEMBER_ENABLE", "party1")
+assert(M.ns.ActivateSetting(M.Row("Party frame buffs and debuffs")))
 assert(Count() == 2 and #M.containers == 0 and #M.errors == 0)
 
 M = World({ before = function() function GetLocale() return "deDE" end end })
-assert(M.Row("Party frames in a column") == nil and #M.ns.categories.extensions == 8)
+assert(M.Row("Party frames in a column") == nil and #M.ns.categories.extensions == 9)
+assert(M.Row("Stärkungs- und Schwächungszauber der Gruppe"))
 print("party frames: settings, contents, secret values and layout: ok")

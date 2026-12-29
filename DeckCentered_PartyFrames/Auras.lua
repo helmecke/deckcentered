@@ -84,6 +84,11 @@ function Auras.Place(button, vertical)
     end
 end
 
+-- Not protected, so also in combat and under open party targeting.
+function Auras.SetShown(shown)
+    for _, container in pairs(containers) do container:SetShown(shown) end
+end
+
 -- The container does not notice by itself that a unit is now someone else.
 function Auras.Update()
     for _, container in pairs(containers) do container:UpdateAllAuras() end
