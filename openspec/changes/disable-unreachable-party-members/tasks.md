@@ -22,4 +22,4 @@ A case where nothing may be cast asserts that the secure mock records no cast at
 ## 4. Documentation and integration
 
 - [x] 4.1 Update the party wheel section of `DEVELOPMENT.md` with the `cast` reach argument, greyed shares and the in-combat exception, `DeckCentered_Party/README.md` (dead members can no longer always be picked), and check `README.md` for statements this changes; verify the text matches the specs
-- [ ] 4.2 Run `powershell -NoProfile -File tools/check.ps1` and `openspec validate disable-unreachable-party-members --strict`; verify both pass
+- [x] 4.2 Run `powershell -NoProfile -File tools/check.ps1` and `openspec validate disable-unreachable-party-members --strict`; verify both pass
