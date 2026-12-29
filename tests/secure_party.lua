@@ -1420,6 +1420,56 @@ end
 mock.SetCombat(false)
 Close()
 
+-- A second refusal starts the two ticks at rest anew, also when a tick saw the
+-- stick centered between its press and release.
+for _, combat in ipairs({ false, true }) do
+    mock.SetCombat(combat)
+    Size(3)
+    Close()
+    mock.assist = { party1 = false }
+    Cast(2061)
+    Flick(120)
+    Stick(120)
+    mock.Press(Key(120))
+    Rest(1)
+    mock.Release(Key(120))
+    Rest(1)
+    Spring(300, 1)
+    Kept("one tick after a second refusal, combat " .. tostring(combat))
+    mock.assist = {}
+end
+mock.SetCombat(false)
+Close()
+
+-- An ignored press lights nothing, also when the stick turns on to a reachable
+-- share and one of two held directions is let go: what is lit is what is picked.
+for _, combat in ipairs({ false, true }) do
+    mock.SetCombat(combat)
+    for _, turned in ipairs({ 320, 240 }) do
+        for first = 1, 2 do
+            local what = ("turned to %d, release %d, combat %s"):format(turned, first, tostring(combat))
+            Size(3)
+            Close()
+            mock.assist = { party1 = false }
+            Cast(2061)
+            Flick(120)
+            local held = { "PADRSTICKLEFT", "PADRSTICKUP" }
+            Stick(320)
+            mock.Press(held[1])
+            mock.Press(held[2])
+            Stick(turned)
+            mock.Update()
+            mock.Release(held[first])
+            assert(ring:GetAttribute("sticky") == nil and #Lit() == 0, "lit without a pick: " .. what)
+            mock.Release(held[3 - first])
+            Kept(what)
+        end
+    end
+    mock.assist = {}
+end
+mock.SetCombat(false)
+Close()
+
 -- A member out of reach is drawn grey, never lit, while the wheel stays open.
 local GREY, WHITE = "0.5 0.5 0.5", "1 1 1"
 -- The fill's color, the name's color, the portrait, the health reached and

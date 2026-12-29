@@ -226,7 +226,8 @@ local AIM = [[
         return false
     end
     if not letGo then
-        ring:RunAttribute("follow")
+        -- Without an aim nothing would be picked, so nothing may light.
+        if ring:GetAttribute("aimed") then ring:RunAttribute("follow") end
         return false
     end
     local aimed = ring:GetAttribute("aimed")
@@ -268,6 +269,7 @@ local AIM = [[
                 ring:SetAttribute("ready", true)
                 ring:SetAttribute("refusedx", ring:GetAttribute("aimx"))
                 ring:SetAttribute("refusedy", ring:GetAttribute("aimy"))
+                ring:SetAttribute("calm", nil)
                 return false
             end
         end
