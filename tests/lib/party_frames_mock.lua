@@ -88,10 +88,14 @@ function Region:GetScript(name) return self.scripts[name] end
 function Region:SetFrameLevel(level) self.level = level end
 function Region:GetFrameLevel() return self.level end
 
+local NewAuraObject
+
 local function Child(self, kind)
-    local child = M.New(kind, self)
-    self.children = self.children or {}
-    self.children[#self.children + 1] = child
+    local child = rawget(self, "button") and NewAuraObject(kind, self, rawget(self, "button"))
+        or M.New(kind, self)
+    local children = rawget(self, "children") or {}
+    rawset(self, "children", children)
+    children[#children + 1] = child
     return child
 end
 function Region:CreateTexture() return Child(self, "Texture") end
@@ -114,10 +118,264 @@ function Region:GetStatusBarTexture() return self.fill end
 function Region:SetMinMaxValues(low, high) self.min, self.max = low, high end
 function Region:SetValue(value) self.value = value end
 
+-- The game's aura container (Blizzard_AuraContainer, Forever 71619), only the
+-- names the module may use: anything else is a nil method or an error. The
+-- engine below selects and draws; addon code never gets aura data.
+AuraContainerSortMethod = { Default = 0, BigDefensive = 1, UnitFrameDebuff = 2, ImportantOnly = 3,
+    Expiration = 4, ExpirationOnly = 5, Name = 6, NameOnly = 7, AuraInstanceIDOnly = 8 }
+AnchorUtil = { FlowDirection = { Left = -1, Right = 1, Up = 1, Down = -1 } }
+Enum = Enum or {}
+Enum.CustomAuraButtonDispelTypeTextureStyle =
+    { Border = 0, BorderWithIcon = 1, Icon = 2, PreserveAsset = 3, CustomAsset = 4 }
+C_UnitAuras = setmetatable({}, { __index = function(_, name)
+    return function() error("addon code called C_UnitAuras." .. name) end
+end })
+M.containers = {}
+
+local function Only(table_, allowed, what)
+    for key in pairs(table_) do assert(allowed[key], "unknown " .. what .. ": " .. tostring(key)) end
+end
+
+-- An aura button and what hangs off it. Once set up, the game denies addon
+-- code every access; the engine writes raw fields.
+local AuraButton, Cooldown = {}, {}
+function NewAuraObject(kind, parent, button, methods)
+    local object = M.New(kind, parent)
+    rawset(object, "button", button or object)
+    local objects = rawget(rawget(object, "button"), "objects") or {}
+    rawset(rawget(object, "button"), "objects", objects)
+    objects[#objects + 1] = object
+    return setmetatable(object, { __index = function(self, key)
+        if rawget(self, "locked") then error("access to an aura button denied: " .. tostring(key), 2) end
+        return methods and methods[key] or Region[key]
+    end })
+end
+
+function Cooldown:SetReverse(value) self.reverse = value end
+function Cooldown:SetHideCountdownNumbers(value) self.hideNumbers = value end
+
+local function Adopt(button, object, kind)
+    assert(object and rawget(object, "kind") == kind, "expected a " .. kind)
+    local up = rawget(object, "parent")
+    while up and up ~= button do up = rawget(up, "parent") end
+    assert(up == button, "not a descendant of the aura button")
+end
+function AuraButton:SetIcon(texture)
+    Adopt(self, texture, "Texture")
+    rawset(self, "icon", texture)
+end
+function AuraButton:SetApplicationCount(fontString, options)
+    Adopt(self, fontString, "FontString")
+    Only(options or {}, { formatter = true }, "application count option")
+    rawset(self, "count", fontString)
+end
+function AuraButton:SetDurationCooldown(cooldown)
+    Adopt(self, cooldown, "Cooldown")
+    rawset(self, "cooldown", cooldown)
+end
+function AuraButton:AddDispelTypeTexture(texture, options)
+    Adopt(self, texture, "Texture")
+    Only(options or {}, { style = true, showWhenHarmful = true, showWhenHelpful = true,
+        showWithoutDispelType = true, showAlways = true }, "dispel type option")
+    assert(options.style == Enum.CustomAuraButtonDispelTypeTextureStyle.Border, "style not simulated")
+    rawset(self, "border", texture)
+end
+
+local FILTERS = {
+    HELPFUL = function(aura) return not aura.harmful end,
+    HARMFUL = function(aura) return aura.harmful end,
+    PLAYER = function(aura) return aura.from == "player" or aura.from == "pet" end,
+    RAID = function(aura)
+        if aura.harmful then return aura.removable end
+        return aura.canApply
+    end,
+}
+local GROUP_OPTIONS = { maxFrameCount = true, initializeFrame = true, sortMethod = true, layout = true }
+local LAYOUT_OPTIONS = { elementSpacing = true, lineSpacing = true, groupLineSpacing = true,
+    forceNewLine = true }
+
+local Container = {}
+function Container:SetUnit(unit)
+    assert(type(unit) == "string")
+    self.unit, self.dirty = unit, true
+end
+function Container:GetUnit() return self.unit end
+function Container:UpdateAllAuras() self.dirty = true end
+function Container:SetFlowLayoutAnchorPoint(point)
+    assert(type(point) == "string")
+    self.flowAnchor = point
+end
+function Container:SetFlowLayoutGrowthDirection(horizontal, vertical)
+    assert(math.abs(horizontal) == 1 and math.abs(vertical) == 1)
+    self.growth = { horizontal, vertical }
+end
+function Container:AddAuraGroup(key, filter, options)
+    assert(type(key) == "string" and key ~= "" and not self.keys[key], "group key")
+    self.keys[key] = true
+    local parts = {}
+    for part in filter:gmatch("[^| ]+") do parts[#parts + 1] = assert(FILTERS[part], "unknown filter: " .. part) end
+    Only(options, GROUP_OPTIONS, "aura group option")
+    local layout = options.layout or {}
+    Only(layout, LAYOUT_OPTIONS, "layout option")
+    local sort = options.sortMethod or AuraContainerSortMethod.Default
+    assert(sort == AuraContainerSortMethod.Default or sort == AuraContainerSortMethod.ExpirationOnly,
+        "sort not simulated")
+    local group = { filter = filter, parts = parts, sort = sort, limit = options.maxFrameCount or math.huge,
+        -- The game's defaults are 0, not nil, for all of these.
+        layout = { elementSpacing = layout.elementSpacing or 0, lineSpacing = layout.lineSpacing or 0,
+            groupLineSpacing = layout.groupLineSpacing or 0, forceNewLine = layout.forceNewLine or false },
+        frames = {} }
+    self.groups[#self.groups + 1] = group
+    -- A batch of ten, set up before access is restricted.
+    for index = 1, 10 do
+        local button = NewAuraObject("AuraButton", self, nil, AuraButton)
+        button.shown = false
+        group.frames[index] = button
+        if options.initializeFrame then
+            local ok, err = pcall(options.initializeFrame, button)
+            if not ok then M.errors[#M.errors + 1] = err end
+        end
+        for _, object in ipairs(rawget(button, "objects")) do rawset(object, "locked", true) end
+    end
+    self.dirty = true
+end
+
+local function ByExpiration(a, b)
+    local x, y = a.expires or math.huge, b.expires or math.huge
+    if x ~= y then return x < y end
+    return a.id < b.id
+end
+local function ById(a, b) return a.id < b.id end
+
+local function Secret(value)
+    if value == nil or not M.combat then return value end
+    return M.Secret(value)
+end
+
+local function Draw(button, aura)
+    rawset(button, "shown", aura ~= nil)
+    rawset(button, "aura", aura and aura.id)
+    local icon, count, cooldown, border = rawget(button, "icon"), rawget(button, "count"),
+        rawget(button, "cooldown"), rawget(button, "border")
+    if icon then rawset(icon, "texture", Secret(aura and aura.icon)) end
+    if count then rawset(count, "text", Secret(aura and (aura.count or 1) > 1 and aura.count or "")) end
+    if cooldown then rawset(cooldown, "expires", Secret(aura and aura.expires)) end
+    if border then
+        rawset(border, "shown", aura ~= nil and aura.dispel ~= nil)
+        rawset(border, "dispel", Secret(aura and aura.dispel))
+    end
+end
+
+-- One engine frame: a hidden container does nothing, a shown or dirty one
+-- reads its unit's auras, then selects, sorts and lays out as the game does.
+local function Render(container)
+    if not container:IsVisible() then container.visible = false return end
+    if not container.dirty and container.visible then return end
+    container.visible, container.dirty = true, false
+    local unit = M.units[container.unit]
+    local auras = unit and unit.auras or {}
+    assert(container.flowAnchor == "BOTTOMLEFT" and container.growth[1] == 1 and container.growth[2] == 1,
+        "flow layout not simulated")
+    local x, y, lineHeight, width, height, placed = 0, 0, 0, 0, 0, false
+    for _, group in ipairs(container.groups) do
+        local selected = {}
+        for _, aura in ipairs(auras) do
+            local matches = true
+            for _, part in ipairs(group.parts) do matches = matches and part(aura) and true or false end
+            if matches then selected[#selected + 1] = aura end
+        end
+        table.sort(selected, group.sort == AuraContainerSortMethod.ExpirationOnly and ByExpiration or ById)
+        local layout = group.layout
+        for index, button in ipairs(group.frames) do
+            local aura = index <= group.limit and selected[index] or nil
+            Draw(button, aura)
+            if aura then
+                if index == 1 and placed and layout.forceNewLine then
+                    x, y, lineHeight = 0, y + lineHeight + layout.groupLineSpacing, 0
+                end
+                local w, h = rawget(button, "width"), rawget(button, "height")
+                rawset(button, "at", { x, y })
+                width, height = math.max(width, x + w), math.max(height, y + h)
+                x, lineHeight, placed = x + w + layout.elementSpacing, math.max(lineHeight, h), true
+            end
+        end
+    end
+    container.width, container.height = math.max(width, 1), math.max(height, 1)
+end
+
+-- UNIT_AURA: the unit's containers follow it. The payload is secret in combat.
+function M.Auras(unit, auras)
+    M.units[unit].auras = auras
+    for _, container in ipairs(M.containers) do
+        if container.unit == unit then container.dirty = true end
+    end
+    M.Event("UNIT_AURA", unit, M.combat and M.Secret({}) or {})
+end
+
+function M.Container(button)
+    for _, container in ipairs(M.containers) do
+        if container.parent == button then return container end
+    end
+end
+
+local FRACTIONS = { BOTTOMLEFT = { 0, 0 }, BOTTOM = { 0.5, 0 }, BOTTOMRIGHT = { 1, 0 },
+    TOPLEFT = { 0, 1 }, TOP = { 0.5, 1 }, TOPRIGHT = { 1, 1 } }
+
+-- The shown icons of a party frame, with screen rectangles from the anchors.
+function M.Icons(button)
+    local container = M.Container(button)
+    local icons = {}
+    if not container then return icons end
+    Render(container)
+    if not container:IsVisible() then return icons end
+    local left, bottom
+    local point = container.points[1]
+    if point then
+        assert(#container.points == 1 and point[2] == button, "container anchor")
+        local own, theirs = FRACTIONS[point[1]], FRACTIONS[point[3]]
+        local at = button.points[1]
+        left = at[4] + theirs[1] * button.width + point[4] - own[1] * container.width
+        bottom = at[5] + theirs[2] * button.height + point[5] - own[2] * container.height
+    end
+    for _, group in ipairs(container.groups) do
+        for _, frame in ipairs(group.frames) do
+            if rawget(frame, "shown") then
+                local at = rawget(frame, "at")
+                local cooldown, border = rawget(frame, "cooldown"), rawget(frame, "border")
+                local count, icon = rawget(frame, "count"), rawget(frame, "icon")
+                icons[#icons + 1] = {
+                    id = rawget(frame, "aura"), filter = group.filter, frame = frame,
+                    x = left and left + at[1], y = bottom and bottom + at[2],
+                    width = rawget(frame, "width"), height = rawget(frame, "height"),
+                    texture = icon and rawget(icon, "texture"), count = count and rawget(count, "text"),
+                    expires = cooldown and rawget(cooldown, "expires"),
+                    dispel = border and rawget(border, "shown") and rawget(border, "dispel"),
+                }
+            end
+        end
+    end
+    return icons
+end
+
 function CreateFrame(kind, name, parent, template)
+    if parent and rawget(parent, "button") then
+        assert(not rawget(parent, "locked"), "access to an aura button denied: CreateFrame")
+        local child = NewAuraObject(kind, parent, rawget(parent, "button"), kind == "Cooldown" and Cooldown or nil)
+        child.template = template
+        -- CooldownFrameTemplate fills its parent.
+        if template == "CooldownFrameTemplate" then child.points = { { "ALL", parent } } end
+        return child
+    end
     local protected = template ~= nil and template:find("^Secure") ~= nil
     local frame = M.New(kind, parent, protected)
     frame.name, frame.template = name, template
+    if kind == "AuraContainer" then
+        assert(template == "CustomAuraContainerTemplate" and AuraContainerSortMethod, "no such template")
+        frame.groups, frame.keys, frame.unit = {}, {}, "none"
+        frame.flowAnchor, frame.growth = "TOPLEFT", { 1, -1 }
+        setmetatable(frame, { __index = function(_, key) return Container[key] or Region[key] end })
+        M.containers[#M.containers + 1] = frame
+    end
     M.frames[#M.frames + 1] = frame
     if name then _G[name] = frame end
     -- A protected frame's parent must itself be out of reach in combat.
