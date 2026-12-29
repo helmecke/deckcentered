@@ -8,7 +8,7 @@ Start after `add-party-frame-incoming-heals` is implemented and committed.
 - [x] 1.2 Add `DeckCentered_PartyFrames/Status.lua` with fading as in design.md, list it in the TOC, call it from `Attach` and `Refresh`. Verify in `tests/party_frames.lua`: in range, out of range, unchecked, offline, plain and secret phase, the event updating only its frame, secret results in combat without error or blocked action
 - [x] 1.3 Add the switch `range` with its German label after `heals`, on by default. Verify with tests: off and on while a member is out of range, reload, disabled with the frames off, switching in combat and under open party targeting
 - [x] 1.4 Verify with tests that the frames work and no range or phase event is registered when `UnitInRange`, the curve call or `UnitPhaseReason` is missing
-- [ ] 1.5 Describe fading and its switch in the module README and verify the text matches the spec
+- [x] 1.5 Describe fading and its switch in the module README and verify the text matches the spec
 
 ## 2. Status marks
 

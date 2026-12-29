@@ -6,6 +6,8 @@ With the Gamepad UI on, the game shows raid-style party frames. This module show
 
 Incoming heals the game reports show on a member's health bar, continuing from the current health in the game's heal prediction colors: your own first, those of others after them. They end at the end of the bar, so there is no overheal display, and a dead or offline member shows none. The module estimates nothing: what the game does not report does not show.
 
+A frame is faded while the game reports its member as out of range or in another phase. It shows fully when the member is in range, when the game could not check the range and when the member is offline. The range is the one the game checks, which may not match your healing spells.
+
 Each frame also shows icons for two things only, in and out of combat:
 
 - **your buffs** on that member, however long they last, permanent ones included;
@@ -21,7 +23,8 @@ Party targeting with the D-pad works as before. In the row you move with left an
 2. Type `/dc` and select the **DeckCentered: Party Frames** subpage. Switch **Classic party frames** off for all your characters, or set **Party frame layout** to **Row** or **Column**.
 3. Switch **Party frame buffs and debuffs** off to show no icons. It applies at once, also in combat, and the frames stay.
 4. Switch **Party frame incoming heals** off to show no heals on the health bars. It also applies at once, and everything else stays.
-5. Move the chosen layout with its **Horizontal offset** and **Vertical offset** sliders; **Reset placement** returns the default. The other layout's position and, with the frames off, all other options are greyed out.
+5. Switch **Party frame range fading** off to show every frame fully. It also applies at once.
+6. Move the chosen layout with its **Horizontal offset** and **Vertical offset** sliders; **Reset placement** returns the default. The other layout's position and, with the frames off, all other options are greyed out.
 
 ## Limits
 
@@ -40,6 +43,8 @@ About the incoming heals:
 - Only heals the game reports show. Heals over time and other effects the game leaves out are likely to be missing.
 - The game's own option for incoming heals on raid frames does not affect these frames; use the module's switch.
 - If a game update removes the game's heal prediction, the frames work without heals.
+
+If a game update removes the game's range or phase check, frames are not faded for it.
 
 About the icons:
 
