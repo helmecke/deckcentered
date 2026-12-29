@@ -22,7 +22,7 @@ Each frame also shows icons for two things only, in and out of combat:
 - **your buffs** on that member, however long they last, permanent ones included;
 - **debuffs you can remove**, with a border in the color of their dispel type.
 
-The game itself decides which auras these are. Each icon has a sweep for the time left and a number when there are several stacks. At most five of each show; of your buffs, those running out soonest come first, so permanent ones drop out first. Buffs are in the lower line and removable debuffs above it. In the row the icons sit above their frame, in the column to its right. They take no mouse, show no tooltip and change nothing about clicks or D-pad targeting.
+The game itself decides which auras these are. Each icon has a sweep for the time left and a number when there are several stacks. At most five of each show; of your buffs, those running out soonest come first, so permanent ones drop out first. In the row the removable debuffs sit above their frame and your buffs below it. In the column both sit to its right, the debuffs above the buffs. The icons take no mouse, show no tooltip and change nothing about clicks or D-pad targeting.
 
 Party targeting with the D-pad works as before. In the row you move with left and right, in the column with up and down. You and your pets can still be selected, past the ends of the frames: you before the first member, pets after the last. The targeting cursor shows on a member's frame only; for yourself and pets, your target tells you what is selected.
 
@@ -69,8 +69,9 @@ About the icons:
 - "Your" buffs include those cast by your pet or vehicle, for example an Imp's Blood Pact.
 - A member too far away to be seen, for example in another zone or instance, shows no buffs, not even yours: the game cannot tell there who cast them.
 - Auras the game shows on nameplates only are left out.
-- With offsets that push the frames to a screen edge, icons can end up off screen: only the frames are fitted.
-- In a row of four, the debuff line of the outer frames reaches into the lower edge of the player and target frames' area. Move the row if that bothers you.
+- The row never goes closer than 22 units to the bottom or top of the screen, so that its icons stay on screen, even with the icons switched off. A lower or higher **Vertical offset** is kept but has no further effect.
+- Only the screen edges are considered: icons can cover other parts of the interface. At the default place the buffs under the row reach into the left and right action bars, as the frames themselves do; low on the screen they can cover the experience bar.
+- In a column pushed to the right edge of the screen, icons can end up off screen.
 - If a game update removes the game's aura display, the frames work without icons.
 
 While the classic frames show, the game's ready check marks and controller button prompts on its party frames are hidden with them. The classic frames show ready check marks of their own. The buttons themselves work as before.

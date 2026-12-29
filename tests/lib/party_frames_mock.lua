@@ -358,10 +358,13 @@ function M.Auras(unit, auras)
     M.Event("UNIT_AURA", unit, M.combat and M.Secret({}) or {})
 end
 
-function M.Container(button)
+-- A button's containers, in the order the module made them.
+function M.Containers(button)
+    local found = {}
     for _, container in ipairs(M.containers) do
-        if container.parent == button then return container end
+        if container.parent == button then found[#found + 1] = container end
     end
+    return found
 end
 
 -- The heal calculator (UnitHealPredictionCalculatorAPIDocumentation.lua,
@@ -471,36 +474,47 @@ end
 local FRACTIONS = { BOTTOMLEFT = { 0, 0 }, BOTTOM = { 0.5, 0 }, BOTTOMRIGHT = { 1, 0 },
     TOPLEFT = { 0, 1 }, TOP = { 0.5, 1 }, TOPRIGHT = { 1, 1 } }
 
--- The shown icons of a party frame, with screen rectangles from the anchors.
-function M.Icons(button)
-    local container = M.Container(button)
-    local icons = {}
-    if not container then return icons end
+-- A container's bottom left corner on screen. It hangs on its button or on a
+-- container that already has a group: the game lets nothing else be anchored to
+-- one (the note in AddAuraGroup of Blizzard_CustomAuraContainer.lua).
+local function Corner(container, button)
     Render(container)
-    if not container:IsVisible() then return icons end
-    local left, bottom
     local point = container.points[1]
-    if point then
-        assert(#container.points == 1 and point[2] == button, "container anchor")
-        local own, theirs = FRACTIONS[point[1]], FRACTIONS[point[3]]
+    if not point then return end
+    assert(#container.points == 1, "container anchor")
+    local relative, left, bottom = point[2], nil, nil
+    if relative == button then
         local at = button.points[1]
-        left = at[4] + theirs[1] * button.width + point[4] - own[1] * container.width
-        bottom = at[5] + theirs[2] * button.height + point[5] - own[2] * container.height
+        left, bottom = at[4], at[5]
+    else
+        assert(relative.groups and relative.groups[1] and container.groups[1], "anchor to a container")
+        left, bottom = Corner(relative, button)
     end
-    for _, group in ipairs(container.groups) do
-        for _, frame in ipairs(group.frames) do
-            if rawget(frame, "shown") then
-                local at = rawget(frame, "at")
-                local cooldown, border = rawget(frame, "cooldown"), rawget(frame, "border")
-                local count, icon = rawget(frame, "count"), rawget(frame, "icon")
-                icons[#icons + 1] = {
-                    id = rawget(frame, "aura"), filter = group.filter, frame = frame,
-                    x = left and left + at[1], y = bottom and bottom + at[2],
-                    width = rawget(frame, "width"), height = rawget(frame, "height"),
-                    texture = icon and rawget(icon, "texture"), count = count and rawget(count, "text"),
-                    expires = cooldown and rawget(cooldown, "expires"),
-                    dispel = border and rawget(border, "shown") and rawget(border, "dispel"),
-                }
+    local own, theirs = FRACTIONS[point[1]], FRACTIONS[point[3]]
+    return left + theirs[1] * relative.width + point[4] - own[1] * container.width,
+        bottom + theirs[2] * relative.height + point[5] - own[2] * container.height
+end
+
+--- The shown icons of a party frame, with screen rectangles from the anchors.
+function M.Icons(button)
+    local icons = {}
+    for _, container in ipairs(M.Containers(button)) do
+        local left, bottom = Corner(container, button)
+        for _, group in ipairs(container:IsVisible() and container.groups or {}) do
+            for _, frame in ipairs(group.frames) do
+                if rawget(frame, "shown") then
+                    local at = rawget(frame, "at")
+                    local cooldown, border = rawget(frame, "cooldown"), rawget(frame, "border")
+                    local count, icon = rawget(frame, "count"), rawget(frame, "icon")
+                    icons[#icons + 1] = {
+                        id = rawget(frame, "aura"), filter = group.filter, frame = frame,
+                        x = left and left + at[1], y = bottom and bottom + at[2],
+                        width = rawget(frame, "width"), height = rawget(frame, "height"),
+                        texture = icon and rawget(icon, "texture"), count = count and rawget(count, "text"),
+                        expires = cooldown and rawget(cooldown, "expires"),
+                        dispel = border and rawget(border, "shown") and rawget(border, "dispel"),
+                    }
+                end
             end
         end
     end

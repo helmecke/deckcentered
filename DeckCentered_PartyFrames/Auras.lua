@@ -9,11 +9,13 @@ ns.Auras = Auras
 -- (or your pet or vehicle) cast and the debuffs you can remove.
 local BUFFS, DEBUFFS = "HELPFUL|PLAYER", "HARMFUL|RAID"
 local SIZE, GAP, LIMIT = 20, 2, 5
+-- What a line takes above or below a frame in the row.
+Auras.ROOM = SIZE + GAP
 
 local LOOK = 0.5    -- seconds between two looks at whether a member is seen
 
-local containers = {}    -- button -> its container
-local watched = {}       -- container -> its unit and whether the buffs are on
+local containers = {}    -- button -> its two containers
+local watched = {}       -- buff container -> its unit and whether the buffs are on
 
 -- The game knows who cast an aura only for a member the client sees. For one in
 -- another zone, continent or instance the own-cast filter lets every buff pass,
@@ -56,74 +58,86 @@ local function SetupDebuff(icon)
     icon:AddDispelTypeTexture(border, { style = Enum.CustomAuraButtonDispelTypeTextureStyle.Border })
 end
 
--- One container per button, for its unit, growing right and up: buffs in the
--- lower line, debuffs in a line above. It is not protected.
+-- A container with one group, growing right and up. It is not protected.
+local function Line(button, unit, key, filter, options)
+    local container = CreateFrame("AuraContainer", nil, button, "CustomAuraContainerTemplate")
+    container:SetSize(1, 1)
+    container:SetUnit(unit)
+    container:SetFlowLayoutAnchorPoint("BOTTOMLEFT")
+    container:SetFlowLayoutGrowthDirection(AnchorUtil.FlowDirection.Right, AnchorUtil.FlowDirection.Up)
+    options.maxFrameCount = LIMIT
+    options.layout = { elementSpacing = GAP }
+    container:AddAuraGroup(key, filter, options)
+    return container
+end
+
+-- Two containers per button, for its unit, so that the lines can be placed
+-- apart: one for the buffs, one for the debuffs.
 function Auras.Attach(button, unit)
     -- Without the game's aura container the frames work as before.
     -- A global of Blizzard_AuraContainerShared.lua that the linter does not know.
     ---@diagnostic disable-next-line: undefined-global
     local sortMethod = AuraContainerSortMethod
     if not sortMethod then return end
-    local container = CreateFrame("AuraContainer", nil, button, "CustomAuraContainerTemplate")
-    container:SetSize(1, 1)
-    container:SetUnit(unit)
-    container:SetFlowLayoutAnchorPoint("BOTTOMLEFT")
-    container:SetFlowLayoutGrowthDirection(AnchorUtil.FlowDirection.Right, AnchorUtil.FlowDirection.Up)
-    container:AddAuraGroup("buffs", BUFFS, {
-        maxFrameCount = LIMIT,
+    local buffs = Line(button, unit, "buffs", BUFFS, {
         -- Permanent ones last, so they are the first left out.
         sortMethod = sortMethod.ExpirationOnly,
         initializeFrame = Setup,
-        layout = { elementSpacing = GAP },
     })
-    container:AddAuraGroup("debuffs", DEBUFFS, {
-        maxFrameCount = LIMIT,
-        initializeFrame = SetupDebuff,
-        -- groupLineSpacing defaults to 0, not to lineSpacing.
-        layout = { elementSpacing = GAP, forceNewLine = true, groupLineSpacing = GAP },
-    })
-    containers[button] = container
-    watched[container] = { unit = unit, seen = true }
-    Look(container)
+    local debuffs = Line(button, unit, "debuffs", DEBUFFS, { initializeFrame = SetupDebuff })
+    containers[button] = { buffs = buffs, debuffs = debuffs }
+    watched[buffs] = { unit = unit, seen = true }
+    Look(buffs)
 
     -- No event tells reliably that a member came into sight or left it, so look
     -- regularly. A child of the button, so only while the frame shows.
     local watch, waited = CreateFrame("Frame", nil, button), 0
-    watch:SetScript("OnShow", function() Look(container) end)
+    watch:SetScript("OnShow", function() Look(buffs) end)
     watch:SetScript("OnUpdate", function(_, elapsed)
         waited = waited + elapsed
         if waited < LOOK then return end
         waited = 0
-        Look(container)
+        Look(buffs)
     end)
     -- Also at once when the auras change, without waiting for the next look.
     watch:RegisterUnitEvent("UNIT_AURA", unit)
-    watch:SetScript("OnEvent", function() Look(container) end)
+    watch:SetScript("OnEvent", function() Look(buffs) end)
 end
 
--- Above the frame in the row, beside it in the column: neighbors are only 4
--- apart along the layout. Called in the layout step, so the icons move with
--- their frames.
+-- In the row the debuffs above the frame and the buffs below it, each line
+-- centered. In the column both beside it, since neighbors are only 4 apart, the
+-- debuffs resting on the buffs: an empty container is 1 high, so they move down
+-- when there are no buffs. The game lets only a container with a group be
+-- anchored to another. Called in the layout step, so the icons move with their
+-- frames.
 function Auras.Place(button, vertical)
-    local container = containers[button]
-    if not container then return end
-    container:ClearAllPoints()
+    local pair = containers[button]
+    if not pair then return end
+    local buffs, debuffs = pair.buffs, pair.debuffs
+    buffs:ClearAllPoints()
+    debuffs:ClearAllPoints()
     if vertical then
-        container:SetPoint("BOTTOMLEFT", button, "BOTTOMRIGHT", 4, 5)
+        buffs:SetPoint("BOTTOMLEFT", button, "BOTTOMRIGHT", 4, 5)
+        debuffs:SetPoint("BOTTOMLEFT", buffs, "TOPLEFT", 0, GAP)
     else
-        container:SetPoint("BOTTOM", button, "TOP", 0, 2)
+        buffs:SetPoint("TOP", button, "BOTTOM", 0, -GAP)
+        debuffs:SetPoint("BOTTOM", button, "TOP", 0, GAP)
     end
 end
 
 -- Not protected, so also in combat and under open party targeting.
 function Auras.SetShown(shown)
-    for _, container in pairs(containers) do container:SetShown(shown) end
+    for _, pair in pairs(containers) do
+        pair.buffs:SetShown(shown)
+        pair.debuffs:SetShown(shown)
+    end
 end
 
 -- The container does not notice by itself that a unit is now someone else.
 function Auras.Update()
-    for _, container in pairs(containers) do
-        Look(container)
-        container:UpdateAllAuras()
+    for _, pair in pairs(containers) do
+        Look(pair.buffs)
+        pair.buffs:UpdateAllAuras()
+        pair.debuffs:UpdateAllAuras()
     end
 end

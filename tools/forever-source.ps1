@@ -200,7 +200,14 @@ Trace-Source "$auraDir/Blizzard_CustomAuraButton.lua" 'function CustomAuraButton
     'function CustomAuraButtonSharedMixin:SetDurationCooldown(cooldown)',
     'function CustomAuraButtonSharedMixin:AddDispelTypeTexture(texture, options)'
 Trace-Source "$api/AuraContainerSharedDocumentation.lua" 'Name = "Border", Type = "CustomAuraButtonDispelTypeTextureStyle"'
-Trace-Source 'AddOns/Blizzard_SharedXMLBase/AnchorUtil.lua' 'AnchorUtil.FlowDirection =', 'group.groupLineSpacing or lineSpacing'
+Trace-Source 'AddOns/Blizzard_SharedXMLBase/AnchorUtil.lua' 'AnchorUtil.FlowDirection =',
+    'math.max(layoutWidth, 1), math.max(layoutHeight, 1)'
+Trace-Source "$auraDir/Blizzard_CustomAuraContainer.lua" 'self:AddForbiddenAspects(Enum.ForbiddenAspect.UntrustedLayoutScriptExecution);',
+    'container:SetSize(secretwrap(width, height));'
+# What lies under and over the party row.
+Trace-Source 'AddOns/Blizzard_EditMode/Mainline/EditModePresetLayouts.lua' 'offsetY = 110,', 'offsetY = 295,'
+Trace-Source 'AddOns/Blizzard_GamepadActionBars/ActionBarTemplates.xml' 'name="GamepadActionBarPageUnitTemplate"'
+Trace-Source 'AddOns/Blizzard_GamepadActionBars/ActionBarStyles.lua' 'SetActionBarSize(FOCUS_STATES.EXPANDED, 266, 86);'
 Trace-Source 'AddOns/Blizzard_FrameXMLUtil/AuraUtil.lua' 'Player = "PLAYER",', 'Raid = "RAID",', 'Helpful = "HELPFUL",',
     'Harmful = "HARMFUL",'
 Trace-Source 'AddOns/Blizzard_FrameXMLUtil/Mainline/Cooldown.xml' 'name="CooldownFrameTemplate"'

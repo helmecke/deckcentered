@@ -253,12 +253,18 @@ the source does not prove the client's art data holds it.
   `SetFlowLayoutGrowthDirection`, `AddAuraGroup(key, filter, options)` and
   `UpdateAllAuras`; the group options `maxFrameCount`, `sortMethod`
   (`AuraContainerSortMethod.ExpirationOnly`), `initializeFrame(button)` and
-  `layout` with `elementSpacing`, `forceNewLine` and `groupLineSpacing`. The
-  layout defaults are 0, so the gap between the lines needs `groupLineSpacing`.
+  `layout` with `elementSpacing`. A container sizes itself to its icons and is 1
+  by 1 when empty. Once it has a group, only another such container can be
+  anchored to it (`UntrustedLayoutScriptExecution`).
+  `SetAuraGroupEnabled` switches a group off.
   On each button `SetIcon`, `SetApplicationCount`, `SetDurationCooldown` and
   `AddDispelTypeTexture` with
   `Enum.CustomAuraButtonDispelTypeTextureStyle.Border`. Regions must be
   descendants of the button.
+- Below the row, from the Gamepad UI preset and `Blizzard_GamepadActionBars`:
+  the 656 by 202 action bar frame at `y = 110` has its bottom bar from 110 to 196
+  (86 high when expanded), its left and right bars from 168 to 254 and its top
+  bar from 226 to 312. Player and target frames start at 295.
 - Aura filters `HELPFUL|PLAYER` and `HARMFUL|RAID` (`AuraUtil.AuraFilters`).
   `PLAYER` includes pet and vehicle casts. Which debuffs the engine counts for
   `RAID` is not visible in the source.

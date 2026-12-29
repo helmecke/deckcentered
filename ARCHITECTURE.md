@@ -113,15 +113,18 @@ of Forever 1.60.1 and changes them reversibly:
   hook on `CompactUnitFrame_SetUnit` moves them, also in combat.
 - The smart navigation pointer gets alpha 0 while you or a pet is selected.
 
-[Auras](DeckCentered_PartyFrames/Auras.lua) gives each button one
-`CustomAuraContainerTemplate`, a child of the button that is not protected. Its
-filter strings are kept there. The game's secure code selects, sorts and draws
+[Auras](DeckCentered_PartyFrames/Auras.lua) gives each button two
+`CustomAuraContainerTemplate`s, buffs and debuffs, children of the button that
+are not protected, so that each line can be anchored on its own. In the column
+the debuff container rests on the buff container. The filter strings are kept
+there. The game's secure code selects, sorts and draws
 the auras, including secret ones in combat; addon code reads no aura data and
 sets up each icon only in `initializeFrame`, after which the game denies access
 while auras are secret. The containers are anchored in the layout step, so they
 wait exactly as long as the frames; the icons' switch only shows or hides them.
 `UpdateAllAuras` runs on `GROUP_ROSTER_UPDATE` and `PARTY_MEMBER_ENABLE`,
-because a unit token changing hands raises no `UNIT_AURA`.
+because a unit token changing hands raises no `UNIT_AURA`. The row is fitted to
+the screen with `Auras.ROOM` above and below the frames.
 
 [Heals](DeckCentered_PartyFrames/Heals.lua) shows incoming heals with two
 `StatusBar`s per button, children of the health bar, both anchored to the end of

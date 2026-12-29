@@ -222,15 +222,31 @@ Aura icons SHALL take no mouse input, show no tooltip and change nothing about c
 
 ### Requirement: Aura icon placement
 
-In the row the icons SHALL sit above their frame, in the column beside its right edge. Icons of one frame SHALL NOT cover another frame or another frame's icons. At the default offsets the buff line SHALL stay clear of the game's action bars and player and target frames.
+In the row a frame's removable debuffs SHALL sit above it and the player's buffs below it, each line centered on the frame. In the column both SHALL sit beside its right edge, the debuff line above the buff line; debuffs without buffs take the lower line. Icons SHALL NOT cover a party frame or another icon.
 
 #### Scenario: Full row
 - **WHEN** four members each have five buffs and five debuffs in the row
-- **THEN** no icon covers any party frame or another icon
+- **THEN** the debuffs are above and the buffs below each frame, and no icon covers any party frame or another icon
+
+#### Scenario: Only one kind
+- **WHEN** a member has only buffs, or only removable debuffs
+- **THEN** in the row each keeps its own side of the frame, and in the column the line shown is beside the frame's lower part
 
 #### Scenario: Layout switch
 - **WHEN** the player switches between row and column outside combat
-- **THEN** the icons move to the new layout's side with their frames
+- **THEN** the icons move to the new layout's places with their frames
+
+### Requirement: Room for the row's icons
+
+The row SHALL be placed with room for both icon lines on screen, also where the chosen offset alone would leave none, and the saved offset SHALL stay unchanged. At the default offsets the debuff line SHALL stay below the game's player and target frames and the buff line above its bottom action bar.
+
+#### Scenario: Row at the screen edge
+- **WHEN** the row's offset would put it at the very bottom or top of the screen
+- **THEN** the frames are moved in far enough for their icons to be on screen
+
+#### Scenario: Default place
+- **WHEN** the row is at its default offsets with full icon lines
+- **THEN** no debuff reaches the player or target frame and no buff reaches the bottom action bar
 
 ### Requirement: Aura icon opt-out
 

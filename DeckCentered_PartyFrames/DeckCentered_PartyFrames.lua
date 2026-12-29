@@ -193,7 +193,8 @@ end
 
 -- Existing members take the first places in party order, the others follow, so
 -- someone joining during a fight appears past the end. The group is fitted to
--- the screen; the saved offsets stay as they are. Returns the line: its first
+-- the screen, the row with room for the icons above and below it; the saved
+-- offsets stay as they are. Returns the line: its first
 -- place, the step to the next and which place each unit has.
 local function Layout()
     local order, absent = {}, {}
@@ -211,7 +212,8 @@ local function Layout()
     local height = vertical and count * (HEIGHT + GAP) - GAP or HEIGHT
     local left = vertical and ox or (screenWidth - width) / 2 + ox
     left = math.max(0, math.min(left, screenWidth - width))
-    local bottom = math.max(0, math.min(oy, screenHeight - height))
+    local room = vertical and 0 or ns.Auras.ROOM
+    local bottom = math.max(room, math.min(oy, screenHeight - height - room))
 
     local line = { x = left, y = bottom, width = WIDTH, height = HEIGHT, places = {},
         dx = vertical and 0 or WIDTH + GAP, dy = vertical and HEIGHT + GAP or 0 }

@@ -146,10 +146,10 @@ Positions({ 0, 576 }, { 0, 633 }, { 0, 690 }, { 0, 747 })
 assert(DeckPartyFramesDB.column.x == -500 and DeckPartyFramesDB.column.y == 5000)
 M = World(nil, { row = { x = 5000, y = -50 } })
 Party(M, 2)
-Positions({ 1036, 0 }, { 1160, 0 })
+Positions({ 1036, 22 }, { 1160, 22 }) -- room for the buffs below
 UIParent.width = 800
 M.Event("DISPLAY_SIZE_CHANGED")
-Positions({ 556, 0 }, { 680, 0 })
+Positions({ 556, 22 }, { 680, 22 })
 assert(DeckPartyFramesDB.row.x == 5000)
 
 -- In combat nothing protected is touched; changes apply once, afterwards.
@@ -263,11 +263,14 @@ end
 M = World()
 Party(M, 2)
 for i = 1, 4 do
-    local container = assert(M.Container(Frame(i)), "a container per button")
-    assert(container.unit == "party" .. i and #container.groups == 2)
-    local buffs, debuffs = container.groups[1], container.groups[2]
+    local containers = M.Containers(Frame(i))
+    assert(#containers == 2, "one container per line")
+    for _, container in ipairs(containers) do
+        assert(container.unit == "party" .. i and #container.groups == 1)
+    end
+    local buffs, debuffs = containers[1].groups[1], containers[2].groups[1]
     assert(buffs.filter == BUFFS and buffs.limit == 5 and buffs.sort == AuraContainerSortMethod.ExpirationOnly)
-    assert(debuffs.filter == DEBUFFS and debuffs.limit == 5 and debuffs.layout.forceNewLine)
+    assert(debuffs.filter == DEBUFFS and debuffs.limit == 5)
 end
 -- Own buffs of any duration (a permanent one too) and removable debuffs only.
 M.Auras("party1", { Mine(1), Aura(2, { from = "other", expires = 10 }), Debuff(3, true, "Magic"),
@@ -312,8 +315,9 @@ M.Join("party2", { auras = { Mine(11) } })
 M.Roster()
 assert(Ids(M, 2) == "11" and #M.errors == 0)
 
--- Placement: above the frame and centered in the row, right of it in the
--- column; the debuff line lies above the buffs and an empty line collapses.
+-- Placement: in the row the debuffs above the frame and the buffs below it,
+-- each line centered; in the column both right of it, the debuffs above the
+-- buffs.
 local function Rect(i, id)
     for _, icon in ipairs(M.Icons(Frame(i))) do
         if icon.id == id then return icon.x, icon.y end
@@ -328,22 +332,31 @@ M = World()
 Party(M, 1)
 M.Auras("party1", { Debuff(2, true, "Magic") })
 Placed(1, 2, 630, 275)
+M.Auras("party1", { Mine(1) })
+Placed(1, 1, 630, 198)
 M.Auras("party1", { Mine(1), Debuff(2, true, "Magic") })
-Placed(1, 1, 630, 275)
-Placed(1, 2, 630, 297)
+Placed(1, 1, 630, 198)
+Placed(1, 2, 630, 275)
 M.Auras("party1", { Mine(1), Mine(3) })
-Placed(1, 1, 619, 275)
-Placed(1, 3, 641, 275)
--- A layout switch moves them with their frames.
+Placed(1, 1, 619, 198)
+Placed(1, 3, 641, 198)
+-- A layout switch moves them with their frames. An empty buff line is 1 high,
+-- so lone debuffs sit low in the column, 3 above where the buffs would.
 M.Activate(M.Row("Party frame layout"))
 Placed(1, 1, 148, 225)
 Placed(1, 3, 170, 225)
+M.Auras("party1", { Debuff(2, true, "Magic") })
+Placed(1, 2, 148, 228)
+M.Auras("party1", { Mine(1), Debuff(2, true, "Magic") })
+Placed(1, 1, 148, 225)
+Placed(1, 2, 148, 247)
 M.Activate(M.Row("Party frame layout"))
-Placed(1, 1, 619, 275)
+Placed(1, 1, 630, 198)
+Placed(1, 2, 630, 275)
 -- In combat or with party targeting open the icons wait as the frames do.
 M.combat = true
 M.Activate(M.Row("Party frame layout"))
-Placed(1, 1, 619, 275)
+Placed(1, 1, 630, 198)
 M.combat = false
 M.Event("PLAYER_REGEN_ENABLED")
 Placed(1, 1, 148, 225)
@@ -353,11 +366,31 @@ M.Activate(M.Row("Party frame layout"))
 M.Timers()
 Placed(1, 1, 148, 225)
 M.Targeting(nil)
-Placed(1, 1, 619, 275)
+Placed(1, 1, 630, 198)
 assert(#M.errors == 0)
 
+-- The row is fitted to the screen with its icons; the saved offset stays. The
+-- column has nothing below or above its frames and is fitted as before.
+M = World(nil, { row = { x = 0, y = 8 } })
+Party(M, 1)
+M.Auras("party1", { Mine(1), Debuff(2, true, "Magic") })
+assert(select(2, At(1)) == 22 and DeckPartyFramesDB.row.y == 8)
+Placed(1, 1, 630, 0)
+M = World(nil, { row = { x = 0, y = 5000 } })
+Party(M, 1)
+M.Auras("party1", { Debuff(2, true, "Magic") })
+assert(select(2, At(1)) == UIParent.height - 53 - 22 and DeckPartyFramesDB.row.y == 5000)
+Placed(1, 2, 630, UIParent.height - 20)
+M = World(nil, { row = { x = 0, y = 23 } })
+Party(M, 1)
+assert(select(2, At(1)) == 23, "an offset with room is taken as it is")
+M = World(nil, { vertical = true, column = { x = 24, y = 0 } })
+Party(M, 1)
+assert(select(2, At(1)) == 0)
+
 -- Full lines: no icon covers a frame or another icon. At the default offsets
--- the buff line ends below the player and target frames, which start at 295.
+-- the debuffs end below the player and target frames, which start at 295, and
+-- the buffs start above the bottom action bar, which ends at 196.
 local function Overlap(a, b)
     return a.x < b.x + b.width and b.x < a.x + a.width and a.y < b.y + b.height and b.y < a.y + a.height
 end
@@ -380,8 +413,8 @@ for _, vertical in ipairs({ false, true }) do
             icons = icons + 1
             for _, other in ipairs(rects) do assert(not Overlap(icon, other), "overlap") end
             rects[#rects + 1] = icon
-            if not vertical and icon.filter == BUFFS then
-                assert(icon.y >= 273 and icon.y + icon.height <= 295)
+            if not vertical then
+                assert(icon.y >= 196 and icon.y + icon.height <= 295)
             end
         end
     end
@@ -1046,7 +1079,7 @@ local function Auras(visible)
 end
 Auras(false)
 assert(Ids(M, 1) == "3", Ids(M, 1))
-assert(M.Icons(Frame(1))[1].y == 275, "the debuffs take the lower line")
+assert(M.Icons(Frame(1))[1].y == 275, "the debuffs stay above the frame")
 Auras(true)
 assert(Ids(M, 1) == "1,3", "own buffs are back")
 -- Leaving and returning in combat without any event: a look while shown.
@@ -1057,7 +1090,7 @@ assert(Ids(M, 1) == "3", "left")
 M.units.party1.visible = true
 M.Elapse(0.5)
 assert(Ids(M, 1) == "1,3", "returned")
-assert(M.Icons(Frame(1))[2].y == 297, "debuffs above the buffs again")
+assert(M.Icons(Frame(1))[1].y == 198 and M.Icons(Frame(1))[2].y == 275, "buffs below again")
 -- A removable debuff comes and goes on a distant member.
 M.units.party1.visible = false
 M.Auras("party1", { Aura(2), Debuff(5, true, "Poison") })
