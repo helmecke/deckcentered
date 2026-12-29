@@ -254,8 +254,10 @@ the source does not prove the client's art data holds it.
   `UpdateAllAuras`; the group options `maxFrameCount`, `sortMethod`
   (`AuraContainerSortMethod.ExpirationOnly`), `initializeFrame(button)` and
   `layout` with `elementSpacing`. A container sizes itself to its icons and is 1
-  by 1 when empty. Once it has a group, only another such container can be
-  anchored to it (`UntrustedLayoutScriptExecution`).
+  by 1 when empty. Once it has a group, only a frame that already has its
+  `UntrustedLayoutScriptExecution` aspect can be anchored to it, such as another
+  container with a group or one made with
+  `DisableUntrustedLayoutScriptsTemplate`.
   `SetAuraGroupEnabled` switches a group off.
   On each button `SetIcon`, `SetApplicationCount`, `SetDurationCooldown` and
   `AddDispelTypeTexture` with
@@ -265,6 +267,9 @@ the source does not prove the client's art data holds it.
   the 656 by 202 action bar frame at `y = 110` has its bottom bar from 110 to 196
   (86 high when expanded), its left and right bars from 168 to 254 and its top
   bar from 226 to 312. Player and target frames start at 295.
+- The portrait atlas is 120 by 49, anchored at (1, -2). In its pixels (read
+  from the client's texture, not the source) the ring and bar frame are solid
+  from 5 to 45 units below the button's top; only a soft shadow reaches lower.
 - Aura filters `HELPFUL|PLAYER` and `HARMFUL|RAID` (`AuraUtil.AuraFilters`).
   `PLAYER` includes pet and vehicle casts. Which debuffs the engine counts for
   `RAID` is not visible in the source.

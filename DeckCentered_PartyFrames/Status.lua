@@ -140,7 +140,8 @@ function Status.Attach(button, unit, level)
     marks.badge = marks:CreateTexture(nil, "OVERLAY")
     marks.badge:SetAtlas(AGGRO)
     marks.badge:SetSize(16, 16)
-    marks.badge:SetPoint("CENTER", button.portrait, "BOTTOMLEFT", 0, 0)
+    -- On the ring's lower left, above the buffs under the row and left of the slot.
+    marks.badge:SetPoint("CENTER", button.portrait, "BOTTOMLEFT", -1, 6)
     marks.badge:Hide()
     marks.check = 0
     button.marks = marks

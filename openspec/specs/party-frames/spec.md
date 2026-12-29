@@ -222,11 +222,11 @@ Aura icons SHALL take no mouse input, show no tooltip and change nothing about c
 
 ### Requirement: Aura icon placement
 
-In the row a frame's removable debuffs SHALL sit above it and the player's buffs below it, each line centered on the frame. In the column both SHALL sit beside its right edge, the debuff line above the buff line; debuffs without buffs take the lower line. Icons SHALL NOT cover a party frame or another icon.
+In the row a frame's removable debuffs SHALL sit above it and the player's buffs below it, each line centered on the frame and close to the visible edge of its art. In the column both SHALL sit beside its right edge, the debuff line above the buff line; debuffs without buffs take the lower line. Icons SHALL NOT cover a party frame's visible art or another icon.
 
 #### Scenario: Full row
 - **WHEN** four members each have five buffs and five debuffs in the row
-- **THEN** the debuffs are above and the buffs below each frame, and no icon covers any party frame or another icon
+- **THEN** the debuffs are above and the buffs below each frame, and no icon covers any party frame's art or another icon
 
 #### Scenario: Only one kind
 - **WHEN** a member has only buffs, or only removable debuffs

@@ -9,8 +9,13 @@ ns.Auras = Auras
 -- (or your pet or vehicle) cast and the debuffs you can remove.
 local BUFFS, DEBUFFS = "HELPFUL|PLAYER", "HARMFUL|RAID"
 local SIZE, GAP, LIMIT = 20, 2, 5
--- What a line takes above or below a frame in the row.
-Auras.ROOM = SIZE + GAP
+-- The frame art's visible edges, in units inside the button: its ring and bar
+-- frame start this far below the button's top and end this far above its
+-- bottom (measured on atlas UI-HUD-UnitFrame-Party-PortraitOn, build 71619).
+local ART_TOP, ART_BOTTOM = 5, 8
+-- How close the row may come to the screen's bottom and top. More than the
+-- lines need, kept so that a row already placed there does not move.
+Auras.ROOM = 22
 
 local LOOK = 0.5    -- seconds between two looks at whether a member is seen
 
@@ -107,8 +112,9 @@ end
 -- In the row the debuffs above the frame and the buffs below it, each line
 -- centered. In the column both beside it, since neighbors are only 4 apart, the
 -- debuffs resting on the buffs: an empty container is 1 high, so they move down
--- when there are no buffs. The game lets only a container with a group be
--- anchored to another. Called in the layout step, so the icons move with their
+-- when there are no buffs. Only a frame with the container's aspect
+-- UntrustedLayoutScriptExecution, as another container with a group has, may be
+-- anchored to it. Called in the layout step, so the icons move with their
 -- frames.
 function Auras.Place(button, vertical)
     local pair = containers[button]
@@ -120,8 +126,8 @@ function Auras.Place(button, vertical)
         buffs:SetPoint("BOTTOMLEFT", button, "BOTTOMRIGHT", 4, 5)
         debuffs:SetPoint("BOTTOMLEFT", buffs, "TOPLEFT", 0, GAP)
     else
-        buffs:SetPoint("TOP", button, "BOTTOM", 0, -GAP)
-        debuffs:SetPoint("BOTTOM", button, "TOP", 0, GAP)
+        buffs:SetPoint("TOP", button, "BOTTOM", 0, ART_BOTTOM - GAP)
+        debuffs:SetPoint("BOTTOM", button, "TOP", 0, GAP - ART_TOP)
     end
 end
 

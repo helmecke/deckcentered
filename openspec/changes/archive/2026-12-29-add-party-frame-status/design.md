@@ -157,8 +157,8 @@ One frame per button, child of the button above its mark frame, without mouse,
 with `SetIgnoreParentAlpha(true)`, holds two textures:
 
 - slot, 22x22, centered on the portrait (x 14.5 to 36.5, y -13.5 to -35.5);
-- aggro badge, 16x16, centered on the portrait's bottom left corner (x -1 to 15,
-  y -35 to -51).
+- aggro badge, 16x16, on the portrait's lower left (x -2 to 14, y -29 to -45;
+  moved up when the row's buffs came below the frames).
 
 Both stay left of the name and bars (x 44 and more) and inside the button's
 height, so no aura icon is touched in either layout.

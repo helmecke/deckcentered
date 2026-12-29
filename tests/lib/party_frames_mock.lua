@@ -475,8 +475,9 @@ local FRACTIONS = { BOTTOMLEFT = { 0, 0 }, BOTTOM = { 0.5, 0 }, BOTTOMRIGHT = { 
     TOPLEFT = { 0, 1 }, TOP = { 0.5, 1 }, TOPRIGHT = { 1, 1 } }
 
 -- A container's bottom left corner on screen. It hangs on its button or on a
--- container that already has a group: the game lets nothing else be anchored to
--- one (the note in AddAuraGroup of Blizzard_CustomAuraContainer.lua).
+-- container that already has a group. Only a frame with the aspect such a group
+-- adds may be anchored to it (the note in AddAuraGroup of
+-- Blizzard_CustomAuraContainer.lua); of those the module makes only containers.
 local function Corner(container, button)
     Render(container)
     local point = container.points[1]
