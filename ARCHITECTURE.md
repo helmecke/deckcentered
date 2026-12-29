@@ -123,6 +123,17 @@ wait exactly as long as the frames; the icons' switch only shows or hides them.
 `UpdateAllAuras` runs on `GROUP_ROSTER_UPDATE` and `PARTY_MEMBER_ENABLE`,
 because a unit token changing hands raises no `UNIT_AURA`.
 
+[Heals](DeckCentered_PartyFrames/Heals.lua) shows incoming heals with two
+`StatusBar`s per button, children of the health bar, both anchored to the end of
+the health fill and cut by the health mask: all heals below, the player's own
+above. One heal prediction calculator fills them, clamped to the missing health.
+Health and heals may be secret, so the results only pass into `SetValue`; a dead
+or offline member gets zeros. The bars' geometry is secret through their anchor,
+so nothing is anchored to them and no clip frame is used. Every unit event,
+`UNIT_HEAL_PREDICTION` too, refreshes the whole frame. The switch only shows or
+hides the bars. Without the calculator, the prediction call, the clamp enum or
+the color globals, no bars are made and the event is not registered.
+
 Without the anchor functions the frames are used only if Blizzard's own buttons
 already form the wanted line, with no cursor. With hover targeting, or a missing
 frame or function, Blizzard's frames are left alone.

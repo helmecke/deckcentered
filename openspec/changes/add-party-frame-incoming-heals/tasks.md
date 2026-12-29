@@ -9,6 +9,6 @@
 
 ## 2. Documentation and checks
 
-- [ ] 2.1 Update the module README (heal segments, colors, switch, the limit that only heals the game reports are shown, heals over time among the likely missing), the party frame paragraph of the root `README.md`, `ARCHITECTURE.md` and the verified names in `DEVELOPMENT.md`, and verify each mentions incoming heals without promising heals over time
-- [ ] 2.2 Trace the used heal prediction names, atlas and color globals in `tools/forever-source.ps1` and verify the script runs through against the installed client
+- [x] 2.1 Update the module README (heal segments, colors, switch, the limit that only heals the game reports are shown, heals over time among the likely missing), the party frame paragraph of the root `README.md`, `ARCHITECTURE.md` and the verified names in `DEVELOPMENT.md`, and verify each mentions incoming heals without promising heals over time
+- [x] 2.2 Trace the used heal prediction names, atlas and color globals in `tools/forever-source.ps1` and verify the script runs through against the installed client
 - [ ] 2.3 Run `powershell -NoProfile -File tools/check.ps1` and `openspec validate add-party-frame-incoming-heals --strict` and verify both pass

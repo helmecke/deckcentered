@@ -262,6 +262,19 @@ the source does not prove the client's art data holds it.
 - Aura filters `HELPFUL|PLAYER` and `HARMFUL|RAID` (`AuraUtil.AuraFilters`).
   `PLAYER` includes pet and vehicle casts. Which debuffs the engine counts for
   `RAID` is not visible in the source.
+- Incoming heals: `CreateUnitHealPredictionCalculator`,
+  `UnitGetDetailedHealPrediction(unit, "player", calculator)`, the calculator's
+  `SetIncomingHealClampMode` (`Enum.UnitIncomingHealClampMode.MissingHealth`),
+  `SetIncomingHealOverflowPercent` and `GetIncomingHeals` (`amount`,
+  `amountFromHealer`, `amountFromOthers`, `clamped`), the event
+  `UNIT_HEAL_PREDICTION`, `StatusBar:SetStatusBarColor` and the atlas
+  `UI-HUD-UnitFrame-Party-PortraitOn-Bar-Health-Status`. The docs do not mark
+  the results as secret or not; the module treats them as secret.
+- `HEALTHBAR_MY_HEAL_PREDICTION_COLOR` and
+  `HEALTHBAR_OTHER_HEAL_PREDICTION_COLOR`: Blizzard's `UnitFrame.xml` names
+  them, but no Lua file defines them. `SharedXMLBase/Color.lua` creates such
+  globals from `C_UIColor.GetColors()`, so the source does not prove the client
+  has these two. Which heals the server reports is not visible either.
 
 ## Controller wheels (v1)
 

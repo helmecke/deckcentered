@@ -2,7 +2,9 @@ DeckCentered: Party Frames brings classic portrait party frames to World of Warc
 
 ## What it does
 
-With the Gamepad UI on, the game shows raid-style party frames. This module shows Blizzard's party portraits and bars for the other party members instead: name, health, power, "Dead" or "Offline", and a yellow mark on the member you target. There is no frame for yourself or for pets. A click targets a member, a right click opens their menu.
+With the Gamepad UI on, the game shows raid-style party frames. This module shows Blizzard's party portraits and bars for the other party members instead: name, health, incoming heals, power, "Dead" or "Offline", and a yellow mark on the member you target. There is no frame for yourself or for pets. A click targets a member, a right click opens their menu.
+
+Incoming heals the game reports show on a member's health bar, continuing from the current health in the game's heal prediction colors: your own first, those of others after them. They end at the end of the bar, so there is no overheal display, and a dead or offline member shows none. The module estimates nothing: what the game does not report does not show.
 
 Each frame also shows icons for two things only, in and out of combat:
 
@@ -18,7 +20,8 @@ Party targeting with the D-pad works as before. In the row you move with left an
 1. Copy the `DeckCentered` and `DeckCentered_PartyFrames` folders to `World of Warcraft/_forever_/Interface/AddOns/` and start the game. The module is on by default.
 2. Type `/dc` and select the **DeckCentered: Party Frames** subpage. Switch **Classic party frames** off for all your characters, or set **Party frame layout** to **Row** or **Column**.
 3. Switch **Party frame buffs and debuffs** off to show no icons. It applies at once, also in combat, and the frames stay.
-4. Move the chosen layout with its **Horizontal offset** and **Vertical offset** sliders; **Reset placement** returns the default. The other layout's position and, with the frames off, all other options are greyed out.
+4. Switch **Party frame incoming heals** off to show no heals on the health bars. It also applies at once, and everything else stays.
+5. Move the chosen layout with its **Horizontal offset** and **Vertical offset** sliders; **Reset placement** returns the default. The other layout's position and, with the frames off, all other options are greyed out.
 
 ## Limits
 
@@ -31,6 +34,12 @@ The game's own party frames stay, unchanged:
 Changes that the game forbids in combat wait until the fight ends: moving or switching the frames, turning them on or off, and recentering after someone leaves or joins. Until then the row can be off center.
 
 The same changes also wait while party targeting is open, and apply when you close it.
+
+About the incoming heals:
+
+- Only heals the game reports show. Heals over time and other effects the game leaves out are likely to be missing.
+- The game's own option for incoming heals on raid frames does not affect these frames; use the module's switch.
+- If a game update removes the game's heal prediction, the frames work without heals.
 
 About the icons:
 

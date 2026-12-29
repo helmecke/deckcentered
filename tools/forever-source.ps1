@@ -202,4 +202,18 @@ Trace-Source 'AddOns/Blizzard_SharedXMLBase/AnchorUtil.lua' 'AnchorUtil.FlowDire
 Trace-Source 'AddOns/Blizzard_FrameXMLUtil/AuraUtil.lua' 'Player = "PLAYER",', 'Raid = "RAID",', 'Helpful = "HELPFUL",',
     'Harmful = "HARMFUL",'
 Trace-Source 'AddOns/Blizzard_FrameXMLUtil/Mainline/Cooldown.xml' 'name="CooldownFrameTemplate"'
+# DeckCentered_PartyFrames/Heals.lua: heal calculator, event, art and colors. The
+# color globals are made from client data, so only their use can be traced.
+Trace-Source "$api/UnitDocumentation.lua" 'Name = "CreateUnitHealPredictionCalculator"',
+    'Name = "UnitGetDetailedHealPrediction"', 'LiteralName = "UNIT_HEAL_PREDICTION"'
+Trace-Source "$api/UnitHealPredictionCalculatorAPIDocumentation.lua" 'Name = "GetIncomingHeals"',
+    'Name = "amountFromHealer"', 'Name = "SetIncomingHealClampMode"', 'Name = "SetIncomingHealOverflowPercent"'
+Trace-Source "$api/UnitHealPredictionCalculatorSharedDocumentation.lua" 'Name = "UnitIncomingHealClampMode"',
+    'Name = "MissingHealth", Type = "UnitIncomingHealClampMode"'
+Trace-Source "$api/SimpleStatusBarAPIDocumentation.lua" 'Name = "SetStatusBarColor"'
+$unitFrame = 'AddOns/Blizzard_UnitFrame'
+Trace-Source "$unitFrame/Mainline/PartyFrameTemplates.xml" 'UI-HUD-UnitFrame-Party-PortraitOn-Bar-Health-Status'
+Trace-Source "$unitFrame/Shared/UnitFrame.xml" 'value="HEALTHBAR_MY_HEAL_PREDICTION_COLOR"',
+    'value="HEALTHBAR_OTHER_HEAL_PREDICTION_COLOR"'
+Trace-Source 'AddOns/Blizzard_SharedXMLBase/Color.lua' 'C_UIColor.GetColors()', 'envTbl[dbColor.baseTag] = color;'
 Write-Output 'Static evidence only. Verify API contracts, runtime loading, input delivery and taint separately.'
