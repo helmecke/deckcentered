@@ -54,8 +54,14 @@ local function Contains(text, word)
     return word ~= nil and text:find(word:lower(), 1, true) ~= nil
 end
 
+-- The tooltips of the current look through the bags, by the ID under which the
+-- game reports that one has since changed.
+local tooltips
+
 local function TooltipLines(itemID)
     local data = C_TooltipInfo.GetItemByID(itemID)
+    local instance = data and Plain(data.dataInstanceID)
+    if instance then tooltips[instance] = true end
     local lines = {}
     for _, line in ipairs(data and data.lines or {}) do
         local text = Plain(line.leftText)
@@ -174,9 +180,11 @@ local function Entry(itemID, name, icon)
     return { title = name, icon = icon or UNKNOWN_ICON, item = itemID, itemID = itemID }
 end
 
--- Returns the consumables by slot, with holes; the quest items by name; and the
--- items whose data was not there yet, which were asked for.
+-- Returns the consumables by slot, with holes; the quest items by name; the
+-- items whose data was not there yet, which were asked for; and the tooltips
+-- that were read, whose text may still arrive.
 function ns.ReadBagItems()
+    tooltips = {}
     local best, consumables, quests, waiting, seen = {}, {}, {}, {}, {}
     local log, playerLevel = LogItems(), Plain(UnitLevel("player"))
     -- The backpack, the bags and, where there is one, the reagent bag.
@@ -218,5 +226,5 @@ function ns.ReadBagItems()
         if a.title ~= b.title then return a.title < b.title end
         return a.itemID < b.itemID
     end)
-    return consumables, quests, waiting
+    return consumables, quests, waiting, tooltips
 end

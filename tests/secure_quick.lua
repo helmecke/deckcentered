@@ -972,6 +972,27 @@ mock.group, mock.units.party1 = nil, nil
 H.Closed()
 assert(#H.errors == 0, H.errors[1])
 
+-- A tooltip whose text comes after the name fills its slot when it arrives.
+mock.items[3].late = true
+Settle(1, 3)
+mock.Macro(CONSUMABLES)
+assert(not H.Shown("Strong Potion"))
+mock.Macro(CONSUMABLES)
+reads = mock.reads
+mock.Event("TOOLTIP_DATA_UPDATE", 100099)
+mock.Update()
+assert(mock.reads == reads, "read for a tooltip of no item read")
+mock.items[3].late = nil
+mock.Event("TOOLTIP_DATA_UPDATE", 100003)
+mock.Update()
+mock.Macro(CONSUMABLES)
+assert(mock.reads == reads + 1 and H.Shown("Strong Potion"))
+mock.Macro(CONSUMABLES)
+-- One without an ID stands for any.
+mock.Event("TOOLTIP_DATA_UPDATE")
+mock.Update()
+assert(mock.reads == reads + 2)
+
 -- The switches on the wheel's settings subpage, through the core's own loader.
 DeckCenteredDB.quickWheel = { consumables = false }
 ns.CreateSettingsPages = function() end

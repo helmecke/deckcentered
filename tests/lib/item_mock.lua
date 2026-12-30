@@ -77,8 +77,9 @@ return function(M)
         local item = Item(id)
         if not item then return end
         local lines = { { leftText = item.name } }
-        for _, text in ipairs(item.lines or {}) do lines[#lines + 1] = { leftText = text } end
-        return { lines = lines }
+        -- A "late" tooltip has its name only, so far.
+        for _, text in ipairs(not item.late and item.lines or {}) do lines[#lines + 1] = { leftText = text } end
+        return { lines = lines, dataInstanceID = id + 100000 }
     end }
     C_QuestLog = { GetNumQuestLogEntries = function() return #M.log, #M.log end }
     function GetQuestLogSpecialItemInfo(index)
