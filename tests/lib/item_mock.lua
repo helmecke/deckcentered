@@ -6,6 +6,7 @@
 -- tooltip's below the name. M.bag[slot] = id or { id, stack }.
 return function(M)
     M.items, M.bag, M.log, M.requested, M.reads, M.level = {}, {}, {}, {}, 0, 60
+    M.tooltips = {}
     local SPELLS = { food = 433, drink = 430, firstAid = 746 }
     local function Item(id)
         local item = M.items[id]
@@ -82,7 +83,11 @@ return function(M)
         local lines = { { leftText = item.name } }
         -- A "late" tooltip has its name only, so far.
         for _, text in ipairs(not item.late and item.lines or {}) do lines[#lines + 1] = { leftText = text } end
-        return { lines = lines, dataInstanceID = id + 100000 }
+        -- Each call is a new instance, M.tooltips[instance] its item. A
+        -- "ticking" tooltip never reads the same twice.
+        M.tooltips[#M.tooltips + 1] = id
+        if item.ticking then lines[#lines + 1] = { leftText = "Ready in " .. #M.tooltips } end
+        return { lines = lines, dataInstanceID = #M.tooltips }
     end }
     C_QuestLog = { GetNumQuestLogEntries = function() return #M.log, #M.log end }
     function GetQuestLogSpecialItemInfo(index)

@@ -59,19 +59,26 @@ local function Contains(text, word)
     return word ~= nil and text:find(word:lower(), 1, true) ~= nil
 end
 
--- The tooltips of the current look through the bags, by the ID under which the
--- game reports that one has since changed.
-local tooltips
+-- The tooltips of the last look through the bags: the item by the ID under
+-- which the game reports a change, and the text read by item.
+local instances, texts = {}, {}
+-- The items that had their one new look for a changed text.
+local reread = {}
 
-local function TooltipLines(itemID)
+local function Lines(itemID)
     local data = C_TooltipInfo.GetItemByID(itemID)
-    local instance = data and Plain(data.dataInstanceID)
-    if instance then tooltips[instance] = true end
     local lines = {}
     for _, line in ipairs(data and data.lines or {}) do
         local text = Plain(line.leftText)
         if type(text) == "string" then lines[#lines + 1] = text end
     end
+    return lines, data and Plain(data.dataInstanceID)
+end
+
+local function TooltipLines(itemID)
+    local lines, instance = Lines(itemID)
+    if instance then instances[instance] = itemID end
+    texts[itemID] = table.concat(lines, "\n")
     return lines
 end
 
@@ -186,11 +193,20 @@ local function Entry(itemID, name, icon)
     return { title = name, icon = icon or UNKNOWN_ICON, item = itemID, itemID = itemID }
 end
 
--- Returns the consumables by slot, with holes; the quest items by name; the
--- items whose data was not there yet, which were asked for; and the tooltips
--- that were read, whose text may still arrive.
+-- Whether the game's report of a changed tooltip calls for another look: only
+-- for an item whose text the last one read, only if that text differs now, and
+-- once per item, so that no run of reports reads without end.
+function ns.BagTooltipChanged(instance)
+    local itemID = instances[Plain(instance) or false]
+    if not itemID or reread[itemID] or table.concat((Lines(itemID)), "\n") == texts[itemID] then return false end
+    reread[itemID] = true
+    return true
+end
+
+-- Returns the consumables by slot, with holes; the quest items by name; and the
+-- items whose data was not there yet, which were asked for.
 function ns.ReadBagItems()
-    tooltips = {}
+    instances, texts = {}, {}
     local best, consumables, quests, waiting, seen = {}, {}, {}, {}, {}
     local log, playerLevel = LogItems(), Plain(UnitLevel("player"))
     -- The backpack, the bags and, where there is one, the reagent bag.
@@ -232,5 +248,5 @@ function ns.ReadBagItems()
         if a.title ~= b.title then return a.title < b.title end
         return a.itemID < b.itemID
     end)
-    return consumables, quests, waiting, tooltips
+    return consumables, quests, waiting
 end

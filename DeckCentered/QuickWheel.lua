@@ -1,8 +1,8 @@
 local _, ns = ...
 local windows = {}
--- The bag items as last read: consumables by slot, quest items, those whose
--- data is still to come, and the tooltips they were read from.
-local consumables, quests, waiting, tooltips = {}, {}, {}, {}
+-- The bag items as last read: consumables by slot, quest items, and those
+-- whose data is still to come.
+local consumables, quests, waiting = {}, {}, {}
 
 -- The crossbar macro and the key binding click this secure button.
 local LAUNCHER = "DeckCenteredQuickWheel"
@@ -100,7 +100,7 @@ local function Refresh()
     end
     refresher:Hide()
     wait = 0
-    consumables, quests, waiting, tooltips = ns.ReadBagItems()
+    consumables, quests, waiting = ns.ReadBagItems()
     Publish()
 end
 refresher:SetScript("OnUpdate", function(_, elapsed)
@@ -115,9 +115,8 @@ refresher:SetScript("OnEvent", function(self, event, itemID, success)
     end
     -- A failed load must not ask again and again.
     if event == "ITEM_DATA_LOAD_RESULT" and not (success and waiting[itemID]) then return end
-    -- Text that came after the item's name; no ID means any tooltip, as for
-    -- Blizzard's own.
-    if event == "TOOLTIP_DATA_UPDATE" and itemID and not tooltips[itemID] then return end
+    -- Text that came after an item's name.
+    if event == "TOOLTIP_DATA_UPDATE" and not ns.BagTooltipChanged(itemID) then return end
     self:Show()
 end)
 for _, event in ipairs({ "BAG_UPDATE_DELAYED", "QUEST_LOG_UPDATE", "PLAYER_LEVEL_UP", "ITEM_DATA_LOAD_RESULT",

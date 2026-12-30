@@ -973,25 +973,37 @@ H.Closed()
 assert(#H.errors == 0, H.errors[1])
 
 -- A tooltip whose text comes after the name fills its slot when it arrives.
+-- The event for every tooltip issued so far, the wheel's own included.
+local function Updates()
+    for instance = 1, #mock.tooltips do mock.Event("TOOLTIP_DATA_UPDATE", instance) end
+    mock.Update()
+end
 mock.items[3].late = true
 Settle(1, 3)
 mock.Macro(CONSUMABLES)
 assert(not H.Shown("Strong Potion"))
 mock.Macro(CONSUMABLES)
 reads = mock.reads
-mock.Event("TOOLTIP_DATA_UPDATE", 100099)
+Updates()
+mock.Event("TOOLTIP_DATA_UPDATE")
+mock.Event("TOOLTIP_DATA_UPDATE", #mock.tooltips + 100)
 mock.Update()
-assert(mock.reads == reads, "read for a tooltip of no item read")
+assert(mock.reads == reads, "read for an unchanged text, no ID or an unknown one")
 mock.items[3].late = nil
-mock.Event("TOOLTIP_DATA_UPDATE", 100003)
-mock.Update()
+Updates()
 mock.Macro(CONSUMABLES)
 assert(mock.reads == reads + 1 and H.Shown("Strong Potion"))
 mock.Macro(CONSUMABLES)
--- One without an ID stands for any.
-mock.Event("TOOLTIP_DATA_UPDATE")
-mock.Update()
-assert(mock.reads == reads + 2)
+-- The event again after every read.
+for _ = 1, 5 do Updates() end
+assert(mock.reads == reads + 1, "reads: " .. mock.reads - reads)
+-- A text that differs every time is looked at once, not without end.
+mock.items[2].ticking = true
+Settle(1, 2)
+reads = mock.reads
+for _ = 1, 10 do Updates() end
+assert(mock.reads == reads + 1, "reads: " .. mock.reads - reads)
+mock.items[2].ticking = nil
 
 -- A wheel hidden in combat: launched while another UI has the input.
 Settle(1, 4)
