@@ -88,6 +88,22 @@ gameplay to open the Quick wheel, then press it again to cancel. Releasing the c
 button does nothing. A controller is still required to select an entry.
 DeckCentered leaves your macros, action bars, and keybindings for you to manage.
 
+#### Start on a certain page
+
+That macro, like your binding, opens the Quick wheel on its first page. To start
+on a certain content, make a macro with one of these lines instead:
+
+| Macro | Starts on |
+| --- | --- |
+| `/click DeckCenteredQuickWheelConsumables Macro` | Consumables |
+| `/click DeckCenteredQuickWheelQuestItems Macro` | Quest items |
+| `/click DeckCenteredQuickWheelAddonWindows Macro` | Addon windows |
+
+The shoulders still reach every page. With the Quick wheel open on something
+else, such a macro turns to its page without picking; on its own page it closes
+the wheel. If the page does not exist, because it is switched off or no addon has
+registered a window, the macro opens nothing and says why in chat.
+
 To try the examples, install `examples/DeckWheelExample`, `examples/DeckNotes`
 and `examples/DeckStatus` as separate folders under `Interface/AddOns` and
 restart WoW. With only DeckCentered and Deck Wheel Example enabled, the Quick

@@ -437,6 +437,25 @@ in a slot. The `Macro` word is required:
 /click DeckCenteredWheel_MyAddonTools Macro
 ```
 
+### The Quick wheel's own pages
+
+`QuickWheel.lua` publishes the built-in wheel through the internal
+`ns.SetQuickWheel(spec, name, command, others)`, outside the addons' IDs. Its
+groups may use options that the public methods neither accept nor keep:
+
+- `fixed = true`: one page of eight slots, with `entries` indexed by slot and
+  holes where a slot stays empty. A public list with holes is rejected.
+- `emptyText`: the group's own message for a page without entries.
+- `key`: names the group's content. The ring keeps the first and last page of
+  each key in `w0-<key>-first` and `w0-<key>-last`, and clears those of content
+  that is gone.
+
+`others` lists further launchers as `{ name, start }`. A launcher with a `start`
+key opens the wheel on that content's first page, turns an open Quick wheel to
+it and drops the aim, closes the wheel from any page of that content, and does
+nothing while the key has no page. Macros name content, not page numbers, so a
+new page cannot change what they open.
+
 ### Party wheels
 
 A party wheel casts one spell on the player or a party member. Register it with

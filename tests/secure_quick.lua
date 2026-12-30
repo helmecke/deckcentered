@@ -53,6 +53,17 @@ assert(BINDING_NAME_DECKCENTERED_CUSTOM_WHEEL == ns.labels.wheelBinding)
 local LAUNCHERS = { "DeckCenteredQuickWheel", "DeckCenteredCustomWheelLauncher" }
 for _, name in ipairs(LAUNCHERS) do assert(_G[name].protected, "not a secure button: " .. name) end
 
+-- Every launcher the README names exists, and it names each of them.
+local readme = assert(io.open("README.md", "r")):read("*a")
+for name in readme:gmatch("/click (DeckCentered%a*Wheel%a*) Macro") do
+    assert(rawget(_G, name) and _G[name].protected, "documented but missing: " .. name)
+end
+for _, name in ipairs({ "DeckCenteredQuickWheel", "DeckCenteredCustomWheelLauncher",
+    "DeckCenteredQuickWheelConsumables", "DeckCenteredQuickWheelQuestItems",
+    "DeckCenteredQuickWheelAddonWindows" }) do
+    assert(rawget(_G, name) and readme:find("/click " .. name .. " Macro", 1, true), "undocumented: " .. name)
+end
+
 -- Nothing the player reads calls the wheel by its old name.
 local function Labels(locale)
     local getLocale, loaded = GetLocale, {}

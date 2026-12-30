@@ -12,7 +12,7 @@ Behavior is in [the quick-wheel spec](specs/quick-wheel/spec.md), the approach i
 - [x] 2.1 In `Wheel.lua` and `WheelRing.lua`, add the internal group options for fixed slots with gaps, an empty text and a page key, and test a page for emptiness without `#`; verify in `tests/secure_quick.lua` that entries in slots 1, 3 and 8 are drawn and picked there while the other slots stay empty and pick nothing, that an empty page shows its own text, and in `tests/controller_wheel.lua` and `tests/secure_wheel.lua` that public specs with holes are still rejected
 - [x] 2.2 In `SecureWheel.lua`, store each key's first and last page, clear those of removed groups, and let a launcher with a `start` key open, turn or close as design.md states; verify in and out of combat: each macro opens its page, the shoulders reach the others, another page's macro turns the page and drops the aim without a pick, the shown content's macro closes from its first and its second page, a page macro replaces another open wheel, and the launchers of registered wheels behave as before
 - [x] 2.3 In `QuickWheel.lua`, create the three page launchers, publish the addon window page only while a window is registered and explain a missing page in chat in both languages; verify that a missing page's macro opens nothing, leaves an open wheel unchanged and prints the matching message, and that windows stay in alphabetical order
-- [ ] 2.4 Document the page macros in `README.md` and the internal group options in `DEVELOPMENT.md`; verify that every documented `/click` target exists by name in the tests
+- [x] 2.4 Document the page macros in `README.md` and the internal group options in `DEVELOPMENT.md`; verify that every documented `/click` target exists by name in the tests
 
 ## 3. Items
 
