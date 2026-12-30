@@ -13,7 +13,7 @@ local M = {
     -- values the game restricts and unit health.
     group = nil, target = {}, slots = {}, secrets = {}, health = {}, maxHealth = {}, dead = {},
     -- Class file names per unit, and how often a region was laid out.
-    classes = {}, layouts = 0,
+    classes = {}, roles = {}, layouts = 0,
     -- The game's answers about other units, per unit. Unset is the usual answer
     -- (assistable, not attackable, connected, visible, same phase, in range),
     -- "none" stands for nil, and a restricted value stays restricted.
@@ -367,6 +367,8 @@ function UnitClass(unit)
     if M.secrets[class] then return class, class, class end
     return CLASSES[class] and CLASSES[class][1] or class, class, CLASSES[class] and CLASSES[class][2] or 0
 end
+-- M.roles[unit] is an Enum.LFGRole or restricted; -1 is the game's "no role".
+function UnitGroupRolesAssignedEnum(unit) return M.roles[unit] or -1 end
 C_ClassColor = { GetClassColor = function(class)
     assert(not M.secrets[class], "restricted class looked up")
     local color = CLASSES[class]
@@ -629,7 +631,8 @@ C_CVar = {
         return true
     end,
 }
-Enum = { BindingContext = { GamepadModeInGameCore = 9 }, LuaCurveType = { Step = 1 } }
+Enum = { BindingContext = { GamepadModeInGameCore = 9 }, LuaCurveType = { Step = 1 },
+    LFGRole = { Tank = 0, Healer = 1, Damage = 2 } }
 function InCombatLockdown() return M.combat end
 function IsKeyDown(key) return M.held[key] or false end
 

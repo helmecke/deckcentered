@@ -223,9 +223,15 @@ mock.range.party1 = false
 Nothing(function()
     for _ = 1, 60 do mock.Update(1 / 60) end
     mock.Event("UNIT_HEALTH", "party1")
-    mock.Event("UNIT_NAME_UPDATE", "party1")
     assert(next(perUnit) == nil, "a closed wheel read a member")
 end, "closed")
+-- A member's name, which can bring their class, asks only who the tank is:
+-- once per position, and nothing is drawn or marked.
+local _, drawn = Measure(function() mock.Event("UNIT_NAME_UPDATE", "party1") end)
+assert(drawn == 0 and marks == 0, "a closed wheel drew a name")
+for of, count in pairs(perUnit) do
+    assert(of:match("^UnitExists party%d$") and count == 1, "a closed wheel asked " .. of .. " " .. count)
+end
 
 -- A Quick wheel page of items: counts and cooldowns are read when it shows and
 -- on a bag event, never per frame and never while closed.

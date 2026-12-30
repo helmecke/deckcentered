@@ -361,14 +361,21 @@ local OPEN = [[
     local wheel = self:GetAttribute("wheel")
     local count = 8
     if ring:GetAttribute("w" .. wheel .. "-party") then
-        -- The player, then each party member there is now.
+        -- The player, then each party member there is now, the tank last: left
+        -- of the player.
         ring:SetAttribute("share1", "player")
         count = 1
+        local tank = ring:GetAttribute("tank")
         for index = 1, 4 do
-            if UnitExists("party" .. index) then
+            local unit = "party" .. index
+            if unit ~= tank and UnitExists(unit) then
                 count = count + 1
-                ring:SetAttribute("share" .. count, "party" .. index)
+                ring:SetAttribute("share" .. count, unit)
             end
+        end
+        if tank and UnitExists(tank) then
+            count = count + 1
+            ring:SetAttribute("share" .. count, tank)
         end
     end
     ring:SetAttribute("shares", count)
@@ -952,8 +959,43 @@ function DeckCentered:UpdateWheel(spec)
     return Submit(spec, false)
 end
 
+local TANK_CLASSES = { WARRIOR = 1, DRUID = 2, PALADIN = 3 }
+
+-- How likely a member tanks: the lowest rank wins, nil never does. A role
+-- other than tank, healer or damage is none, which Forever gives as -1.
+local function TankRank(unit)
+    local roles, role = Enum and Enum.LFGRole, nil
+    if roles and UnitGroupRolesAssignedEnum then role = UnitGroupRolesAssignedEnum(unit) end
+    if issecretvalue(role) then return end
+    if roles and role == roles.Tank then return 0 end
+    if roles and role == roles.Healer then return end
+    local _, class = UnitClass(unit)
+    if issecretvalue(class) then return end
+    local rank = class and TANK_CLASSES[class]
+    if rank then return roles and role == roles.Damage and rank + 3 or rank end
+end
+
+-- The snippets can ask for neither role nor class: name the party's tank for
+-- them outside combat.
+local function MarkTank()
+    if InCombatLockdown() then return end
+    local tank, best
+    if TankRank("player") ~= 0 then
+        for index = 1, 4 do
+            local unit = "party" .. index
+            local rank = UnitExists(unit) and TankRank(unit)
+            if rank and (not best or rank < best) then tank, best = unit, rank end
+        end
+    end
+    ring:SetAttribute("tank", tank)
+end
+
+-- When the tank may have changed.
+local TANK_EVENTS = { PLAYER_LOGIN = true, PLAYER_ENTERING_WORLD = true, PLAYER_REGEN_ENABLED = true,
+    GROUP_ROSTER_UPDATE = true, PLAYER_ROLES_ASSIGNED = true }
+
 local events = CreateFrame("Frame")
-for _, event in ipairs({ "PLAYER_LOGIN", "PLAYER_LOGOUT",
+for _, event in ipairs({ "PLAYER_LOGIN", "PLAYER_LOGOUT", "PLAYER_ROLES_ASSIGNED",
     "PLAYER_REGEN_DISABLED", "PLAYER_REGEN_ENABLED", "PLAYER_ENTERING_WORLD",
     "GAME_PAD_CONNECTED", "GAME_PAD_ACTIVE_CHANGED", "GAME_PAD_CONFIGS_CHANGED",
     "GAME_PAD_DISCONNECTED", "GROUP_ROSTER_UPDATE", "UNIT_NAME_UPDATE", "UPDATE_BINDINGS",
@@ -969,6 +1011,8 @@ events:SetScript("OnEvent", function(_, event, unit)
     end
     -- Retry a refused restore, and recover one an exit interrupted.
     if event == "PLAYER_LOGOUT" or not ring:IsShown() then RestoreAxis() end
+    -- A member's class can arrive late, with their name.
+    if TANK_EVENTS[event] or event == "UNIT_NAME_UPDATE" and unit:match("^party%d$") then MarkTank() end
     if event == "DISPLAY_SIZE_CHANGED" or event == "UI_SCALE_CHANGED" then
         if visual then visual.fit() end
     elseif event == "GROUP_ROSTER_UPDATE"
@@ -986,7 +1030,7 @@ events:SetScript("OnEvent", function(_, event, unit)
             Reread()
             Aim()
         end
-    elseif event ~= "UNIT_NAME_UPDATE" then
+    elseif event ~= "UNIT_NAME_UPDATE" and event ~= "PLAYER_ROLES_ASSIGNED" then
         -- PLAYER_REGEN_DISABLED still precedes the lockdown.
         RefreshPad()
     end

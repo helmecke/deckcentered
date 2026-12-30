@@ -1927,6 +1927,177 @@ for _, spell in ipairs({ 2061, 139 }) do
 end
 Close()
 
+-- The tank takes the last share, left of the player.
+do
+    -- Each member as { class, role }, by party position; the rest are absent.
+    local TANK, HEALER, DAMAGE = 0, 1, 2
+    local function Party(members, player)
+        mock.units, mock.classes, mock.roles = { player = true }, {}, {}
+        mock.group = "party"
+        members.player = player or {}
+        for unit, member in pairs(members) do
+            unit = type(unit) == "number" and "party" .. unit or unit
+            mock.units[unit] = true
+            mock.classes[unit], mock.roles[unit] = member[1], member[2]
+        end
+    end
+    local function Set(members, player)
+        Party(members, player)
+        mock.Event("GROUP_ROSTER_UPDATE")
+    end
+    local function Shares()
+        local found = {}
+        for index = 1, ring:GetAttribute("shares") do
+            found[index] = ring:GetAttribute("share" .. index):gsub("party", "")
+        end
+        return table.concat(found, " ")
+    end
+    local function Order(expected, label)
+        Close()
+        Cast(2061)
+        assert(Shares() == expected, (label or "") .. " expected " .. expected .. ", got " .. Shares())
+        Close()
+    end
+    mock.SetCombat(false)
+
+    -- Two to five people: the flick to the share left of the player picks them.
+    for size = 2, 5 do
+        for place = 1, size - 1 do
+            local members, expected = {}, { "player" }
+            for index = 1, size - 1 do
+                members[index] = { "MAGE", index == place and TANK or nil }
+                if index ~= place then expected[#expected + 1] = tostring(index) end
+            end
+            expected[#expected + 1] = tostring(place)
+            Set(members)
+            Order(table.concat(expected, " "), size .. " people, tank " .. place)
+            Cast(2061)
+            assert(Flick(360 - 360 / size)[1].unit == "party" .. place, "not left of the player")
+        end
+    end
+
+    -- Each preference beats every later one, placed before it; ties take the
+    -- earlier position.
+    local ranks = { { "MAGE", TANK }, { "WARRIOR" }, { "DRUID" }, { "PALADIN" },
+        { "WARRIOR", DAMAGE }, { "DRUID", DAMAGE }, { "PALADIN", DAMAGE } }
+    for better = 1, #ranks do
+        for worse = better + 1, #ranks do
+            Set({ ranks[worse], ranks[better], { "ROGUE" } })
+            Order("player 1 3 2", "rank " .. better .. " over " .. worse)
+        end
+        Set({ { "ROGUE" }, ranks[better], ranks[better], { "MAGE", DAMAGE } })
+        Order("player 1 3 4 2", "tie at rank " .. better)
+    end
+
+    -- Nobody, healers and a tank player leave party order.
+    Set({ { "MAGE" }, { "PRIEST", DAMAGE }, { "ROGUE" } })
+    Order("player 1 2 3")
+    Set({ { "WARRIOR", HEALER }, { "DRUID", HEALER }, { "PALADIN", HEALER } })
+    Order("player 1 2 3")
+    Set({ { "PALADIN", HEALER }, { "PALADIN", DAMAGE }, { "MAGE" } })
+    Order("player 1 3 2")
+    Set({ { "WARRIOR" }, { "MAGE", TANK }, { "MAGE" } }, { "MAGE", TANK })
+    Order("player 1 2 3")
+    -- The player's class or other role does not count.
+    Set({ { "PALADIN" }, { "MAGE" } }, { "WARRIOR", DAMAGE })
+    Order("player 2 1")
+
+    -- Withheld answers: a secret class matches no class rule, a secret role is
+    -- not "no role", and neither raises.
+    Set({ { mock.Secret("WARRIOR") }, { "PALADIN", DAMAGE }, { "MAGE" } })
+    Order("player 1 3 2", "secret class")
+    Set({ { "WARRIOR", mock.Secret(TANK) }, { "PALADIN", DAMAGE }, { "MAGE" } })
+    Order("player 1 3 2", "secret role")
+    Set({ { mock.Secret("MAGE"), TANK }, { "WARRIOR" } })
+    Order("player 2 1", "a tank of secret class")
+    Set({ { "WARRIOR" }, { "MAGE" } }, { nil, mock.Secret(TANK) })
+    Order("player 2 1", "a player of secret role")
+    -- No class, no role answer and no role call.
+    Set({ {}, { "PALADIN" } })
+    Order("player 1 2")
+    Set({ {}, {} })
+    Order("player 1 2")
+    local call = UnitGroupRolesAssignedEnum
+    for _, without in ipairs({ function() end, false }) do
+        UnitGroupRolesAssignedEnum = without or nil
+        Set({ { "WARRIOR" }, { "MAGE" } })
+        Order("player 2 1", "without roles")
+    end
+    UnitGroupRolesAssignedEnum = call
+
+    -- Gaps in the positions leave no empty share.
+    Set({ [1] = { "MAGE", TANK }, [3] = { "ROGUE" } })
+    Order("player 3 1")
+    Set({ [2] = { "ROGUE" }, [4] = { "WARRIOR" } })
+    Order("player 2 4")
+
+    -- A role change and a late class are seen, on each of their events.
+    Set({ { "MAGE" }, { "MAGE" }, { "MAGE" } })
+    Order("player 1 2 3")
+    mock.roles.party1 = TANK
+    mock.Event("PLAYER_ROLES_ASSIGNED")
+    Order("player 2 3 1", "role assigned")
+    mock.roles.party1, mock.classes.party2 = nil, "DRUID"
+    mock.Event("UNIT_NAME_UPDATE", "party2")
+    Order("player 1 3 2", "late class")
+    for _, event in ipairs({ "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD" }) do
+        mock.classes.party2, mock.classes.party3 = nil, "DRUID"
+        mock.Event(event)
+        Order("player 1 2 3")
+        mock.classes.party2, mock.classes.party3 = "DRUID", nil
+        mock.Event(event)
+        Order("player 1 3 2", event)
+    end
+
+    -- An open wheel keeps its shares, also for another spell.
+    Set({ { "MAGE", TANK }, { "MAGE" } })
+    Close()
+    Cast(2061)
+    mock.roles.party1, mock.roles.party2 = nil, TANK
+    mock.Event("PLAYER_ROLES_ASSIGNED")
+    mock.Event("GROUP_ROSTER_UPDATE")
+    assert(Shares() == "player 2 1", "an open wheel changed")
+    Cast(139)
+    assert(Shares() == "player 2 1")
+    Cast(139, "closed")
+    Order("player 1 2")
+
+    -- In combat nothing is written; the choice holds as a position until the
+    -- fight ends.
+    Set({ { "MAGE" }, { "MAGE", TANK }, { "MAGE" } })
+    local written = 0
+    local write = ring.SetAttribute
+    ring.SetAttribute = function(self, name, value)
+        if name == "tank" then written = written + 1 end
+        return write(self, name, value)
+    end
+    mock.SetCombat(true)
+    local function InFight(members, expected, label)
+        Set(members)
+        for _, event in ipairs({ "PLAYER_ROLES_ASSIGNED", "PLAYER_ENTERING_WORLD" }) do mock.Event(event) end
+        mock.Event("UNIT_NAME_UPDATE", "party1")
+        Order(expected, label)
+    end
+    InFight({ { "MAGE" }, { "MAGE" }, { "MAGE", TANK } }, "player 1 3 2", "role moved in combat")
+    -- The position left empty, then filled by someone else.
+    InFight({ [1] = { "MAGE" }, [3] = { "MAGE" } }, "player 1 3", "tank left in combat")
+    InFight({ { "MAGE" }, { "ROGUE" }, { "MAGE" }, { "WARRIOR" } }, "player 1 3 4 2", "joined in combat")
+    InFight({ { "MAGE", TANK } }, "player 1", "shrunk in combat")
+    InFight({ { "MAGE" }, { "ROGUE" }, { "MAGE" }, { "MAGE", TANK } }, "player 1 3 4 2", "shifted")
+    Cast(2061)
+    assert(Flick(360 - 360 / 5)[1].unit == "party2", "the share and its cast differ")
+    assert(written == 0 and ring:GetAttribute("tank") == "party2", "written in combat")
+    -- The fight's end alone refreshes it.
+    mock.SetCombat(false)
+    Order("player 1 2 3 4", "after the fight")
+    assert(written == 1)
+    ring.SetAttribute = write
+
+    mock.classes, mock.roles = {}, {}
+    mock.Event("GROUP_ROSTER_UPDATE")
+    assert(ring:GetAttribute("tank") == nil)
+end
+
 -- 1.5: DEVELOPMENT.md's snippet runs as written.
 mock.SetCombat(false)
 Size(3)
