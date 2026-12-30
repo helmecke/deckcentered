@@ -89,9 +89,26 @@ return function(M)
         if item.ticking then lines[#lines + 1] = { leftText = "Ready in " .. #M.tooltips } end
         return { lines = lines, dataInstanceID = #M.tooltips }
     end }
-    C_QuestLog = { GetNumQuestLogEntries = function() return #M.log, #M.log end }
+    -- M.watched[i] = { log index, item } is a watched quest whose entry the
+    -- log does not count, as under a collapsed header; its ID is 1000 + index.
+    M.watched = {}
+    C_QuestLog = {
+        GetNumQuestLogEntries = function() return #M.log, #M.log end,
+        GetNumQuestWatches = function() return #M.watched end,
+        GetQuestIDForQuestWatchIndex = function(watch) return M.watched[watch] and 1000 + M.watched[watch][1] end,
+        GetLogIndexForQuestID = function(questID)
+            assert(not issecretvalue(questID), "restricted quest ID passed back")
+            for _, watched in ipairs(M.watched) do
+                if 1000 + watched[1] == questID then return watched[1] end
+            end
+        end,
+    }
     function GetQuestLogSpecialItemInfo(index)
+        assert(not issecretvalue(index), "restricted log index passed back")
         local id = M.log[index]
+        for _, watched in ipairs(M.watched) do
+            if watched[1] == index then id = watched[2] end
+        end
         if id then return "|Hitem:" .. id .. "::|h[item]|h", 1, 0 end
     end
     function UnitLevel(unit)

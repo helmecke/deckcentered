@@ -804,7 +804,7 @@ assert(mock.reads == reads, "read before the next frame")
 mock.Update()
 mock.Update()
 assert(mock.reads == reads + 1, "reads: " .. mock.reads - reads)
-for _, event in ipairs({ "QUEST_LOG_UPDATE", "PLAYER_LEVEL_UP", "PLAYER_ENTERING_WORLD" }) do
+for _, event in ipairs({ "QUEST_LOG_UPDATE", "QUEST_WATCH_LIST_CHANGED", "PLAYER_LEVEL_UP", "PLAYER_ENTERING_WORLD" }) do
     mock.Event(event)
     mock.Update()
     reads = reads + 1

@@ -154,6 +154,11 @@ assert(quests[1].item == 40 and quests[1].itemID == 40 and quests[1].icon == 104
 M.log = { 44 }
 assert(Titles(select(2, Read(40, 44, 45))) == "Flare, Torch")
 M.log = {}
+-- A watched quest the log does not list by index, looked up by its ID.
+M.watched = { { 50, 44 } }
+assert(Titles(select(2, Read(40, 44, 45))) == "Flare, Torch")
+M.watched = {}
+assert(Titles(select(2, Read(40, 44, 45))) == "Flare")
 -- No item is on both pages: a quest's food, or potion, is a quest item.
 M.items[46] = { name = "Quest Stew", spell = "food", sub = 5, quest = true, level = 50 }
 Potion(47, "Quest Draught", "Use: Restores health.", { class = 12 })
@@ -231,6 +236,12 @@ Survives(C_Container, "GetContainerItemInfo", Nothing)
 Survives(C_Container, "GetContainerItemInfo", function() return { itemID = Secret() } end)
 Survives(C_Container, "GetContainerItemInfo", function() return { itemID = 1, iconFileID = Secret() } end)
 Survives(_G, "GetQuestLogSpecialItemInfo", nil)
+M.watched = { { 50, 44 } }
+for _, name in ipairs({ "GetNumQuestWatches", "GetQuestIDForQuestWatchIndex", "GetLogIndexForQuestID" }) do
+    Survives(C_QuestLog, name, function() return nil end)
+    Survives(C_QuestLog, name, function() return Secret() end)
+end
+M.watched = {}
 -- A withheld level excludes nothing; a withheld answer about use ranks as usual.
 Answering(_G, "UnitLevel", Restricted)
 assert(Read(32)[FOOD].item == 32)

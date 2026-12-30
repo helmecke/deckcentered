@@ -119,7 +119,7 @@ refresher:SetScript("OnEvent", function(self, event, itemID, success)
     if event == "TOOLTIP_DATA_UPDATE" and not ns.BagTooltipChanged(itemID) then return end
     self:Show()
 end)
-for _, event in ipairs({ "BAG_UPDATE_DELAYED", "QUEST_LOG_UPDATE", "PLAYER_LEVEL_UP", "ITEM_DATA_LOAD_RESULT",
+for _, event in ipairs({ "BAG_UPDATE_DELAYED", "QUEST_LOG_UPDATE", "QUEST_WATCH_LIST_CHANGED", "PLAYER_LEVEL_UP", "ITEM_DATA_LOAD_RESULT",
     "TOOLTIP_DATA_UPDATE", "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_DISABLED" }) do
     refresher:RegisterEvent(event)
 end

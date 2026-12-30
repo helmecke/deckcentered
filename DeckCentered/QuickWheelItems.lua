@@ -181,10 +181,19 @@ local function LogItems()
     -- Undocumented; the quest tracker's item buttons call it.
     local special = GetQuestLogSpecialItemInfo
     if not special then return found end
-    for index = 1, Plain(C_QuestLog.GetNumQuestLogEntries()) or 0 do
+    local function Look(index)
         local link = Plain(special(index))
         local itemID = type(link) == "string" and tonumber(link:match("item:(%d+)"))
         if itemID then found[itemID] = true end
+    end
+    for index = 1, Plain(C_QuestLog.GetNumQuestLogEntries()) or 0 do Look(index) end
+    -- The count above is of the entries shown, so also ask for the watched
+    -- quests by ID, as the tracker does. Never by expanding a header: that
+    -- would change the player's log.
+    for watch = 1, Plain(C_QuestLog.GetNumQuestWatches()) or 0 do
+        local questID = Plain(C_QuestLog.GetQuestIDForQuestWatchIndex(watch))
+        local index = questID and Plain(C_QuestLog.GetLogIndexForQuestID(questID))
+        if index then Look(index) end
     end
     return found
 end
