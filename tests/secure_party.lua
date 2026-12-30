@@ -1423,6 +1423,40 @@ end
 mock.SetCombat(false)
 Close()
 
+-- A flick read near the center leaves its pressed direction as the refused aim,
+-- and a spring back read there may press one exactly 90 degrees from it, where
+-- the cosine is 0 but for rounding.
+for _, combat in ipairs({ false, true }) do
+    mock.SetCombat(combat)
+    for size = 2, 5 do
+        Size(size)
+        for cardinal = 0, 270, 90 do
+            for _, turn in ipairs({ -90, 90 }) do
+                local what = ("%d shares, %d then %d, combat %s"):format(size, cardinal,
+                    (cardinal + turn) % 360, tostring(combat))
+                mock.assist = {}
+                Close()
+                Cast(2061)
+                Stick(0, 0)
+                mock.Press(Key(cardinal))
+                local share = ring:GetAttribute("sticky")
+                -- The player's own share is never refused.
+                if share ~= 1 then
+                    mock.assist[units[share]] = false
+                    mock.Release(Key(cardinal))
+                    Kept("the flick: " .. what)
+                    mock.Press(Key((cardinal + turn) % 360))
+                    mock.Release(Key((cardinal + turn) % 360))
+                    Kept(what)
+                end
+            end
+        end
+    end
+    mock.assist = {}
+end
+mock.SetCombat(false)
+Close()
+
 -- A second refusal starts the two ticks at rest anew, also when a tick saw the
 -- stick centered between its press and release.
 for _, combat in ipairs({ false, true }) do
@@ -1768,6 +1802,22 @@ assert(ring:GetAttribute("state-combat") == "combat" and Mark() == true)
 Stick(120, 0.3)
 mock.Release(Key(120))
 assert(Both(mock.actions, "party1"), "a mark counted before the ring saw the fight end")
+mock.actions = {}
+H.Closed()
+mock.SetCombat(false)
+
+-- Nor in a fight the ring has not seen start: "[combat]" says it first.
+Plain()
+mock.range.party1 = false
+Cast(2061)
+mock.range.party1 = nil
+mock.combat = true
+Stick(120)
+mock.Press(Key(120))
+assert(ring:GetAttribute("state-combat") == "normal" and Mark() == true)
+Stick(120, 0.3)
+mock.Release(Key(120))
+assert(Both(mock.actions, "party1"), "a mark counted before the ring saw the fight start")
 mock.actions = {}
 H.Closed()
 mock.SetCombat(false)
