@@ -16,7 +16,7 @@ DeckCentered SHALL ship one built-in combat-safe wheel named "Quick wheel", in G
 
 ### Requirement: Page order
 
-The Quick wheel SHALL offer consumables first, then quest items, then registered addon windows. The addon window page SHALL exist only while at least one window is registered. A page without items SHALL stay and say that it has none.
+The Quick wheel SHALL offer consumables first, then quest items, then equipment, then registered addon windows. The addon window page SHALL exist only while at least one window is registered. A page without items SHALL stay and say that it has none.
 
 #### Scenario: No addon windows
 - **WHEN** no addon has registered a window and the player opens the wheel
@@ -27,7 +27,7 @@ The Quick wheel SHALL offer consumables first, then quest items, then registered
 - **THEN** the page says that there are no usable quest items and offers no action
 
 #### Scenario: Nothing to show
-- **WHEN** both item pages are switched off, no window is registered and the player opens the wheel
+- **WHEN** every item page is switched off or absent, no window is registered and the player opens the wheel
 - **THEN** the wheel opens empty with a message and offers no action
 
 ### Requirement: One consumable per kind
@@ -123,6 +123,39 @@ The quest item pages SHALL show, by name, each quest item in the bags that has a
 - **WHEN** the player carries ten usable quest items
 - **THEN** eight are on the first quest item page and two on the second
 
+### Requirement: Equipment page
+
+An equipment page, in German "Ausrüstung", SHALL hold every worn item that has a use, and SHALL exist only while there is one. The upper trinket SHALL take the first slot and the lower the second, each left empty without a use. Other worn items SHALL follow from the third slot in the order of their inventory slots. A worn item SHALL NOT also be among the consumables or quest items, and a trinket in the bags SHALL appear nowhere. These are user decisions.
+
+#### Scenario: One usable trinket
+- **WHEN** the lower trinket and the worn belt have a use and the upper trinket has none
+- **THEN** the first slot is empty, the second holds the trinket and the third the belt
+
+#### Scenario: Nothing worn has a use
+- **WHEN** no worn item has a use
+- **THEN** the wheel has no equipment page
+
+#### Scenario: A trinket in the bags
+- **WHEN** an unworn trinket with a use is in the bags, also one that a quest offers for use
+- **THEN** no page of the wheel shows it
+
+#### Scenario: More than eight
+- **WHEN** more than eight worn items have a use
+- **THEN** the page shows those of the first eight slots and no error occurs
+
+### Requirement: A worn pick uses what it shows
+
+What a slot of the equipment page shows SHALL be what a pick of it uses, and a pick SHALL NOT equip anything, also after gear changed in combat. Such a slot SHALL follow its inventory slot while the wheel is open. An empty inventory slot or an item without a use SHALL show greyed. Two identical trinkets SHALL each use their own. These are lead decisions.
+
+#### Scenario: A weapon swapped in combat
+- **WHEN** the player swaps a weapon with a use for another during combat
+- **THEN** its slot shows the new weapon, greyed if that has no use
+- **AND** a pick uses what is worn there, and the old weapon stays in the bags
+
+#### Scenario: Two identical trinkets
+- **WHEN** both trinket slots hold the same item and the player picks the second
+- **THEN** the lower trinket is used
+
 ### Requirement: Use a picked item
 
 Picking an item SHALL use exactly that item once, in and out of combat, under the game's own rules for range, target and cooldown. The wheel SHALL NOT grey out or block food and drink because of combat.
@@ -147,13 +180,17 @@ Outside combat, the wheel SHALL show the current bag contents each time it opens
 - **WHEN** an item arrives in the bags while the wheel is open outside combat
 - **THEN** the wheel stays open with the same page, items and aim, and shows the change at its next opening
 
+#### Scenario: Change gear
+- **WHEN** the player equips a trinket with a use outside combat and then opens the wheel
+- **THEN** the equipment page holds it
+
 #### Scenario: Loot during combat
 - **WHEN** the player loots a usable quest item during combat
 - **THEN** it appears on the wheel after the fight
 
 ### Requirement: Count and cooldown
 
-Each item on the wheel SHALL show how many the player carries, counting charges, and any running cooldown. Both SHALL stay current while the wheel is open, in and out of combat. An item that has run out SHALL keep its slot, show 0 and appear greyed. If the game withholds a detail, the wheel SHALL omit it and keep the item pickable.
+Each bag item on the wheel SHALL show how many the player carries, counting charges, and any running cooldown. A worn item SHALL show its cooldown and no count. Both SHALL stay current while the wheel is open, in and out of combat. An item that has run out SHALL keep its slot, show 0 and appear greyed. If the game withholds a detail, the wheel SHALL omit it and keep the item pickable.
 
 #### Scenario: Potion on cooldown
 - **WHEN** the player opens the wheel while a carried potion is on cooldown
@@ -166,6 +203,10 @@ Each item on the wheel SHALL show how many the player carries, counting charges,
 #### Scenario: The game withholds a cooldown
 - **WHEN** the game does not reveal an item's cooldown during combat
 - **THEN** the icon shows no cooldown, no error occurs and the item can still be picked
+
+#### Scenario: A worn trinket on cooldown
+- **WHEN** the player opens the equipment page while a trinket is on cooldown
+- **THEN** its icon shows the running cooldown and no count
 
 #### Scenario: Other entries
 - **WHEN** a page shows addon windows
@@ -216,7 +257,7 @@ DeckCentered SHALL offer a click target for a player-created macro in a native g
 
 ### Requirement: Page macros
 
-DeckCentered SHALL offer one macro click target each for the consumables, quest items and addon windows, in and out of combat. It SHALL open the wheel on the first page of that content, and the shoulders SHALL still reach every page. With the wheel open on other content it SHALL turn to its page without a pick; with the wheel open on its own content it SHALL close the wheel. A target SHALL keep its meaning when pages are added, switched off or reordered.
+DeckCentered SHALL offer one macro click target each for the consumables, quest items, equipment and addon windows, in and out of combat. It SHALL open the wheel on the first page of that content, and the shoulders SHALL still reach every page. With the wheel open on other content it SHALL turn to its page without a pick; with the wheel open on its own content it SHALL close the wheel. A target SHALL keep its meaning when pages are added, switched off or reordered.
 
 #### Scenario: Start on quest items
 - **WHEN** the player activates the quest item macro with the wheel closed, in or out of combat
@@ -241,11 +282,15 @@ DeckCentered SHALL offer one macro click target each for the consumables, quest 
 
 ### Requirement: Macro of a missing page
 
-A page macro whose page does not exist, because it is switched off or no window is registered, SHALL open nothing, leave an open wheel unchanged and tell the player why in chat.
+A page macro whose page does not exist, because it is switched off, nothing worn has a use or no window is registered, SHALL open nothing, leave an open wheel unchanged and tell the player why in chat.
 
 #### Scenario: Page switched off
 - **WHEN** the quest item page is switched off and the player activates its macro
 - **THEN** no wheel opens and a chat message says that the page is switched off
+
+#### Scenario: Nothing worn to use
+- **WHEN** the equipment page is switched on, no worn item has a use and the player activates its macro
+- **THEN** no wheel opens and a chat message says that nothing worn has a use
 
 #### Scenario: No windows registered
 - **WHEN** no window is registered and the player activates the addon window macro
@@ -253,7 +298,7 @@ A page macro whose page does not exist, because it is switched off or no window 
 
 ### Requirement: Page switches
 
-The settings SHALL offer one switch each for the consumables page and the quest item page. Both SHALL be on by default and be saved for all characters. A change outside combat SHALL apply at the next opening of the wheel, and a change that arrives during combat after the fight.
+The settings SHALL offer one switch each for the consumables page, the quest item page and the equipment page. All SHALL be on by default and be saved for all characters. A change outside combat SHALL apply at the next opening of the wheel, and a change that arrives during combat after the fight.
 
 #### Scenario: Switch off a page
 - **WHEN** the player switches the consumables page off and opens the wheel

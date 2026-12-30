@@ -188,7 +188,7 @@ While a combat-safe wheel or the Quick wheel is open in combat, the first Menu p
 
 ### Requirement: Contents are fixed during combat
 
-DeckCentered SHALL keep the contents, order and disabled states of combat-safe wheels and the Quick wheel unchanged during combat. It SHALL accept registrations and updates made in combat and apply the latest one when combat ends. Only a party wheel's members and named spell SHALL follow each opening, and the item counts and cooldowns of the Quick wheel SHALL stay current.
+DeckCentered SHALL keep the contents, order and disabled states of combat-safe wheels and the Quick wheel unchanged during combat. It SHALL accept registrations and updates made in combat and apply the latest one when combat ends. Only a party wheel's members and named spell SHALL follow each opening; while a wheel is open, only a party wheel's unreachable shares, the Quick wheel's item counts and cooldowns, and the icon, name and grey state of its worn items SHALL follow the game.
 
 #### Scenario: Update during combat
 - **WHEN** an addon replaces a wheel's contents twice during combat

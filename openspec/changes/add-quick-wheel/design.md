@@ -117,6 +117,14 @@ Macros name content, not a page number, so a later page cannot change what they 
 
 The prompts are plain frames and textures with these values, not `InputIconTextureFrameTemplate`, whose mixin would register an addon frame with Blizzard's icon set callbacks.
 
+**Worn items.** The user chose a page of "worn items with a use" for their use trinket, with the upper and lower trinket fixed in the first two slots, its place between quest items and addon windows, its macro, switch and cooldown. The rest of the page's safety rules are the lead's.
+
+- A pick runs `/use 13` (the inventory slot) as macro text. `SecureCmdItemParse` turns a bare number into the worn item's slot, and the `/use` handler (`SlashCommands.lua:378-388`) then calls `UseInventoryItem(slot)`: it never equips and accepts an empty slot. The secure item action was rejected: `SECURE_ACTIONS.item` (`SecureTemplates.lua:418-438`) equips an equippable item that is not worn, so an item ID could equip after a weapon swap, and with a bare slot number it asks `IsEquippableItem` about the link, which an empty slot does not have.
+- Because the pick goes by slot, the drawing reads each worn entry's slot live, on `PLAYER_EQUIPMENT_CHANGED` and cooldown events: icon, name, grey state and cooldown (`GetInventoryItemCooldown`, as the paper doll calls it; a secret or missing answer shows no cooldown).
+- A use is what `C_Item.GetItemSpell` names, as for bag items. A worn item without a name yet waits for `ITEM_DATA_LOAD_RESULT`.
+- The other slots follow in ascending order (1 to 12, then 15 to 19). The page holds eight; what is beyond them is left out.
+- The bag pages skip trinkets and whatever is worn. Other equippable quest items stay, as before.
+
 ## Risks / Trade-offs
 
 - [The game may withhold item cooldowns in combat] → The icon omits the cooldown and stays pickable; tests cover secret answers. This cannot be confirmed without the client.
