@@ -226,5 +226,48 @@ Nothing(function()
     mock.Event("UNIT_NAME_UPDATE", "party1")
     assert(next(perUnit) == nil, "a closed wheel read a member")
 end, "closed")
+
+-- A Quick wheel page of items: counts and cooldowns are read when it shows and
+-- on a bag event, never per frame and never while closed.
+mock.items[1] = { name = "Bread", spell = "food", sub = 5 }
+mock.items[2] = { name = "Water", spell = "drink", sub = 5 }
+mock.items[3] = { name = "Bandage", spell = "firstAid", sub = 7 }
+mock.bag = { 1, 2, 3 }
+mock.stick = { x = 0, y = 0 }
+mock.Event("BAG_UPDATE_DELAYED")
+mock.Update(0.1)
+-- How often each shown item's count and cooldown were read, all alike.
+local function Reads(run)
+    mock.counted, mock.cooled = {}, {}
+    run()
+    local each
+    for id = 1, 3 do
+        local count, cooldown = mock.counted[id] or 0, mock.cooled[id] or 0
+        assert(count == cooldown and (each == nil or each == count), "uneven reads of item " .. id)
+        each = count
+    end
+    return each
+end
+local function Frames()
+    for _ = 1, 60 do mock.Update(1 / 60) end
+end
+assert(Reads(function() mock.Macro("DeckCenteredQuickWheel") end) == 1, "an opening reads each item once")
+assert(ring:IsShown() and H.Shown("Bread") and H.Shown("Bandage"))
+assert(Reads(Frames) == 0, "an idle wheel read items")
+mock.stick = { x = 1, y = 0 }
+mock.Press("PADRSTICKRIGHT")
+assert(Reads(Frames) == 0, "an aimed wheel read items")
+for _, event in ipairs({ "BAG_UPDATE_DELAYED", "BAG_UPDATE_COOLDOWN" }) do
+    assert(Reads(function() mock.Event(event) end) == 1, event .. " reads")
+end
+mock.Tap("PAD2")
+mock.Release("PADRSTICKRIGHT")
+mock.stick = { x = 0, y = 0 }
+H.Closed()
+assert(Reads(function()
+    mock.Event("BAG_UPDATE_DELAYED")
+    mock.Event("BAG_UPDATE_COOLDOWN")
+    Frames()
+end) == 0, "a closed wheel read items")
 assert(#H.errors == 0, H.errors[1])
 io.write("wheel budget: ok\n")
