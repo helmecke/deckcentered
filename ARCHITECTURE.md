@@ -183,7 +183,9 @@ settings inaccessible. WoW runtime restrictions may limit isolation.
 ## Settings pages
 
 The options live in Blizzard's Settings panel: a DeckCentered entry under
-AddOns with a short introduction and one subpage per registered provider.
+AddOns with a short introduction and one subpage per registered provider. The
+core is the first of them: its **Quick wheel** subpage holds the item pages'
+switches.
 Blizzard's panel owns layout, input, scrolling, search and tooltips.
 
 - [SettingsRegistry](DeckCentered/SettingsRegistry.lua) validates a whole
@@ -203,7 +205,8 @@ Blizzard's panel owns layout, input, scrolling, search and tooltips.
 - [SettingsPages.xml](DeckCentered/SettingsPages.xml) holds the introduction's
   template, `DeckCenteredSettingsIntroTemplate`.
 - [DeckCentered](DeckCentered/DeckCentered.lua) creates the pages at the core's
-  `ADDON_LOADED` and serves `/dc`.
+  `ADDON_LOADED` and serves `/dc`. Before that it registers the Quick wheel's
+  switches, saved in `DeckCenteredDB.quickWheel`, and has the wheel republished.
 
 The native calls were checked against
 [Forever's FrameXML](https://github.com/Gethe/wow-ui-source/tree/2b3f09328bec9bc7ccc08aa3a15090d0307d86ac/Interface/AddOns/Blizzard_Settings_Shared);

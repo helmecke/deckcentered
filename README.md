@@ -12,7 +12,7 @@ DeckCentered and appears under it in the AddOns list:
 
 ## What it does
 
-- Gives each module and participating addon its own settings subpage under **AddOns > DeckCentered**, built from the game's own checkboxes, dropdowns and sliders.
+- Gives the Quick wheel, each module and each participating addon their own settings subpage under **AddOns > DeckCentered**, built from the game's own checkboxes, dropdowns and sliders.
 - Puts the best consumable of each kind and your usable quest items on the **Quick wheel**, also in combat, followed by the windows of opted-in addons in alphabetical order.
 - Lets addons register their own wheels that work in combat and can cast, use items, run macros or target party members.
 - With the optional [DeckCentered: Party](DeckCentered_Party/README.md), casts a friendly spell from your gamepad bars on a party member with one press and one flick.
@@ -20,7 +20,7 @@ DeckCentered and appears under it in the AddOns list:
 ## How to use the addon
 
 1. Install the `DeckCentered` folder as `.../_forever_/Interface/AddOns/DeckCentered/` and enable it in the AddOns list.
-2. Outside combat, type `/dc`, or open the game menu, choose **Options** and select **DeckCentered** under **AddOns**. The main page introduces the addon; each installed module has its own subpage below it.
+2. Outside combat, type `/dc`, or open the game menu, choose **Options** and select **DeckCentered** under **AddOns**. The main page introduces the addon. The **Quick wheel** subpage below it switches the wheel's item pages, and each installed module has its own subpage beside it.
 3. Change options with the game's usual mouse or controller controls. A greyed out option has no effect at the moment, usually because the option it is indented under is off. Its value is kept.
 4. The **Defaults** button of a subpage restores the options that have a default.
 
@@ -72,6 +72,12 @@ is open its items keep their slots, and changes show after you close it. In a
 fight the pages stay as they were; loot shows once the fight ends. Picking an
 item uses it under the game's own rules, so the game refuses food and drink in
 a fight as usual.
+
+The **Quick wheel** subpage (`/dc`) has a switch for the consumables page and one
+for the quest item pages. Both start on and apply to all your characters. A page
+switched off leaves the wheel, and its macro says so in chat; a change made
+during a fight applies when it ends. With both off and no addon window, the
+wheel opens empty.
 
 Each item shows how many you carry, counting charges, and any running cooldown,
 and both stay current while the wheel is open. An item that runs out keeps its
@@ -207,7 +213,7 @@ Restart the client after adding a folder. With both addons enabled:
 2. With the clock shown, choose another **Clock — Anchor** and move the insets. An inset is greyed out on a centered axis. **Clock — Reset placement** returns the clock to top center, 8 px down.
 3. Close Settings, type `/deckclock`, reopen the subpage and check that the switch matches the clock.
 4. Use `/reload` and check that visibility, format and placement were saved.
-5. With only DeckClock enabled, the chosen placement and `/deckclock` still work. With only DeckCentered enabled, DeckCentered has no subpages.
+5. With only DeckClock enabled, the chosen placement and `/deckclock` still work. With only DeckCentered enabled, its only subpage is **Quick wheel**.
 
 ## Questions
 
