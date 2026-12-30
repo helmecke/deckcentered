@@ -31,6 +31,15 @@ local EATEN = Set(
     20062, 20063, 20064, 20222, 20223, 20224, 20225, 20226, 20227)  -- Arathi Basin rations
 local DRUNK = Set(13813, 19318)     -- sunfruit juice, Alterac spring water
 local ELIXIRS = Set(22192, 22193)   -- Bloodkelp
+-- Usable only in a battleground or in certain zones: the area restrictions of
+-- their spells, and the draughts by their text.
+local LIMITED = Set(
+    19066, 19067, 19068, 19307, 20065, 20066, 20067, 20232, 20234, 20235, 20237, 20243, 20244,  -- bandages
+    272056, 272057, 272058,                                                                     -- Darkspear bandages
+    19060, 19061, 19062, 272053, 272054, 272055,                                                -- rations
+    20062, 20063, 20064, 20222, 20223, 20224, 20225, 20226, 20227,
+    17348, 17349, 17351, 17352,                                                                 -- draughts
+    223913, 223914)                                                             -- Major and Greater Healing Potion
 local CONSUMABLE, QUEST_ITEM = 0, 12                                  -- item classes
 local POTION, ELIXIR_CLASS, FLASK, SCROLL_CLASS, FOOD_DRINK, BANDAGE_CLASS, OTHER = 1, 2, 3, 4, 5, 7, 8
 local UNKNOWN_ICON = 134400  -- the question mark
@@ -112,12 +121,26 @@ local function Kind(itemID, classID, subclassID, spell)
     end
 end
 
+-- The First Aid skill a bandage asks for, which orders the crafted ones: all up
+-- to Heavy Mageweave share one item level.
+local function Skill(itemID)
+    local name = C_Spell.GetSpellName(SPELL_FIRST_AID)
+    for _, text in ipairs(TooltipLines(itemID)) do
+        local rank = name and text:find(name, 1, true) and text:match("%((%d+)%)")
+        if rank then return tonumber(rank) end
+    end
+    return 0
+end
+
 -- Whether a is the better of two items of one slot.
 local function Better(a, b)
+    -- One that works only in some places fills a slot nothing else can.
+    if a.limited ~= b.limited then return b.limited end
     if a.healthstone ~= b.healthstone then return a.healthstone end
     if a.usable ~= b.usable then return a.usable end
     if a.buffed ~= b.buffed then return b.buffed end
     if a.level ~= b.level then return a.level > b.level end
+    if a.skill ~= b.skill then return a.skill > b.skill end
     if a.conjured ~= b.conjured then return a.conjured end
     return a.itemID > b.itemID
 end
@@ -126,6 +149,8 @@ local function Candidate(itemID, slot, level)
     local text = TooltipText(itemID)
     return { itemID = itemID, level = level,
         healthstone = HEALTHSTONES[itemID] == true,
+        limited = LIMITED[itemID] == true,
+        skill = slot == BANDAGE and Skill(itemID) or 0,
         usable = Plain(C_Item.IsUsableItem(itemID)) ~= false,
         buffed = slot == FOOD and Contains(text, C_Spell.GetSpellName(SPELL_WELL_FED)),
         conjured = Contains(text, ITEM_CONJURED) }

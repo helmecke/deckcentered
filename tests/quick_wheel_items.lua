@@ -231,8 +231,9 @@ Restore()
 -- Real items, in an English and a German client.
 local REAL = assert(loadfile("tests/lib/real_items.lua"))()
 local CLIENT = {
-    en = { health = "Health", mana = "Mana", conjured = "Conjured Item", use = "Use:" },
-    de = { health = "Gesundheit", mana = "Mana", conjured = "Herbeigezauberter Gegenstand", use = "Benutzen:" },
+    en = { health = "Health", mana = "Mana", conjured = "Conjured Item", use = "Use:", requires = "Requires %s (%d)" },
+    de = { health = "Gesundheit", mana = "Mana", conjured = "Herbeigezauberter Gegenstand", use = "Benutzen:",
+        requires = "Benötigt %s (%d)" },
 }
 local NAMES = { "food", "drink", "health potion", "mana potion", "bandage", "stone", "elixir", "scroll" }
 -- Loads every real item into the mock as a client of that language shows it.
@@ -243,8 +244,12 @@ local function Client(code)
     M.items = {}
     for id, row in pairs(REAL) do
         local text = row[code == "en" and 4 or 5]
+        local lines = { client.use .. " " .. text[3] }
+        if row[6] then
+            table.insert(lines, 1, client.requires:format(SPELL_NAMES[code][746], row[6]))
+        end
         M.items[id] = { name = text[1], spell = text[2], sub = row[1], level = row[2], minLevel = row[3],
-            lines = { client.use .. " " .. text[3] } }
+            lines = lines }
     end
 end
 -- Each item alone takes the named slot, or none.
@@ -337,5 +342,34 @@ Alone({
     [21241] = "drink",          -- Winter Veil Eggnog
     [22192] = "elixir", [22193] = "elixir",  -- Bloodkelp elixirs
 })
+
+-- What works only in a battleground or a zone fills a slot nothing else can,
+-- whatever its level.
+Wins(BANDAGE, 8545, 8545, 19068)          -- Heavy Mageweave before Warsong silk
+Wins(BANDAGE, 1251, 1251, 19066, 19307)   -- even Linen before both runecloth ones
+Wins(BANDAGE, 19307, 19307, 19067)        -- among themselves by level
+Wins(FOOD, 4540, 4540, 19060)             -- Tough Hunk of Bread before a ration
+Wins(HEALING, 118, 118, 17348, 223913)    -- Minor Healing Potion before the limited ones
+Wins(MANAPOTION, 3827, 3827, 17351)
+Alone({ [19068] = "bandage", [19060] = "food", [17348] = "health potion", [17351] = "mana potion" })
+-- Crafted bandages by strength, which their one item level does not tell.
+local crafted = { 1251, 2581, 3530, 3531, 6450, 6451, 8544, 8545 }
+for count = 2, #crafted do Wins(BANDAGE, crafted[count], unpack(crafted, 1, count)) end
+Wins(BANDAGE, 14530, 8545, 14529, 14530)
+-- By the skill they ask for, not by their IDs.
+Client("de")
+local function Dressing(id, rank)
+    M.items[id] = { name = "Verband " .. rank, spell = "Erste Hilfe", sub = 7,
+        lines = { ("Benötigt Erste Hilfe (%d)"):format(rank) } }
+end
+Dressing(1, 175)
+Dressing(2, 1)
+assert(Read(1, 2)[BANDAGE].item == 1 and Read(2, 1)[BANDAGE].item == 1)
+-- The healthstones of one level still go by their improved rank's higher ID.
+for _, id in ipairs({ 5512, 19004, 19005 }) do
+    M.items[id] = { name = "Minor Healthstone", spell = "Healthstone", sub = 0 }
+end
+assert(Read(5512, 19005, 19004)[STONE].item == 19005 and Read(19005, 19004, 5512)[STONE].item == 19005)
+Client("en")
 
 print("quick wheel items: ok")

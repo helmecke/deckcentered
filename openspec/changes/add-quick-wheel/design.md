@@ -86,7 +86,7 @@ Macros name content, not a page number, so a later page cannot change what they 
   - A potion whose use text names neither resource is left out; one that names both counts as health. Controller Companion treats every other potion as a health potion.
 - Buff food is recognized by the client's name of the Well Fed spell in its tooltip and ranks below plain food, so that it is not eaten by accident.
 - Items that work only in a battleground or in certain zones are an ID list, taken from the area restrictions of their spells and, for the draughts, their text. They rank below every other item of their kind (agent decision after review).
-- Bandages of one item level are ranked by an ID list in order of strength: every crafted bandage up to Heavy Mageweave has item level 1 (agent decision after review). The last tie goes to the lower item ID, so that no order rests on IDs happening to rise.
+- Bandages of one item level are ranked by the First Aid skill their tooltip asks for, since every crafted bandage up to Heavy Mageweave has item level 1 (agent decision after review). A general rule, so new bandages need no entry. The last tie still goes to the higher item ID: the three healthstones of a tier share both levels, and there it rises with the warlock's improved rank.
 - A tooltip can arrive after the item's name. The reader keeps the `dataInstanceID` of the tooltips it read, and `TOOLTIP_DATA_UPDATE` for one of them, or without one, marks the items outdated, as Blizzard's own tooltips redraw.
 - Required level excludes an item. `C_Item.IsUsableItem` only lowers its rank, because it may also answer for a passing state.
 - Conjured is read from the tooltip through `ITEM_CONJURED`. Without that text there is no preference.
@@ -111,7 +111,7 @@ Macros name content, not a page number, so a later page cannot change what they 
 
 - [The game may withhold item cooldowns in combat] → The icon omits the cooldown and stays pickable; tests cover secret answers. This cannot be confirmed without the client.
 - [An item's use text may name a resource in its first sentence without restoring it] → The kind can be wrong for an unusual item. The tests hold examples to extend when one turns up.
-- [The ID lists cover the items of this build] → A new ration, battleground item or bandage needs an entry. Text-recognized items do not.
+- [The ID lists cover the items of this build] → A new ration or battleground item needs an entry. Text-recognized items do not.
 - [Quests under a collapsed log header are not listed by index] → A special item that only the log names is then missed. The only way to see them is to expand the player's headers, as Blizzard's quest search does, which changes their log; quest items by flag or class are found anyway.
 - [Only one elixir and one scroll show, chosen by level although their effects differ] → Accepted by the user in U8.
 - [Bags change while a picked item is being used] → The snippet reads the action before the ring hides, and contents change only on a later frame.

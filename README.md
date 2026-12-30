@@ -59,9 +59,12 @@ slot. Potions, rations, water and elixirs count also where the game files them a
 other consumables.
 
 Each slot holds the best item of its kind that your level allows: the highest
-item level, with these exceptions. An item the game reports as unusable ranks
-below the others, food that also gives a buff ranks below plain food, and
-between otherwise equal items a conjured one comes first. A healthstone comes
+item level, with these exceptions. An item that works only in a battleground or
+in certain zones ranks below all others, so it shows only when nothing else
+fills the slot. Bandages of one item level go by the First Aid skill they ask
+for. An item the game reports as unusable ranks below the others, food that also
+gives a buff ranks below plain food, and between otherwise equal items a
+conjured one comes first. A healthstone comes
 before a mana gem. A potion counts only if it says it restores health or mana; one
 that restores both counts as a health potion.
 
