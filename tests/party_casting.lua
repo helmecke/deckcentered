@@ -82,6 +82,7 @@ local function World(options)
         -- For the player the spell's own answer, for others the mock's.
         IsSpellInRange = function(id, unit)
             if unit == "player" then return (Spell(id) or {}).range or nil end
+            mock.asked[unit] = id
             local range = mock.range[unit]
             if range == nil then return true end
             return range
@@ -668,5 +669,30 @@ Opens(1)
 Casts(2061)
 mock.SetCombat(false)
 Standing({})
+
+-- A rescan drops what a spell no longer reaches, and an overridden spell's
+-- base ID carries the reach too.
+World()
+local either = { 70030, "Either Way", helpful = true, harmful = true, range = true, base = 70031 }
+local function Reach(expected, listed, what)
+    mock.Event("SPELLS_CHANGED")
+    for _, id in ipairs({ 70030, 70031 }) do
+        assert(DeckPartyHeader:GetAttribute("reach" .. id) == expected, what .. ": reach of " .. id)
+        assert(Listed(id) == listed, what .. ": flavor of " .. id)
+    end
+end
+book[#book + 1] = either
+Reach("harm", "both", "learned")
+Put(1, "spell", 70031)
+mock.assist, mock.attack = { party1 = false }, { party1 = true }
+Opens(1)
+Casts(70031)
+mock.assist, mock.attack = {}, {}
+either.harmful = false
+Reach(nil, "party", "no longer harms")
+either.harmful = true
+Reach("harm", "both", "harms again")
+table.remove(book)
+Reach(nil, nil, "forgotten")
 
 io.write("party casting: ok\n")

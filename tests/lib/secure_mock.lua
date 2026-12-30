@@ -20,6 +20,8 @@ local M = {
     assist = {}, attack = {}, connected = {}, visible = {}, phase = {}, range = {}, ghost = {},
     -- Casts on a unit which the game refuses; see ActionClick.
     refusals = {},
+    -- The spell each unit's range was last asked for.
+    asked = {},
 }
 
 -- A restricted value: addon code may only pass it on. Truth tests and == on
@@ -318,7 +320,10 @@ C_Spell = { GetSpellName = function(id)
     GetSpellTexture = function(id)
         if not (M.untextured and M.untextured[id]) then return 100000 + id end
     end,
-    IsSpellInRange = function(_, unit) return Answer(M.range, unit, true) end }
+    IsSpellInRange = function(spell, unit)
+        M.asked[unit] = spell
+        return Answer(M.range, unit, true)
+    end }
 function issecretvalue(value) return M.secrets[value] == true end
 -- A curve's result for the health percentage (0 to 1), restricted when the
 -- health is. Only step curves: a point's value holds until the next point.

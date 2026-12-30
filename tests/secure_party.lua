@@ -1260,6 +1260,9 @@ for _, combat in ipairs({ false, true }) do
     assert(#Flick(0) == 0, "one tick at rest sufficed")
     Kept("opposite, one tick")
     Rest(1)
+    mock.Press(Key(0))
+    mock.Release(Key(0))
+    Rest(1)
     assert(#Flick(0) == 0, "ticks with a press between counted")
     Rest()
     local actions = Flick(0)
@@ -1758,10 +1761,10 @@ Close()
 mock.SetCombat(true)
 mock.range.party1 = nil
 Cast(2061)
-mock.combat = false
-assert(ring:GetAttribute("state-combat") == "combat" and Mark() == true)
 Stick(120)
 mock.Press(Key(120))
+mock.combat = false
+assert(ring:GetAttribute("state-combat") == "combat" and Mark() == true)
 Stick(120, 0.3)
 mock.Release(Key(120))
 assert(Both(mock.actions, "party1"), "a mark counted before the ring saw the fight end")
@@ -1771,6 +1774,8 @@ mock.SetCombat(false)
 
 -- The wheel open across the fight's end: the marks are fresh at once.
 Plain()
+Cast(2061)
+Close()
 mock.SetCombat(true)
 mock.range.party1 = false
 Cast(2061)
@@ -1801,6 +1806,20 @@ assert(Both(Flick(120), "party1"), "refused from an old mark")
 H.Closed()
 mock.SetCombat(false)
 Plain()
+Close()
+
+-- Range is the named spell's own, also after a switch.
+Plain()
+Close()
+mock.asked = {}
+for _, spell in ipairs({ 2061, 139 }) do
+    Cast(spell)
+    assert(mock.asked.party1 == spell and mock.asked.party2 == spell,
+        "range asked for " .. tostring(mock.asked.party1) .. " " .. tostring(mock.asked.party2) .. " " .. spell)
+    mock.asked = {}
+    mock.Update(0.1)
+    assert(mock.asked.party1 == spell and mock.asked.party2 == spell, "range asked anew for another spell")
+end
 Close()
 
 -- 1.5: DEVELOPMENT.md's snippet runs as written.
