@@ -972,6 +972,51 @@ mock.group, mock.units.party1 = nil, nil
 H.Closed()
 assert(#H.errors == 0, H.errors[1])
 
+-- The switches on the wheel's settings subpage, through the core's own loader.
+DeckCenteredDB.quickWheel = { consumables = false }
+ns.CreateSettingsPages = function() end
+assert(loadfile("DeckCentered/DeckCentered.lua"))("DeckCentered", ns)
+mock.Event("ADDON_LOADED", "DeckCentered")
+-- A saved switch applies at login.
+assert(ring:GetAttribute("w0-consumables-first") == nil and ring:GetAttribute("w0-quest-first") == 1)
+local switches = {}
+for _, provider in ipairs(ns.providers) do
+    if provider.id == "QuickWheel" then
+        for _, control in ipairs(provider.controls) do switches[control.key] = control end
+    end
+end
+Settle(1, 4)
+switches.consumables.set(true)
+mock.Macro(CONSUMABLES)
+assert(ring:IsShown() and Page() == 1 and H.Shown("Bread"))
+mock.Macro(CONSUMABLES)
+-- Outside combat: the next opening is without the page, and its macro says why.
+switches.consumables.set(false)
+Launch()
+assert(H.Shown("Flare") and not H.Shown("Bread") and ring:GetAttribute("w0-windows-first") == 2)
+Cancel()
+for index = #chat, 1, -1 do chat[index] = nil end
+mock.Macro(CONSUMABLES)
+H.Closed()
+assert(#chat == 1 and chat[1] == ns.labels.wheelPageOff.consumables, "a switched off page is not explained")
+switches.consumables.set(true)
+-- In combat: after the fight.
+mock.SetCombat(true)
+switches.quest.set(false)
+mock.Macro(QUEST)
+assert(ring:IsShown() and H.Shown("Flare"), "a switch applied during the fight")
+mock.Macro(QUEST)
+mock.SetCombat(false)
+mock.Update(0.1)
+assert(ring:GetAttribute("w0-quest-first") == nil and ring:GetAttribute("w0-windows-first") == 2)
+for index = #chat, 1, -1 do chat[index] = nil end
+mock.Macro(QUEST)
+H.Closed()
+assert(#chat == 1 and chat[1] == ns.labels.wheelPageOff.quest)
+switches.quest.set(true)
+assert(ring:GetAttribute("w0-quest-first") == 2)
+assert(#H.errors == 0, H.errors[1])
+
 -- The examples still open their own windows without the host.
 DeckCentered = nil
 SlashCmdList.DECKNOTES()

@@ -18,7 +18,9 @@ local function World(options)
         function loader:SetScript(_, script) self.script = script end
         return loader
     end
-    local ns = {}
+    local published = 0
+    local ns = { PublishQuickWheel = function() published = published + 1 end }
+    function M.Published() return published end
     for _, file in ipairs({ "Locales", "ScreenPlacement", "SettingsRegistry", "SettingsPages", "DeckCentered" }) do
         assert(loadfile("DeckCentered/" .. file .. ".lua"))("DeckCentered", ns)
     end
@@ -53,7 +55,7 @@ end
 
 -- Core alone, keeping the wheel's saved stick setting only.
 local M = World({ db = { menuDoubleTap = false, nativeWheelSettings = true, stickSetting = "1" } })
-assert(M.addon.name == "DeckCentered" and #M.listed == 0 and #M.categories == 1)
+assert(M.addon.name == "DeckCentered" and table.concat(M.listed, ",") == "Quick wheel" and #M.categories == 2)
 assert(DeckCenteredDB.menuDoubleTap == nil and DeckCenteredDB.nativeWheelSettings == nil
     and DeckCenteredDB.stickSetting == "1")
 local main = M.Display(M.addon)
@@ -67,6 +69,38 @@ assert(io.open("DeckCentered/SettingsPages.xml"):read("*a")
     :find('name="DeckCenteredSettingsIntroTemplate" mixin="DeckCenteredSettingsIntroMixin"', 1, true))
 print("main page with the introduction only: ok")
 
+-- The Quick wheel's subpage: two switches, on unless saved off.
+local function Wheel(mock, name)
+    local view = mock.Display(mock.Page(name or "Quick wheel"))
+    assert(#view == 2)
+    return view, view[1], view[2]
+end
+local wheel, items, quests = Wheel(M)
+assert(items.name == "Consumables" and quests.name == "Quest items")
+assert(items.initializer.template == "checkbox" and items.value == true and quests.value == true)
+assert(M.Published() == 1, "the saved switches are published after loading")
+items:Click()
+M.Timers()
+assert(DeckCenteredDB.quickWheel.consumables == false and DeckCenteredDB.quickWheel.quest == nil)
+assert(M.Published() == 2 and items.value == false and quests.value == true)
+quests:Click()
+M.Timers()
+assert(DeckCenteredDB.quickWheel.quest == false and M.Published() == 3)
+M.Defaults(M.Page("Quick wheel"))
+M.Timers()
+assert(DeckCenteredDB.quickWheel.consumables == true and DeckCenteredDB.quickWheel.quest == true
+    and items.value == true and quests.value == true and M.Published() == 5)
+M = World({ db = { quickWheel = { quest = false } } })
+wheel, items, quests = Wheel(M)
+assert(items.value == true and quests.value == false, "saved switches")
+M = World({ db = { quickWheel = "broken" } })
+wheel, items, quests = Wheel(M)
+assert(items.value == true and quests.value == true and type(DeckCenteredDB.quickWheel) == "table")
+M = World({ locale = "deDE" })
+wheel, items, quests = Wheel(M, "Schnellrad")
+assert(items.name == "Verbrauchsgüter" and quests.name == "Questgegenstände")
+print("the Quick wheel's subpage: ok")
+
 -- Queued and late providers, control kinds, order and variable names.
 local first = Store({ on = true, mode = "a", size = 5 })
 local function Early()
@@ -78,11 +112,11 @@ local function Early()
         first.Item("shift", "offset", { defaults = { x = 0, y = 0 } }))
 end
 M = World({ early = Early })
-assert(table.concat(M.listed, ",") == "Name First")
+assert(table.concat(M.listed, ",") == "Name First,Quick wheel")
 M.Display(M.addon)
 local second = Store({ on = false })
 Register("Second", second.Item("on", "toggle"))
-assert(table.concat(M.listed, ",") == "Name First,Name Second", "late registration is listed")
+assert(table.concat(M.listed, ",") == "Name First,Quick wheel,Name Second", "late registration is listed")
 assert(#M.Page("Name Second").initializers == 1)
 local page = M.Display(M.Page("Name First"))
 local order = {

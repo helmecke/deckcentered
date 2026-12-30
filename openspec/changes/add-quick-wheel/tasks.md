@@ -27,7 +27,7 @@ Behavior is in [the quick-wheel spec](specs/quick-wheel/spec.md), the approach i
 
 ## 5. Settings
 
-- [ ] 5.1 Register the Quick wheel subpage with both switches, saved in `DeckCenteredDB.quickWheel` and default on; verify in `tests/settings_pages.lua` that the core alone has this one subpage and Defaults switches both on, and in `tests/secure_quick.lua` that switching a page off removes it, moves the first page, makes its macro explain itself and applies after the fight when changed in combat, and that both pages off without windows opens an empty wheel with a message
+- [x] 5.1 Register the Quick wheel subpage with both switches, saved in `DeckCenteredDB.quickWheel` and default on; verify in `tests/settings_pages.lua` that the core alone has this one subpage and Defaults switches both on, and in `tests/secure_quick.lua` that switching a page off removes it, moves the first page, makes its macro explain itself and applies after the fight when changed in combat, and that both pages off without windows opens an empty wheel with a message
 - [ ] 5.2 Update the settings statements in `README.md` and `ARCHITECTURE.md`, including that the core alone now has a subpage; verify that no text still says it has none
 
 ## 6. Integration

@@ -58,6 +58,8 @@ local function Publish()
     ns.SetQuickWheel({ version = 1, title = labels.wheelQuick, groups = groups }, LAUNCHER, BINDING, OTHERS)
 end
 
+ns.PublishQuickWheel = Publish
+
 function DeckCentered:RegisterWindow(spec)
     if type(spec) ~= "table" or spec.version ~= 1 then return false, "Unsupported version" end
     if type(spec.id) ~= "string" or not spec.id:match("^[%w_%-]+$")

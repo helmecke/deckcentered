@@ -23,6 +23,10 @@ ns.labels = {
     wheelBinding = de and "DeckCentered: Schnellrad öffnen" or "DeckCentered: Open Quick wheel",
     wheelConsumables = de and "Verbrauchsgüter" or "Consumables",
     wheelQuestItems = de and "Questgegenstände" or "Quest items",
+    wheelConsumablesSwitch = de and "Zeigt die Seite mit Verbrauchsgütern auf dem Schnellrad."
+        or "Shows the consumables page on the Quick wheel.",
+    wheelQuestItemsSwitch = de and "Zeigt die Seiten mit Questgegenständen auf dem Schnellrad."
+        or "Shows the quest item pages on the Quick wheel.",
     wheelNoConsumables = de and "Keine Verbrauchsgüter" or "No consumables",
     wheelNoQuestItems = de and "Keine benutzbaren Questgegenstände" or "No usable quest items",
     wheelAddonWindows = de and "Addon-Fenster" or "Addon windows",
