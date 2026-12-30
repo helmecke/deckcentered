@@ -77,15 +77,25 @@ Macros name content, not a page number, so a later page cannot change what they 
 
 **Reading the bags.** A new file, `QuickWheelItems.lua`, returns the two groups and touches no frame, so it can be tested with plain mocks. It adapts Controller Companion's `Consumables.lua` and `QuestItems.lua` and Easy Controller's healthstone and mana gem IDs, all MIT. ControllerForever's license forbids copying, so it served only for comparison.
 
-- Kind: bandage, drink and food by the item's spell name or subclass; elixir and flask, and scroll, by subclass; healthstone and mana gem by ID.
-- A potion counts as health or mana only if its tooltip names that resource through the client's own `HEALTH` and `MANA` words. One that names both counts as health. Controller Companion treats every other potion as a health potion; here such a potion is left out.
+- Kind, decided after review (agent decisions), checked against the item tables of build 1.60.1.71619:
+  - Food and drink: an item whose spell has the client's name of Food or Nutritious Food is food, of Drink (two spells, since German names them differently) or Nutritious Drink a drink. That keeps an item that restores both in the slot of its own spell, and Scorpid Surprise, which "heals damage", in food.
+  - Other items of the food and drink subclass count by what they restore: health makes food, mana alone a drink, neither nothing. So alcohol, Thistle Tea and Deviate Fish get no slot.
+  - What an item restores is what the first sentence of its use text names through the client's `HEALTH` and `MANA` words. Later sentences are bonuses and side effects, which only mention them.
+  - Subclass "other": the client's names of the Healing Potion and Restore Mana spells make potions. Rations, water, holiday food, the two Bloodkelp elixirs and Green Tea Leaf have short ID lists, because no text says in every language that they are eaten, drunk or an elixir.
+  - Bandage by the First Aid spell or subclass, scroll and elixir or flask by subclass, healthstone and mana gem by ID.
+  - A potion whose use text names neither resource is left out; one that names both counts as health. Controller Companion treats every other potion as a health potion.
 - Buff food is recognized by the client's name of the Well Fed spell in its tooltip and ranks below plain food, so that it is not eaten by accident.
+- Items that work only in a battleground or in certain zones are an ID list, taken from the area restrictions of their spells and, for the draughts, their text. They rank below every other item of their kind (agent decision after review).
+- Bandages of one item level are ranked by an ID list in order of strength: every crafted bandage up to Heavy Mageweave has item level 1 (agent decision after review). The last tie goes to the lower item ID, so that no order rests on IDs happening to rise.
+- A tooltip can arrive after the item's name. The reader keeps the `dataInstanceID` of the tooltips it read, and `TOOLTIP_DATA_UPDATE` for one of them, or without one, marks the items outdated, as Blizzard's own tooltips redraw.
 - Required level excludes an item. `C_Item.IsUsableItem` only lowers its rank, because it may also answer for a passing state.
 - Conjured is read from the tooltip through `ITEM_CONJURED`. Without that text there is no preference.
 - A quest item has the bag's quest flag or the quest item class and an item spell, or a quest in the log names it as its special item. It is taken out of the consumables.
 - Items whose data has not loaded are requested and read again when it arrives.
 
 **When contents change.** Bag, quest log, level and item data events only mark the items as outdated. They are read again on the next frame outside combat while the Quick wheel is closed, so several events cost one read. While a fight or the open wheel holds a read back, it is tried again every 0.1 s rather than every frame, which the addon check asks of an `OnUpdate`; the new contents can therefore follow a closing by up to 0.1 s. An open wheel is not rewritten, since that would close it; the read waits until after it closes. It must not run in the ring's `OnHide`: a picked callback is looked up after the ring hides, so new contents could swap the entry. `PLAYER_REGEN_DISABLED` still precedes the lockdown and brings a closed wheel up to date. Window registrations and page switches keep today's rule and close an open wheel at once.
+
+**A page macro on a hidden wheel.** A wheel lost in combat stays shown but undrawn, and snippets cannot know it is lost (agent decision after review). A page macro that turns its page is followed by its `PostClick`, which is addon code and draws the wheel again as at an opening, if its input is free; none of that writes protected attributes. A page macro for the very page it is on closes the ring in the snippet, which addon code cannot reopen in combat, so that press releases the wheel and the next shows it. Registered wheels and the general launchers keep their rules.
 
 **Count and cooldown.** Entries from the bags carry an item ID for display. The ring gets a count text and a cooldown frame per slot, created with the first item page and hidden on every other page. Both are read on render and on `BAG_UPDATE_DELAYED` and `BAG_UPDATE_COOLDOWN` while the wheel is drawn, never per frame. They are ordinary frames, so this works in combat. A value that `issecretvalue` reports, or a call that fails, hides that detail. The count includes charges. At 0 the icon is desaturated, but the slot's action stays, as attributes cannot change in combat.
 
@@ -94,13 +104,15 @@ Macros name content, not a page number, so a later page cannot change what they 
 ### Assumptions
 
 - The healthstone and mana gem IDs used by Easy Controller are valid on Forever.
-- Item level orders food, potions and bandages by strength on Forever, as Controller Companion's comments state.
+- Item level orders food and potions by strength on Forever, as Controller Companion's comments state. It does not order crafted bandages, hence their own list.
 - `IsUsableItem` answers false for a bandage beyond the character's First Aid skill. If it does not, a bandage that is too strong could take the slot.
 
 ## Risks / Trade-offs
 
 - [The game may withhold item cooldowns in combat] → The icon omits the cooldown and stays pickable; tests cover secret answers. This cannot be confirmed without the client.
-- [A potion's tooltip may name a resource without restoring it] → The kind can be wrong for an unusual potion. The tests hold examples to extend when one turns up.
+- [An item's use text may name a resource in its first sentence without restoring it] → The kind can be wrong for an unusual item. The tests hold examples to extend when one turns up.
+- [The ID lists cover the items of this build] → A new ration, battleground item or bandage needs an entry. Text-recognized items do not.
+- [Quests under a collapsed log header are not listed by index] → A special item that only the log names is then missed. The only way to see them is to expand the player's headers, as Blizzard's quest search does, which changes their log; quest items by flag or class are found anyway.
 - [Only one elixir and one scroll show, chosen by level although their effects differ] → Accepted by the user in U8.
 - [Bags change while a picked item is being used] → The snippet reads the action before the ring hides, and contents change only on a later frame.
 - [Renaming files and labels touches many tests] → The rename lands first, on its own, with unchanged behavior.

@@ -46,6 +46,26 @@ The consumables page SHALL be a single page with one slot per kind, clockwise fr
 - **WHEN** the player carries both a healthstone and a mana gem
 - **THEN** the shared slot shows the healthstone
 
+### Requirement: Consumables filed as other items
+
+Healing and mana potions, rations, water and elixirs SHALL get their slots also where the game files them as other consumables (agent decision after review).
+
+#### Scenario: A combat healing potion
+- **WHEN** the player's only healing potion is a Combat Healing Potion
+- **THEN** the health potion slot shows it
+
+### Requirement: What a kind takes
+
+Food SHALL be only what restores health by eating, and a drink what restores mana alone. What restores both SHALL keep the slot of its own Food or Drink spell, otherwise food. Mentioning or costing health SHALL NOT count as restoring it. These are agent decisions after review.
+
+#### Scenario: Alcohol and tea
+- **WHEN** the player carries bread, a bourbon, a Thistle Tea and a tea that restores only mana
+- **THEN** the food slot shows the bread, the drink slot the mana tea, and neither the bourbon nor the Thistle Tea is offered
+
+#### Scenario: A potion that only mentions health
+- **WHEN** the player carries a Dreamless Sleep Potion and a healing potion
+- **THEN** the health potion slot shows the healing potion
+
 ### Requirement: Best consumable
 
 Each slot SHALL show the item of its kind with the highest item level among those whose required level the character meets. Items the game reports as unusable SHALL rank below the others, and food that also gives a buff SHALL rank below plain food. Between otherwise equal items, a conjured one SHALL come first. An item of too high a level SHALL NOT appear.
@@ -61,6 +81,19 @@ Each slot SHALL show the item of its kind with the highest item level among thos
 #### Scenario: Buff food
 - **WHEN** the player carries plain food and buff food
 - **THEN** the food slot shows the plain food
+
+### Requirement: Limited items and bandages
+
+Items that work only in a battleground or in certain zones SHALL rank below every item of their kind that works everywhere, so that they show only when nothing else fills the slot. Bandages of the same item level SHALL rank by their strength. Both are agent decisions after review.
+
+#### Scenario: A battleground bandage
+- **WHEN** the player carries a Heavy Mageweave Bandage and a Warsong Gulch Silk Bandage
+- **THEN** the bandage slot shows the Heavy Mageweave Bandage
+- **AND** with only the Warsong Gulch bandage, it shows that one
+
+#### Scenario: Crafted bandages
+- **WHEN** the player carries several crafted bandages of the same item level
+- **THEN** the bandage slot shows the strongest
 
 ### Requirement: Usable quest items
 
@@ -184,6 +217,11 @@ DeckCentered SHALL offer one macro click target each for the consumables, quest 
 #### Scenario: Another wheel is open
 - **WHEN** a different DeckCentered wheel is open and the player activates the consumables macro
 - **THEN** that wheel closes without a pick and the Quick wheel opens on consumables
+
+#### Scenario: The Quick wheel was hidden in combat
+- **WHEN** the Quick wheel became invisible in combat because another UI had the input, that UI has closed, and the player activates a page macro
+- **THEN** a macro for another page than the hidden one shows the wheel on its page
+- **AND** a macro for the hidden page releases the hidden wheel, so that its next activation shows it (agent decision after review: the game does not let the wheel open again in that press)
 
 ### Requirement: Macro of a missing page
 

@@ -33,3 +33,15 @@ Behavior is in [the quick-wheel spec](specs/quick-wheel/spec.md), the approach i
 ## 6. Integration
 
 - [x] 6.1 Run `powershell -NoProfile -File tools/check.ps1`, `openspec validate add-quick-wheel --strict` and `.openchamber/copy-to-forever.ps1 -WhatIf`; verify that the first two pass and that the preview lists the new files and removes only `CustomWheel.lua`
+
+## 7. Fixes after review
+
+The decisions are in the spec and design.md, marked as agent decisions after review.
+
+- [ ] 7.1 Give the food and drink slots by what an item restores; verify in `tests/quick_wheel_items.lua` with real items in English and German: alcohol, Thistle Tea and Deviate Fish get no slot, mana teas go to drink, items restoring both keep their spell's slot, Scorpid Surprise is food, and a potion or item that only mentions health does not count
+- [ ] 7.2 Recognize the potions, rations, water and elixirs of the "other" subclass and the German drinks named in the review; verify with real items in both languages
+- [ ] 7.3 Rank items that work only in a battleground or certain zones below the others, and crafted bandages by strength; verify with real items
+- [ ] 7.4 Read the items again when a tooltip they were read from arrives; verify that a late tooltip fills its slot and other tooltips cause no read
+- [ ] 7.5 Draw a Quick wheel hidden in combat again when a page macro turns its page; verify in `tests/secure_quick.lua` the first press for another page, the release for its own page, and that a taken input keeps it hidden
+- [ ] 7.6 Correct the README's sentence about a wheel without windows and close the test gaps: every healthstone and mana gem ID, the reagent bag, an ignored public `itemID` and the retry interval
+
