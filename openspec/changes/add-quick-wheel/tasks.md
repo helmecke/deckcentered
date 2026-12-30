@@ -32,4 +32,4 @@ Behavior is in [the quick-wheel spec](specs/quick-wheel/spec.md), the approach i
 
 ## 6. Integration
 
-- [ ] 6.1 Run `powershell -NoProfile -File tools/check.ps1`, `openspec validate add-quick-wheel --strict` and `.openchamber/copy-to-forever.ps1 -WhatIf`; verify that the first two pass and that the preview lists the new files and removes only `CustomWheel.lua`
+- [x] 6.1 Run `powershell -NoProfile -File tools/check.ps1`, `openspec validate add-quick-wheel --strict` and `.openchamber/copy-to-forever.ps1 -WhatIf`; verify that the first two pass and that the preview lists the new files and removes only `CustomWheel.lua`
