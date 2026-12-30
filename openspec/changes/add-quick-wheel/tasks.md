@@ -22,7 +22,7 @@ Behavior is in [the quick-wheel spec](specs/quick-wheel/spec.md), the approach i
 
 ## 4. Count and cooldown
 
-- [ ] 4.1 In `WheelRing.lua` and `SecureWheel.lua`, draw count and cooldown for bag items and refresh them on render and on the two bag events while the wheel is drawn; verify in `tests/secure_quick.lua`, in and out of combat: count with charges, a running and a finished cooldown, 0 and grey after the last use with the slot kept, a secret or failing answer omits only that detail and the item stays pickable, and neither detail is left over on a window page, a registered wheel or a party wheel
+- [x] 4.1 In `WheelRing.lua` and `SecureWheel.lua`, draw count and cooldown for bag items and refresh them on render and on the two bag events while the wheel is drawn; verify in `tests/secure_quick.lua`, in and out of combat: count with charges, a running and a finished cooldown, 0 and grey after the last use with the slot kept, a secret or failing answer omits only that detail and the item stays pickable, and neither detail is left over on a window page, a registered wheel or a party wheel
 - [ ] 4.2 Extend `tests/wheel_budget.lua` for an open item page; verify that an idle wheel reads no count or cooldown per frame, that one bag event reads each shown item once, and that a closed wheel reads none
 
 ## 5. Settings

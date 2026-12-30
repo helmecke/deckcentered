@@ -640,6 +640,80 @@ local function CreateShares(ring)
     return { show = Show, hide = Hide, highlight = Highlight, grey = Grey }
 end
 
+-- What a call answers, unless it fails or the game withholds it.
+local function Ask(call, ...)
+    local ok, first, second, third = pcall(call, ...)
+    if not ok or issecretvalue(first) or issecretvalue(second) or issecretvalue(third) then return end
+    return first, second, third
+end
+
+-- The count and cooldown of bag items over their icons, followed while drawn.
+-- Its frames are ordinary ones, so this works in combat.
+local function CreateDetails(ring, slots)
+    local frame = CreateFrame("Frame", nil, ring)
+    frame:SetAllPoints(ring)
+    frame:Hide()
+    -- The counts lie above the cooldown's shade.
+    local top = CreateFrame("Frame", nil, frame)
+    top:SetAllPoints(ring)
+    top:SetFrameLevel(frame:GetFrameLevel() + 3)
+    local cooldowns, counts, entries = {}, {}, {}
+    for index, slot in ipairs(slots) do
+        local cooldown = CreateFrame("Cooldown", nil, frame, "CooldownFrameTemplate")
+        cooldown:SetAllPoints(slot.icon)
+        -- As round as the icon.
+        cooldown:SetSwipeTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", 0, 0, 0, 0.7)
+        cooldown:SetUseCircularEdge(true)
+        cooldowns[index] = cooldown
+        counts[index] = top:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
+        counts[index]:SetPoint("BOTTOMRIGHT", slot.icon, "BOTTOMRIGHT", 4, -4)
+    end
+
+    local function Update()
+        for index, slot in ipairs(slots) do
+            local entry, cooldown = entries[index], cooldowns[index]
+            local itemID = entry and entry.itemID
+            local count, start, duration, enable
+            if itemID then
+                -- With charges, as the action bars count.
+                count = Ask(C_Item.GetItemCount, itemID, false, true)
+                start, duration, enable = Ask(C_Container.GetItemCooldown, itemID)
+                -- One that has run out keeps its slot and its action.
+                slot.icon:SetDesaturated(entry.disabled == true or count == 0)
+            end
+            counts[index]:SetText(count and tostring(count) or "")
+            if not (start and duration and start > 0 and duration > 0 and enable ~= 0
+                and pcall(cooldown.SetCooldown, cooldown, start, duration)) then
+                cooldown:Clear()
+            end
+        end
+    end
+
+    frame:SetScript("OnShow", function()
+        frame:RegisterEvent("BAG_UPDATE_DELAYED")
+        frame:RegisterEvent("BAG_UPDATE_COOLDOWN")
+    end)
+    frame:SetScript("OnHide", function()
+        frame:UnregisterEvent("BAG_UPDATE_DELAYED")
+        frame:UnregisterEvent("BAG_UPDATE_COOLDOWN")
+    end)
+    frame:SetScript("OnEvent", Update)
+
+    local function Show(shown)
+        entries = shown
+        frame:Show()
+        Update()
+    end
+    return { show = Show, hide = function() frame:Hide() end }
+end
+
+local function HasItem(entries)
+    for _, entry in pairs(entries) do
+        if entry.itemID then return true end
+    end
+    return false
+end
+
 function ns.CreateWheelRing()
     -- Keep native offsets in UIParent units when the ring scales.
     local anchor = CreateFrame("Frame", nil, UIParent)
@@ -784,6 +858,7 @@ function ns.CreateWheelRing()
 
     local shares  -- built with the first party wheel
     local sharing = false
+    local details  -- built with the first page of bag items
 
     local function Highlight(entries, pick, emptyText)
         -- A page of fixed slots may have gaps, so "#" cannot tell.
@@ -814,6 +889,7 @@ function ns.CreateWheelRing()
     local function Party(entries, spell)
         shares = shares or CreateShares(ring)
         sharing = true
+        if details then details.hide() end
         wheel:Hide()
         highlight:Hide()
         for _, slot in ipairs(slots) do
@@ -883,6 +959,12 @@ function ns.CreateWheelRing()
         pageRight:SetPoint("LEFT", dotRow, "CENTER", edge, -2)
         pageRight:SetText(following or "")
         Highlight(page.entries, nil, page.emptyText)
+        if HasItem(page.entries) then
+            details = details or CreateDetails(ring, slots)
+            details.show(page.entries)
+        elseif details then
+            details.hide()
+        end
     end
 
     -- Only a party wheel, once drawn, has shares to mark.

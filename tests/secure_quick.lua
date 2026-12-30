@@ -832,6 +832,146 @@ mock.Macro(CONSUMABLES)
 H.Closed()
 assert(#H.errors == 0, H.errors[1])
 
+-- Count and cooldown on item icons, followed while the wheel is open.
+local BREAD, BANDAGE, FLARE = 1, 21, 4
+mock.items[BANDAGE] = { name = "Bandage", spell = "firstAid", sub = 7 }
+local function Icon(id) return mock.items[id].icon or 1000 + id end
+-- The drawn count, cooldown and greyness of an item's slot.
+local function Detail(id)
+    local count, cooldown, grey
+    for _, frame in ipairs(mock.frames) do
+        if frame:IsVisible() then
+            for _, region in ipairs(frame.regions) do
+                local point = rawget(region, "point")
+                if region.shown and point and point[1] == "BOTTOMRIGHT" and type(point[2]) == "table"
+                    and rawget(point[2], "texture") == Icon(id) then count = region.text end
+                if region.shown and rawget(region, "texture") == Icon(id) then grey = region.desaturated or false end
+            end
+            local over = frame.template == "CooldownFrameTemplate" and rawget(frame, "allPoints")
+            if over and over.texture == Icon(id) and frame.shown then cooldown = rawget(frame, "cooldown") end
+        end
+    end
+    return count, cooldown, grey
+end
+local function Shows(id, count, start, grey, case)
+    local drawn, cooldown, greyed = Detail(id)
+    assert(drawn == count, case .. ": count " .. tostring(drawn))
+    assert((cooldown and cooldown[1]) == start, case .. ": cooldown " .. tostring(cooldown and cooldown[1]))
+    assert(greyed == grey, case .. ": grey " .. tostring(greyed))
+end
+-- No count, cooldown or greyed item anywhere in what is drawn.
+local function Bare(case)
+    for _, frame in ipairs(mock.frames) do
+        if frame:IsVisible() then
+            assert(not (frame.template == "CooldownFrameTemplate" and rawget(frame, "cooldown")), case .. ": cooldown")
+            for _, region in ipairs(frame.regions) do
+                local point = rawget(region, "point")
+                assert(not (region.shown and point and point[1] == "BOTTOMRIGHT" and type(point[2]) == "table"
+                    and region.text ~= ""), case .. ": count")
+                assert(not (region.shown and rawget(region, "desaturated")), case .. ": grey")
+            end
+        end
+    end
+end
+local function Change(event, combat)
+    mock.Event(event)
+    mock.Update(combat and 0.02 or 0.1)
+end
+local addon = CreateFrame("Button", "PartyCaster", UIParent, "SecureHandlerClickTemplate")
+addon:RegisterForClicks("AnyDown")
+assert(DeckCentered:RegisterWheel({ version = 1, id = "Group", title = "Group", layout = "party" }))
+SecureHandlerSetFrameRef(addon, "wheel", DeckCenteredWheel_Group)
+addon:SetAttribute("_onclick", [[ self:GetFrameRef("wheel"):RunAttribute("cast", 2061) ]])
+mock.group, mock.units.party1 = "party", true
+
+for _, combat in ipairs({ false, true }) do
+    local case = combat and "in combat" or "outside combat"
+    mock.items[BREAD].uses, mock.items[BANDAGE].uses = nil, 3
+    mock.items[BREAD].cooldown, mock.items[BANDAGE].cooldown = { 100, 60, 1 }, nil
+    Settle({ BREAD, 5 }, BANDAGE, FLARE)
+    mock.SetCombat(combat)
+    mock.Macro(CONSUMABLES)
+    -- A stack, and a bandage with charges; one cooling down, one not.
+    Shows(BREAD, "5", 100, false, case)
+    Shows(BANDAGE, "3", nil, false, case)
+    -- Both follow while the wheel is open.
+    mock.items[BREAD].cooldown, mock.items[BANDAGE].cooldown = nil, { 200, 30, 1 }
+    Change("BAG_UPDATE_COOLDOWN", combat)
+    Shows(BREAD, "5", nil, false, case .. ", finished")
+    Shows(BANDAGE, "3", 200, false, case .. ", started")
+    -- A cooldown still waiting to start is not running yet.
+    mock.items[BANDAGE].cooldown = { 200, 30, 0 }
+    Change("BAG_UPDATE_COOLDOWN", combat)
+    Shows(BANDAGE, "3", nil, false, case .. ", waiting")
+    -- The last one used: the slot stays, greyed, with the count 0.
+    mock.bag = { { BREAD, 4 }, false, FLARE }
+    Change("BAG_UPDATE_DELAYED", combat)
+    assert(ring:IsShown())
+    Shows(BREAD, "4", nil, false, case)
+    Shows(BANDAGE, "0", nil, true, case .. ", run out")
+    assert(H.Shown("Bandage") and ring:GetAttribute("w0-1-5-value") == "item:21", "the slot went")
+    mock.Macro(CONSUMABLES)
+    if combat then
+        mock.Macro(CONSUMABLES)
+        Shows(BANDAGE, "0", nil, true, "opened again in the fight")
+        mock.Macro(CONSUMABLES)
+    end
+    -- A quest item has them too.
+    mock.items[FLARE].cooldown = { 300, 10, 1 }
+    mock.Macro(QUEST)
+    Shows(FLARE, "1", 300, false, case .. ", quest item")
+    -- Nothing of it is left on a window page, a registered or a party wheel.
+    mock.Macro(ADDONS)
+    Bare(case .. ", window page")
+    Change("BAG_UPDATE_DELAYED", combat)
+    Bare(case .. ", window page after an event")
+    mock.Macro(QUEST)
+    H.Open("Other")
+    assert(H.Shown("Other entry"))
+    Bare(case .. ", registered wheel")
+    mock.Macro(QUEST)
+    mock.Click("PartyCaster", "LeftButton", true)
+    assert(ring:IsShown() and ring:GetAttribute("active") ~= 0)
+    Bare(case .. ", party wheel")
+    mock.Tap("PAD2")
+    mock.SetCombat(false)
+    mock.items[FLARE].cooldown = nil
+end
+
+-- A withheld or failing answer leaves out that detail alone, and the item can
+-- still be picked.
+local cooldownOf, countOf = C_Container.GetItemCooldown, C_Item.GetItemCount
+local function Fails() error("no answer") end
+local function Withheld() return mock.Secret(100), mock.Secret(60), mock.Secret(1) end
+mock.items[BREAD].cooldown, mock.items[BANDAGE].uses = { 100, 60, 1 }, nil
+Settle({ BREAD, 5 })
+for _, combat in ipairs({ false, true }) do
+    mock.SetCombat(combat)
+    for _, broken in ipairs({ Fails, Withheld }) do
+        for _, which in ipairs({ "cooldown", "count" }) do
+            local case = which .. (broken == Fails and " fails" or " is withheld")
+            mock.Macro(CONSUMABLES)
+            Shows(BREAD, "5", 100, false, case)
+            if which == "cooldown" then
+                C_Container.GetItemCooldown = broken
+            else
+                C_Item.GetItemCount = broken
+            end
+            Change("BAG_UPDATE_COOLDOWN", combat)
+            Shows(BREAD, which == "count" and "" or "5", which == "count" and 100 or nil, false, case)
+            local used = #mock.actions
+            PickSlot(1)
+            assert(Used(BREAD, used + 1), case .. ": not pickable")
+            C_Container.GetItemCooldown, C_Item.GetItemCount = cooldownOf, countOf
+        end
+    end
+    mock.SetCombat(false)
+end
+mock.items[BREAD].cooldown = nil
+mock.group, mock.units.party1 = nil, nil
+H.Closed()
+assert(#H.errors == 0, H.errors[1])
+
 -- The examples still open their own windows without the host.
 DeckCentered = nil
 SlashCmdList.DECKNOTES()

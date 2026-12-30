@@ -263,7 +263,16 @@ function Frame:SetPoint(...)
     self.point = { ... }
 end
 function Frame:ClearAllPoints() Blocked(self, "ClearAllPoints") end
-function Frame:SetAllPoints() Blocked(self, "SetAllPoints") end
+function Frame:SetAllPoints(other)
+    Blocked(self, "SetAllPoints")
+    self.allPoints = other
+end
+-- A cooldown frame, which takes no restricted value from addon code.
+function Frame:SetCooldown(start, duration)
+    assert(not M.secrets[start] and not M.secrets[duration], "restricted cooldown")
+    self.cooldown = { start, duration }
+end
+function Frame:Clear() self.cooldown = nil end
 function Frame:SetScale(scale)
     Blocked(self, "SetScale")
     self.scale = scale

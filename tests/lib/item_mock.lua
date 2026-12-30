@@ -36,7 +36,25 @@ return function(M)
                 isActive = false }
         end,
     }
+    -- How often each item's count and cooldown were asked for.
+    M.counted, M.cooled = {}, {}
+    C_Container.GetItemCooldown = function(id)
+        M.cooled[id] = (M.cooled[id] or 0) + 1
+        local item = M.items[id]
+        if item and item.cooldown then return unpack(item.cooldown) end
+        return 0, 0, 1
+    end
     C_Item = {
+        GetItemCount = function(id, bank, uses)
+            assert(bank == false and uses == true, "charges not counted")
+            M.counted[id] = (M.counted[id] or 0) + 1
+            local count = 0
+            for slot = 1, 40 do
+                local held, stack = Slot(slot)
+                if held == id then count = count + stack * (M.items[id].uses or 1) end
+            end
+            return count
+        end,
         GetItemInfo = function(id)
             local item = Item(id)
             if not item then return end

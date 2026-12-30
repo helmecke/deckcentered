@@ -73,6 +73,10 @@ fight the pages stay as they were; loot shows once the fight ends. Picking an
 item uses it under the game's own rules, so the game refuses food and drink in
 a fight as usual.
 
+Each item shows how many you carry, counting charges, and any running cooldown,
+and both stay current while the wheel is open. An item that runs out keeps its
+slot, greyed with the count 0, until the wheel reads your bags again.
+
 #### In combat
 
 The Quick wheel, and wheels that addons register for combat, stay open when a fight
