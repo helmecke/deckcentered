@@ -113,7 +113,7 @@ Items that work only in a battleground or in certain zones SHALL rank below ever
 
 ### Requirement: Usable quest items
 
-The quest item pages SHALL show, by name, each quest item in the bags that has a use, and each carried item that a quest in the log offers for use, also a watched quest under a collapsed header where the game answers for it. Items that only start a quest or are only handed in SHALL NOT appear. More than eight items SHALL continue on further quest item pages. An item shown here SHALL NOT also appear among the consumables.
+The quest item pages SHALL show, by name, each quest item in the bags that has a use, and each carried item that a quest in the log offers for use, unless it can be equipped, also a watched quest under a collapsed header where the game answers for it. Items that only start a quest or are only handed in SHALL NOT appear. More than eight items SHALL continue on further quest item pages. An item shown here SHALL NOT also appear among the consumables.
 
 #### Scenario: Mixed quest items
 - **WHEN** the bags hold a quest item with a use, one that is only handed in and one that only starts a quest
@@ -125,7 +125,7 @@ The quest item pages SHALL show, by name, each quest item in the bags that has a
 
 ### Requirement: Equipment page
 
-An equipment page, in German "Ausrüstung", SHALL hold every worn item that has a use, and SHALL exist only while there is one. The upper trinket SHALL take the first slot and the lower the second, each left empty without a use. Other worn items SHALL follow from the third slot in the order of their inventory slots. A worn item SHALL NOT also be among the consumables or quest items, and a trinket in the bags SHALL appear nowhere. These are user decisions.
+An equipment page, in German "Ausrüstung", SHALL hold every worn item that has a use, and SHALL exist only while there is one. The upper trinket SHALL take the first slot and the lower the second, each left empty without a use. Other worn items SHALL follow from the third slot in the order of their inventory slots. These are user decisions. An item that can be equipped SHALL NOT be among the consumables or quest items, also one a quest offers for use (lead decision).
 
 #### Scenario: One usable trinket
 - **WHEN** the lower trinket and the worn belt have a use and the upper trinket has none
@@ -135,8 +135,8 @@ An equipment page, in German "Ausrüstung", SHALL hold every worn item that has 
 - **WHEN** no worn item has a use
 - **THEN** the wheel has no equipment page
 
-#### Scenario: A trinket in the bags
-- **WHEN** an unworn trinket with a use is in the bags, also one that a quest offers for use
+#### Scenario: Equippable items in the bags
+- **WHEN** an unworn trinket and an unworn quest weapon, each with a use, are in the bags, also ones a quest offers for use
 - **THEN** no page of the wheel shows it
 
 #### Scenario: More than eight

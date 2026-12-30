@@ -123,7 +123,7 @@ The prompts are plain frames and textures with these values, not `InputIconTextu
 - Because the pick goes by slot, the drawing reads each worn entry's slot live, on `PLAYER_EQUIPMENT_CHANGED` and cooldown events: icon, name, grey state and cooldown (`GetInventoryItemCooldown`, as the paper doll calls it; a secret or missing answer shows no cooldown).
 - A use is what `C_Item.GetItemSpell` names, as for bag items. A worn item without a name yet waits for `ITEM_DATA_LOAD_RESULT`.
 - The other slots follow in ascending order (1 to 12, then 15 to 19). The page holds eight; what is beyond them is left out.
-- The bag pages skip trinkets and whatever is worn. Other equippable quest items stay, as before.
+- The bag pages skip every item that can be equipped, also one the quest log names, so that no pick anywhere on the Quick wheel equips (lead decision). They ask `C_Item.IsEquippableItem`, the question `SECURE_ACTIONS.item` asks before it equips. `equipLoc` was not used: the client marks an item that cannot be equipped `INVTYPE_NON_EQUIP_IGNORE` or leaves it empty.
 
 ## Risks / Trade-offs
 
