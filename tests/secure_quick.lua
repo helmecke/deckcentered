@@ -1,4 +1,4 @@
--- Custom on the secure path: its button and binding, registered windows,
+-- The Quick wheel on the secure path: its buttons and binding, registered windows,
 -- disabled windows and combat.
 local H = assert(loadfile("tests/lib/secure_host.lua"))()
 local mock, ns = H.mock, H.ns
@@ -20,7 +20,7 @@ H.Load()
 local ring = H.ring
 
 local function Stick(x, y) mock.stick = { x = x, y = y } end
-local function Launch() mock.Macro("DeckCenteredCustomWheelLauncher") end
+local function Launch() mock.Macro("DeckCenteredQuickWheel") end
 local function Aim(x, y)
     Stick(x, y)
     mock.Press(y > 0 and "PADRSTICKUP" or "PADRSTICKRIGHT")
@@ -50,15 +50,36 @@ assert(xml:find('name="' .. BINDING .. '"', 1, true) and not xml:find('default',
 assert(not xml:find("SetBinding", 1, true))
 assert(assert(loadstring(assert(xml:match("<Binding%s+[^>]*>(.-)</Binding>")))))
 assert(BINDING_NAME_DECKCENTERED_CUSTOM_WHEEL == ns.labels.wheelBinding)
-local launcher = assert(DeckCenteredCustomWheelLauncher)
-assert(launcher.protected, "the existing button name is now a secure button")
+local LAUNCHERS = { "DeckCenteredQuickWheel", "DeckCenteredCustomWheelLauncher" }
+for _, name in ipairs(LAUNCHERS) do assert(_G[name].protected, "not a secure button: " .. name) end
+
+-- Nothing the player reads calls the wheel by its old name.
+local function Labels(locale)
+    local getLocale, loaded = GetLocale, {}
+    GetLocale = function() return locale end
+    assert(loadfile("DeckCentered/Locales.lua"))("DeckCentered", loaded)
+    GetLocale = getLocale
+    return loaded.labels
+end
+local function Forbidden(value)
+    if type(value) == "table" then
+        for _, inner in pairs(value) do Forbidden(inner) end
+        return
+    end
+    for _, word in ipairs({ "Custom", "Benutzerrad", "Benutzerdefiniert" }) do
+        assert(not value:find(word, 1, true), "old name in a label: " .. value)
+    end
+end
+Forbidden(Labels("enUS"))
+Forbidden(Labels("deDE"))
+assert(Labels("enUS").wheelQuick == "Quick wheel" and Labels("deDE").wheelQuick == "Schnellrad")
 
 assert(not DeckCentered:RegisterWindow({ version = 1, id = "bad id", title = "Invalid", icon = 1, open = print }))
 assert(not DeckCentered:RegisterWindow({ version = 1, id = "bad", title = "Invalid", open = print }))
 assert(not DeckCentered:RegisterWindow({ version = 1, id = "bad", title = "Invalid", icon = 1, open = print,
     disabled = 1 }))
 
--- With no windows Custom opens empty, takes no shoulders and picks nothing.
+-- With no windows the Quick wheel opens empty, takes no shoulders and picks nothing.
 Launch()
 assert(ring:IsShown() and H.Shown(ns.labels.wheelNoWindows))
 -- The message sits in the middle of the ring.
@@ -81,13 +102,13 @@ local function Top()
             local atlas, text = rawget(region, "atlas"), region.text
             if frame:IsVisible() and region.shown and (atlas == "gamepad-radial-menu-toptext"
                 or atlas and atlas:match("^gamepad%-radialgamemenu%-cursorbg")
-                or text == "LB" or text == "RB" or text == ns.labels.wheelCustom
+                or text == "LB" or text == "RB" or text == ns.labels.wheelQuick
                 or text:find(ns.labels.wheelAddonWindows, 1, true) == 1) then found = found + 1 end
         end
     end
     return found
 end
-assert(Top() == 0, "a top block on an empty Custom")
+assert(Top() == 0, "a top block on an empty Quick wheel")
 assert(not mock.Override("PADLSHOULDER") and not mock.Override("PADRSHOULDER"))
 Aim(0, 1)
 LetGo()
@@ -96,14 +117,45 @@ Launch()
 H.Closed()
 assert(mock.cvars[AXIS] == "0")
 
+-- Both launchers and an assigned key open the wheel and close it again.
+-- Closed: only the assigned key's route is left.
+local function Shut()
+    assert(not ring:IsShown() and not H.Drawn() and #mock.overrides == 1, "wheel still open")
+end
+for _, combat in ipairs({ false, true }) do
+    mock.saved.F7 = BINDING
+    mock.Event("UPDATE_BINDINGS")
+    mock.SetCombat(combat)
+    for _, name in ipairs(LAUNCHERS) do
+        mock.Macro(name)
+        assert(ring:IsShown() and H.Shown(ns.labels.wheelNoWindows), name .. " did not open")
+        mock.Macro(name)
+        Shut()
+    end
+    mock.Tap("F7")
+    assert(ring:IsShown(), "the key did not open")
+    mock.Tap("F7")
+    Shut()
+    -- Either launcher closes what the other or the key opened.
+    mock.Macro(LAUNCHERS[2])
+    mock.Macro(LAUNCHERS[1])
+    Shut()
+    mock.Tap("F7")
+    mock.Macro(LAUNCHERS[2])
+    Shut()
+    mock.SetCombat(false)
+    mock.saved.F7 = nil
+    mock.Event("UPDATE_BINDINGS")
+end
+
 -- A crossbar slot: /click sends one up click when the action runs, on the
 -- physical press. Other clicks do nothing.
-mock.Click("DeckCenteredCustomWheelLauncher", "LeftButton", false)
-mock.Click("DeckCenteredCustomWheelLauncher", "Macro", true)
+mock.Click("DeckCenteredQuickWheel", "LeftButton", false)
+mock.Click("DeckCenteredQuickWheel", "Macro", true)
 H.Closed()
 Launch()
 assert(ring:IsShown())
-mock.Click("DeckCenteredCustomWheelLauncher", "Macro", true)
+mock.Click("DeckCenteredQuickWheel", "Macro", true)
 assert(ring:IsShown())
 Launch()
 H.Closed()
@@ -111,7 +163,7 @@ H.Closed()
 -- The binding starts unbound. An assigned key is routed to the secure button,
 -- again after every change, without saving a binding.
 assert(#mock.overrides == 0)
-local route = "CLICK DeckCenteredCustomWheelLauncher:LeftButton"
+local route = "CLICK DeckCenteredQuickWheel:LeftButton"
 local function Bind(key)
     for old in pairs(mock.saved) do mock.saved[old] = nil end
     if key then mock.saved[key] = BINDING end
@@ -265,7 +317,7 @@ mock.Engine(DeckStatusExampleWindow.Hide, DeckStatusExampleWindow)
 H.Closed()
 mock.SetCombat(false)
 
--- A fight starting with Custom open keeps the aim; letting go opens it once.
+-- A fight starting with the Quick wheel open keeps the aim; letting go opens it once.
 local function NotesAimed()
     Launch()
     Aim(0.7, 0.7)
@@ -312,7 +364,7 @@ H.Closed()
 Launch()
 assert(DeckCentered:SetWindowDisabled("Alpha", true))
 H.Closed()
-assert(Titles() == "nil activate activate", "an open Custom closes to take the change")
+assert(Titles() == "nil activate activate", "an open Quick wheel closes to take the change")
 
 -- ...and after the fight otherwise, also for windows registered during it.
 mock.SetCombat(true)
@@ -411,7 +463,7 @@ Bind("PADRSHOULDER")
 mock.Tap("PADRSHOULDER")
 assert(ring:IsShown() and ring:GetAttribute("page") == 1)
 -- The launcher holds the right shoulder, so only its left prompt shows.
-assert(Top() == 6 and H.Shown(ns.labels.wheelCustom) and not H.Shown("RB"), "no top block: " .. Top())
+assert(Top() == 6 and H.Shown(ns.labels.wheelQuick) and not H.Shown("RB"), "no top block: " .. Top())
 assert(mock.Override("PADRSHOULDER") == route and mock.Override("PADLSHOULDER") ~= nil)
 mock.Tap("PADLSHOULDER")
 assert(ring:GetAttribute("page") == 2)
@@ -425,4 +477,4 @@ SlashCmdList.DECKNOTES()
 SlashCmdList.DECKSTATUS()
 assert(DeckNotesExampleWindow:IsShown() and DeckStatusExampleWindow:IsShown())
 assert(#H.errors == 0)
-host("secure custom: ok")
+host("secure quick: ok")

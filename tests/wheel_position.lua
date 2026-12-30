@@ -60,7 +60,7 @@ assert(DeckCentered:RegisterWheel(H.Spec("Combat", entries)))
 
 local openers = {
     OpenWheel = function() assert(DeckCentered:OpenWheel(data)) end,
-    Custom = function() mock.Macro("DeckCenteredCustomWheelLauncher") end,
+    Quick = function() mock.Macro("DeckCenteredQuickWheel") end,
     Registered = function() H.Open("Combat") end,
 }
 local function Close()
@@ -74,7 +74,7 @@ local function At(opener, x, y)
     Close()
 end
 
-for _, opener in ipairs({ "OpenWheel", "Custom", "Registered" }) do
+for _, opener in ipairs({ "OpenWheel", "Quick", "Registered" }) do
     -- Without Blizzard's wheel, its texture or its coordinates: the default.
     GamepadRadial = nil
     At(opener, 312, 10)
@@ -108,7 +108,7 @@ end
 Move(0, 10)
 mock.SetCombat(true)
 assert(not DeckCentered:OpenWheel(data))
-for _, opener in ipairs({ "Custom", "Registered" }) do
+for _, opener in ipairs({ "Quick", "Registered" }) do
     Move(0, 10)
     At(opener, 0, 10)
     Move(-500, 200)
@@ -116,7 +116,7 @@ for _, opener in ipairs({ "Custom", "Registered" }) do
 end
 -- Switching wheels in combat fits again.
 Move(312, 10)
-openers.Custom()
+openers.Quick()
 Placed(312, 10)
 Move(-40, 0)
 openers.Registered()

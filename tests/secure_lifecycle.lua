@@ -779,17 +779,17 @@ end
 local windows = 0
 assert(DeckCentered:RegisterWindow({ version = 1, id = "Window", title = "Window", icon = 1,
     open = function() windows = windows + 1 end }))
-local function OpenCustom() mock.Macro("DeckCenteredCustomWheelLauncher") end
+local function OpenQuick() mock.Macro("DeckCenteredQuickWheel") end
 local function Drawing()
     local which = {}
     if H.Shown("Plain") then which[#which + 1] = "ordinary" end
     if H.Shown("Slot 1") then which[#which + 1] = "A" end
     if H.Shown("Only B") then which[#which + 1] = "B" end
-    if H.Shown("Window") then which[#which + 1] = "custom" end
+    if H.Shown("Window") then which[#which + 1] = "quick" end
     return table.concat(which, " ")
 end
 local open = { ordinary = OpenOrdinary, A = function() H.Open("A") end,
-    B = function() H.Open("B") end, custom = OpenCustom }
+    B = function() H.Open("B") end, quick = OpenQuick }
 -- Aim at the top entry the way each kind of wheel reads it.
 local function Aimed(first)
     if first ~= "ordinary" then
@@ -844,7 +844,7 @@ for _, combat in ipairs({ false, true }) do
     end
     mock.pad = false
     H.Open("B")
-    OpenCustom()
+    OpenQuick()
     mock.pad = true
     assert(Drawing() == "A", Drawing())
     Press()
@@ -853,7 +853,7 @@ for _, combat in ipairs({ false, true }) do
     H.Closed()
 end
 mock.SetCombat(false)
-for _, first in ipairs({ "ordinary", "custom" }) do
+for _, first in ipairs({ "ordinary", "quick" }) do
     open[first]()
     mock.pad = false
     H.Open("A")

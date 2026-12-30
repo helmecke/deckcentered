@@ -1,10 +1,15 @@
 local _, ns = ...
 local windows = {}
 
--- The crossbar macro and the key binding both click this secure button.
-local LAUNCHER, BINDING = "DeckCenteredCustomWheelLauncher", "DECKCENTERED_CUSTOM_WHEEL"
+-- The crossbar macro and the key binding click this secure button.
+local LAUNCHER = "DeckCenteredQuickWheel"
+-- The wheel's name before it was the Quick wheel. It stays a second launcher so
+-- that the macros players made with it keep working.
+local OLD_LAUNCHER = "DeckCenteredCustomWheelLauncher"
+-- The binding keeps the old name: renaming it would drop the player's key.
+local BINDING = "DECKCENTERED_CUSTOM_WHEEL"
 
--- Custom's contents follow the registry; in combat they wait for its end.
+-- The wheel's contents follow the registry; in combat they wait for its end.
 local function Publish()
     local entries = {}
     for _, window in pairs(windows) do
@@ -16,10 +21,10 @@ local function Publish()
         return a.id < b.id
     end)
     local labels = ns.labels
-    ns.SetCustomWheel({
-        version = 1, title = labels.wheelCustom, emptyText = labels.wheelNoWindows,
+    ns.SetQuickWheel({
+        version = 1, title = labels.wheelQuick, emptyText = labels.wheelNoWindows,
         groups = { { title = labels.wheelAddonWindows, entries = entries } },
-    }, LAUNCHER, BINDING)
+    }, LAUNCHER, BINDING, { OLD_LAUNCHER })
 end
 
 function DeckCentered:RegisterWindow(spec)
@@ -60,13 +65,15 @@ end
 
 -- The snippet refuses a launch without a controller silently; say why. Combat
 -- and another UI's input stay quiet.
-_G[LAUNCHER]:SetScript("PostClick", function(_, button, down)
+local function Explain(_, button, down)
     -- The same clicks the launcher acts on.
     if (button == "Macro") == down then return end
     if not ns.WheelBlocked() and not HasRightStick() and DEFAULT_CHAT_FRAME then
         DEFAULT_CHAT_FRAME:AddMessage(ns.labels.wheelNoController)
     end
-end)
+end
+_G[LAUNCHER]:SetScript("PostClick", Explain)
+_G[OLD_LAUNCHER]:SetScript("PostClick", Explain)
 
 -- A binding's own script cannot open a wheel in combat, so the keys the player
 -- assigned click the secure button instead. No binding is saved.

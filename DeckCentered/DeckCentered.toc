@@ -15,7 +15,7 @@ WheelInput.xml
 WheelRing.lua
 Wheel.lua
 SecureWheel.lua
-CustomWheel.lua
+QuickWheel.lua
 SettingsPages.lua
 SettingsPages.xml
 DeckCentered.lua

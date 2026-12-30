@@ -433,7 +433,7 @@ assert(#errors == 1 and errors[1]:find("Example callback failure"))
 assert(DeckCentered:OpenWheel(data))
 ns.CancelWheel()
 
--- The Custom binding's keys keep priority when assigned to a wheel button.
+-- The Quick wheel binding's keys keep priority when assigned to a wheel button.
 firstKey = GAMEPAD_SHOULDER_RIGHT
 assert(DeckCentered:OpenWheel(data))
 assert(not bindings[firstKey] and bindings[GAMEPAD_SHOULDER_LEFT])

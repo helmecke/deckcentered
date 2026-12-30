@@ -814,27 +814,30 @@ local function Write(wheel)
     ring:SetAttribute(prefix .. "-party", wheel.data.party)
 end
 
-local function MakeLauncher(wheel)
-    local button = SecureButton(wheel.name, LAUNCH, "AnyDown", "AnyUp")
+local function MakeLauncher(wheel, name)
+    local button = SecureButton(name, LAUNCH, "AnyDown", "AnyUp")
     button:SetAttribute("wheel", wheel.number)
     button:SetAttribute("command", wheel.command)
     button:SetAttribute("open", OPEN)
     button:SetAttribute("close", CLOSE)
     button:SetAttribute("cast", CAST)
-    wheel.launcher = button
+    return button
 end
 
 local function Flush()
     if InCombatLockdown() then return end
     RefreshPad()
-    -- Number 0 is Custom.
+    -- Number 0 is the Quick wheel.
     for number = 0, #order do
         local wheel = order[number]
         if wheel and wheel.pending then
             if ring:IsShown() and ring:GetAttribute("active") == number then ring:Hide() end
             wheel.data, wheel.pending = wheel.pending, nil
             if not visual then CreateVisual() end
-            if not wheel.launcher then MakeLauncher(wheel) end
+            if not wheel.launcher then
+                wheel.launcher = MakeLauncher(wheel, wheel.name)
+                for _, name in ipairs(wheel.aliases or {}) do MakeLauncher(wheel, name) end
+            end
             Write(wheel)
         end
     end
@@ -875,10 +878,10 @@ local function Submit(spec, new)
     return true
 end
 
--- Custom is a combat-safe wheel outside the addons' IDs that keeps its own
--- button name and key binding.
-function ns.SetCustomWheel(spec, name, command)
-    order[0] = order[0] or { number = 0, name = name, command = command }
+-- The Quick wheel is a combat-safe wheel outside the addons' IDs that keeps its
+-- own button names and key binding.
+function ns.SetQuickWheel(spec, name, command, aliases)
+    order[0] = order[0] or { number = 0, name = name, command = command, aliases = aliases }
     order[0].pending = ns.BuildWheelPages(spec, { activate = true })
     Flush()
 end

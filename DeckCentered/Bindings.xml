@@ -1,5 +1,6 @@
 <Bindings>
     <Binding name="DECKCENTERED_CUSTOM_WHEEL" category="ADDONS">
-        -- CustomWheel.lua routes the assigned keys to the secure launcher.
+        -- QuickWheel.lua routes the assigned keys to the secure launcher.
+        -- The name is the old one: renaming it would drop the player's key.
     </Binding>
 </Bindings>

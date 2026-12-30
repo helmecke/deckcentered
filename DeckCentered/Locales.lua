@@ -19,14 +19,14 @@ ns.labels = {
     offsetX = de and "Horizontaler Versatz" or "Horizontal offset",
     offsetY = de and "Vertikaler Versatz" or "Vertical offset",
     resetPlacement = de and "Position zurücksetzen" or "Reset placement",
-    wheelCustom = de and "Benutzerdefiniert" or "Custom",
-    wheelBinding = de and "DeckCentered: Benutzerrad öffnen" or "DeckCentered: Open Custom wheel",
+    wheelQuick = de and "Schnellrad" or "Quick wheel",
+    wheelBinding = de and "DeckCentered: Schnellrad öffnen" or "DeckCentered: Open Quick wheel",
     wheelAddonWindows = de and "Addon-Fenster" or "Addon windows",
     wheelEmpty = de and "Keine Einträge" or "No entries",
     wheelDead = de and "Tot" or "Dead",
     wheelNoWindows = de and "Keine Addon-Fenster registriert" or "No addon windows are registered",
-    wheelNoController = de and "DeckCentered: Das Benutzerrad benötigt einen Controller mit rechtem Stick."
-        or "DeckCentered: The Custom wheel needs a controller with a right stick.",
+    wheelNoController = de and "DeckCentered: Das Schnellrad benötigt einen Controller mit rechtem Stick."
+        or "DeckCentered: The Quick wheel needs a controller with a right stick.",
     anchors = {
         TOPLEFT = de and "Oben links" or "Top left",
         TOP = de and "Oben mittig" or "Top center",
