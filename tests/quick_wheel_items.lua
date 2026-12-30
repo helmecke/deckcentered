@@ -516,15 +516,26 @@ end
 Withheld(C_Item, "GetItemNameByID", function() return Secret() end, none)
 Withheld(C_Item, "GetItemSpell", function() return Secret() end, none)
 
--- The bag pages hold no trinket and nothing that is worn: picking it there
--- would equip it, and what is worn has its own page.
+-- The bag pages hold nothing that can be equipped, also not what the log
+-- names: picking it there would equip it.
 M.items[630] = { name = "Bag Trinket", spell = "Use", class = 12, equip = "INVTYPE_TRINKET" }
-M.items[631] = { name = "Quest Trinket", spell = "Use", equip = "INVTYPE_TRINKET" }
-M.items[632] = { name = "Worn Twin", spell = "Use", class = 12, equip = "INVTYPE_WAIST" }
-M.items[633] = { name = "Bag Belt", spell = "Use", class = 12, equip = "INVTYPE_WAIST" }
-M.worn, M.log, M.bag = { [6] = 632 }, { 631 }, { 630, 631, 632, 633 }
+M.items[631] = { name = "Quest Sword", spell = "Use", class = 12, equip = "INVTYPE_WEAPON" }
+M.items[632] = { name = "Logged Belt", spell = "Use", equip = "INVTYPE_WAIST" }
+M.items[633] = { name = "Worn Twin", spell = "Use", class = 12, equip = "INVTYPE_WAIST" }
+M.items[634] = { name = "Worn Elixir", spell = "Use", sub = 2, equip = "INVTYPE_TRINKET" }
+-- What cannot be equipped stays, however the client says so.
+M.items[635] = { name = "Letter", spell = "Use", class = 12 }
+M.items[636] = { name = "Totem", spell = "Use", class = 12, equip = "INVTYPE_NON_EQUIP_IGNORE" }
+M.items[637] = { name = "Named Stick", spell = "Use" }
+M.items[638] = { name = "Brew", spell = "Use", sub = 2 }
+M.worn, M.log, M.bag = { [6] = 633 }, { 632, 637 }, { 630, 631, 632, 633, 634, 635, 636, 637, 638 }
 local consumables, quests = ns.ReadBagItems()
-assert(not next(consumables) and #quests == 1 and quests[1].title == "Bag Belt")
+assert(Titles(quests) == "Letter, Named Stick, Totem", Titles(quests))
+assert(consumables[ELIXIR].item == 638)
+M.items[638] = nil
+assert(not next((ns.ReadBagItems())))
+-- Once worn, it is on the equipment page.
+assert(Places(Gear({ [16] = 631 })) == "- - 16 - - - - - -")
 M.worn, M.log = {}, {}
 
 print("quick wheel items: ok")

@@ -82,7 +82,7 @@ return function(M)
             local item = Item(id)
             if not item then return end
             return item.name, "|Hitem:" .. id .. "|h", 1, item.level or 1, item.minLevel or 0, "type", "subtype", 20,
-                item.equip or "", item.icon or 1000 + id, 1, item.class or 0, item.sub or 0
+                item.equip or "INVTYPE_NON_EQUIP_IGNORE", item.icon or 1000 + id, 1, item.class or 0, item.sub or 0
         end,
         GetItemSpell = function(id)
             local item = Item(id)
@@ -99,11 +99,9 @@ return function(M)
             local item = Item(id)
             if item then return item.name end
         end,
-        IsEquippedItem = function(id)
-            for _, held in pairs(M.worn) do
-                if held == id then return true end
-            end
-            return false
+        IsEquippableItem = function(id)
+            local equip = M.items[id] and M.items[id].equip
+            return equip ~= nil and equip ~= "INVTYPE_NON_EQUIP_IGNORE"
         end,
         RequestLoadItemDataByID = function(id) M.requested[id] = (M.requested[id] or 0) + 1 end,
     }

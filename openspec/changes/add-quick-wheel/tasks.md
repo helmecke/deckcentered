@@ -62,4 +62,4 @@ The decisions are in the spec and design.md, marked as agent decisions after rev
 - [x] 9.2 Pick by inventory slot, with its macro, switch, chat reasons and refresh on gear changes; verify picks in and out of combat, two identical trinkets and each reason
 - [x] 9.3 Draw what each slot holds now, with its cooldown; verify a swap during combat, an emptied slot and restricted cooldowns
 - [x] 9.4 Bring README in step
-
+- [x] 9.5 Keep every equippable item off the bag pages; verify with quest items and consumables that can and cannot be equipped, also ones the log names

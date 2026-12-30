@@ -80,8 +80,8 @@ second; a trinket without a use leaves its direction empty. Other worn items
 with a use follow. Picking one uses what is in that inventory slot and never
 equips anything, also after you swapped weapons in a fight: the wheel draws what
 the slot holds then, greyed if that has no use. Worn items show their cooldown.
-They are not listed on the other item pages, and a trinket in your bags shows
-nowhere.
+Gear you are not wearing shows nowhere on the wheel, even for a quest, so that a
+pick never equips it; put it on and it is here.
 
 **Addon windows** follows, once an addon has registered one. Windows appear
 automatically when their addons opt in, and a greyed entry is disabled by its

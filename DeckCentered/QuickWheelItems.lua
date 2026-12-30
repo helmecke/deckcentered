@@ -264,15 +264,15 @@ function ns.ReadBagItems()
             local info = C_Container.GetContainerItemInfo(bag, slot)
             local itemID = info and Plain(info.itemID)
             if itemID and not seen[itemID] then
-                local name, _, _, level, minLevel, _, _, _, equipLoc, icon, _, classID, subclassID =
+                local name, _, _, level, minLevel, _, _, _, _, icon, _, classID, subclassID =
                     C_Item.GetItemInfo(itemID)
                 name, icon = Plain(name), Plain(icon) or Plain(info.iconFileID)
                 if not name then
                     waiting[itemID] = true
                     C_Item.RequestLoadItemDataByID(itemID)
-                -- A trinket is used only when worn, and what is worn has
-                -- its own page: a pick here would equip it.
-                elseif Plain(equipLoc) == "INVTYPE_TRINKET" or Plain(C_Item.IsEquippedItem(itemID)) then
+                -- A pick here would equip it, as the secure item action
+                -- asks the same; what is worn has its own page.
+                elseif Plain(C_Item.IsEquippableItem(itemID)) then
                     seen[itemID] = true
                 else
                     seen[itemID] = true
