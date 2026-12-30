@@ -89,6 +89,33 @@ local function Start()
     end)
 end
 
+local function RegisterSettings()
+    local de = GetLocale() == "deDE"
+    DeckCentered:RegisterSettings({
+        version = 1,
+        id = "DeckMinimap",
+        name = "DeckCentered: Minimap",
+        settings = {
+            {
+                id = "enabled",
+                type = "toggle",
+                category = "display",
+                label = de and "Erfahrungsring um die Minikarte anzeigen" or "Show experience ring around the minimap",
+                tooltip = de and "Zeigt deine Erfahrung als schmalen Ring um die Minikarte und blendet dafür die "
+                    .. "Erfahrungsleiste des Spiels aus. Ausgeschaltet erscheint die Leiste wieder."
+                    or "Shows your experience as a thin ring around the minimap, in place of the game's "
+                    .. "experience bar. Switched off, the bar is back.",
+                default = true,
+                get = function() return DeckMinimapDB.enabled end,
+                set = function(enabled)
+                    DeckMinimapDB.enabled = enabled
+                    Update("snap")
+                end,
+            },
+        },
+    })
+end
+
 local loader = CreateFrame("Frame")
 loader:RegisterEvent("ADDON_LOADED")
 loader:SetScript("OnEvent", function(_, _, addonName)
@@ -97,4 +124,5 @@ loader:SetScript("OnEvent", function(_, _, addonName)
     DeckMinimapDB = type(DeckMinimapDB) == "table" and DeckMinimapDB or {}
     DeckMinimapDB.enabled = DeckMinimapDB.enabled ~= false
     Start()
+    RegisterSettings()
 end)

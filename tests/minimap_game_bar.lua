@@ -7,12 +7,6 @@ local function World(options, saved, setup)
     return M
 end
 
--- What the settings switch does.
-local function Switch(M, on)
-    DeckMinimapDB.enabled = on
-    M.Fire("ENABLE_XP_GAIN")
-end
-
 local function Dividers(container)
     local list = {}
     for divider in container.HorizontalDividersPool:EnumerateActive() do list[#list + 1] = divider end
@@ -99,7 +93,7 @@ local function Custom(m)
 end
 M = World(nil, nil, Custom)
 Hidden(M.containers[1])
-Switch(M, false)
+M.Switch().set(false)
 local bar = M.containers[1].bars[4]
 assert(bar.alpha == 0.4 and not bar.click and bar.motion)
 assert(bar.ExhaustionTick.click and not bar.ExhaustionTick.motion)
@@ -116,7 +110,7 @@ local function Cycle(off, on)
     Hidden(W.containers[1])
     Hidden(W.containers[2])
 end
-Cycle(function(m) Switch(m, false) end, function(m) Switch(m, true) end)
+Cycle(function(m) m.Switch().set(false) end, function(m) m.Switch().set(true) end)
 Cycle(function(m) m.holder:Hide() assert(m.BarSeen(4)) end, function(m) m.holder:Show() end)
 Cycle(function(m) m.EditMode(true) assert(m.BarSeen(4) and m.Ring().frame:IsVisible()) end,
     function(m) m.EditMode(false) end)
@@ -154,11 +148,11 @@ end
 M = World(nil, nil, Protected)
 Hidden(M.containers[1])
 M.Combat(true)
-Switch(M, false)
+M.Switch().set(false)
 bar = M.containers[1].bars[4]
 assert(bar.alpha == 1 and not bar.click and not bar.motion, "alpha at once, input later")
-Switch(M, true)
-Switch(M, false)
+M.Switch().set(true)
+M.Switch().set(false)
 local changes = M.mouseChanges
 M.Combat(false)
 Restored(M)
@@ -168,22 +162,22 @@ M.Fire("PLAYER_REGEN_ENABLED")
 assert(M.mouseChanges - changes == 8)
 -- Back and forth within one fight writes nothing.
 M.Combat(true)
-Switch(M, true)
+M.Switch().set(true)
 assert(M.containers[1].bars[4].click, "waits")
-Switch(M, false)
+M.Switch().set(false)
 changes = M.mouseChanges
 M.Combat(false)
 assert(M.mouseChanges == changes)
 M.Combat(true)
-Switch(M, true)
+M.Switch().set(true)
 M.Combat(false)
 Hidden(M.containers[1])
 -- A bar that is not protected changes at once, also in combat.
 M = World()
 M.Combat(true)
-Switch(M, false)
+M.Switch().set(false)
 Restored(M)
-Switch(M, true)
+M.Switch().set(true)
 Hidden(M.containers[1])
 
 -- With a part missing, the ring shows and the game's bar is left alone.

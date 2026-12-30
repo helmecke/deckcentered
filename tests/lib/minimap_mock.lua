@@ -251,6 +251,7 @@ function M.Load(with, saved)
         end
     end
     InCombatLockdown = function() return M.combat end
+    geterrorhandler = function() return function(message) M.errors[#M.errors + 1] = message end end
     GetLocale = function() return options.locale or "enUS" end
     Enum = { StatusBarRenderMode = { Linear = 0, Radial = 1 } }
     UnitXP = function() return M.xp end

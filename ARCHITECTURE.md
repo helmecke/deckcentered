@@ -17,6 +17,7 @@ modules in `DeckCentered_<Module>/`, titled "DeckCentered: <Module>" and
 grouped under DeckCentered in the AddOns list. Modules require the core, so they
 need no code for its absence, and may use what it offers our own addons, such as
 `DeckCentered.ScreenPlacement`. [Tooltip](DeckCentered_Tooltip/README.md),
+[Minimap](DeckCentered_Minimap/README.md),
 [Party](DeckCentered_Party/README.md) and
 [Party Frames](DeckCentered_PartyFrames/README.md) are the current modules. The addons in
 `examples/` demonstrate the contracts for other authors and work without the
@@ -163,6 +164,40 @@ does: a class icon for another human player while
 `ReplaceOtherPlayerPortraits` is on, under Blizzard's circle mask.
 `CVAR_UPDATE` for it, `PORTRAITS_UPDATED`, `PARTY_LEADER_CHANGED` and
 `PLAYER_ROLES_ASSIGNED` refresh every frame at once, also in combat.
+
+## Minimap experience ring
+
+[DeckCentered_Minimap](DeckCentered_Minimap/DeckCentered_Minimap.lua) reads
+experience and decides what to show. The game's own
+`GameRulesUtil.CanShowExperienceBar()` says whether there is experience to earn,
+so ring and bar agree; a zero maximum, a secret value or experience banked at a
+trial limit shows no ring either.
+[Ring](DeckCentered_Minimap/Ring.lua) draws it as a child of `Minimap` in the
+`BACKGROUND` strata, below the frame art and the minimap's buttons: a track and
+three radial status bars over one picture from
+[ring-art.lua](tools/ring-art.lua). One `OnUpdate` runs the slide and the level
+up sweep and removes itself.
+
+[GameBar](DeckCentered_Minimap/GameBar.lua) relies on Blizzard internals of
+Forever 1.60.1 and changes them reversibly, driven only by the ring's `OnShow`
+and `OnHide` and by Edit Mode:
+
+- the experience bar frame of both tracking bar containers gets alpha 0, and
+  it and its `ExhaustionTick` take no mouse;
+- only while a container's `shownBarIndex` is experience, its `BarFrameTexture`
+  and tick marks get alpha 0 too.
+
+Each value goes back to what was found. The containers themselves keep their
+alpha, place and size, because the game's fades and the bottom bars' layout
+depend on them. Hooks on each container's `ApplyPendingBarToShow` and
+`UpdateDividers` apply this again after the game changes bars or tick marks;
+they stay for the session and do nothing while the bar is not hidden. Mouse
+input of a protected bar waits for the end of a fight. With a missing part the
+bar is left alone, and with a missing part of the ring nothing is drawn or
+hidden.
+
+ControllerForever's **XP Ring** draws in the same place and hides the same bar.
+Use one of the two.
 
 ## Extension interface
 

@@ -17,13 +17,13 @@
 
 - [x] 3.1 Hide and restore the experience bar, its frame, tick marks and mouse input in `GameBar.lua`; verify with mocks of both containers that every changed value returns to what it was, and that missing fields leave the bar untouched.
 - [x] 3.2 Follow the game's bar changes through the two hooks; verify starting and stopping to track a reputation, with experience in either container, and that new tick marks after a resize are treated the same.
-- [ ] 3.3 Drive it from the ring's visibility and Edit Mode; verify the bar is back with the switch off, the minimap hidden, the maximum level reached and Edit Mode open, and hidden again afterwards.
+- [x] 3.3 Drive it from the ring's visibility and Edit Mode; verify the bar is back with the switch off, the minimap hidden, the maximum level reached and Edit Mode open, and hidden again afterwards.
 - [x] 3.4 Defer mouse input changes on a protected bar during combat; verify the change is applied once after combat, with the latest state.
 
 ## 4. Settings and documentation
 
-- [ ] 4.1 Register the switch on its own subpage, in English and German; verify default on, account-wide storage and an immediate effect in both directions, also in combat.
-- [ ] 4.2 Write the module's `README.md` and add the module to the root `README.md` and `ARCHITECTURE.md`, including the ControllerForever conflict and what is changed on the game's bar; verify each statement against the spec's scenarios.
+- [x] 4.1 Register the switch on its own subpage, in English and German; verify default on, account-wide storage and an immediate effect in both directions, also in combat.
+- [x] 4.2 Write the module's `README.md` and add the module to the root `README.md` and `ARCHITECTURE.md`, including the ControllerForever conflict and what is changed on the game's bar; verify each statement against the spec's scenarios.
 
 ## 5. Integration verification
 
