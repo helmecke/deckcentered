@@ -58,6 +58,26 @@ function Region:Hide()
     if was then Announce(self, "OnHide") end
 end
 function Region:SetShown(value) if value then self:Show() else self:Hide() end end
+function Region:SetParent(parent) self.parent = parent end
+function Region:GetName() return self.name end
+function Region:GetObjectType() return self.kind end
+function Region:IsForbidden() return false end
+function Region:GetChildren() return unpack(self.children) end
+function Region:GetNumChildren() return #self.children end
+function Region:SetWidth(width) self.width = width end
+function Region:SetScale(scale) self.scale = scale end
+function Region:GetEffectiveScale() return 1 end
+function Region:SetText(text) self.text = text end
+function Region:SetTextColor(...) self.textColor = { ... } end
+function Region:SetDesaturated(value) self.desaturated = value and true or false end
+function Region:CreateFontString() return New("FontString", self) end
+-- Of a secure handler: only the snippet that hides the frame it refers to.
+function Region:SetFrameRef(_, frame) self.ref = frame end
+function Region:Execute(body)
+    assert(not M.combat, "ADDON_ACTION_BLOCKED: secure snippet")
+    assert(body:find(":Hide(true)", 1, true))
+    self.ref:Hide()
+end
 function Region:SetScript(name, fn) self.scripts[name] = fn end
 function Region:HookScript(name, fn)
     local before = self.scripts[name]
@@ -317,6 +337,7 @@ function M.Load(with, saved)
     -- At a login or reload the bars fade in only after the addons have loaded.
     if not options.login then M.UpdateBars() end
 
+    if options.setup then options.setup(M) end
     -- Takes one thing away for the missing-part cases.
     if options.remove then options.remove(M) end
 

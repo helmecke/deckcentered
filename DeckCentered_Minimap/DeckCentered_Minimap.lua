@@ -123,6 +123,8 @@ loader:SetScript("OnEvent", function(_, _, addonName)
     initialized = true
     DeckMinimapDB = type(DeckMinimapDB) == "table" and DeckMinimapDB or {}
     DeckMinimapDB.enabled = DeckMinimapDB.enabled ~= false
+    DeckMinimapDB.drawerAccess = DeckMinimapDB.drawerAccess ~= false
     Start()
+    ns.StartRadialEntry()
     RegisterSettings()
 end)

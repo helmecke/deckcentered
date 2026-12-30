@@ -2,10 +2,10 @@
 
 ## 1. Radial entry
 
-- [ ] 1.1 Restore `NativeWheelSettings.lua` and its test from `224a737~1` as `DeckCentered_Minimap/RadialEntry.lua` and `tests/minimap_radial_entry.lua`, with the module's own checks in place of the core's; verify the test covers the place below Clock, Questie Gamepad's place, other pages, a full page, cancel, a short flick and still-active bindings.
-- [ ] 1.2 Keep the entry visible and greyed out in combat; verify in Lua that a pick in combat neither closes the radial nor opens anything later, and that the entry follows combat starting and ending while the page is shown.
-- [ ] 1.3 Open the drawer from the entry in `Drawer.lua`, and show the entry only while the drawer button is visible; verify that one pick opens it once, that an empty drawer gives no entry, and that the radial's pages and entries are unchanged after a session.
-- [ ] 1.4 Add the relied-on radial, drawer and menu names to `tools/forever-source.ps1`; verify it exits 0 against the installed build.
+- [x] 1.1 Restore `NativeWheelSettings.lua` and its test from `224a737~1` as `DeckCentered_Minimap/RadialEntry.lua` and `tests/minimap_radial_entry.lua`, with the module's own checks in place of the core's; verify the test covers the place below Clock, Questie Gamepad's place, other pages, a full page, cancel, a short flick and still-active bindings.
+- [x] 1.2 Keep the entry visible and greyed out in combat; verify in Lua that a pick in combat neither closes the radial nor opens anything later, and that the entry follows combat starting and ending while the page is shown.
+- [x] 1.3 Open the drawer from the entry in `Drawer.lua`, and show the entry only while the drawer button is visible; verify that one pick opens it once, that an empty drawer gives no entry, and that the radial's pages and entries are unchanged after a session.
+- [x] 1.4 Add the relied-on radial, drawer and menu names to `tools/forever-source.ps1`; verify it exits 0 against the installed build.
 
 ## 2. Select in the drawer
 

@@ -301,4 +301,32 @@ Trace-Source "$edit/Shared/EditModeManager.lua" 'EventRegistry:TriggerEvent("Edi
     'EventRegistry:TriggerEvent("EditMode.Exit");'
 Trace-Source 'AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua' 'function CallbackRegistryMixin:RegisterCallback(event, func, owner, ...)'
 Trace-Source 'AddOns/Blizzard_SharedXMLBase/Pools.lua' 'function ObjectPoolMixin:EnumerateActive()'
+# DeckCentered_Minimap/RadialEntry.lua: the radial's page, places and aim.
+Trace-Source "$radial.lua" 'self.mainMenuPages = {', '"time",', '"calendar",', '"pvp",', 'segment.radial = self;',
+    'self.currentIndex = 0;', 'self.lastDistanceSq = distanceSq;', 'self.isCancelled = true', 'self.currentPage = radial;',
+    'GamepadMode.CreateBindingGroup("RadialBindings");', 'TriggerEvent("Gamepad.HideMainMenu")',
+    'self.SegmentHighlight:SetDesaturated(not segment:IsEnabled());', 'function GamepadRadialSegmentMixin:IsEnabled()',
+    'function GamepadRadialSegmentMixin:GetIconOffset(kind)', 'function GamepadRadialSegmentMixin:GetIconLabelAnchor()'
+Trace-Source "$radial.xml" 'parentKey="SegmentHighlight"'
+Trace-Source "$restricted/RestrictedFrames.lua" 'function HANDLE:Hide(skipAttr)'
+Trace-Source 'AddOns/Blizzard_SharedXML/Mainline/InputUtil.lua' 'function InputUtil.IsGamepadUIEnabled()'
+# DeckCentered_Minimap/Drawer.lua and Icons.lua: the addon drawer and its menu.
+$compartment = "$minimap/Mainline/AddonCompartment.lua"
+Trace-Source "$minimap/Mainline/AddonCompartment.xml" 'name="AddonCompartmentFrame"'
+Trace-Source $compartment 'self.registeredAddons = { };', 'rootDescription:SetTag("MENU_ADDON_COMPARTMENT");',
+    'rootDescription:CreateButton(text, addonData.func);', 'button:RegisterForClicks("AnyUp");',
+    'C_AddOns.GetAddOnMetadata(addonIndex, "AddonCompartmentFunc")', 'addonData.text = title;',
+    'menuInputData.buttonName', 'function AddonCompartmentMixin:RegisterAddon(addonData)',
+    'function AddonCompartmentMixin:UpdateDisplay()', 'self:SetShown(featureEnabled and (addonCount > 0));'
+Trace-Source 'AddOns/Blizzard_Menu/DropdownButton.lua' 'function DropdownButtonMixin:OpenMenu()'
+Trace-Source 'AddOns/Blizzard_Menu/Menu.lua' 'function Menu.ModifyMenu(tag, callback)',
+    'function MenuElementDescriptionProxyMixin:SetResponder(callback)', 'self.responder = callback;',
+    'descriptionProxy.responder(descriptionProxy:GetData(), menuInputData, menuProxy)', 'buttonName = menuInputButtonName,',
+    'MenuElementDescriptionProxyMixin.EnumerateElementDescriptions = EnumerateElementDescriptions;',
+    'function MenuManagerProxyMixin:IsAnyMenuOpen()'
+Trace-Source "$nav/SmartNavigation.lua" 'local function PerformClick(inButton, button)', '"MouseDown", inButton, button);'
+Trace-Source "$api/SystemDocumentation.lua" 'LiteralName = "GLOBAL_MOUSE_DOWN"', 'LiteralName = "GLOBAL_MOUSE_UP"'
+Trace-Source "$api/AddOnsDocumentation.lua" 'Name = "GetNumAddOns"', 'Name = "GetAddOnMetadata"', 'Name = "GetAddOnInfo"'
+Trace-Source "$api/UITimerDocumentation.lua" 'Name = "NewTicker"'
+Trace-Source "$api/SimpleFrameAPIDocumentation.lua" 'Name = "GetNumChildren"', 'Name = "GetChildren"'
 Write-Output 'Static evidence only. Verify API contracts, runtime loading, input delivery and taint separately.'

@@ -9,4 +9,6 @@
 
 Ring.lua
 GameBar.lua
+Drawer.lua
+RadialEntry.lua
 DeckCentered_Minimap.lua
