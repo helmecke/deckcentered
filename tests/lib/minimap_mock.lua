@@ -67,6 +67,7 @@ function Region:HookScript(name, fn)
     end
 end
 function Region:RegisterEvent(event) self.events[event] = true end
+function Region:UnregisterEvent(event) self.events[event] = nil end
 function Region:RegisterUnitEvent(event, unit) self.events[event] = unit end
 
 function Region:SetPoint(...) self.point = { ... } end
@@ -286,7 +287,11 @@ function M.Load(with, saved)
     if options.remove then options.remove(M) end
 
     M.core = {}
-    assert(loadfile("DeckCentered/SettingsRegistry.lua"))("DeckCentered", M.core)
+    if options.core then
+        options.core(M.core)
+    else
+        assert(loadfile("DeckCentered/SettingsRegistry.lua"))("DeckCentered", M.core)
+    end
     M.ns = {}
     for line in io.lines("DeckCentered_Minimap/DeckCentered_Minimap.toc") do
         if line:match("%.lua$") then

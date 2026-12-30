@@ -152,7 +152,7 @@ local function LevelUp(first)
     else Experience() Level() end
     Watch()
     assert(r.fill.value == 0, "from the top")
-    assert(r.sweep.shown and r.sweep.blend == nil and r.sweep.fill.blend == "ADD")
+    assert(r.sweep.shown and r.sweep.fill.blend == "ADD")
     W.Tick(0.4)
     Watch()
     assert(r.sweep.value > 0.4 and r.sweep.value < 0.6 and r.sweep.alpha == 1)

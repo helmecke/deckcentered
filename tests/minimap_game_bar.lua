@@ -78,7 +78,7 @@ Hidden(second)
 
 -- Whatever was found comes back, not a fixed value.
 local function Custom(m)
-    local remove = m.Load
+    local load = m.Load
     m.Load = function(options, saved)
         options = options or {}
         options.remove = function(world)
@@ -88,7 +88,7 @@ local function Custom(m)
             container.BarFrameTexture.alpha = 0.7
             for _, divider in ipairs(Dividers(container)) do divider.alpha = 0.6 end
         end
-        return remove(options, saved)
+        return load(options, saved)
     end
 end
 M = World(nil, nil, Custom)

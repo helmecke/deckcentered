@@ -69,6 +69,15 @@ Hooks on each container's `ApplyPendingBarToShow` and `UpdateDividers` apply thi
 
 **Combat.** `SetAlpha` is allowed on any frame. Mouse input on a protected frame cannot change in combat, so if the experience bar turns out to be protected, that part waits for the end of the fight.
 
+**Technical corrections made while building it.** Each keeps the spec's behavior.
+
+- `UPDATE_EXHAUSTION` moves only the rested stretch, not the fill. It can come before `PLAYER_XP_UPDATE` for the same gain, and a redraw at once would take away the slide. Events before the first `PLAYER_ENTERING_WORLD` draw nothing, so login cannot slide.
+- `UNIT_LEVEL` for the player is registered too, and the level in `PLAYER_LEVEL_UP`'s payload decides about the sweep: `UnitLevel` may still be the old one during that event, as the game's own bar manager also listens for `UNIT_LEVEL`. This order was not observed in the client.
+- The ring lies below the frame art by its frame strata, `BACKGROUND`. `MinimapBackdrop` is one level above `Minimap`, which leaves no room below it for the ring's four layers.
+- The radial methods exist only on objects, so the up-front check creates one hidden status bar that is never drawn. It also checks that the ring picture loads, as a new file needs a client restart.
+- Mouse input is read and restored as its two settings, click and motion.
+- The dark edge is part of the ring picture's color, so one picture and one tint give the band and its edges.
+
 ## Risks / Trade-offs
 
 - [Radial drawing or the ring's look differs in the client] → Requirements are checked up front, and the game's bar remains without a ring. The final reply lists what to look at in the game.

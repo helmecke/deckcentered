@@ -262,4 +262,42 @@ Trace-Source "$unitFrame/Mainline/PartyFrameTemplates.xml" 'UI-HUD-UnitFrame-Pla
 Trace-Source "$unitFrame/Camelot/PartyMemberFrame.lua" 'Role = {'
 Trace-Source "$api/UnitDocumentation.lua" 'Name = "UnitIsGroupLeader"', 'Name = "UnitGroupRolesAssignedEnum"'
 Trace-Source "$api/PartyInfoDocumentation.lua" 'LiteralName = "PARTY_LEADER_CHANGED"', 'LiteralName = "PLAYER_ROLES_ASSIGNED"'
+# DeckCentered_Minimap/Ring.lua: the minimap, its frame art and radial bars.
+$minimap = 'AddOns/Blizzard_Minimap'
+Trace-Source "$minimap/Mainline/Minimap.xml" '<Frame name="MinimapCluster"', '<Minimap name="Minimap" parentKey="Minimap"',
+    '<Size x="198" y="198"/>', '<Frame name="MinimapBackdrop">', '<Texture name="MinimapCompassTexture"', '<Size x="215" y="226"/>'
+Trace-Source "$minimap/Camelot/Minimap.lua" 'MinimapCompassTexture:SetSize(w, h);'
+Trace-Source "$api/SimpleStatusBarAPIDocumentation.lua" 'Name = "SetRenderMode"', 'Name = "SetStatusBarTexture"',
+    'Name = "GetStatusBarTexture"'
+Trace-Source "$api/SimpleStatusBarConstantsDocumentation.lua" 'Name = "Radial", Type = "StatusBarRenderMode"'
+Trace-Source "$api/SimpleTextureBaseAPIDocumentation.lua" 'Name = "SetRadialProgressBarStartOffset"', 'where 0 is at the bottom',
+    'Name = "SetBlendMode"'
+Trace-Source "$api/SimpleFrameAPIDocumentation.lua" 'Name = "SetFrameStrata"', 'Name = "SetFrameLevel"'
+# DeckCentered_Minimap/DeckCentered_Minimap.lua: experience and when it shows.
+Trace-Source 'AddOns/Blizzard_SharedXML/GameRulesUtil.lua' 'function GameRulesUtil.CanShowExperienceBar()',
+    'function GameRulesUtil.GetEffectiveMaxLevelForPlayer()'
+Trace-Source 'AddOns/Blizzard_SharedXML/AccountUtil.lua' 'function GameLimitedMode_IsBankedXPActive()',
+    'function GameLimitedMode_GetLevelLimit()'
+Trace-Source "$api/UnitDocumentation.lua" 'Name = "UnitXP"', 'Name = "UnitXPMax"', 'LiteralName = "PLAYER_XP_UPDATE"',
+    'LiteralName = "PLAYER_LEVEL_UP"', 'LiteralName = "UPDATE_EXHAUSTION"', 'LiteralName = "PLAYER_MAX_LEVEL_UPDATE"',
+    'LiteralName = "UNIT_LEVEL"'
+Trace-Source "$api/PlayerScriptDocumentation.lua" 'Name = "GetXPExhaustion"'
+Trace-Source "$api/PaperDollInfoDocumentation.lua" 'LiteralName = "ENABLE_XP_GAIN"', 'LiteralName = "DISABLE_XP_GAIN"'
+# DeckCentered_Minimap/GameBar.lua: the tracking bar containers and Edit Mode.
+$tracking = 'AddOns/Blizzard_StatusTrackingBar'
+Trace-Source "$tracking/Mainline/StatusTrackingBar.xml" 'parentKey="BarFrameTexture"',
+    'name="MainStatusTrackingBarContainer"', 'name="SecondaryStatusTrackingBarContainer"'
+Trace-Source "$tracking/Shared/StatusTrackingBarConstants.lua" 'StatusTrackingBarInfo.BarsEnum = {', 'Experience = 4,'
+Trace-Source "$tracking/Shared/StatusTrackingManager.lua" 'function StatusTrackingBarContainerMixin:ApplyPendingBarToShow()',
+    'self.shownBarIndex = self.pendingBarToShowIndex;', 'return self.bars[self.shownBarIndex];'
+Trace-Source "$tracking/Mainline/StatusTrackingManagerOverrides.lua" 'self.bars[barIndex] = bar;',
+    'function StatusTrackingBarContainerMixin:UpdateDividers(numSegments)', 'self.HorizontalDividersPool = CreateFramePool(',
+    'return GameRulesUtil.CanShowExperienceBar();'
+Trace-Source "$tracking/Mainline/ExpBar.xml" '<Button parentKey="ExhaustionTick"', '<OnEnter method="OnEnter"/>'
+Trace-Source "$api/SimpleScriptRegionAPIDocumentation.lua" 'Name = "IsProtected"', 'Name = "IsMouseClickEnabled"',
+    'Name = "IsMouseMotionEnabled"', 'Name = "SetMouseClickEnabled"', 'Name = "SetMouseMotionEnabled"'
+Trace-Source "$edit/Shared/EditModeManager.lua" 'EventRegistry:TriggerEvent("EditMode.Enter");',
+    'EventRegistry:TriggerEvent("EditMode.Exit");'
+Trace-Source 'AddOns/Blizzard_SharedXMLBase/CallbackRegistry.lua' 'function CallbackRegistryMixin:RegisterCallback(event, func, owner, ...)'
+Trace-Source 'AddOns/Blizzard_SharedXMLBase/Pools.lua' 'function ObjectPoolMixin:EnumerateActive()'
 Write-Output 'Static evidence only. Verify API contracts, runtime loading, input delivery and taint separately.'

@@ -27,6 +27,6 @@
 
 ## 5. Integration verification
 
-- [ ] 5.1 Add the relied-on minimap, status bar, tracking bar and Edit Mode names to `tools/forever-source.ps1`; verify it exits 0 against the installed build.
-- [ ] 5.2 Run the module with DeckCentered in one Lua test, from login through gained experience, a level up, a tracked reputation and the switch; verify ring and bar are never both shown or both missing below the maximum level outside Edit Mode.
-- [ ] 5.3 Run `powershell -NoProfile -File tools/check.ps1`; verify exit 0.
+- [x] 5.1 Add the relied-on minimap, status bar, tracking bar and Edit Mode names to `tools/forever-source.ps1`; verify it exits 0 against the installed build.
+- [x] 5.2 Run the module with DeckCentered in one Lua test, from login through gained experience, a level up, a tracked reputation and the switch; verify ring and bar are never both shown or both missing below the maximum level outside Edit Mode.
+- [x] 5.3 Run `powershell -NoProfile -File tools/check.ps1`; verify exit 0.
