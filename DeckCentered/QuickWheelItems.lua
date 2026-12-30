@@ -1,0 +1,145 @@
+-- What the Quick wheel offers from the bags: the best consumable of each kind
+-- and the quest items that can be used. No frames.
+-- Item kinds and quest item rules adapted from Controller Companion 2.1.0,
+-- Consumables.lua and QuestItems.lua (fitzsimmons6), and healthstone and mana
+-- gem IDs from Easy Controller 1.31.0, ConsumableWheel.lua (moust4ki).
+-- See CONTROLLERCOMPANION-MIT.txt, EASYCONTROLLER-MIT.txt and DEVELOPMENT.md.
+local _, ns = ...
+
+-- The consumables page's slots, clockwise from the top.
+local FOOD, DRINK, HEALTH_POTION, MANA_POTION, BANDAGE, STONE, ELIXIR, SCROLL = 1, 2, 3, 4, 5, 6, 7, 8
+
+local HEALTHSTONES = {}
+for _, id in ipairs({ 5512, 19004, 19005, 5511, 19006, 19007, 5509, 19008, 19009, 5510, 19010, 19011, 9421,
+    19012, 19013 }) do
+    HEALTHSTONES[id] = true
+end
+local MANA_GEMS = { [5514] = true, [5513] = true, [8007] = true, [8008] = true }
+-- The game's own spells, whose names are in the client's language.
+local SPELL_FOOD, SPELL_DRINK, SPELL_FIRST_AID, SPELL_WELL_FED = 433, 430, 746, 19705
+local CONSUMABLE, QUEST_ITEM = 0, 12                                  -- item classes
+local POTION, ELIXIR_CLASS, FLASK, SCROLL_CLASS, FOOD_DRINK, BANDAGE_CLASS = 1, 2, 3, 4, 5, 7  -- subclasses
+local UNKNOWN_ICON = 134400  -- the question mark
+
+-- A restricted answer counts as none.
+local function Plain(value)
+    if issecretvalue(value) then return nil end
+    return value
+end
+
+local function Contains(text, word)
+    return word ~= nil and text:find(word:lower(), 1, true) ~= nil
+end
+
+local function TooltipText(itemID)
+    local data = C_TooltipInfo.GetItemByID(itemID)
+    local parts = {}
+    for _, line in ipairs(data and data.lines or {}) do
+        local text = Plain(line.leftText)
+        if type(text) == "string" then parts[#parts + 1] = text end
+    end
+    return table.concat(parts, "\n"):lower()
+end
+
+-- The consumables slot an item belongs in, or nil.
+local function Kind(itemID, classID, subclassID, spell)
+    if HEALTHSTONES[itemID] or MANA_GEMS[itemID] then return STONE end
+    if spell and spell == C_Spell.GetSpellName(SPELL_FIRST_AID)
+        or classID == CONSUMABLE and subclassID == BANDAGE_CLASS then return BANDAGE end
+    if spell and spell == C_Spell.GetSpellName(SPELL_DRINK) then return DRINK end
+    if spell and spell == C_Spell.GetSpellName(SPELL_FOOD) then return FOOD end
+    if classID ~= CONSUMABLE or not spell then return end
+    if subclassID == FOOD_DRINK then return FOOD end
+    if subclassID == SCROLL_CLASS then return SCROLL end
+    if subclassID == ELIXIR_CLASS or subclassID == FLASK then return ELIXIR end
+    if subclassID == POTION then
+        -- Only what names the resource counts, so that no other potion is
+        -- drunk by mistake.
+        local text = TooltipText(itemID)
+        if Contains(text, HEALTH) then return HEALTH_POTION end
+        if Contains(text, MANA) then return MANA_POTION end
+    end
+end
+
+-- Whether a is the better of two items of one slot.
+local function Better(a, b)
+    if a.healthstone ~= b.healthstone then return a.healthstone end
+    if a.usable ~= b.usable then return a.usable end
+    if a.buffed ~= b.buffed then return b.buffed end
+    if a.level ~= b.level then return a.level > b.level end
+    if a.conjured ~= b.conjured then return a.conjured end
+    return a.itemID > b.itemID
+end
+
+local function Candidate(itemID, slot, level)
+    local text = TooltipText(itemID)
+    return { itemID = itemID, level = level,
+        healthstone = HEALTHSTONES[itemID] == true,
+        usable = Plain(C_Item.IsUsableItem(itemID)) ~= false,
+        buffed = slot == FOOD and Contains(text, C_Spell.GetSpellName(SPELL_WELL_FED)),
+        conjured = Contains(text, ITEM_CONJURED) }
+end
+
+-- The items the quests in the log offer for use.
+local function LogItems()
+    local found = {}
+    -- Undocumented; the quest tracker's item buttons call it.
+    local special = GetQuestLogSpecialItemInfo
+    if not special then return found end
+    for index = 1, Plain(C_QuestLog.GetNumQuestLogEntries()) or 0 do
+        local link = Plain(special(index))
+        local itemID = type(link) == "string" and tonumber(link:match("item:(%d+)"))
+        if itemID then found[itemID] = true end
+    end
+    return found
+end
+
+local function Entry(itemID, name, icon)
+    return { title = name, icon = icon or UNKNOWN_ICON, item = itemID, itemID = itemID }
+end
+
+-- Returns the consumables by slot, with holes; the quest items by name; and the
+-- items whose data was not there yet, which were asked for.
+function ns.ReadBagItems()
+    local best, consumables, quests, waiting, seen = {}, {}, {}, {}, {}
+    local log, playerLevel = LogItems(), Plain(UnitLevel("player"))
+    for bag = 0, NUM_TOTAL_EQUIPPED_BAG_SLOTS or 4 do
+        for slot = 1, C_Container.GetContainerNumSlots(bag) do
+            local info = C_Container.GetContainerItemInfo(bag, slot)
+            local itemID = info and Plain(info.itemID)
+            if itemID and not seen[itemID] then
+                local name, _, _, level, minLevel, _, _, _, _, icon, _, classID, subclassID =
+                    C_Item.GetItemInfo(itemID)
+                name, icon = Plain(name), Plain(icon) or Plain(info.iconFileID)
+                if not name then
+                    waiting[itemID] = true
+                    C_Item.RequestLoadItemDataByID(itemID)
+                else
+                    seen[itemID] = true
+                    classID, subclassID = Plain(classID), Plain(subclassID)
+                    local spell = Plain((C_Item.GetItemSpell(itemID)))
+                    local quest = C_Container.GetContainerItemQuestInfo(bag, slot)
+                    local flagged = quest and Plain(quest.isQuestItem)
+                    if log[itemID] or spell and (flagged or classID == QUEST_ITEM) then
+                        quests[#quests + 1] = Entry(itemID, name, icon)
+                    else
+                        local kind = Kind(itemID, classID, subclassID, spell)
+                        minLevel = Plain(minLevel)
+                        if kind and not (minLevel and playerLevel and minLevel > playerLevel) then
+                            local found = Candidate(itemID, kind, Plain(level) or 0)
+                            if not best[kind] or Better(found, best[kind]) then
+                                best[kind] = found
+                                consumables[kind] = Entry(itemID, name, icon)
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+    table.sort(quests, function(a, b)
+        if a.title ~= b.title then return a.title < b.title end
+        return a.itemID < b.itemID
+    end)
+    return consumables, quests, waiting
+end

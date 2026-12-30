@@ -2,7 +2,8 @@
 # script. Dot-source this file. Sidecars are distributed files that the TOC does
 # not list; WoW loads Bindings.xml automatically.
 $AddonPackages = @(
-    @{ Name = 'DeckCentered'; Folder = 'DeckCentered'; Sidecars = @('Bindings.xml', 'IMPROVEDFOREVER-MIT.txt') }
+    @{ Name = 'DeckCentered'; Folder = 'DeckCentered'; Sidecars = @('Bindings.xml', 'IMPROVEDFOREVER-MIT.txt',
+        'CONTROLLERCOMPANION-MIT.txt', 'EASYCONTROLLER-MIT.txt') }
     @{ Name = 'DeckClock'; Folder = 'examples/DeckClock' }
     @{ Name = 'DeckCentered_Tooltip'; Folder = 'DeckCentered_Tooltip'; Sidecars = @('IMPROVEDFOREVER-MIT.txt', 'README.md') }
     @{ Name = 'DeckCentered_Party'; Folder = 'DeckCentered_Party'; Sidecars = @('README.md') }

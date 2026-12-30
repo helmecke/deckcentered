@@ -15,6 +15,7 @@ WheelInput.xml
 WheelRing.lua
 Wheel.lua
 SecureWheel.lua
+QuickWheelItems.lua
 QuickWheel.lua
 SettingsPages.lua
 SettingsPages.xml
