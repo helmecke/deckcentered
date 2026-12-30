@@ -44,4 +44,10 @@ The decisions are in the spec and design.md, marked as agent decisions after rev
 - [x] 7.4 Read the items again when a tooltip they were read from arrives; verify that a late tooltip fills its slot and other tooltips cause no read
 - [x] 7.5 Draw a Quick wheel hidden in combat again when a page macro turns its page; verify in `tests/secure_quick.lua` the first press for another page, the release for its own page, and that a taken input keeps it hidden
 - [x] 7.6 Correct the README's sentence about a wheel without windows and close the test gaps: every healthstone and mana gem ID, the reagent bag, an ignored public `itemID` and the retry interval
+- [ ] 7.7 Rank buff drinks below plain drinks; verify with real items in both languages, the buffs that do not say Well Fed included
+- [ ] 7.8 Give the food slot to what restores health and mana at once; verify with real items in both languages, Whipper Root Tuber included
+- [ ] 7.9 Rank usability before the battleground and zone limit; verify with an unusable crafted and a usable battleground bandage
+- [ ] 7.10 Ignore `TOOLTIP_DATA_UPDATE` without an ID and read at most once per item for a changed text; verify with an event after every read, an unchanged and an ever changing tooltip
+- [ ] 7.11 Look watched quests up by ID for their special item without expanding headers; verify with a watched quest the log does not list by index
+- [ ] 7.12 Cover every ID list entry and the First Aid name check, and remove the redundant `UpdateShield()` call
 

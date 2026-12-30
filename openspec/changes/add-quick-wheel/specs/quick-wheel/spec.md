@@ -56,11 +56,15 @@ Healing and mana potions, rations, water and elixirs SHALL get their slots also 
 
 ### Requirement: What a kind takes
 
-Food SHALL be only what restores health by eating, and a drink what restores mana alone. What restores both SHALL keep the slot of its own Food or Drink spell, otherwise food. Mentioning or costing health SHALL NOT count as restoring it. These are agent decisions after review.
+Food SHALL be only what restores health, and a drink what restores mana alone. What restores both SHALL keep the slot of its own Food or Drink spell, otherwise food, whether it is eaten, drunk or used at once; potions stay potions. Mentioning or costing health SHALL NOT count as restoring it. These are agent decisions after review.
 
 #### Scenario: Alcohol and tea
 - **WHEN** the player carries bread, a bourbon, a Thistle Tea and a tea that restores only mana
 - **THEN** the food slot shows the bread, the drink slot the mana tea, and neither the bourbon nor the Thistle Tea is offered
+
+#### Scenario: Used at once
+- **WHEN** the player's only item for the food slot is Night Dragon's Breath, which restores health and mana at once
+- **THEN** the food slot shows it
 
 #### Scenario: A potion that only mentions health
 - **WHEN** the player carries a Dreamless Sleep Potion and a healing potion
@@ -68,7 +72,15 @@ Food SHALL be only what restores health by eating, and a drink what restores man
 
 ### Requirement: Best consumable
 
-Each slot SHALL show the item of its kind with the highest item level among those whose required level the character meets. Items the game reports as unusable SHALL rank below the others, and food that also gives a buff SHALL rank below plain food. Between otherwise equal items, a conjured one SHALL come first. An item of too high a level SHALL NOT appear.
+Each slot SHALL show the best item of its kind among those whose required level the character meets; one of too high a level SHALL NOT appear. The first difference decides, in this order:
+
+1. a healthstone before a mana gem
+2. one the game reports as usable
+3. one that works everywhere, before a battleground or zone item
+4. one without a buff, among food and drinks
+5. the higher item level
+6. for bandages, the higher First Aid skill
+7. a conjured one
 
 #### Scenario: Several foods
 - **WHEN** a level 30 character carries plain foods that require level 15, 25 and 35
@@ -78,13 +90,17 @@ Each slot SHALL show the item of its kind with the highest item level among thos
 - **WHEN** the player carries a conjured and a bought drink of the same item level
 - **THEN** the drink slot shows the conjured one
 
-#### Scenario: Buff food
-- **WHEN** the player carries plain food and buff food
-- **THEN** the food slot shows the plain food
+#### Scenario: Buff food and drink
+- **WHEN** the player carries plain food and buff food, and a plain drink and a buff tea
+- **THEN** the food slot shows the plain food and the drink slot the plain drink
+
+#### Scenario: An unusable bandage in a battleground
+- **WHEN** the game reports the player's Heavy Runecloth Bandage as unusable and a Warsong Gulch Silk Bandage as usable
+- **THEN** the bandage slot shows the Warsong Gulch bandage
 
 ### Requirement: Limited items and bandages
 
-Items that work only in a battleground or in certain zones SHALL rank below every item of their kind that works everywhere, so that they show only when nothing else fills the slot. Bandages of the same item level SHALL rank by their strength. Both are agent decisions after review.
+Items that work only in a battleground or in certain zones SHALL rank below every usable item of their kind that works everywhere, so that they show only when nothing usable else fills the slot. Bandages of the same item level SHALL rank by their strength. Both are agent decisions after review, placed in the one order under Best consumable.
 
 #### Scenario: A battleground bandage
 - **WHEN** the player carries a Heavy Mageweave Bandage and a Warsong Gulch Silk Bandage
@@ -97,7 +113,7 @@ Items that work only in a battleground or in certain zones SHALL rank below ever
 
 ### Requirement: Usable quest items
 
-The quest item pages SHALL show, by name, each quest item in the bags that has a use, and each carried item that a quest in the log offers for use. Items that only start a quest or are only handed in SHALL NOT appear. More than eight items SHALL continue on further quest item pages. An item shown here SHALL NOT also appear among the consumables.
+The quest item pages SHALL show, by name, each quest item in the bags that has a use, and each carried item that a quest in the log offers for use, also a watched quest under a collapsed header where the game answers for it. Items that only start a quest or are only handed in SHALL NOT appear. More than eight items SHALL continue on further quest item pages. An item shown here SHALL NOT also appear among the consumables.
 
 #### Scenario: Mixed quest items
 - **WHEN** the bags hold a quest item with a use, one that is only handed in and one that only starts a quest
