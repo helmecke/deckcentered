@@ -11,4 +11,5 @@ Ring.lua
 GameBar.lua
 Drawer.lua
 RadialEntry.lua
+Icons.lua
 DeckCentered_Minimap.lua

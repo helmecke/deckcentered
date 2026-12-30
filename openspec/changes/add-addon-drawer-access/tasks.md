@@ -14,11 +14,11 @@
 
 ## 3. Icons
 
-- [ ] 3.1 Match icons with drawer entries in `Icons.lua`; verify in Lua the library's own entries, TOC folder names and titles, color codes, spaces and case, a self-built button with and without an entry, and that similar names do not match.
-- [ ] 3.2 Add missing library icons to the drawer and remove our entries again; verify that no addon is listed twice, that an icon switched off in its addon is not added, that a later entry by the library replaces ours, and that the other addons' settings tables are unchanged.
-- [ ] 3.3 Hide reachable icons and keep them hidden; verify icons present at login, created later, shown again by their addon and belonging to an addon loaded on demand, and that the game's buttons and unmatched buttons stay shown.
-- [ ] 3.4 Restore the icons; verify that each is back as its own addon wants it, including one switched off meanwhile, and that a protected button changes only after combat.
-- [ ] 3.5 Check the needed functions before changing anything; verify for a missing drawer, a drawer the game has switched off, a missing library and a missing `Menu.ModifyMenu` that nothing becomes unreachable and no error is raised.
+- [x] 3.1 Match icons with drawer entries in `Icons.lua`; verify in Lua the library's own entries, TOC folder names and titles, color codes, spaces and case, a self-built button with and without an entry, and that similar names do not match.
+- [x] 3.2 Add missing library icons to the drawer and remove our entries again; verify that no addon is listed twice, that an icon switched off in its addon is not added, that a later entry by the library replaces ours, and that the other addons' settings tables are unchanged.
+- [x] 3.3 Hide reachable icons and keep them hidden; verify icons present at login, created later, shown again by their addon and belonging to an addon loaded on demand, and that the game's buttons and unmatched buttons stay shown.
+- [x] 3.4 Restore the icons; verify that each is back as its own addon wants it, including one switched off meanwhile, and that a protected button changes only after combat.
+- [x] 3.5 Check the needed functions before changing anything; verify for a missing drawer, a drawer the game has switched off, a missing library and a missing `Menu.ModifyMenu` that nothing becomes unreachable and no error is raised.
 
 ## 4. Settings and documentation
 

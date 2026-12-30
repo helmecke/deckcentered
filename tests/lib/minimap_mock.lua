@@ -46,12 +46,17 @@ local function Announce(region, name)
         if child.shown then Announce(child, name) end
     end
 end
+local function Visibility(self)
+    if M.combat and self.protected then error("ADDON_ACTION_BLOCKED: visibility", 3) end
+end
 function Region:Show()
+    Visibility(self)
     if self.shown then return end
     self.shown = true
     if self:IsVisible() then Announce(self, "OnShow") end
 end
 function Region:Hide()
+    Visibility(self)
     if not self.shown then return end
     local was = self:IsVisible()
     self.shown = false
