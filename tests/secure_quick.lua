@@ -1045,6 +1045,25 @@ mock.SetCombat(false)
 mock.Update(0.1)
 assert(#H.errors == 0, H.errors[1])
 
+-- An addon's own wheel cannot ask for a bag item's count or cooldown.
+assert(DeckCentered:RegisterWheel(H.Spec("Counted", { { title = "Not an item", icon = 1, spell = 9, itemID = 1 } })))
+mock.counted, mock.cooled = {}, {}
+H.Open("Counted")
+assert(H.Shown("Not an item") and not next(mock.counted) and not next(mock.cooled), "a public itemID counted")
+H.Open("Counted")
+H.Closed()
+
+-- A read held back is tried again after a tenth of a second, not every frame.
+Settle(1)
+mock.Macro(CONSUMABLES)
+reads = mock.reads
+Settle(1, 3)
+mock.Macro(CONSUMABLES)
+mock.Update(0.05)
+assert(mock.reads == reads, "looked again too soon")
+mock.Update(0.06)
+assert(mock.reads == reads + 1)
+
 -- The switches on the wheel's settings subpage, through the core's own loader.
 DeckCenteredDB.quickWheel = { consumables = false }
 ns.CreateSettingsPages = function() end

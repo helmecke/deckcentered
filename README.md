@@ -158,7 +158,8 @@ registered a window, the macro opens nothing and says why in chat.
 To try the examples, install `examples/DeckWheelExample`, `examples/DeckNotes`
 and `examples/DeckStatus` as separate folders under `Interface/AddOns` and
 restart WoW. With only DeckCentered and Deck Wheel Example enabled, the Quick
-wheel reports that no addon windows are registered. `/deckwheel` opens its own
+wheel has no addon window page, and that page's macro says that no addon windows
+are registered. `/deckwheel` opens its own
 two-group wheel, with ten entries split across the first two pages. The example
 also registers a combat wheel: assign **Deck Wheel Example: combat wheel** in
 Keybindings, or use `/click DeckCenteredWheel_DeckWheelExample Macro`. Enable

@@ -11,8 +11,10 @@ return function(M)
         local item = M.items[id]
         if item and not item.unloaded then return item end
     end
-    local function Slot(slot)
-        local held = M.bag[slot]
+    -- The reagent bag's items; the others are all in the backpack.
+    M.reagent = {}
+    local function Slot(slot, bag)
+        local held = (bag == 5 and M.reagent or M.bag)[slot]
         if type(held) == "table" then return held[1], held[2] end
         return held, 1
     end
@@ -21,16 +23,17 @@ return function(M)
     Enum.BagIndex = { Backpack = 0, ReagentBag = 5 }
     C_Container = {
         GetContainerNumSlots = function(bag)
+            if bag == 5 then return #M.reagent end
             if bag ~= 0 then return 0 end
             M.reads = M.reads + 1  -- one per look through the bags
             return 40
         end,
-        GetContainerItemInfo = function(_, slot)
-            local id, stack = Slot(slot)
+        GetContainerItemInfo = function(bag, slot)
+            local id, stack = Slot(slot, bag)
             if id then return { itemID = id, iconFileID = 9000, stackCount = stack } end
         end,
-        GetContainerItemQuestInfo = function(_, slot)
-            local item = M.items[Slot(slot)]
+        GetContainerItemQuestInfo = function(bag, slot)
+            local item = M.items[Slot(slot, bag)]
             local quest = item and item.quest
             return { isQuestItem = quest == true or quest == "starts", questID = quest == "starts" and 7 or nil,
                 isActive = false }

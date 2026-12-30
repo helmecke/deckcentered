@@ -129,6 +129,17 @@ M.items[5514] = { name = "Mana Agate", spell = "Gem", level = 50 }
 assert(Read(5514, 5512)[STONE].item == 5512 and Read(5512, 5514)[STONE].item == 5512)
 assert(Read(5514)[STONE].item == 5514)
 
+-- Every healthstone and mana gem, by its ID.
+for _, id in ipairs({ 5512, 19004, 19005, 5511, 19006, 19007, 5509, 19008, 19009, 5510, 19010, 19011, 9421,
+    19012, 19013, 5514, 5513, 8007, 8008 }) do
+    M.items[id] = { name = "Stone " .. id, spell = "Stone", sub = 0 }
+    assert(Slots(Read(id)) == "- - - - - " .. id .. " - -", "stone " .. id)
+end
+-- The reagent bag is looked through too.
+M.reagent = { 3 }
+assert(Slots(Read(1)) == "1 - 3 - - - - -")
+M.reagent = {}
+
 -- Quest items: only those with a use, or that a quest in the log offers.
 M.items[40] = { name = "Flare", class = 12, spell = "Flare" }
 M.items[41] = { name = "Wolf Pelt", class = 12 }

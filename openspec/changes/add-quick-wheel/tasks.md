@@ -43,5 +43,5 @@ The decisions are in the spec and design.md, marked as agent decisions after rev
 - [x] 7.3 Rank items that work only in a battleground or certain zones below the others, and crafted bandages by strength; verify with real items
 - [x] 7.4 Read the items again when a tooltip they were read from arrives; verify that a late tooltip fills its slot and other tooltips cause no read
 - [x] 7.5 Draw a Quick wheel hidden in combat again when a page macro turns its page; verify in `tests/secure_quick.lua` the first press for another page, the release for its own page, and that a taken input keeps it hidden
-- [ ] 7.6 Correct the README's sentence about a wheel without windows and close the test gaps: every healthstone and mana gem ID, the reagent bag, an ignored public `itemID` and the retry interval
+- [x] 7.6 Correct the README's sentence about a wheel without windows and close the test gaps: every healthstone and mana gem ID, the reagent bag, an ignored public `itemID` and the retry interval
 
