@@ -32,6 +32,8 @@ local EATEN = Set(
     20062, 20063, 20064, 20222, 20223, 20224, 20225, 20226, 20227)  -- Arathi Basin rations
 local DRUNK = Set(13813, 19318)     -- sunfruit juice, Alterac spring water
 local ELIXIRS = Set(22192, 22193)   -- Bloodkelp
+-- Food and drinks that buff without naming Well Fed.
+local BUFFS = Set(11950, 13810, 13813, 19318, 23176, 232436, 232438)
 -- Usable only in a battleground or in certain zones: the area restrictions of
 -- their spells, and the draughts by their text.
 local LIMITED = Set(
@@ -159,7 +161,8 @@ local function Candidate(itemID, slot, level)
         limited = LIMITED[itemID] == true,
         skill = slot == BANDAGE and Skill(itemID) or 0,
         usable = Plain(C_Item.IsUsableItem(itemID)) ~= false,
-        buffed = slot == FOOD and Contains(text, C_Spell.GetSpellName(SPELL_WELL_FED)),
+        buffed = (slot == FOOD or slot == DRINK)
+            and (BUFFS[itemID] == true or Contains(text, C_Spell.GetSpellName(SPELL_WELL_FED))),
         conjured = Contains(text, ITEM_CONJURED) }
 end
 

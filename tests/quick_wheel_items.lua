@@ -115,9 +115,9 @@ M.items[31].usable = nil
 -- Buff food ranks below plain food, whatever its level.
 Food(33, "Spiced Wolf", 45, { lines = { "If you spend 10 seconds eating you will become Well Fed." } })
 assert(Read(33, 30)[FOOD].item == 30 and Read(33)[FOOD].item == 33)
--- A drink that says so is no buff food.
+-- A buff drink ranks below a plain one, whatever its level.
 M.items[34] = { name = "Tea", spell = "drink", level = 30, lines = { "You will become Well Fed." } }
-assert(Read(2, 34)[DRINK].item == 34)
+assert(Read(2, 34)[DRINK].item == 2 and Read(34)[DRINK].item == 34)
 -- Between equals the conjured one, but never before a higher level.
 M.items[35] = { name = "Conjured Water", spell = "drink", level = 25, lines = { "Conjured Item" } }
 M.items[36] = { name = "Bought Water", spell = "drink", level = 25 }
@@ -383,5 +383,16 @@ for _, id in ipairs({ 5512, 19004, 19005 }) do
 end
 assert(Read(5512, 19005, 19004)[STONE].item == 19005 and Read(19005, 19004, 5512)[STONE].item == 19005)
 Client("en")
+
+-- Buff drinks rank below plain ones, as buff food does.
+Wins(DRINK, 1205, 1205, 249867)   -- Melon Juice before Root Tea of its level
+Wins(DRINK, 159, 159, 249866)     -- the weakest water before Royal Tea
+Wins(DRINK, 159, 159, 19318)      -- and before the buffing Alterac water
+Wins(DRINK, 159, 159, 13813)
+Wins(FOOD, 4540, 4540, 13810)     -- Tough Hunk of Bread before Blessed Sunfruit
+Wins(FOOD, 4540, 4540, 11950)
+Wins(FOOD, 4540, 4540, 23176)
+Wins(FOOD, 4540, 4540, 232436)
+Wins(FOOD, 4540, 4540, 232438)
 
 print("quick wheel items: ok")
