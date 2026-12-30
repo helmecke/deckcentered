@@ -1249,6 +1249,10 @@ Says(ns.labels.wheelNoEquipment)
 mock.items[601].unloaded = true
 Gear({ [13] = 601 })
 assert(ring:GetAttribute("w0-equipment-first") == nil)
+-- The page is on its way, so there is no reason to give.
+local said = #chat
+mock.Macro(EQUIPMENT)
+assert(not ring:IsShown() and #chat == said, "a reason while a name loads")
 mock.items[601].unloaded = nil
 mock.Event("ITEM_DATA_LOAD_RESULT", 601, true)
 mock.Update()
@@ -1259,6 +1263,11 @@ ns.PublishQuickWheel()
 assert(ring:GetAttribute("w0-equipment-first") == nil)
 Says(ns.labels.wheelPageOff.equipment)
 DeckCenteredDB.quickWheel = nil
+-- With only the lower trinket usable, the first place stays empty.
+Gear({ [14] = 601 })
+local page = ring:GetAttribute("w0-equipment-first")
+assert(page and ring:GetAttribute("w0-" .. page .. "-1-kind") == nil)
+Picks(0.7, 0.7, 14)
 Gear({})
 
 -- The switches on the wheel's settings subpage, through the core's own loader.
