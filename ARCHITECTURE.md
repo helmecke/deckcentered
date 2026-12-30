@@ -63,7 +63,9 @@ Picking by letting go of the stick needs the game to send stick directions as
 keys. The secure path therefore switches `GamePadStickAxisButtons` on while its
 wheel is open and restores the player's value afterwards. It is the only game
 setting DeckCentered changes. Snippets cannot see other UI, so a wheel that
-loses its input in combat stays shown but invisible and unable to pick.
+loses its input in combat stays shown but invisible and unable to pick. A page
+macro turns a Quick wheel's page all the same, and its `PostClick` then draws
+and arms it again if its input is free.
 
 ## Party casting
 

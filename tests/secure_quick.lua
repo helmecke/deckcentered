@@ -993,6 +993,58 @@ mock.Event("TOOLTIP_DATA_UPDATE")
 mock.Update()
 assert(mock.reads == reads + 2)
 
+-- A wheel hidden in combat: launched while another UI has the input.
+Settle(1, 4)
+local function Hidden()
+    mock.SetCombat(true)
+    H.blocker:Show()
+    Launch()
+    assert(ring:IsShown() and not H.Drawn() and mock.cvars[AXIS] == "0", "not hidden")
+    H.blocker:Hide()
+    mock.Update()
+    assert(not H.Drawn(), "the other UI's end drew it")
+end
+local function Over()
+    mock.Tap("PAD2")
+    mock.SetCombat(false)
+    mock.Update(0.1)
+    H.Closed()
+end
+-- Another page's macro shows it there at once, ready to pick.
+Hidden()
+mock.Macro(QUEST)
+assert(ring:IsShown() and Page() == 2 and H.Drawn() and H.Shown("Flare") and mock.cvars[AXIS] == "1")
+local used = #mock.actions
+PickSlot(1)
+mock.Update()
+assert(Used(4, used + 1), "the drawn wheel does not pick")
+mock.SetCombat(false)
+mock.Update(0.1)
+-- The hidden page's macro releases it, and the next press shows it.
+Hidden()
+mock.Macro(CONSUMABLES)
+H.Closed()
+mock.Macro(CONSUMABLES)
+assert(ring:IsShown() and Page() == 1 and H.Drawn() and H.Shown("Bread"))
+Over()
+-- While the other UI is there, it stays hidden; a later press still shows it.
+mock.SetCombat(true)
+H.blocker:Show()
+Launch()
+mock.Macro(QUEST)
+assert(ring:IsShown() and Page() == 2 and not H.Drawn() and mock.cvars[AXIS] == "0")
+H.blocker:Hide()
+mock.Macro(ADDONS)
+assert(Page() == 3 and H.Drawn() and H.Shown("Aardvark"))
+Over()
+-- The general launcher still only releases it.
+Hidden()
+Launch()
+H.Closed()
+mock.SetCombat(false)
+mock.Update(0.1)
+assert(#H.errors == 0, H.errors[1])
+
 -- The switches on the wheel's settings subpage, through the core's own loader.
 DeckCenteredDB.quickWheel = { consumables = false }
 ns.CreateSettingsPages = function() end

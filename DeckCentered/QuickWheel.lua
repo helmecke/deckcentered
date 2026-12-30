@@ -153,6 +153,9 @@ local function Explain(self, button, down)
     if (button == "Macro") == down then return end
     local key = self:GetAttribute("start")
     if key and not ns.QuickWheelHasPage(key) then return Say(Missing(key)) end
+    -- A page macro turns the page also of a wheel hidden in combat: draw it.
+    -- The other launchers close it, which leaves nothing to draw.
+    ns.ReviveQuickWheel()
     if not ns.WheelBlocked() and not HasRightStick() then Say(ns.labels.wheelNoController) end
 end
 _G[LAUNCHER]:SetScript("PostClick", Explain)

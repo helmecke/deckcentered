@@ -110,6 +110,10 @@ is already open does the same: nothing shows, and one press of B returns the
 buttons. If you hold a shoulder or Menu while a wheel opens, wait a moment after
 letting go before pressing it again.
 
+Once that dialog is gone, a page macro for another page than the hidden Quick
+wheel's shows it there again. The macro for its own page releases it, and the
+next press shows it.
+
 #### The stick setting
 
 While the Quick wheel or an addon's combat wheel is open, DeckCentered switches the game's

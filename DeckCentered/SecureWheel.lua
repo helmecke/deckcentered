@@ -738,9 +738,11 @@ SecureHandlerWrapScript(ring, "OnHide", ring, [[
 
 -- Draw from addon code, hooked after the wraps so both stay. In combat these
 -- hooks cannot touch the protected ring.
-ring:HookScript("OnShow", function()
+-- Draws the shown wheel and takes its input, or leaves it lost.
+local function Present()
     DropPick()
     lost = false
+    UpdateShield()
     device = C_GamePad.GetActiveDeviceID()
     if ns.WheelInputTaken() or StickStale(C_GamePad.GetDeviceMappedState(device)) then return Lose() end
     ns.ClaimInput("securewheel")
@@ -749,7 +751,8 @@ ring:HookScript("OnShow", function()
     Render()
     visual.frame:Show()
     ns.StartStickCapture(capture)
-end)
+end
+ring:HookScript("OnShow", Present)
 ring:HookScript("OnHide", function()
     ns.StopStickCapture(capture)
     if visual then visual.frame:Hide() end
@@ -928,6 +931,13 @@ end
 
 function ns.QuickWheelOpen()
     return ring:IsShown() and ring:GetAttribute("active") == 0
+end
+
+-- A Quick wheel lost in combat stays shown, which snippets cannot tell. After
+-- a page launcher turned its page, this draws it again if its input is free;
+-- nothing here writes a protected attribute.
+function ns.ReviveQuickWheel()
+    if lost and ns.QuickWheelOpen() then Present() end
 end
 
 -- Whether a page launcher finds its content on the ring.
