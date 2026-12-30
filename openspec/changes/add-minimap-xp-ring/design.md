@@ -6,14 +6,14 @@ See [proposal.md](proposal.md) for motivation and [the minimap-experience spec](
 
 Read on 2026-12-30 in Gethe's Forever source for the installed build, 1.60.1 (71619), commit `2b3f09328`:
 
-- `Minimap` is 198×198 inside `MinimapCluster.MinimapContainer`, which Edit Mode scales. The round frame art, `MinimapCompassTexture`, is 215×226 and lies on `MinimapBackdrop`.
+- `Minimap` is 198×198 inside `MinimapCluster.MinimapContainer`, which Edit Mode scales. The round frame art, `MinimapCompassTexture`, lies on `MinimapBackdrop`. Its 215×226 in `Minimap.xml` is only a default: `Camelot/Minimap.lua` sizes it, the backdrop and the container to the art's atlas, while `Minimap` keeps its size. According to the independent review of this change, the build also has a 253×253 `ui-hud-minimap-frame-c60` art whose rim ends at about 105.75 units; no file of the commit names it.
 - `MainStatusTrackingBarContainer` and `SecondaryStatusTrackingBarContainer` each own one bar frame per kind in `bars`, including an experience bar. `shownBarIndex` says which one is shown. Experience has the lowest priority, so a tracked reputation takes the main container and experience moves to the second.
 - The containers animate their own alpha when bars change, and `SetShownBar` and `FadeIn` branch on that alpha. `ApplyPendingBarToShow` is where a container switches bars. `UpdateDividers` releases and acquires the tick marks again.
 - The experience bar shows text and a rested tooltip in `OnEnter`. Its `ExhaustionTick` is a button with a tooltip of its own.
 - `GameRulesUtil.CanShowExperienceBar()` decides whether the game shows an experience bar: below the effective maximum level, experience gain on, no game rule against it.
 - `EventRegistry` fires `EditMode.Enter` and `EditMode.Exit`.
 
-The WowAddons index for the same build lists `StatusBar:SetRenderMode`, `Enum.StatusBarRenderMode.Radial` and `SetRadialProgressBarStartOffset`, `...EndOffset`, `...Reverse` and `...Feather` on textures, with offset 0 at the bottom. Blizzard's own UI code in this build does not use them. ControllerForever does, for the same kind of ring.
+The WowAddons index for the same build lists `StatusBar:SetRenderMode`, `Enum.StatusBarRenderMode.Radial` and `SetRadialProgressBarStartOffset`, `...EndOffset`, `...Reverse` and `...Feather` on textures, with offset 0 at the bottom. Blizzard's own UI uses radial textures in `Blizzard_Gamepad/UI/Reticle/GamepadReticle.xml`: its full circle, `LoadBar`, sets only `startOffset="0.5"`, and the half circles set `endOffset`. This supports setting only the start offset for the ring. ControllerForever uses radial textures for the same kind of ring.
 
 Nothing here was observed in the client by us.
 
@@ -51,7 +51,7 @@ Made during intent grounding on 2026-12-30.
 
 **Radial status bars over one ring picture.** The ring is a child of `Minimap`, so it moves, scales, fades and hides with it. It has a dark track texture and three radial `StatusBar`s, for rested, fill and sweep, each starting at the top. Rested is drawn from the top up to its end, below the fill. The alternative, many short line segments, needs dozens of textures and shows joints on a thin curve.
 
-**Geometry in the minimap's units.** The band is 3 units wide with a 1 unit dark edge on both sides, and starts just outside the 215 wide frame art. Its size derives from `Minimap:GetWidth()` and follows `OnSizeChanged`. It lies below `MinimapBackdrop`, so the compass pointer and the minimap's buttons stay on top, and takes no mouse. These numbers are a starting point that the player may want corrected after seeing it.
+**Geometry in the minimap's units.** The band is 3 units wide with a 1 unit dark edge on both sides, and starts 108 units from the center, outside the frame art's rim: beyond half of the XML default of 215 and, by the review's measure, beyond the 105.75 units of the `c60` art. Its size derives from `Minimap:GetWidth()` and follows `OnSizeChanged`. It lies below `MinimapBackdrop`, so the compass pointer and the minimap's buttons stay on top, and takes no mouse. These numbers are a starting point that the player may want corrected after seeing it.
 
 **Our own pictures from a script.** `tools/ring-art.lua` makes the ring and the tip's glow deterministically, as `tools/wheel-art.lua` does. The TGA writer moves out of `wheel-art.lua` into a file both load; the wheel's pictures must stay byte for byte the same. Nothing of ControllerForever's code or art is used.
 
@@ -63,7 +63,7 @@ Made during intent grounding on 2026-12-30.
 
 Hooks on each container's `ApplyPendingBarToShow` and `UpdateDividers` apply this again after the game changes bars, without timers. The hooks stay for the session and do nothing while the bar is not hidden. Hiding or reparenting the containers was rejected: Edit Mode and the bottom bars' layout depend on them.
 
-**The ring's visibility drives the bar.** `OnShow` and `OnHide` of the ring frame, plus the two Edit Mode events, are the only inputs to hiding and restoring. A hidden minimap, the switch, the maximum level and a drawing failure therefore all bring the bar back the same way.
+**The ring's visibility drives the bar.** `OnShow` and `OnHide` of the ring frame, plus the two Edit Mode events, are the only inputs to hiding and restoring. A hidden minimap and the switch therefore bring the bar back the same way. At the maximum level the ring hides too and the changed values are restored, but the game shows no experience bar there. When the ring cannot be drawn, nothing is changed.
 
 **Everything checked once, up front.** The module looks for the minimap, the radial functions, both containers and their fields before creating anything. If something the ring needs is missing, nothing is drawn or hidden. If only the bar's parts are missing, the ring is drawn and the game's bar stays.
 

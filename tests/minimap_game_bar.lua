@@ -76,6 +76,21 @@ M.UpdateBars(20)
 Framed(main)
 Hidden(second)
 
+-- The game may switch a container's bar without renewing its tick marks, as
+-- SetShownBar does on a container that is not visible. The frame and tick
+-- marks follow the switch all the same.
+M = World()
+main = M.containers[1]
+local function Switch(index)
+    main.pending = index
+    main:ApplyPendingBarToShow()
+end
+Switch(1)
+assert(main.shownBarIndex == 1)
+Framed(main)
+Switch(4)
+Hidden(main)
+
 -- Whatever was found comes back, not a fixed value.
 local function Custom(m)
     local load = m.Load

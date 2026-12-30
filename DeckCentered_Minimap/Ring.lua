@@ -2,7 +2,8 @@
 local ADDON_NAME, ns = ...
 
 -- In the minimap's units while it is 198 wide: the band lies just outside the
--- 215 wide frame art, with a dark edge on both sides.
+-- rim of the frame art (its size comes from the game's atlas), with a dark edge
+-- on both sides.
 local MAP_WIDTH = 198
 local INNER, EDGE, BAND = 108, 1, 3
 -- The widths of the pictures, in units and in pixels.

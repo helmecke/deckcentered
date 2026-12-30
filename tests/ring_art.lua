@@ -32,12 +32,12 @@ local function Decode(bytes)
     return width, height, gray, alpha
 end
 
--- The design: a band 3 units wide inside a dark edge of 1 unit, starting just
--- outside the frame art (215 wide), in a 230 units wide picture.
+-- The design: a band 3 units wide inside a dark edge of 1 unit, starting 108
+-- units from the center, outside the frame art's rim, in a 230 units wide
+-- picture.
 local width, height, gray, alpha = Decode(files["DeckCentered_Minimap/Art/xp-ring.tga"])
 assert(width == 512 and height == 512)
 local unit = 512 / 230
-assert(108 > 215 / 2, "clear of the frame art")
 local solid, gold = 0, 0
 for index, value in ipairs(alpha) do
     local x = (index - 1) % width + 0.5 - width / 2

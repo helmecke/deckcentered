@@ -12,7 +12,7 @@ There is no ring at the maximum level or while experience gain is off, and none 
 
 While the ring is shown, the game's experience bar, its frame, its tick marks and its tooltip do not appear. A tracked reputation keeps its bar. The space of the hidden bar stays empty; no other bar moves.
 
-The bar is back, as it was and without a reload, whenever the ring is not shown: with the switch off, with the minimap hidden and at the maximum level. It is also visible while Edit Mode is open. To read your experience in numbers, turn the ring off.
+The bar is back, as it was and without a reload, with the switch off and while the minimap is hidden. It is also visible while Edit Mode is open. At the maximum level and with experience gain off, the game shows no experience bar of its own, with or without the ring. To read your experience in numbers, turn the ring off.
 
 If the game lacks something the ring needs, no ring appears and the bar stays. If only the bar's parts have changed, the ring shows next to the bar.
 
