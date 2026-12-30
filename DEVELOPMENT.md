@@ -632,7 +632,7 @@ packaged beside the TOC: [Controller Companion](DeckCentered/CONTROLLERCOMPANION
 
 | Installed source | DeckCentered adaptation |
 | --- | --- |
-| Controller Companion 2.1.0, `Consumables.lua` | Food, drink and bandages by the item's spell name or subclass, elixirs, flasks and scrolls by subclass, and ranking by item level. A potion whose tooltip names neither `HEALTH` nor `MANA` is left out instead of counting as a health potion, health wins when both are named, and each kind has one fixed slot instead of a page of its own. |
+| Controller Companion 2.1.0, `Consumables.lua` | Bandages by the item's spell name or subclass, elixirs, flasks and scrolls by subclass, and ranking by item level. Food and drink go by the food and drink spells, else by what the use text says it restores, not by the subclass alone. A potion that restores neither health nor mana is left out instead of counting as a health potion, health wins when both are named, and each kind has one fixed slot instead of a page of its own. ID lists add what no text tells, and rank last what works only in some places. |
 | Controller Companion 2.1.0, `QuestItems.lua` | The bag's quest flag or the quest item class with an item spell, and the items quests in the log name through `GetQuestLogSpecialItemInfo`. Quest starters stay out. |
 | Easy Controller 1.31.0, `ConsumableWheel.lua` | The healthstone and mana gem IDs, and recognizing buff food by the client's name of the Well Fed spell in its tooltip. |
 
