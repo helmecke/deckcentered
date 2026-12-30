@@ -296,6 +296,17 @@ the source does not prove the client's art data holds it.
   `-DeclineMark-Raid`, `-PendingMark-Raid`, `RaidFrame-Icon-Rez`,
   `RaidFrame-Icon-SummonPending`, `-Accepted`, `-Declined` and
   `UI-HUD-UnitFrame-Player-CombatIcon`.
+- Class portraits: the CVar `ReplaceOtherPlayerPortraits` ("Replace Player Frame
+  Portraits"), `CVAR_UPDATE`, `PORTRAITS_UPDATED`, `UnitIsHumanPlayer`,
+  `UnitClass`, `GetClassAtlas` (FrameXML, `classicon-<class>`) and the mask atlas
+  `CircleMask`. The CVar name is also in the installed `Wow.exe` 71619.
+- Leader and role: `UnitIsGroupLeader`, `HasLFGRestrictions` (not in the
+  generated documentation), `UnitGroupRolesAssignedEnum` with `Enum.LFGRole`,
+  `PARTY_LEADER_CHANGED`, `PLAYER_ROLES_ASSIGNED`, and the atlases
+  `UI-HUD-UnitFrame-Player-Group-LeaderIcon`, `-GuideIcon` (16 by 16) and
+  `roleicon-tiny-tank`, `-healer`, `-dps` (Blizzard draws them at 12 by 12).
+  `UnitClass`, `UnitIsGroupLeader` and the role call are
+  `SecretWhenUnitIdentityRestricted`.
 - `HEALTHBAR_MY_HEAL_PREDICTION_COLOR` and
   `HEALTHBAR_OTHER_HEAL_PREDICTION_COLOR`: Blizzard's `UnitFrame.xml` names
   them, but no Lua file defines them. `SharedXMLBase/Color.lua` creates such

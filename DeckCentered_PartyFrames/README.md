@@ -2,9 +2,16 @@ DeckCentered: Party Frames brings classic portrait party frames to World of Warc
 
 ## What it does
 
-With the Gamepad UI on, the game shows raid-style party frames. This module shows Blizzard's party portraits and bars for the other party members instead: name, health, incoming heals, power, "Dead" or "Offline", and a yellow mark on the member you target. There is no frame for yourself or for pets. A click targets a member, a right click opens their menu.
+With the Gamepad UI on, the game shows raid-style party frames. This module shows Blizzard's party portraits and bars for the other party members instead: name, health, incoming heals, power, "Dead" or "Offline", leader and role icons, and a yellow mark on the member you target. There is no frame for yourself or for pets. A click targets a member, a right click opens their menu.
 
 Incoming heals the game reports show on a member's health bar, continuing from the current health in two colors, the game's heal prediction colors where it names them: your own first, those of others after them. They end at the end of the bar, so there is no overheal display, and a dead or offline member shows none. The module estimates nothing: what the game does not report does not show.
+
+The game's option **Replace Player Frame Portraits** (Options, Interface) applies to these frames as it does to Blizzard's: with it on, a member's portrait is their class icon. It applies at once, also in combat. **Replace My Frame Portrait** has no effect here, because you have no frame.
+
+Two small icons say who the member is. They fade with the frame and stay on a dead or offline member:
+
+- **leader**, on the upper left of the portrait: the group leader's crown, or the guide icon in a group restricted by the group finder;
+- **role**, right of the name: tank, healer or damage. A member only has a role once somebody chose one, with "Set role" in the unit menu, a role poll or the group finder, so many parties show none.
 
 A frame is faded while the game reports its member as out of range or in another phase. It shows fully when the member is in range, when the game could not check the range and when the member is offline. The range is the one the game checks, which may not match your healing spells.
 
@@ -33,7 +40,7 @@ Party targeting with the D-pad works as before. In the row you move with left an
 3. Switch **Party frame buffs and debuffs** off to show no icons. It applies at once, also in combat, and the frames stay.
 4. Switch **Party frame incoming heals** off to show no heals on the health bars. It also applies at once, and everything else stays.
 5. Switch **Party frame range fading** off to show every frame fully. It also applies at once.
-6. Switch **Party frame status marks** off to show none of the marks, ready check, resurrection, summon and aggro together. The game's own ready check marks on its party frames stay hidden with those frames, so no ready check marks show then. It also applies at once.
+6. Switch **Party frame status marks** off to show none of the marks, ready check, resurrection, summon and aggro together, and no leader or role icons. The game's own ready check marks on its party frames stay hidden with those frames, so no ready check marks show then. It also applies at once.
 7. Move the chosen layout with its **Horizontal offset** and **Vertical offset** sliders; **Reset placement** returns the default. The other layout's position and, with the frames off, all other options are greyed out.
 
 ## Limits
@@ -63,6 +70,11 @@ About the marks:
 - Where the game keeps a ready check, resurrection, summon or threat answer secret, that mark does not show.
 - If a game update removes one of these calls, only its mark is missing.
 - Marks are not dimmed when something else fades the whole interface; hiding the interface still hides them.
+
+About leader, role and class icons:
+
+- Where the game keeps a member's leadership, role or class secret, that icon does not show and the portrait stays.
+- The icons are Blizzard's, at its small sizes. The leader icon sits on the portrait and not above the frame, where the row's debuffs are.
 
 About the icons:
 

@@ -1166,4 +1166,202 @@ assert(M.Row("Stärkungs- und Schwächungszauber der Gruppe"))
 assert(M.Row("Eingehende Heilung an Gruppenfenstern"))
 assert(M.Row("Gruppenfenster außer Reichweite abdunkeln"))
 assert(M.Row("Statussymbole an Gruppenfenstern"))
+-- Class portraits, by the game's option for other players' portraits.
+local CVAR = "ReplaceOtherPlayerPortraits"
+local function Option(M, value)
+    M.cvars[CVAR] = value
+    M.Event("CVAR_UPDATE", CVAR, value and "1" or "0")
+end
+local function Face(i) return Frame(i).portrait.portraitOf end
+local function Icon(i) return Frame(i).portrait.atlas end
+
+M = World()
+Party(M, 2)
+M.units.party2.class = "MAGE"
+M.Roster()
+assert(Face(1) == "party1" and not Icon(1))
+for i = 1, 4 do
+    local portrait = Frame(i).portrait
+    local mask = portrait.mask
+    assert(mask and mask.atlas == "CircleMask" and mask.points[1][1] == "ALL" and mask.points[1][2] == portrait)
+    assert(portrait.width == 37 and portrait.height == 37)
+end
+Option(M, true)
+assert(Icon(1) == "classicon-WARRIOR" and Icon(2) == "classicon-MAGE" and not Face(1))
+assert(Frame(1).portrait.width == 37, "at the portrait's size")
+Option(M, false)
+assert(Face(1) == "party1" and not Icon(1))
+-- Also in combat and under open party targeting.
+M.Sort({ "player", "party1", "party2" })
+M.Targeting("player")
+M.combat = true
+Option(M, true)
+assert(Icon(1) == "classicon-WARRIOR" and #M.errors == 0)
+M.units.party1.class = "DRUID"
+M.Event("UNIT_PORTRAIT_UPDATE", "party1")
+assert(Icon(1) == "classicon-DRUID")
+M.units.party1.class = "ROGUE"
+M.Event("PORTRAITS_UPDATED")
+assert(Icon(1) == "classicon-ROGUE")
+M.combat = false
+M.Targeting(nil)
+-- Greyed like a portrait.
+M.units.party1.dead = true
+M.Event("UNIT_HEALTH", "party1")
+assert(Icon(1) == "classicon-ROGUE" and Frame(1).portrait.desaturated)
+M.units.party1.dead, M.units.party1.offline = false, true
+M.Event("UNIT_CONNECTION", "party1", false)
+assert(Icon(1) == "classicon-ROGUE" and Frame(1).portrait.desaturated)
+M.units.party1.offline = false
+-- No player, no class or a secret one: the portrait.
+for _, fields in ipairs({ { npc = true }, { class = false }, { class = M.Secret("MAGE") } }) do
+    M.Join("party1", fields)
+    M.Roster()
+    assert(Face(1) == "party1" and not Icon(1))
+end
+-- Set before login, and the option for your own portrait changes nothing.
+M = World({ cvars = { [CVAR] = true } })
+Party(M, 1)
+assert(Icon(1) == "classicon-WARRIOR")
+M = World({ cvars = { ReplaceMyPlayerPortrait = true } })
+Party(M, 1)
+assert(Face(1) == "party1")
+for _, name in ipairs({ "GetClassAtlas", "UnitClass", "UnitIsHumanPlayer" }) do
+    M = World({ cvars = { [CVAR] = true }, before = function() _G[name] = nil end })
+    Party(M, 1)
+    assert(Face(1) == "party1" and #M.errors == 0, name)
+end
+
+-- Leader and role icons.
+local LEADER = "UI-HUD-UnitFrame-Player-Group-LeaderIcon"
+local GUIDE = "UI-HUD-UnitFrame-Player-Group-GuideIcon"
+local TANK, HEALER, DPS = "roleicon-tiny-tank", "roleicon-tiny-healer", "roleicon-tiny-dps"
+local function Shown(i, key)
+    local icon = Frame(i).roles[key]
+    if icon:IsVisible() then return icon.atlas end
+end
+
+M = World()
+Party(M, 2)
+assert(not Shown(1, "leader") and not Shown(1, "role"), "nothing without leadership or role")
+M.units.party1.leader = true
+M.Event("PARTY_LEADER_CHANGED")
+assert(Shown(1, "leader") == LEADER and not Shown(2, "leader"))
+M.combat = true
+M.units.party1.leader, M.units.party2.leader = false, true
+M.Event("PARTY_LEADER_CHANGED")
+assert(not Shown(1, "leader") and Shown(2, "leader") == LEADER and #M.errors == 0)
+M.lfg = true
+M.Event("PARTY_LEADER_CHANGED")
+assert(Shown(2, "leader") == GUIDE and not Shown(1, "leader"))
+M.lfg = false
+for role, atlas in pairs({ [0] = TANK, [1] = HEALER, [2] = DPS }) do
+    M.units.party1.role = role
+    M.Event("PLAYER_ROLES_ASSIGNED")
+    assert(Shown(1, "role") == atlas and not Shown(2, "role"), atlas)
+end
+M.units.party1.role = nil
+M.Event("PLAYER_ROLES_ASSIGNED")
+assert(not Shown(1, "role"))
+M.units.party1.role = 1
+M.Roster()
+assert(Shown(1, "role") == HEALER, "a roster update reads it too")
+-- Secret answers show nothing.
+M.units.party1.role, M.units.party2.leader = M.Secret(1), M.Secret(true)
+M.Event("PLAYER_ROLES_ASSIGNED")
+assert(not Shown(1, "role") and not Shown(2, "leader") and #M.errors == 0)
+M.combat = false
+-- They stay on dead and offline members, fade with the frame and take no mouse.
+M.Join("party1", { leader = true, role = 0, inRange = false })
+M.Roster()
+assert(M.Reveal(Frame(1).alpha) == 0.5 and not Frame(1).roles.ignoreParentAlpha)
+assert(not Frame(1).roles.click and not Frame(1).roles.motion)
+for _, state in ipairs({ "dead", "offline" }) do
+    M.units.party1[state] = true
+    M.Event("UNIT_HEALTH", "party1")
+    assert(Shown(1, "leader") == LEADER and Shown(1, "role") == TANK, state)
+    M.units.party1[state] = false
+end
+
+-- Their places cover no name, bar, aura icon, mark or badge. Rectangles from the
+-- anchors, on the screen.
+local function Anchored(i, region, width, height)
+    local x, y = At(i)
+    local point = region.points[1]
+    assert(point[1] == (point[3] or point[1]) and point[2] == Frame(i), "anchor")
+    local left = x + point[4] + (point[1] == "TOPRIGHT" and Frame(i).width - width or 0)
+    return { x = left, y = y + Frame(i).height + point[5] - height, width = width, height = height }
+end
+for _, vertical in ipairs({ false, true }) do
+    M = World(nil, { vertical = vertical })
+    Party(M, 4, { leader = true, role = 0, threat = 3 })
+    for i = 1, 4 do
+        local auras = {}
+        for id = 1, 5 do
+            auras[#auras + 1] = Mine(id)
+            auras[#auras + 1] = Debuff(10 + id, true, "Magic")
+        end
+        M.Auras("party" .. i, auras)
+    end
+    for i = 1, 4 do
+        local button = Frame(i)
+        local x, y = At(i)
+        local others = {
+            Anchored(i, button.name, button.name.width, button.name.height),
+            Anchored(i, button.health, button.health.width, button.health.height),
+            Anchored(i, button.power, button.power.width, button.power.height),
+            -- The mark's slot and the aggro badge, around their centers.
+            { x = x + 7 + 18.5 - 11, y = y + 53 - 6 - 18.5 - 11, width = 22, height = 22 },
+            { x = x + 7 - 1 - 8, y = y + 53 - 6 - 37 + 6 - 8, width = 16, height = 16 },
+        }
+        for j = 1, 4 do
+            for _, other in ipairs(M.Icons(Frame(j))) do others[#others + 1] = other end
+        end
+        local leader, role = button.roles.leader, button.roles.role
+        assert(leader.width == 16 and leader.height == 16 and role.width == 12 and role.height == 12)
+        local mine = { Anchored(i, leader, 16, 16), Anchored(i, role, 12, 12) }
+        assert(not Overlap(mine[1], mine[2]))
+        for _, icon in ipairs(mine) do
+            for _, other in ipairs(others) do assert(not Overlap(icon, other), "icon over something") end
+            assert(icon.x + icon.width <= x + 120, "the column's right side stays free")
+        end
+    end
+end
+
+-- The status marks switch covers both, also in combat and under open targeting,
+-- and leaves a class portrait alone.
+M = World({ cvars = { [CVAR] = true } })
+Party(M, 2)
+M.units.party1.leader, M.units.party1.role = true, 2
+M.Roster()
+local marks = M.Row("Party frame status marks")
+assert(marks.tooltip:find("leader") and marks.tooltip:find("role"))
+assert(M.Activate(marks))
+assert(not Shown(1, "leader") and not Shown(1, "role") and Icon(1) == "classicon-WARRIOR")
+M = World(nil, DeckPartyFramesDB)
+Party(M, 2, { leader = true, role = 2 })
+assert(not Shown(1, "leader") and not Shown(1, "role"), "off after a reload")
+M.combat = true
+assert(M.Activate(M.Row("Party frame status marks")))
+assert(Shown(1, "leader") == LEADER and Shown(1, "role") == DPS)
+M.combat = false
+M.Sort({ "player", "party1", "party2" })
+M.Targeting("player")
+assert(M.Activate(M.Row("Party frame status marks")))
+assert(not Shown(1, "leader") and #M.errors == 0)
+M.Targeting(nil)
+
+-- Each missing call drops only its own icon.
+for _, case in ipairs({
+    { "UnitIsGroupLeader", nil, DPS },
+    { "UnitGroupRolesAssignedEnum", LEADER, nil },
+    { "HasLFGRestrictions", LEADER, DPS },
+}) do
+    M = World({ before = function() _G[case[1]] = nil end })
+    Party(M, 1, { leader = true, role = 2 })
+    assert(Shown(1, "leader") == case[2] and Shown(1, "role") == case[3] and #M.errors == 0, case[1])
+end
+M = World({ before = function() Enum.LFGRole = nil end })
+Party(M, 1, { leader = true, role = 2 })
+assert(Shown(1, "leader") == LEADER and not Shown(1, "role"))
 print("party frames: settings, contents, secret values and layout: ok")

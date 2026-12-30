@@ -2,6 +2,7 @@
 local ADDON_NAME, ns = ...
 local ID = "DeckPartyFrames"
 local ART = "UI-HUD-UnitFrame-Party-PortraitOn"
+local CLASS_CVAR = "ReplaceOtherPlayerPortraits"
 
 local de = GetLocale() == "deDE"
 local text = {
@@ -28,9 +29,9 @@ local text = {
         or "Shows incoming heals on the party frames' health bars.",
     rangeHelp = de and "Dunkelt Fenster von Mitgliedern außer Reichweite oder in einer anderen Phase ab."
         or "Fades the frames of members out of range or in another phase.",
-    marksHelp = de and "Zeigt Bereitschaftscheck, Wiederbelebung, Beschwörung und Aggro an den "
-        .. "Gruppenfenstern."
-        or "Shows ready checks, resurrections, summons and aggro on the party frames.",
+    marksHelp = de and "Zeigt Bereitschaftscheck, Wiederbelebung, Beschwörung, Aggro, Anführer und Rolle "
+        .. "an den Gruppenfenstern."
+        or "Shows ready checks, resurrections, summons, aggro, the leader and roles on the party frames.",
     rowHelp = de and "Verschiebt die Reihe von ihrem Platz unten in der Mitte."
         or "Moves the row from its place at the bottom center.",
     columnHelp = de and "Verschiebt die Spalte von ihrem Platz unten links."
@@ -78,11 +79,29 @@ local function UpdateTarget(button)
     end
 end
 
+-- The class icon in place of a portrait, when the game's option for other
+-- players asks for it, as Blizzard's UnitFramePortrait_Update chooses it.
+local function ClassAtlas(unit)
+    if not (GetClassAtlas and UnitClass and UnitIsHumanPlayer and GetCVarBool(CLASS_CVAR)
+        and Is(UnitIsHumanPlayer(unit))) then return end
+    local _, class = UnitClass(unit)
+    if not issecretvalue(class) and class then return GetClassAtlas(class) end
+end
+
+local function Portrait(button)
+    local atlas = ClassAtlas(button.unit)
+    if atlas then
+        button.portrait:SetAtlas(atlas)
+    else
+        SetPortraitTexture(button.portrait, button.unit)
+    end
+end
+
 -- Health, power and names may be secret: they only pass into widgets.
 local function Refresh(button)
     local unit = button.unit
     if not UnitExists(unit) then return end
-    SetPortraitTexture(button.portrait, unit)
+    Portrait(button)
     local name = UnitName(unit)
     button.name:SetText(name)
 
@@ -121,6 +140,11 @@ local function Refresh(button)
     button.status:SetText(offline and text.offline or dead and text.dead or "")
     UpdateTarget(button)
     ns.Status.Refresh(button)
+    ns.Roles.Refresh(button)
+end
+
+local function RefreshAll()
+    for _, button in ipairs(buttons) do Refresh(button) end
 end
 
 local function Bar(button, width, height, x, y)
@@ -153,6 +177,11 @@ local function CreateButton(index)
     button.portrait = button:CreateTexture(nil, "BACKGROUND")
     button.portrait:SetSize(37, 37)
     button.portrait:SetPoint("TOPLEFT", button, "TOPLEFT", 7, -6)
+    -- Round, also for a class icon.
+    local round = button:CreateMaskTexture()
+    round:SetAtlas("CircleMask")
+    round:SetAllPoints(button.portrait)
+    button.portrait:AddMaskTexture(round)
 
     local art = button:CreateTexture(nil, "ARTWORK")
     art:SetAtlas(ART, true)
@@ -185,6 +214,7 @@ local function CreateButton(index)
 
     ns.Auras.Attach(button, unit)
     ns.Status.Attach(button, unit, over:GetFrameLevel() + 1)
+    ns.Roles.Attach(button, over:GetFrameLevel() + 1)
 
     button:SetScript("OnShow", Refresh)
     RegisterUnitWatch(button)
@@ -251,7 +281,7 @@ local function Update()
             RegisterStateDriver(container, "visibility", "[group:raid] hide; show")
             container:Show()
         end
-        for _, button in ipairs(buttons) do Refresh(button) end
+        RefreshAll()
     else
         ns.Targeting.Restore()
         if shown then
@@ -278,6 +308,10 @@ local UNIT_EVENTS = { "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_POWER_UPDATE", "UNI
 local STATE_EVENTS = { "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "GROUP_ROSTER_UPDATE",
     "INPUT_DEVICE_INTERFACE_TRANSITION", "UI_SCALE_CHANGED", "DISPLAY_SIZE_CHANGED", "UNIT_PET",
     "CVAR_UPDATE" }
+-- What changes a portrait or an icon on any frame.
+local ALL_EVENTS = { "PORTRAITS_UPDATED", "PARTY_LEADER_CHANGED", "PLAYER_ROLES_ASSIGNED" }
+local all = {}
+for _, event in ipairs(ALL_EVENTS) do all[event] = true end
 
 local function OnEvent(_, event, unit)
     -- A unit token may now be someone else.
@@ -289,14 +323,16 @@ local function OnEvent(_, event, unit)
     elseif event == "PLAYER_REGEN_ENABLED" then
         Update()
     elseif event == "CVAR_UPDATE" then
+        -- A portrait is not protected, so it changes at once, also in combat.
+        if unit == CLASS_CVAR then RefreshAll() end
         if unit == "GamepadRaidTargetingHoverMode" then Schedule() end
+    elseif all[event] then
+        RefreshAll()
     elseif event ~= "UNIT_PET" and (event:find("^UNIT_") or event == "PARTY_MEMBER_ENABLE") then
         local index = unit and not issecretvalue(unit) and indexes[unit]
         if index then Refresh(buttons[index]) end
     else
-        if event == "GROUP_ROSTER_UPDATE" then
-            for _, button in ipairs(buttons) do Refresh(button) end
-        end
+        if event == "GROUP_ROSTER_UPDATE" then RefreshAll() end
         Schedule()
     end
 end
@@ -349,6 +385,7 @@ local function Register()
     local marks = Toggle("marks", text.marks, text.marksHelp, true, function(value)
         db.marks = value
         ns.Status.SetMarks(value)
+        ns.Roles.SetShown(value)
     end)
     marks.parent = "enabled"
     settings[#settings + 1] = marks
@@ -392,9 +429,10 @@ local function Start()
     ns.Heals.SetShown(db.heals)
     ns.Status.SetRange(db.range)
     ns.Status.SetMarks(db.marks)
+    ns.Roles.SetShown(db.marks)
 
     local events = CreateFrame("Frame")
-    for _, list in ipairs({ UNIT_EVENTS, STATE_EVENTS }) do
+    for _, list in ipairs({ UNIT_EVENTS, STATE_EVENTS, ALL_EVENTS }) do
         for _, event in ipairs(list) do events:RegisterEvent(event) end
     end
     events:RegisterEvent("PLAYER_TARGET_CHANGED")

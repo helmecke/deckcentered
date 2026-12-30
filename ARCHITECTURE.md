@@ -155,6 +155,15 @@ itself and repaints only that button, without reading payloads. The ready check
 answer is the only stored state, kept for ten seconds after the check. Each part
 is set up, and its events registered, only when its calls exist.
 
+[Roles](DeckCentered_PartyFrames/Roles.lua) draws the leader and role icons on a
+second unprotected child frame per button, which fades with the button and is
+shown or hidden by the status marks switch. A secret answer shows nothing. The
+portrait is chosen in the main file as Blizzard's `UnitFramePortrait_Update`
+does: a class icon for another human player while
+`ReplaceOtherPlayerPortraits` is on, under Blizzard's circle mask.
+`CVAR_UPDATE` for it, `PORTRAITS_UPDATED`, `PARTY_LEADER_CHANGED` and
+`PLAYER_ROLES_ASSIGNED` refresh every frame at once, also in combat.
+
 ## Extension interface
 
 The first public prototype is `DeckCentered:RegisterSettings(spec)`.

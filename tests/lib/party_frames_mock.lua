@@ -92,7 +92,8 @@ for name in ([[ADDON_LOADED PLAYER_LOGIN PLAYER_ENTERING_WORLD PLAYER_TARGET_CHA
     UNIT_PET UNIT_AURA UNIT_HEALTH UNIT_MAXHEALTH UNIT_POWER_UPDATE UNIT_MAXPOWER UNIT_DISPLAYPOWER UNIT_PORTRAIT_UPDATE
     UNIT_NAME_UPDATE UNIT_CONNECTION PARTY_MEMBER_ENABLE UNIT_HEAL_PREDICTION UNIT_HEAL_ABSORB_AMOUNT_CHANGED UNIT_IN_RANGE_UPDATE
     UNIT_PHASE READY_CHECK READY_CHECK_CONFIRM READY_CHECK_FINISHED INCOMING_RESURRECT_CHANGED
-    INCOMING_SUMMON_CHANGED UNIT_THREAT_SITUATION_UPDATE]]):gmatch("%S+") do
+    INCOMING_SUMMON_CHANGED UNIT_THREAT_SITUATION_UPDATE
+    PORTRAITS_UPDATED PARTY_LEADER_CHANGED PLAYER_ROLES_ASSIGNED]]):gmatch("%S+") do
     EVENTS[name] = true
 end
 function Region:RegisterEvent(event)
@@ -125,7 +126,8 @@ end
 function Region:CreateTexture() return Child(self, "Texture") end
 function Region:CreateFontString() return Child(self, "FontString") end
 function Region:CreateMaskTexture() return Child(self, "MaskTexture") end
-function Region:SetAtlas(atlas) self.atlas = atlas end
+-- An atlas and a unit's portrait replace each other.
+function Region:SetAtlas(atlas) self.atlas, self.portraitOf = atlas, nil end
 function Region:AddMaskTexture(mask)
     assert(self.mask ~= mask, "mask added twice")
     self.mask = mask
@@ -652,7 +654,26 @@ function UnitIsUnit(token, other)
     if M.secretTarget then return M.Secret(result) end
     return result
 end
-function SetPortraitTexture(texture, token) texture.portraitOf = token end
+function SetPortraitTexture(texture, token) texture.portraitOf, texture.atlas = token, nil end
+-- A unit's class field is its class file name: WARRIOR when left out, false for
+-- no answer at all, may be given secret. npc marks a member that is no player.
+function UnitClass(token)
+    local class = (M.units[token] or {}).class
+    if class == false then return end
+    class = class or "WARRIOR"
+    return class, class, 1
+end
+function UnitIsHumanPlayer(token) return M.units[token] ~= nil and not M.units[token].npc end
+function GetClassAtlas(class)
+    assert(not issecretvalue(class) and type(class) == "string", "class")
+    return "classicon-" .. class
+end
+-- A unit's leader and role fields, each may be given secret. 3 stands for the
+-- game's answer for a member without a role.
+Enum.LFGRole = { Tank = 0, Healer = 1, Damage = 2 }
+function UnitIsGroupLeader(token) return (M.units[token] or {}).leader or false end
+function UnitGroupRolesAssignedEnum(token) return (M.units[token] or {}).role or 3 end
+function HasLFGRestrictions() return M.lfg or false end
 function IsInRaid() return M.raid end
 PowerBarColor = { MANA = { atlasElementName = "Mana" }, RAGE = { atlasElementName = "Rage" } }
 InputUtil = { IsGamepadUIEnabled = function() return M.gamepad end }
@@ -834,7 +855,10 @@ function M.Blizzard()
         SmartNavigation:SelectButton(found or first, true)
     end
     RaidTargetingFreeSelection = { raidTargetingFooter = Footer() }
-    function GetCVarBool(name) return M.cvars[name] or false end
+    function GetCVarBool(name)
+        assert(name == "GamepadRaidTargetingHoverMode" or name == "ReplaceOtherPlayerPortraits", "CVar: " .. name)
+        return M.cvars[name] or false
+    end
     function hooksecurefunc(object, name, fn)
         if type(object) == "string" then object, name, fn = _G, object, name end
         local original = object[name]
