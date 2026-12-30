@@ -411,4 +411,11 @@ Alone({
 })
 Wins(FOOD, 4540, 4540, 255663)
 
+-- One the game reports as unusable ranks below a usable limited one.
+Client("en")
+M.items[14530].usable = false       -- Heavy Runecloth Bandage, beyond the skill
+assert(Read(14530, 19068)[BANDAGE].item == 19068 and Read(19068, 14530)[BANDAGE].item == 19068)
+M.items[19068].usable = false       -- neither: the one that works everywhere
+assert(Read(14530, 19068)[BANDAGE].item == 14530 and Read(19068, 14530)[BANDAGE].item == 14530)
+
 print("quick wheel items: ok")

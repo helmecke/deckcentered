@@ -145,10 +145,10 @@ end
 
 -- Whether a is the better of two items of one slot.
 local function Better(a, b)
-    -- One that works only in some places fills a slot nothing else can.
-    if a.limited ~= b.limited then return b.limited end
     if a.healthstone ~= b.healthstone then return a.healthstone end
     if a.usable ~= b.usable then return a.usable end
+    -- One that works only in some places fills a slot nothing else can.
+    if a.limited ~= b.limited then return b.limited end
     if a.buffed ~= b.buffed then return b.buffed end
     if a.level ~= b.level then return a.level > b.level end
     if a.skill ~= b.skill then return a.skill > b.skill end

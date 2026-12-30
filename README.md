@@ -58,18 +58,18 @@ food. Alcohol, Thistle Tea, Deviate Fish and the like restore neither and get no
 slot. Potions, rations, water and elixirs count also where the game files them as
 other consumables.
 
-Each slot holds the best item of its kind that your level allows: the highest
-item level, with these exceptions. An item that works only in a battleground or
-in certain zones ranks below all others, so it shows only when nothing else
-fills the slot. Bandages of one item level go by the First Aid skill they ask
-for. An item the game reports as unusable ranks below the others, food that also
-gives a buff ranks below plain food, and between otherwise equal items a
-conjured one comes first. A healthstone comes
-before a mana gem. A potion counts only if it says it restores health or mana; one
+Each slot holds the best item of its kind that your level allows. An item the
+game reports as unusable ranks below the others. Among usable ones, an item that
+works only in a battleground or in certain zones ranks below those that work
+everywhere, and food or drink that also gives a buff ranks below plain. Then the
+higher item level wins; bandages of one level go by the First Aid skill they ask
+for, and between otherwise equal items a conjured one comes first. A healthstone
+comes before a mana gem. A potion counts only if it says it restores health or mana; one
 that restores both counts as a health potion.
 
 **Quest items** lists, by name, the quest items in your bags that have a use and
-the items a quest in your log offers for use. Items that only start a quest or
+the items a quest in your log offers for use. A quest under a collapsed header of
+your log may be missed, unless you watch it. Items that only start a quest or
 are only handed in do not appear. More than eight continue on further pages, and
 an item listed here is not also among the consumables.
 
