@@ -13,7 +13,7 @@ DeckCentered and appears under it in the AddOns list:
 ## What it does
 
 - Gives each module and participating addon its own settings subpage under **AddOns > DeckCentered**, built from the game's own checkboxes, dropdowns and sliders.
-- Opens opted-in addon windows from one alphabetized **Custom** controller wheel, also in combat.
+- Opens opted-in addon windows from the **Quick wheel**'s alphabetized controller page, also in combat.
 - Lets addons register their own wheels that work in combat and can cast, use items, run macros or target party members.
 - With the optional [DeckCentered: Party](DeckCentered_Party/README.md), casts a friendly spell from your gamepad bars on a party member with one press and one flick.
 
@@ -31,15 +31,15 @@ to the game menu.
 Menu double tap and the **DeckCentered** entry in Blizzard's gamepad wheel are
 gone with it; use `/dc` or the path above.
 
-### Use the Custom wheel
+### Use the Quick wheel
 
-Custom opens where WoW shows its main gamepad radial, with room for the
+The Quick wheel (German: **Schnellrad**) opens where WoW shows its main gamepad radial, with room for the
 wheel on smaller displays. Its title, page dots and shoulder prompts show only
 when there is more than one page. The wheel shows no aim or close hints: aim and
 release to pick, **B** to cancel.
 
-1. In WoW's Keybindings, under AddOns, assign **DeckCentered: Open Custom wheel** to a controller button or keyboard key. It starts unbound.
-2. With a controller connected, press your binding to open Custom, in or out of combat. Windows appear automatically when their addons opt in. A greyed entry is disabled by its addon.
+1. In WoW's Keybindings, under AddOns, assign **DeckCentered: Open Quick wheel** to a controller button or keyboard key. It starts unbound.
+2. With a controller connected, press your binding to open the Quick wheel, in or out of combat. Windows appear automatically when their addons opt in. A greyed entry is disabled by its addon.
 3. Use the shoulders to page. Aim with the right stick and let it return to center to open the highlighted window. Use **B** or press the launcher again to cancel. Release of the launcher alone does nothing.
 
 Avoid assigning the launcher to a shoulder you want to use for paging: the
@@ -48,7 +48,7 @@ wheel entries.
 
 #### In combat
 
-Custom, and wheels that addons register for combat, stay open when a fight
+The Quick wheel, and wheels that addons register for combat, stay open when a fight
 starts. While one is open in a fight, the first press of Menu only closes it;
 the next opens Blizzard's wheel. A window that cannot open in combat may show
 an error.
@@ -65,7 +65,7 @@ letting go before pressing it again.
 
 #### The stick setting
 
-While Custom or an addon's combat wheel is open, DeckCentered switches the game's
+While the Quick wheel or an addon's combat wheel is open, DeckCentered switches the game's
 `GamePadStickAxisButtons` setting on, so that letting go of the stick can pick,
 and restores your value when the wheel closes. If the game exits or reloads
 first, it is restored at the next login. DeckCentered changes no other game
@@ -77,22 +77,25 @@ If a controller button already triggers a native crossbar slot, such as D-pad
 Right, create a macro in WoW with this single line:
 
 ```text
-/click DeckCenteredCustomWheelLauncher Macro
+/click DeckCenteredQuickWheel Macro
 ```
 
+A macro made before the wheel was renamed, with
+`/click DeckCenteredCustomWheelLauncher Macro`, keeps working.
+
 Place the macro in the desired crossbar slot. Press its controller button in
-gameplay to open Custom, then press it again to cancel. Releasing the controller
+gameplay to open the Quick wheel, then press it again to cancel. Releasing the controller
 button does nothing. A controller is still required to select an entry.
 DeckCentered leaves your macros, action bars, and keybindings for you to manage.
 
 To try the examples, install `examples/DeckWheelExample`, `examples/DeckNotes`
 and `examples/DeckStatus` as separate folders under `Interface/AddOns` and
-restart WoW. With only DeckCentered and Deck Wheel Example enabled, Custom
-reports that no addon windows are registered. `/deckwheel` opens its own
+restart WoW. With only DeckCentered and Deck Wheel Example enabled, the Quick
+wheel reports that no addon windows are registered. `/deckwheel` opens its own
 two-group wheel, with ten entries split across the first two pages. The example
 also registers a combat wheel: assign **Deck Wheel Example: combat wheel** in
 Keybindings, or use `/click DeckCenteredWheel_DeckWheelExample Macro`. Enable
-Deck Notes and Deck Status and check that Custom lists both in that order.
+Deck Notes and Deck Status and check that the Quick wheel lists both in that order.
 With DeckCentered disabled, `/decknotes` and `/deckstatus` still open their
 own windows, and `/deckwheel 1` runs a standalone example action.
 
@@ -173,7 +176,7 @@ to add switches, choices, sliders or screen placement to a settings subpage
 while keeping your addon's own preferences and behavior.
 [DeckClock](examples/DeckClock/DeckClock.lua) is a working example.
 Use the [wheel and window contracts](DEVELOPMENT.md#controller-wheels-v1) for
-an addon-owned controller wheel or to opt a window into Custom.
+an addon-owned controller wheel or to opt a window into the Quick wheel.
 See the [development guide](DEVELOPMENT.md) for build checks and in-game tests,
 and [Architecture](ARCHITECTURE.md) for design decisions.
 

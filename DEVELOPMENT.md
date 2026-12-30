@@ -374,7 +374,7 @@ end
 or `false, reason`; a rejected request changes nothing. In combat they validate
 and return `true`, but the wheel, including a first registration, changes only
 when the fight ends, and only the latest spec applies. Outside combat an update
-closes that wheel if it is open. Registering adds nothing to Custom.
+closes that wheel if it is open. Registering adds nothing to the Quick wheel.
 
 Each entry has an `icon` and exactly one action:
 
@@ -530,9 +530,9 @@ An older DeckCentered refuses the `layout = "party"` registration, so test the
 result of `RegisterWheel`. [DeckCentered: Party](DeckCentered_Party/DeckCentered_Party.lua) uses
 this from Blizzard's gamepad action buttons.
 
-### Register a window in Custom
+### Register a window in the Quick wheel
 
-Opening your own wheel does not register anything in Custom. To opt in:
+Opening your own wheel does not register anything in the Quick wheel. To opt in:
 
 ```lua
 if DeckCentered and type(DeckCentered.RegisterWindow) == "function" then
@@ -550,17 +550,17 @@ IDs must match `^[%w_%-]+$` and be unique across registered addons. The same
 title and icon rules apply, and `disabled = true` shows the window greyed out in
 its slot. `open()` takes no arguments and should show your addon's window.
 Registration returns `true` or `false, reason`; rejection keeps earlier
-registrations intact. Custom sorts by case-insensitive title, with ID as the
+registrations intact. The Quick wheel sorts by case-insensitive title, with ID as the
 tie-breaker. Registrations are session-local; register again when your addon
 loads after a reload.
 
 `DeckCentered:SetWindowDisabled("MyAddon", true)` greys the window out later,
 and `false` enables it again. It returns `true` or `false, reason`.
 
-Custom is a [combat-safe wheel](#combat-safe-wheels): it also opens in combat,
+The Quick wheel is a [combat-safe wheel](#combat-safe-wheels): it also opens in combat,
 with every registered window. `open()` then runs under WoW's combat
 restrictions, so disable a window that cannot open in combat. Registrations and
-disabled states change at once outside combat, closing an open Custom, and
+disabled states change at once outside combat, closing an open Quick wheel, and
 after the fight otherwise.
 
 Use `## OptionalDeps: DeckCentered` and retain a way to open the window without
@@ -584,7 +584,7 @@ Package [the full MIT notice](DeckCentered/IMPROVEDFOREVER-MIT.txt) beside the T
 | 868–891, 918–922, `SetSlotIcon` (1055–1063) | `WheelRing.lua` carries the masks, icons and label layout, with atlas coordinate reset when reusing an icon on another page. It omits the disabled wedge for unset slots. |
 | 1099–1103, 1123–1151, 1175–1182, 1216–1221, 1243–1248 | `WheelRing.lua` carries icon and label visibility, dots, shoulder prompt placement, dot-product aiming, wedge rotation and selected-label emphasis (the aimed slot's label; there is no separate selected name). Dots show pages with a bounded visible range; aim checks all eight directions before testing occupancy. |
 | 121–149, 1409–1421, 1509–1525 | `Wheel.lua` adapts mapped state sampling and page slicing. It identifies Forever's `Camera` stick with the documented index-to-name call and gives every named group its own pages. |
-| 171–175, 383–406, `SecureButton`, `MakeOpenButton` | The named, off-screen launcher and `Macro` click identifier; since combat-safe wheels, `SecureWheel.lua` creates Custom's launcher. ImprovedForever `Native.lua:132–136` supplies the macro convention. DeckCentered does not manage macros or slots. |
+| 171–175, 383–406, `SecureButton`, `MakeOpenButton` | The named, off-screen launcher and `Macro` click identifier; since combat-safe wheels, `SecureWheel.lua` creates the Quick wheel's launchers. ImprovedForever `Native.lua:132–136` supplies the macro convention. DeckCentered does not manage macros or slots. |
 | 171–706, 778–866, 892–917, 923–1054, 1065–1091, 1185–1209, 1252–1704 except the ranges above | Secure action types, recent-action replay, R3 combos, global CVar changes, crossbar slot management, editor data, unit/cooldown and reagent UI, vibration, and dependency glue apply to ImprovedForever's content and input model. Ordinary wheels use DeckCentered's own temporary control owner and Lua callbacks; the secure path's adaptations are listed below. |
 
 `SecureWheel.lua` adapts the secure model from a later installed copy, which
@@ -628,8 +628,12 @@ methods the combat-safe wheels rely on.
   does not depend on physical click registration. The secure launchers act on
   that synthetic up edge for `Macro`, and on the press for a key.
 - A binding's script is ordinary code and cannot open a wheel in combat, so
-  `CustomWheel.lua` routes the keys assigned to `DECKCENTERED_CUSTOM_WHEEL` to
+  `QuickWheel.lua` routes the keys assigned to `DECKCENTERED_CUSTOM_WHEEL` to
   the secure launcher with override bindings, refreshed outside combat.
+- The Quick wheel was first called the Custom wheel. Two names keep that word,
+  because players stored them: the binding `DECKCENTERED_CUSTOM_WHEEL`, since a
+  renamed binding would drop the assigned key, and the second launcher
+  `DeckCenteredCustomWheelLauncher`, since macros click it.
 - The index lists `SetOverrideBindingClick`, `GetBindingAction`,
   `GetBindingKey`, `ClearOverrideBindings`, `RegisterAttributeDriver`, and
   `InCombatLockdown` as runtime globals. The wheels share

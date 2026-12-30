@@ -55,7 +55,7 @@ Ordinary addon code may not take bindings, cast or target during a fight, so
 there are two input paths sharing one renderer and validation.
 [Wheel](DeckCentered/Wheel.lua) serves `OpenWheel`: it polls the stick, runs Lua callbacks
 and closes when combat begins. [SecureWheel](DeckCentered/SecureWheel.lua) serves
-registered wheels and Custom: a protected ring whose contents are written
+registered wheels and the Quick wheel: a protected ring whose contents are written
 before a fight and which restricted snippets open, page and pick from, in and
 out of combat.
 
@@ -161,7 +161,7 @@ See [DeckClock](examples/DeckClock/DeckClock.lua) for the independent consumer.
 `DeckCentered:RegisterWindow(spec)` are the experimental v1
 [wheel and window contracts](DEVELOPMENT.md#controller-wheels-v1).
 DeckCentered owns presentation and temporary input; addons own callbacks and
-windows. Custom is a registered wheel built from the opted-in windows. Module
+windows. The Quick wheel is a built-in wheel built from the opted-in windows. Module
 lifecycle and general-purpose action registration remain future options.
 
 Two integration cases should be possible:

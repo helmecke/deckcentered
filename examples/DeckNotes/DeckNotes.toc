@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: DeckCentered Example: Notes
-## Notes: Demonstrates opting an addon window into DeckCentered's Custom wheel.
+## Notes: Demonstrates opting an addon window into DeckCentered's Quick wheel.
 ## Group: DeckCentered
 ## Version: 1.0.0
 ## OptionalDeps: DeckCentered

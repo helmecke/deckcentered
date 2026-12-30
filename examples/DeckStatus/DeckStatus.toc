@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: DeckCentered Example: Status
-## Notes: Demonstrates a second independent addon window on DeckCentered's Custom wheel.
+## Notes: Demonstrates a second independent addon window on DeckCentered's Quick wheel.
 ## Group: DeckCentered
 ## Version: 1.0.0
 ## OptionalDeps: DeckCentered
