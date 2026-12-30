@@ -183,7 +183,7 @@ DeckCentered SHALL keep at most one shared wheel open. Opening a different wheel
 
 #### Scenario: Open another DeckCentered wheel
 - **WHEN** the player presses the launcher of a different wheel while one is open, in or out of combat
-- **THEN** the open wheel is cancelled and the requested wheel opens with no aim, on its first page or on the page its launcher names
+- **THEN** the open wheel is cancelled and the requested wheel opens with no aim, on the page its launcher names, else on its start page, which is the first page except on the Quick wheel
 
 #### Scenario: The other wheel is not eligible
 - **WHEN** a request for a different wheel is rejected while one is open

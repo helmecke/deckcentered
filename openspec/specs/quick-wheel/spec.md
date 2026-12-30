@@ -16,7 +16,28 @@ DeckCentered SHALL ship one built-in combat-safe wheel named "Quick wheel", in G
 
 ### Requirement: Page order
 
-The Quick wheel SHALL offer consumables first, then quest items, then equipment, then registered addon windows. The equipment page SHALL exist only while something worn has a use, and the addon window page only while at least one window is registered. A consumables or quest item page without items SHALL stay and say that it has none.
+The Quick wheel SHALL rank consumables, quest items, equipment and addon windows in this order and open on the first one shown. Each further content shown SHALL be placed alternately after and before those placed so far, the second after. A content's pages SHALL stay together in reading order; paging SHALL wrap around. The equipment page exists only while something worn has a use, the window page only while a window is registered; empty item pages stay.
+
+#### Scenario: Everything shown
+- **WHEN** something worn has a use, a window is registered and the player opens the wheel
+- **THEN** it opens on consumables with the second of four page dots lit
+- **AND** the right shoulder turns to quest items and the left one to equipment
+
+#### Scenario: Wrap around
+- **WHEN** the player presses the left shoulder twice after opening the wheel with everything shown
+- **THEN** it shows the addon windows
+
+#### Scenario: Consumables switched off
+- **WHEN** the consumables page is switched off, something worn has a use and a window is registered
+- **THEN** the order is addon windows, quest items, equipment and the wheel opens on quest items
+
+#### Scenario: Two quest item pages
+- **WHEN** the quest items fill two pages and everything else is shown
+- **THEN** the order is equipment, consumables, quest items 1/2, quest items 2/2, addon windows
+
+#### Scenario: A content appears or disappears
+- **WHEN** a content appears or disappears and the player opens the wheel again outside combat
+- **THEN** the pages are placed anew by what is shown then
 
 #### Scenario: No addon windows
 - **WHEN** no addon has registered a window and the player opens the wheel
@@ -223,7 +244,7 @@ A public registry SHALL accept opt-in window entries with a unique ID, display t
 
 ### Requirement: Key binding
 
-DeckCentered SHALL offer the Quick wheel as a WoW key binding that starts unbound and accepts a keyboard or controller control. Pressing it in eligible gameplay SHALL open the wheel on its first page without waiting for release; pressing it again SHALL close the wheel. It SHALL NOT add keyboard or mouse selection. A key the player assigned before the rename SHALL keep working.
+DeckCentered SHALL offer the Quick wheel as a WoW key binding that starts unbound and accepts a keyboard or controller control. Pressing it in eligible gameplay SHALL open the wheel on its start page without waiting for release; pressing it again SHALL close the wheel. It SHALL NOT add keyboard or mouse selection. A key the player assigned before the rename SHALL keep working.
 
 #### Scenario: Assign either type of control
 - **WHEN** the player assigns a keyboard key or controller button and presses it with a controller available for selection
@@ -239,7 +260,7 @@ DeckCentered SHALL offer the Quick wheel as a WoW key binding that starts unboun
 
 ### Requirement: Wheel macro
 
-DeckCentered SHALL offer a click target for a player-created macro in a native gamepad crossbar slot that opens the wheel on its first page and closes an open one, under the same rules for controller, combat and focus as the key binding. The macro target of the Custom wheel SHALL keep working the same way. DeckCentered SHALL NOT create or modify any macro, action-bar slot or saved binding.
+DeckCentered SHALL offer a click target for a player-created macro in a native gamepad crossbar slot that opens the wheel on its start page and closes an open one, under the same rules for controller, combat and focus as the key binding. The macro target of the Custom wheel SHALL keep working the same way. DeckCentered SHALL NOT create or modify any macro, action-bar slot or saved binding.
 
 #### Scenario: Activate and release a crossbar slot
 - **WHEN** the player activates the slot with the macro during eligible gameplay, in or out of combat
@@ -253,7 +274,7 @@ DeckCentered SHALL offer a click target for a player-created macro in a native g
 
 #### Scenario: Macro from before the rename
 - **WHEN** the player activates a macro made for the Custom wheel
-- **THEN** the Quick wheel opens on its first page
+- **THEN** the Quick wheel opens on its start page
 
 ### Requirement: Page macros
 
@@ -261,7 +282,7 @@ DeckCentered SHALL offer one macro click target each for the consumables, quest 
 
 #### Scenario: Start on quest items
 - **WHEN** the player activates the quest item macro with the wheel closed, in or out of combat
-- **THEN** the wheel opens on the first quest item page and the shoulders turn to consumables
+- **THEN** the wheel opens on the first quest item page and the left shoulder turns to consumables
 
 #### Scenario: Switch while open
 - **WHEN** the wheel shows consumables with an entry aimed and the player activates the quest item macro
@@ -302,7 +323,7 @@ The settings SHALL offer one switch each for the consumables page, the quest ite
 
 #### Scenario: Switch off a page
 - **WHEN** the player switches the consumables page off and opens the wheel
-- **THEN** the wheel opens on quest items and has no consumables page
+- **THEN** the wheel opens on quest items, its start page then, and has no consumables page
 
 #### Scenario: Another character
 - **WHEN** the player switches a page off and logs in with another character
