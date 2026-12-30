@@ -461,6 +461,9 @@ groups may use options that the public methods neither accept nor keep:
 - `key`: names the group's content. The ring keeps the first and last page of
   each key in `w0-<key>-first` and `w0-<key>-last`, and clears those of content
   that is gone.
+- `start = true`: the wheel opens on this group's first page instead of page 1.
+  The ring keeps that page in `w<number>-start`. The Quick wheel marks its first
+  content by priority and orders the other groups around it.
 
 `others` lists further launchers as `{ name, start }`. A launcher with a `start`
 key opens the wheel on that content's first page, turns an open Quick wheel to

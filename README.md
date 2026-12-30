@@ -41,7 +41,7 @@ it as there. The wheel shows no aim or close hints: aim and
 release to pick, **B** to cancel.
 
 1. In WoW's Keybindings, under AddOns, assign **DeckCentered: Open Quick wheel** to a controller button or keyboard key. It starts unbound.
-2. With a controller connected, press your binding to open the Quick wheel, in or out of combat. It opens on its first page.
+2. With a controller connected, press your binding to open the Quick wheel, in or out of combat. It opens on consumables, in the middle of its pages.
 3. Use the shoulders to page. Aim with the right stick and let it return to center to use the highlighted item or open the highlighted window. Use **B** or press the launcher again to cancel. Release of the launcher alone does nothing.
 
 Avoid assigning the launcher to a shoulder you want to use for paging: the
@@ -49,6 +49,13 @@ launcher takes precedence on that binding. Keyboard and mouse do not select
 wheel entries.
 
 #### The pages
+
+The wheel opens on the first of consumables, quest items, equipment and addon
+windows that it shows. The others lie after and before it in turn, so that no
+page is far either way: with all four that is equipment, **consumables**, quest
+items, addon windows. With consumables switched off it is addon windows,
+**quest items**, equipment. More than one page of quest items or windows stays
+together, and the shoulders wrap around at both ends.
 
 **Consumables** is one page with a fixed direction for each kind, clockwise from
 the top: food, drink, health potion, mana potion, bandage, healthstone or mana
@@ -75,7 +82,7 @@ your log may be missed, unless you watch it. Items that only start a quest or
 are only handed in do not appear. More than eight continue on further pages, and
 an item listed here is not also among the consumables.
 
-**Equipment** (German: **Ausrüstung**) follows while something you wear has a
+**Equipment** (German: **Ausrüstung**) is there while something you wear has a
 use. The upper trinket always has the first direction and the lower one the
 second; a trinket without a use leaves its direction empty. Other worn items
 with a use follow. Picking one uses what is in that inventory slot and never
@@ -84,7 +91,7 @@ the slot holds then, greyed if that has no use. Worn items show their cooldown.
 Gear you are not wearing shows nowhere on the wheel, even for a quest, so that a
 pick never equips it; put it on and it is here.
 
-**Addon windows** follows, once an addon has registered one. Windows appear
+**Addon windows** is there once an addon has registered one. Windows appear
 automatically when their addons opt in, and a greyed entry is disabled by its
 addon.
 
@@ -152,7 +159,7 @@ DeckCentered leaves your macros, action bars, and keybindings for you to manage.
 
 #### Start on a certain page
 
-That macro, like your binding, opens the Quick wheel on its first page. To start
+That macro, like your binding, opens the Quick wheel on its start page. To start
 on a certain content, make a macro with one of these lines instead:
 
 | Macro | Starts on |
