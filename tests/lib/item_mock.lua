@@ -16,7 +16,7 @@ return function(M)
         if type(held) == "table" then return held[1], held[2] end
         return held, 1
     end
-    HEALTH, MANA, ITEM_CONJURED = "Health", "Mana", "Conjured Item"
+    HEALTH, MANA, ITEM_CONJURED, ITEM_SPELL_TRIGGER_ONUSE = "Health", "Mana", "Conjured Item", "Use:"
     Enum = Enum or {}
     Enum.BagIndex = { Backpack = 0, ReagentBag = 5 }
     C_Container = {

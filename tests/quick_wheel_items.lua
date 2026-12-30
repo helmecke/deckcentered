@@ -12,9 +12,17 @@ local function Secret()
     secrets[secret] = true
     return secret
 end
-C_Spell = { GetSpellName = function(id)
-    return ({ [433] = "Food", [430] = "Drink", [746] = "First Aid", [19705] = "Well Fed" })[id]
-end }
+-- The client's spell names, in the language the items are read in.
+local SPELL_NAMES = {
+    en = { [433] = "Food", [430] = "Drink", [24355] = "Drink", [746] = "First Aid", [19705] = "Well Fed",
+        [1248377] = "Nutritious Food", [1249906] = "Nutritious Drink", [439] = "Healing Potion",
+        [437] = "Restore Mana" },
+    de = { [433] = "Essen", [430] = "Trinken", [24355] = "Getränk", [746] = "Erste Hilfe", [19705] = "Satt",
+        [1248377] = "Nahrhaftes Mahl", [1249906] = "Nahrhaftes Getränk", [439] = "Heiltrank",
+        [437] = "Mana wiederherstellen" },
+}
+local language = "en"
+C_Spell = { GetSpellName = function(id) return SPELL_NAMES[language][id] end }
 assert(loadfile("tests/lib/item_mock.lua"))()(M)
 local ns = {}
 assert(loadfile("DeckCentered/QuickWheelItems.lua"))("DeckCentered", ns)
@@ -69,7 +77,7 @@ assert(bread.title == "Bread" and bread.icon == 1001 and bread.itemID == 1)
 assert(Read(9)[ELIXIR].item == 9 and Read(7, 9)[ELIXIR].item == 9, "a flask and an elixir share a slot")
 -- A bandage known by its class alone, and a food by its class alone.
 M.items[11] = { name = "Odd Bandage", sub = 7 }
-M.items[12] = { name = "Odd Meal", sub = 5, spell = "Eating" }
+M.items[12] = { name = "Odd Meal", sub = 5, spell = "Eating", lines = { "Use: Restores 61 health." } }
 assert(Slots(Read(11, 12)) == "12 - - - 11 - - -")
 -- A bandage known by its spell alone.
 M.items[13] = { name = "Field Dressing", spell = "firstAid", class = 7 }
@@ -85,12 +93,12 @@ Potion(20, "Swiftness Potion", "Use: Increases run speed.")
 assert(next((Read(20))) == nil)
 Potion(21, "Rejuvenation Potion", "Use: Restores 90 to 150 mana and health.")
 assert(Slots(Read(21)) == "- - 21 - - - - -")
-HEALTH, MANA = "Gesundheit", "Mana"
+HEALTH, MANA, ITEM_SPELL_TRIGGER_ONUSE = "Gesundheit", "Mana", "Benutzen:"
 Potion(22, "Heiltrank", "Benutzen: Stellt 70 bis 90 Punkte Gesundheit wieder her.")
 Potion(23, "Manatrank", "Benutzen: Stellt 140 Mana wieder her.")
 assert(Slots(Read(22, 23)) == "- - 22 23 - - - -")
 assert(next((Read(3))) == nil, "an English word in a German client")
-HEALTH = "Health"
+HEALTH, ITEM_SPELL_TRIGGER_ONUSE = "Health", "Use:"
 
 -- Level: the highest item level the character can use; too high ones stay out.
 M.level = 30
@@ -219,5 +227,101 @@ Restore()
 Answering(C_Item, "IsUsableItem", Restricted)
 assert(Read(30, 31)[FOOD].item == 31)
 Restore()
+
+-- Real items, in an English and a German client.
+local REAL = assert(loadfile("tests/lib/real_items.lua"))()
+local CLIENT = {
+    en = { health = "Health", mana = "Mana", conjured = "Conjured Item", use = "Use:" },
+    de = { health = "Gesundheit", mana = "Mana", conjured = "Herbeigezauberter Gegenstand", use = "Benutzen:" },
+}
+local NAMES = { "food", "drink", "health potion", "mana potion", "bandage", "stone", "elixir", "scroll" }
+-- Loads every real item into the mock as a client of that language shows it.
+local function Client(code)
+    language = code
+    local client = CLIENT[code]
+    HEALTH, MANA, ITEM_CONJURED, ITEM_SPELL_TRIGGER_ONUSE = client.health, client.mana, client.conjured, client.use
+    M.items = {}
+    for id, row in pairs(REAL) do
+        local text = row[code == "en" and 4 or 5]
+        M.items[id] = { name = text[1], spell = text[2], sub = row[1], level = row[2], minLevel = row[3],
+            lines = { client.use .. " " .. text[3] } }
+    end
+end
+-- Each item alone takes the named slot, or none.
+local function Alone(expected)
+    for _, code in ipairs({ "en", "de" }) do
+        Client(code)
+        for id, name in pairs(expected) do
+            local slots = Slots(Read(id))
+            local want = { "-", "-", "-", "-", "-", "-", "-", "-" }
+            for slot = 1, 8 do
+                if NAMES[slot] == name then want[slot] = tostring(id) end
+            end
+            assert(slots == table.concat(want, " "), code .. " " .. M.items[id].name .. ": " .. slots)
+        end
+    end
+end
+-- The winner of a slot among several items, in both languages and any order.
+local function Wins(slot, winner, ...)
+    local ids = { ... }
+    for _, code in ipairs({ "en", "de" }) do
+        Client(code)
+        for turn = 1, #ids do
+            local first = table.remove(ids, 1)
+            ids[#ids + 1] = first
+            local entry = Read(unpack(ids))[slot]
+            assert(entry and entry.item == winner,
+                code .. ": " .. (entry and entry.title or "nothing") .. " instead of " .. M.items[winner].name)
+        end
+    end
+end
+
+-- The food and drink slots, by what an item restores.
+Alone({
+    [4536] = "food",    -- Shiny Red Apple
+    [159] = "drink",    -- Refreshing Spring Water
+    [5473] = "food",    -- Scorpid Surprise, which "heals damage"
+    [1401] = "food",    -- Green Tea Leaf heals and restores mana
+    [13724] = "food",   -- Enriched Manna Biscuit restores both
+    [282018] = "food",  -- Restorative Bread, both while drinking, no Drink spell
+    [19696] = "food",   -- Harvest Bread
+    [17198] = "food",   -- Egg Nog
+    [1072] = "drink",   -- Full Moonshine restores mana only
+    [249865] = "drink", -- Peace Tea
+    [249867] = "drink", -- Root Tea
+    [249876] = "drink", -- Wicked Smoothie
+})
+for _, id in ipairs({ 2595, 4600, 6522, 7676, 12217, 21151 }) do Alone({ [id] = false }) end
+-- The tea's own spell, the bourbon and the Thistle Tea, beside real food.
+Client("en")
+assert(Slots(Read(4544, 2595, 7676, 249867, 6522)) == "4544 249867 - - - - - -", Slots(Read(4544, 2595, 7676, 249867)))
+-- A potion that only mentions health is no healing potion.
+Alone({ [12190] = false, [3928] = "health potion", [3827] = "mana potion", [2456] = "health potion",
+    [18253] = "health potion", [4596] = "health potion" })
+Wins(HEALING, 3928, 3928, 12190)
+-- Neither mentioning nor costing health restores it, except for a Drink's own
+-- spell, which never goes by its text.
+Client("en")
+M.items[1] = { name = "Spiked Tea", spell = "Tea", sub = 5,
+    lines = { "Use: Restores 100 mana over 10 sec.  Also increases your maximum health by 10." } }
+M.items[2] = { name = "Bitter Tea", spell = "Tea", sub = 5,
+    lines = { "Use: Restores 100 mana. Costs 50 health." } }
+M.items[3] = { name = "Blood Tea", spell = "Drink", sub = 5,
+    lines = { "Use: Restores 100 mana at the cost of 50 health." } }
+M.items[4] = { name = "Hearty Ale", spell = "Ale", sub = 5, lines = { "Use: A strong ale.  Good for your health." } }
+for id, slot in pairs({ DRINK, DRINK, DRINK }) do
+    assert(Read(id)[slot] and not Read(id)[FOOD], M.items[id].name)
+end
+assert(next((Read(4))) == nil, "an ale that mentions health")
+-- The nutritious spells are food and drink spells too.
+M.items[5] = { name = "Rich Tea", spell = "Nutritious Drink", sub = 5,
+    lines = { "Use: Restores 100 health and 100 mana." } }
+M.items[6] = { name = "Rich Meal", spell = "Nutritious Food", sub = 5, lines = { "Use: Restores 100 mana." } }
+assert(Read(5)[DRINK] and not Read(5)[FOOD] and Read(6)[FOOD] and not Read(6)[DRINK])
+Client("de")
+M.items[1] = { name = "Scharfer Tee", spell = "Tee", sub = 5,
+    lines = { "Benutzen: Stellt im Verlauf von 10 Sek. 100 Mana wieder her. Erhöht außerdem die Gesundheit um 10." } }
+assert(Read(1)[DRINK] and not Read(1)[FOOD])
+Client("en")
 
 print("quick wheel items: ok")

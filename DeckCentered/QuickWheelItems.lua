@@ -16,7 +16,11 @@ for _, id in ipairs({ 5512, 19004, 19005, 5511, 19006, 19007, 5509, 19008, 19009
 end
 local MANA_GEMS = { [5514] = true, [5513] = true, [8007] = true, [8008] = true }
 -- The game's own spells, whose names are in the client's language.
-local SPELL_FOOD, SPELL_DRINK, SPELL_FIRST_AID, SPELL_WELL_FED = 433, 430, 746, 19705
+local SPELL_FIRST_AID, SPELL_WELL_FED = 746, 19705
+local FOOD_SPELLS = { 433, 1248377 }          -- Food, Nutritious Food
+local DRINK_SPELLS = { 430, 24355, 1249906 }  -- Drink, under both German names, Nutritious Drink
+-- Eaten for health, though no text of theirs says so in every language.
+local EATEN = { [1401] = true }  -- Green Tea Leaf, which "heals damage"
 local CONSUMABLE, QUEST_ITEM = 0, 12                                  -- item classes
 local POTION, ELIXIR_CLASS, FLASK, SCROLL_CLASS, FOOD_DRINK, BANDAGE_CLASS = 1, 2, 3, 4, 5, 7  -- subclasses
 local UNKNOWN_ICON = 134400  -- the question mark
@@ -31,14 +35,36 @@ local function Contains(text, word)
     return word ~= nil and text:find(word:lower(), 1, true) ~= nil
 end
 
-local function TooltipText(itemID)
+local function TooltipLines(itemID)
     local data = C_TooltipInfo.GetItemByID(itemID)
-    local parts = {}
+    local lines = {}
     for _, line in ipairs(data and data.lines or {}) do
         local text = Plain(line.leftText)
-        if type(text) == "string" then parts[#parts + 1] = text end
+        if type(text) == "string" then lines[#lines + 1] = text end
     end
-    return table.concat(parts, "\n"):lower()
+    return lines
+end
+
+local function TooltipText(itemID)
+    return table.concat(TooltipLines(itemID), "\n"):lower()
+end
+
+-- What an item's use does, as the first sentence of its use text says. Later
+-- sentences are bonuses and side effects, which only mention health or mana.
+local function Effect(itemID)
+    for _, text in ipairs(TooltipLines(itemID)) do
+        if ITEM_SPELL_TRIGGER_ONUSE and text:find(ITEM_SPELL_TRIGGER_ONUSE, 1, true) == 1 then
+            return (text:match("^(.-[.!])%s+%u") or text):lower()
+        end
+    end
+    return ""
+end
+
+local function Named(spell, ids)
+    for _, id in ipairs(ids) do
+        if spell == C_Spell.GetSpellName(id) then return true end
+    end
+    return false
 end
 
 -- The consumables slot an item belongs in, or nil.
@@ -46,18 +72,26 @@ local function Kind(itemID, classID, subclassID, spell)
     if HEALTHSTONES[itemID] or MANA_GEMS[itemID] then return STONE end
     if spell and spell == C_Spell.GetSpellName(SPELL_FIRST_AID)
         or classID == CONSUMABLE and subclassID == BANDAGE_CLASS then return BANDAGE end
-    if spell and spell == C_Spell.GetSpellName(SPELL_DRINK) then return DRINK end
-    if spell and spell == C_Spell.GetSpellName(SPELL_FOOD) then return FOOD end
+    -- Its own spell decides for what restores both health and mana.
+    if spell and Named(spell, FOOD_SPELLS) then return FOOD end
+    if spell and Named(spell, DRINK_SPELLS) then return DRINK end
     if classID ~= CONSUMABLE or not spell then return end
-    if subclassID == FOOD_DRINK then return FOOD end
+    if EATEN[itemID] then return FOOD end
+    if subclassID == FOOD_DRINK then
+        -- Alcohol and the like restore neither and get no slot.
+        local effect = Effect(itemID)
+        if Contains(effect, HEALTH) then return FOOD end
+        if Contains(effect, MANA) then return DRINK end
+        return
+    end
     if subclassID == SCROLL_CLASS then return SCROLL end
     if subclassID == ELIXIR_CLASS or subclassID == FLASK then return ELIXIR end
     if subclassID == POTION then
         -- Only what names the resource counts, so that no other potion is
         -- drunk by mistake.
-        local text = TooltipText(itemID)
-        if Contains(text, HEALTH) then return HEALTH_POTION end
-        if Contains(text, MANA) then return MANA_POTION end
+        local effect = Effect(itemID)
+        if Contains(effect, HEALTH) then return HEALTH_POTION end
+        if Contains(effect, MANA) then return MANA_POTION end
     end
 end
 

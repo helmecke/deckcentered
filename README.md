@@ -51,12 +51,18 @@ wheel entries.
 **Consumables** is one page with a fixed direction for each kind, clockwise from
 the top: food, drink, health potion, mana potion, bandage, healthstone or mana
 gem, elixir or flask, scroll. A kind you do not carry leaves its slot empty.
+
+Food is what restores health by eating, a drink what restores mana. What
+restores both keeps the slot of its own food or drink, and otherwise counts as
+food. Alcohol, Thistle Tea, Deviate Fish and the like restore neither and get no
+slot.
+
 Each slot holds the best item of its kind that your level allows: the highest
 item level, with these exceptions. An item the game reports as unusable ranks
 below the others, food that also gives a buff ranks below plain food, and
 between otherwise equal items a conjured one comes first. A healthstone comes
-before a mana gem. A potion counts only if its tooltip names health or mana; one
-that names both counts as a health potion.
+before a mana gem. A potion counts only if it says it restores health or mana; one
+that restores both counts as a health potion.
 
 **Quest items** lists, by name, the quest items in your bags that have a use and
 the items a quest in your log offers for use. Items that only start a quest or
