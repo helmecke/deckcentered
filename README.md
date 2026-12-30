@@ -74,6 +74,15 @@ your log may be missed, unless you watch it. Items that only start a quest or
 are only handed in do not appear. More than eight continue on further pages, and
 an item listed here is not also among the consumables.
 
+**Equipment** (German: **Ausrüstung**) follows while something you wear has a
+use. The upper trinket always has the first direction and the lower one the
+second; a trinket without a use leaves its direction empty. Other worn items
+with a use follow. Picking one uses what is in that inventory slot and never
+equips anything, also after you swapped weapons in a fight: the wheel draws what
+the slot holds then, greyed if that has no use. Worn items show their cooldown.
+They are not listed on the other item pages, and a trinket in your bags shows
+nowhere.
+
 **Addon windows** follows, once an addon has registered one. Windows appear
 automatically when their addons opt in, and a greyed entry is disabled by its
 addon.
@@ -84,13 +93,13 @@ fight the pages stay as they were; loot shows once the fight ends. Picking an
 item uses it under the game's own rules, so the game refuses food and drink in
 a fight as usual.
 
-The **Quick wheel** subpage (`/dc`) has a switch for the consumables page and one
-for the quest item pages. Both start on and apply to all your characters. A page
+The **Quick wheel** subpage (`/dc`) has a switch each for the consumables, quest
+item and equipment pages. All start on and apply to all your characters. A page
 switched off leaves the wheel, and its macro says so in chat; a change made
-during a fight applies when it ends. With both off and no addon window, the
+during a fight applies when it ends. With no item page and no addon window, the
 wheel opens empty.
 
-Each item shows how many you carry, counting charges, and any running cooldown,
+Each item from your bags shows how many you carry, counting charges, and any running cooldown,
 and both stay current while the wheel is open. An item that runs out keeps its
 slot, greyed with the count 0, until the wheel reads your bags again.
 
@@ -149,6 +158,7 @@ on a certain content, make a macro with one of these lines instead:
 | --- | --- |
 | `/click DeckCenteredQuickWheelConsumables Macro` | Consumables |
 | `/click DeckCenteredQuickWheelQuestItems Macro` | Quest items |
+| `/click DeckCenteredQuickWheelEquipment Macro` | Equipment |
 | `/click DeckCenteredQuickWheelAddonWindows Macro` | Addon windows |
 
 The shoulders still reach every page. With the Quick wheel open on something
