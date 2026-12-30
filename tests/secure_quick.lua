@@ -678,7 +678,7 @@ mock.Macro(CONSUMABLES)
 H.Closed()
 assert(#H.errors == 0, H.errors[1])
 
--- The item pages, from the bags: consumables, quest items, then the windows.
+-- The item pages, from the bags: the windows, consumables, then quest items.
 DeckCenteredDB.quickWheel = nil
 local function Potion(name, level)
     return { name = name, level = level, sub = 1, spell = "Potion", lines = { "Use: Restores health." } }
@@ -698,8 +698,8 @@ local function Settle(...)
 end
 local FOOD, HEALING = 1, 3
 Settle(1, 2)
-assert(ring:GetAttribute("w0-consumables-first") == 1 and ring:GetAttribute("w0-quest-first") == 2
-    and ring:GetAttribute("w0-windows-first") == 3)
+assert(ring:GetAttribute("w0-windows-first") == 1 and ring:GetAttribute("w0-consumables-first") == 3
+    and ring:GetAttribute("w0-quest-first") == 4)
 local function Used(id, count)
     local action = mock.actions[#mock.actions]
     return #mock.actions == count and action.kind == "item" and action.value == "item:" .. id and not action.unit
@@ -736,7 +736,7 @@ local reads = mock.reads
 Settle(1, 2, 3, 4)
 mock.Update()
 assert(mock.reads == reads, "bags read with the wheel open")
-assert(ring:IsShown() and Page() == 1 and ring:GetAttribute("sticky") == 4 and H.Shown("Weak Potion")
+assert(ring:IsShown() and Page() == 3 and ring:GetAttribute("sticky") == 4 and H.Shown("Weak Potion")
     and not H.Shown("Strong Potion"))
 mock.Tap("PAD2")
 mock.Release("PADRSTICKDOWN")
@@ -745,18 +745,21 @@ H.Closed()
 mock.Update(0.1)
 assert(mock.reads == reads + 1)
 mock.Macro(CONSUMABLES)
-assert(H.Shown("Strong Potion") and ring:GetAttribute("w0-2-1-value") == "item:4")
+assert(H.Shown("Strong Potion") and ring:GetAttribute("w0-4-1-value") == "item:4")
 mock.Macro(CONSUMABLES)
 
 -- A window picked while a refresh waits runs as picked, although the refresh
--- moves its page.
+-- moves its page: gear with a use goes before consumables.
+mock.items[605] = { name = "Band", spell = "Use", equip = "INVTYPE_TRINKET" }
 Settle(4)
 local errands = { 4 }
 for id = 11, 20 do errands[#errands + 1] = id end
 for _, combat in ipairs({ false, true }) do
     Settle(4)
     mock.Macro(ADDONS)
-    assert(Page() == 3 and H.Shown("Aardvark"))
+    assert(Page() == 1 and H.Shown("Aardvark"))
+    mock.worn = { [13] = 605 }
+    mock.Event("PLAYER_EQUIPMENT_CHANGED", 13, true)
     Bags(unpack(errands))
     mock.SetCombat(combat)
     local before = #opened
@@ -767,7 +770,10 @@ for _, combat in ipairs({ false, true }) do
     assert(#opened == before + 1 and opened[#opened] == "Aardvark", "not the picked window")
     mock.SetCombat(false)
     mock.Update(0.1)
-    assert(ring:GetAttribute("w0-windows-first") == 4)
+    assert(ring:GetAttribute("w0-windows-first") == 5)
+    mock.worn = {}
+    mock.Event("PLAYER_EQUIPMENT_CHANGED", 13, true)
+    mock.Update(0.1)
 end
 
 -- Loot during a fight shows when it is over.
@@ -910,7 +916,7 @@ for _, combat in ipairs({ false, true }) do
     assert(ring:IsShown())
     Shows(BREAD, "4", nil, false, case)
     Shows(BANDAGE, "0", nil, true, case .. ", run out")
-    assert(H.Shown("Bandage") and ring:GetAttribute("w0-1-5-value") == "item:21", "the slot went")
+    assert(H.Shown("Bandage") and ring:GetAttribute("w0-3-5-value") == "item:21", "the slot went")
     mock.Macro(CONSUMABLES)
     if combat then
         mock.Macro(CONSUMABLES)
@@ -1026,7 +1032,7 @@ end
 -- Another page's macro shows it there at once, ready to pick.
 Hidden()
 mock.Macro(QUEST)
-assert(ring:IsShown() and Page() == 2 and H.Drawn() and H.Shown("Flare") and mock.cvars[AXIS] == "1")
+assert(ring:IsShown() and Page() == 4 and H.Drawn() and H.Shown("Flare") and mock.cvars[AXIS] == "1")
 local used = #mock.actions
 PickSlot(1)
 mock.Update()
@@ -1038,17 +1044,17 @@ Hidden()
 mock.Macro(CONSUMABLES)
 H.Closed()
 mock.Macro(CONSUMABLES)
-assert(ring:IsShown() and Page() == 1 and H.Drawn() and H.Shown("Bread"))
+assert(ring:IsShown() and Page() == 3 and H.Drawn() and H.Shown("Bread"))
 Over()
 -- While the other UI is there, it stays hidden; a later press still shows it.
 mock.SetCombat(true)
 H.blocker:Show()
 Launch()
 mock.Macro(QUEST)
-assert(ring:IsShown() and Page() == 2 and not H.Drawn() and mock.cvars[AXIS] == "0")
+assert(ring:IsShown() and Page() == 4 and not H.Drawn() and mock.cvars[AXIS] == "0")
 H.blocker:Hide()
 mock.Macro(ADDONS)
-assert(Page() == 3 and H.Drawn() and H.Shown("Aardvark"))
+assert(Page() == 1 and H.Drawn() and H.Shown("Aardvark"))
 Over()
 -- The general launcher still only releases it.
 Hidden()
@@ -1164,8 +1170,8 @@ mock.Macro(EQUIPMENT)
 assert(not ring:IsShown() and #chat == before, "no reason to give yet")
 mock.SetCombat(false)
 mock.Update(0.2)
-assert(ring:GetAttribute("w0-equipment-first") == ring:GetAttribute("w0-quest-first") + 1
-    and ring:GetAttribute("w0-windows-first") == ring:GetAttribute("w0-equipment-first") + 1)
+assert(ring:GetAttribute("w0-equipment-first") == 1 and ring:GetAttribute("w0-consumables-first") == 2
+    and ring:GetAttribute("w0-quest-first") == 3 and ring:GetAttribute("w0-windows-first") == 4)
 -- Each pick uses its own slot, also of two identical trinkets, and equips
 -- nothing: the macro "/use" never does.
 local function Picks(x, y, slot)
@@ -1220,10 +1226,10 @@ mock.Event("PLAYER_EQUIPMENT_CHANGED", 16, true)
 assert(H.Shown("Club") and not H.Shown("Sword") and Grey() == 1 and Cooling() == 0)
 assert(table.concat(Icon("Club").textColor, ",") == "0.5,0.5,0.5", "label of a swapped item without a use")
 -- The grey of a worn slot does not stay with its place on the next page.
-mock.Tap("PADRSHOULDER")
+mock.Macro(ADDONS)
 local third = assert(Icon("Deck Notes"), "no window in the third slot")
 assert(table.concat(third.textColor, ",") ~= "0.5,0.5,0.5", "grey left behind")
-mock.Tap("PADLSHOULDER")
+mock.Macro(EQUIPMENT)
 assert(H.Shown("Club"))
 mock.worn[16] = nil
 mock.Event("PLAYER_EQUIPMENT_CHANGED", 16, false)
@@ -1286,7 +1292,7 @@ end
 Settle(1, 4)
 switches.consumables.set(true)
 mock.Macro(CONSUMABLES)
-assert(ring:IsShown() and Page() == 1 and H.Shown("Bread"))
+assert(ring:IsShown() and Page() == 3 and H.Shown("Bread"))
 mock.Macro(CONSUMABLES)
 -- Outside combat: the next opening is without the page, and its macro says why.
 switches.consumables.set(false)
@@ -1312,7 +1318,7 @@ mock.Macro(QUEST)
 H.Closed()
 assert(#chat == 1 and chat[1] == ns.labels.wheelPageOff.quest)
 switches.quest.set(true)
-assert(ring:GetAttribute("w0-quest-first") == 2)
+assert(ring:GetAttribute("w0-quest-first") == 4)
 assert(#H.errors == 0, H.errors[1])
 
 -- The examples still open their own windows without the host.

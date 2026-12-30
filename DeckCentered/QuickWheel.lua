@@ -59,7 +59,14 @@ local function Publish()
     if #groups == 0 then
         groups[1] = { title = labels.wheelQuick, emptyText = labels.wheelNothing, entries = {} }
     end
-    ns.SetQuickWheel({ version = 1, title = labels.wheelQuick, groups = groups }, LAUNCHER, BINDING, OTHERS)
+    -- The first of them opens the wheel from the middle of the page row: the
+    -- others go after and before it in turn.
+    groups[1].start = true
+    local row = {}
+    for index, group in ipairs(groups) do
+        table.insert(row, index % 2 == 0 and #row + 1 or 1, group)
+    end
+    ns.SetQuickWheel({ version = 1, title = labels.wheelQuick, groups = row }, LAUNCHER, BINDING, OTHERS)
 end
 
 ns.PublishQuickWheel = Publish

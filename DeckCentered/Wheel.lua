@@ -80,7 +80,8 @@ end
 -- Validates a version 1 wheel and snapshots it into pages. kinds names the
 -- entry actions the caller accepts. internal is the core's own wheel: a group
 -- may be one page of fixed slots, have an empty text of its own and name its
--- content with a key, and an entry may carry a bag item's ID or a worn slot.
+-- content with a key or be the one to open on, and an entry may carry a bag
+-- item's ID or a worn slot.
 function ns.BuildWheelPages(spec, kinds, internal)
     if type(spec) ~= "table" or spec.version ~= 1 then return nil, "Unsupported version" end
     if not Text(spec.title) or (spec.emptyText ~= nil and not Text(spec.emptyText)) then
@@ -88,7 +89,7 @@ function ns.BuildWheelPages(spec, kinds, internal)
     end
     local count = ListLength(spec.groups)
     if not count or count == 0 then return nil, "Expected named groups" end
-    local pages = {}
+    local pages, start = {}, nil
     for _, group in ipairs(spec.groups) do
         if type(group) ~= "table" or not Text(group.title) then return nil, "Invalid group" end
         local entries, reason = Entries(group, kinds, internal)
@@ -98,6 +99,7 @@ function ns.BuildWheelPages(spec, kinds, internal)
         local empty = internal and group.emptyText or spec.emptyText or ns.labels.wheelEmpty
         -- ImprovedForever_Wheel Ring.lua: each group starts a page of its own.
         local total = math.max(1, math.ceil(length / SLOTS_PER_PAGE))
+        if internal and group.start then start = #pages + 1 end
         for number = 1, total do
             local first = (number - 1) * SLOTS_PER_PAGE
             local page = { title = group.title, number = number, of = total, entries = {},
@@ -106,7 +108,7 @@ function ns.BuildWheelPages(spec, kinds, internal)
             pages[#pages + 1] = page
         end
     end
-    return { title = spec.title, pages = pages }
+    return { title = spec.title, pages = pages, start = start }
 end
 
 function ns.WheelIsOpen()

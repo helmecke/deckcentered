@@ -381,7 +381,9 @@ local OPEN = [[
     ring:SetAttribute("shares", count)
     ring:SetAttribute("active", wheel)
     local start = self:GetAttribute("start")
-    ring:SetAttribute("page", start and ring:GetAttribute("w" .. wheel .. "-" .. start .. "-first") or 1)
+    -- That content's first page, else the wheel's start page.
+    local first = start and "-" .. start .. "-first" or "-start"
+    ring:SetAttribute("page", ring:GetAttribute("w" .. wheel .. first) or 1)
     ring:SetAttribute("command", self:GetAttribute("command"))
     ring:Show()
     -- With the UI hidden, never leave a wheel to appear later.
@@ -838,6 +840,7 @@ local function Write(wheel)
     end
     ring:SetAttribute(prefix .. "-pages", #pages)
     ring:SetAttribute(prefix .. "-party", wheel.data.party)
+    ring:SetAttribute(prefix .. "-start", wheel.data.start)
     -- Where the pages of each content key lie, for the launchers that name one.
     local ranges = {}
     for number, page in ipairs(pages) do
