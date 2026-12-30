@@ -1,0 +1,11 @@
+## Interface: 16001
+## Title: DeckCentered: Minimap
+## Notes: Shows experience as a thin ring around the minimap.
+## IconTexture: Interface\Icons\inv_misc_map_01
+## Group: DeckCentered
+## Version: 1.0.0
+## Dependencies: DeckCentered
+## SavedVariables: DeckMinimapDB
+
+Ring.lua
+DeckCentered_Minimap.lua

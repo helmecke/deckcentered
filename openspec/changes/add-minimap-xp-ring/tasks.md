@@ -2,9 +2,9 @@
 
 ## 1. Module and pictures
 
-- [ ] 1.1 Create `DeckCentered_Minimap` with its TOC (group, icon, required core, `DeckMinimapDB`), entry point and entry in `tools/packages.ps1`; verify `tools/check.ps1` accepts the package.
-- [ ] 1.2 Move the TGA writer out of `tools/wheel-art.lua` into a file it loads; verify `tests/wheel_art.lua` passes and the wheel's pictures are unchanged in git.
-- [ ] 1.3 Add `tools/ring-art.lua` for the ring and the tip's glow and list both pictures as package files; verify in a Lua test that the files match the script's output and that the band has the designed radius and width.
+- [x] 1.1 Create `DeckCentered_Minimap` with its TOC (group, icon, required core, `DeckMinimapDB`), entry point and entry in `tools/packages.ps1`; verify `tools/check.ps1` accepts the package.
+- [x] 1.2 Move the TGA writer out of `tools/wheel-art.lua` into a file it loads; verify `tests/wheel_art.lua` passes and the wheel's pictures are unchanged in git.
+- [x] 1.3 Add `tools/ring-art.lua` for the ring and the tip's glow and list both pictures as package files; verify in a Lua test that the files match the script's output and that the band has the designed radius and width.
 
 ## 2. Ring
 

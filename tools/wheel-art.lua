@@ -10,39 +10,11 @@ local SIZE = assert(tonumber(ring:match("local ART_SIZE = (%d+)")))  -- one pixe
 local CIRCLE_SIZE = assert(tonumber(ring:match("local CIRCLE_SIZE = (%d+)")))
 local CIRCLE_RADIUS = assert(tonumber(ring:match("local CIRCLE_RADIUS = (%d+)")))
 
+local Picture = assert(loadfile("tools/tga.lua"))()
+
 -- How much of a pixel lies "inside" pixels within an edge.
 local function Cover(inside)
     return math.max(0, math.min(1, inside + 0.5))
-end
-
--- A square picture; alpha(x, y) takes a pixel's center from the middle, y up.
--- TGA rows run bottom to top, and packets stay within a row.
-local function Picture(size, alpha)
-    local out = { string.char(0, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-        size % 256, math.floor(size / 256), size % 256, math.floor(size / 256), 32, 8) }
-    local row = {}
-    for j = 1, size do
-        for i = 1, size do
-            row[i] = math.floor(alpha(i - 0.5 - size / 2, j - 0.5 - size / 2) * 255 + 0.5)
-        end
-        local i = 1
-        while i <= size do
-            local run = 1
-            while run < 128 and i + run <= size and row[i + run] == row[i] do run = run + 1 end
-            if run > 1 then
-                out[#out + 1] = string.char(127 + run, 255, 255, 255, row[i])
-            else
-                while run < 128 and i + run <= size
-                    and not (i + run < size and row[i + run] == row[i + run + 1]) do
-                    run = run + 1
-                end
-                out[#out + 1] = string.char(run - 1)
-                for k = i, i + run - 1 do out[#out + 1] = string.char(255, 255, 255, row[k]) end
-            end
-            i = i + run
-        end
-    end
-    return table.concat(out)
 end
 
 -- How far a point lies inside the top share of "count": within the hub and rim
