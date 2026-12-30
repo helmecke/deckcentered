@@ -20,7 +20,7 @@ The entry is only there while the drawer button is visible, so not while the dra
 
 **Minimap icons.** Addon icons that the drawer can open leave the minimap, for controller and mouse players alike. Icons made with the common icon library (LibDBIcon) get a drawer entry if they have none; a click on it does what a click on the icon does. An icon you switched off in its own addon is neither shown nor added.
 
-These buttons stay on the minimap: the game's own, such as tracking, mail, calendar, clock and the drawer button, and every button an addon made itself that cannot be told with certainty to belong to a drawer entry. Names are compared, not pictures or places. If the client has no drawer, or the game has switched it off, all icons stay.
+These buttons stay on the minimap: the game's own, such as tracking, mail, calendar, clock and the drawer button, and every button an addon made itself that cannot be told with certainty to belong to a drawer entry. Names are compared, not pictures or places. If the client has no drawer, the game has switched it off or another addon hides its button, all icons stay.
 
 A hidden icon can no longer show you anything, so badges and changing pictures, such as Questie's warning badge, are not seen until you turn the switch off.
 

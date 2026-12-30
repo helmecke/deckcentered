@@ -35,6 +35,9 @@ for _, text in ipairs(ENTRIES) do
     end
 end
 
+-- Only a left click is taken for the select button.
+assert(Button(M.Pick("Notes", "MiddleButton")) == "MiddleButton")
+
 -- The mouse keeps its buttons, with the controller interface on and off, whether
 -- the click runs before or after the release is reported.
 for _, gamepad in ipairs({ true, false }) do
@@ -74,7 +77,11 @@ DeckMinimapDB.drawerAccess = false
 assert(Button(M.Select("Notes")) == "LeftButton")
 M.drawer:OpenMenu()
 assert(Button(M.Select("Questie")) == "LeftButton")
+for _, element in ipairs(M.entries) do
+    assert(element.responder == element.data.func, "the menu is left as the game made it")
+end
 DeckMinimapDB.drawerAccess = true
+M.drawer:OpenMenu()
 assert(Button(M.Select("Questie")) == "RightButton")
 
 -- Only the drawer's menu is touched.

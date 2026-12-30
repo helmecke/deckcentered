@@ -123,6 +123,19 @@ M = Fresh({ without = { drawer = true } })
 M.OpenRadial()
 assert(not M.Entry() and #M.errors == 0)
 
+-- No entry over an open menu, and none once the controller is gone.
+M = Fresh()
+M.OpenRadial()
+M.menuOpen = true
+M.Frame()
+assert(not M.Entry())
+M.menuOpen = false
+M.Frame()
+assert(M.Entry())
+M.Fire("GAME_PAD_DISCONNECTED")
+M.Frame()
+assert(not M.Entry())
+
 -- In combat the entry stays, greyed out, and a pick does nothing, then or later.
 M = Fresh()
 M.OpenRadial()
@@ -135,6 +148,7 @@ assert(M.radial.SegmentHighlight.desaturated == true)
 M.Stick(0)
 M.Settle()
 assert(M.radial:IsShown() and M.opened == 0 and M.Entry())
+assert(not M.blocked, "no secure call is tried in combat")
 M.Combat(false)
 M.Settle()
 assert(M.opened == 0, "nothing opens after the fight")

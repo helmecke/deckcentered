@@ -152,7 +152,7 @@ function ns.StartIcons()
             icons[button] = true
             local state = Watch(button)
             state.icon = name
-            local found = button.compartmentData or names[Plain(name)]
+            local found = names[Plain(name)]
             -- Switched off in its own addon.
             local off = not state.wanted or (button.db and button.db.hide)
             if found or off then
@@ -172,8 +172,9 @@ function ns.StartIcons()
             end
         end
 
-        -- A drawer that does not show hides nothing.
-        local open = drawer:IsShown()
+        -- A drawer button the player cannot see hides nothing: a skin may keep it
+        -- shown under a hidden frame.
+        local open = drawer:IsVisible()
         for button, state in pairs(buttons) do
             local found = listed[button] or (state.bare and names[Plain(state.bare)])
             state.hide = open and found and true or false

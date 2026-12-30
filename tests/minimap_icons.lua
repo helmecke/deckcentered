@@ -146,6 +146,12 @@ M.holder:Hide()
 later:Show()
 M.holder:Show()
 assert(not later:IsShown())
+-- A new icon is handled by the next frame, without waiting for the ticker.
+M.Settle()
+local prompt = M.Icon("Prompt")
+M.Frame()
+assert(not prompt:IsShown() and M.Listed("Prompt") == 1)
+M.Settle()
 -- A self-built button of an addon loaded on demand.
 local demand = M.Button("DemandMinimapButton")
 M.Fire("ADDON_LOADED", "Demand")
@@ -227,6 +233,43 @@ M = World({ saved = { hideIcons = false }, icons = { { name = "Lonely" } } })
 assert(M.lib.objects.Lonely:IsShown() and Count(M) == 0)
 Switch(M, true)
 assert(not M.lib.objects.Lonely:IsShown() and Count(M) == 1)
+
+-- SetShown tells what the addon wants as well as Show and Hide do.
+M = World({ icons = { { name = "Lonely" }, { name = "Kept", compartment = true } } })
+M.lib.objects.Kept:SetShown(false)
+Switch(M, false)
+assert(not M.lib.objects.Kept:IsShown() and M.lib.objects.Lonely:IsShown())
+
+-- Switched off by the saved setting alone, the icon is not added.
+M = World({ icons = { { name = "Lonely" } } })
+M.lib.objects.Lonely.db.hide = true
+M.ns.RefreshIcons()
+assert(Count(M) == 0)
+
+-- An entry taken out of the drawer by someone else is no way to the addon.
+M = World({ icons = { { name = "Kept", compartment = true } } })
+table.remove(M.drawer.registeredAddons)
+M.drawer:UpdateDisplay()
+M.Settle()
+assert(M.Listed("Kept") == 1 and not M.lib.objects.Kept:IsShown())
+
+-- A skin keeps the drawer button shown but parks it under a hidden frame.
+local parked
+M = World({ addons = { { name = "Notes", compartment = true } }, icons = { { name = "Lonely" } },
+    setup = function(W) parked = W.Button("NotesMinimapButton") end })
+assert(not M.lib.objects.Lonely:IsShown() and not parked:IsShown())
+local nowhere = M.CreateFrame("Frame", UIParent)
+nowhere:Hide()
+M.drawer:SetParent(nowhere)
+M.Frame()
+assert(M.drawer:IsShown() and not M.drawer:IsVisible())
+assert(M.lib.objects.Lonely:IsShown() and parked:IsShown(), "the icons come back")
+M.OpenRadial()
+assert(not M.Entry())
+M.radial:Hide()
+M.drawer:SetParent(M.holder)
+M.Frame()
+assert(not M.lib.objects.Lonely:IsShown() and not parked:IsShown())
 
 -- Missing parts -------------------------------------------------------------
 

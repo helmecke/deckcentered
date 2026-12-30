@@ -62,8 +62,16 @@ function Region:Hide()
     self.shown = false
     if was then Announce(self, "OnHide") end
 end
-function Region:SetShown(value) if value then self:Show() else self:Hide() end end
-function Region:SetParent(parent) self.parent = parent end
+function Region:SetShown(value) if value then Region.Show(self) else Region.Hide(self) end end
+function Region:SetParent(parent)
+    local was = self:IsVisible()
+    for index, child in ipairs(self.parent and self.parent.children or {}) do
+        if child == self then table.remove(self.parent.children, index) break end
+    end
+    self.parent = parent
+    parent.children[#parent.children + 1] = self
+    if was ~= self:IsVisible() then Announce(self, was and "OnHide" or "OnShow") end
+end
 function Region:GetName() return self.name end
 function Region:GetObjectType() return self.kind end
 function Region:IsForbidden() return false end
@@ -79,7 +87,10 @@ function Region:CreateFontString() return New("FontString", self) end
 -- Of a secure handler: only the snippet that hides the frame it refers to.
 function Region:SetFrameRef(_, frame) self.ref = frame end
 function Region:Execute(body)
-    assert(not M.combat, "ADDON_ACTION_BLOCKED: secure snippet")
+    if M.combat then
+        M.blocked = (M.blocked or 0) + 1
+        error("ADDON_ACTION_BLOCKED: secure snippet")
+    end
     assert(body:find(":Hide(true)", 1, true))
     self.ref:Hide()
 end

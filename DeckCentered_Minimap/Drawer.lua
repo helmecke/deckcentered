@@ -51,6 +51,7 @@ function ns.StartDrawer()
 
     -- Runs after each generation of the drawer's menu, on new entries.
     Menu.ModifyMenu("MENU_ADDON_COMPARTMENT", function(_, root)
+        if not DeckMinimapDB.drawerAccess then return end
         for _, element in root:EnumerateElementDescriptions() do
             if element.responder then element:SetResponder(AsRightClick(element.responder)) end
         end

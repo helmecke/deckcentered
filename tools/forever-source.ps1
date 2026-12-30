@@ -312,7 +312,7 @@ Trace-Source "$restricted/RestrictedFrames.lua" 'function HANDLE:Hide(skipAttr)'
 Trace-Source 'AddOns/Blizzard_SharedXML/Mainline/InputUtil.lua' 'function InputUtil.IsGamepadUIEnabled()'
 # DeckCentered_Minimap/Drawer.lua and Icons.lua: the addon drawer and its menu.
 $compartment = "$minimap/Mainline/AddonCompartment.lua"
-Trace-Source "$minimap/Mainline/AddonCompartment.xml" 'name="AddonCompartmentFrame"'
+Trace-Source "$minimap/Camelot/AddonCompartment.xml" 'name="AddonCompartmentFrame"'
 Trace-Source $compartment 'self.registeredAddons = { };', 'rootDescription:SetTag("MENU_ADDON_COMPARTMENT");',
     'rootDescription:CreateButton(text, addonData.func);', 'button:RegisterForClicks("AnyUp");',
     'C_AddOns.GetAddOnMetadata(addonIndex, "AddonCompartmentFunc")', 'addonData.text = title;',
