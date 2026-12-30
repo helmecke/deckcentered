@@ -42,6 +42,33 @@ local function Framed(container)
     for _, divider in ipairs(Dividers(container)) do assert(divider.alpha == 1) end
 end
 
+-- At a login the game's fade ends after the module has hidden the bar, and
+-- writes full alpha on everything in the container.
+local Login = World({ login = true })
+assert(Login.containers[1].shownBarIndex == 4)
+Hidden(Login.containers[1])
+assert(not Login.BarSeen(4))
+-- A fade in that is stopped writes the same.
+for _, script in ipairs({ "OnFinished", "OnStop" }) do
+    Login.containers[1].bars[4].alpha = 1
+    for _, fn in ipairs(Login.containers[1].FadeInAnimation.scripts[script]) do fn() end
+    Hidden(Login.containers[1])
+end
+Login.Switch().set(false)
+Restored(Login)
+
+-- A container that faded out is left at no alpha; experience coming back into
+-- it must not leave its frame invisible once the ring is off.
+local Again = World()
+Again.reputation = true
+Again.UpdateBars()
+Again.reputation = false
+Again.UpdateBars()
+Hidden(Again.containers[1])
+Again.Switch().set(false)
+assert(Again.containers[1].bars[4].alpha == 1 and Again.containers[1].BarFrameTexture.alpha == 1, "frame")
+for _, divider in ipairs(Dividers(Again.containers[1])) do assert(divider.alpha == 1, "tick mark") end
+
 -- Experience alone: nothing of it is seen, and the containers keep their alpha
 -- and place.
 local M = World()
@@ -116,11 +143,11 @@ assert(M.containers[1].BarFrameTexture.alpha == 0.7)
 for _, divider in ipairs(Dividers(M.containers[1])) do assert(divider.alpha == 0.6) end
 
 -- The ring's visibility and Edit Mode drive it.
-local function Cycle(off, on)
+local function Cycle(off, on, check)
     local W = World()
     Hidden(W.containers[1])
     off(W)
-    Restored(W)
+    ;(check or Restored)(W)
     on(W)
     Hidden(W.containers[1])
     Hidden(W.containers[2])
@@ -137,6 +164,12 @@ end, function(m)
     m.level = 10
     m.UpdateBars()
     m.Fire("PLAYER_MAX_LEVEL_UPDATE", "player")
+end, function(m)
+    -- The game faded its containers out; only the input is ours to give back.
+    for _, container in ipairs(m.containers) do
+        local bar = container.bars[4]
+        assert(container.shownBarIndex == -1 and bar.click and bar.motion and bar.ExhaustionTick.click)
+    end
 end)
 -- Off with the switch, the bar stays through the game's own changes.
 M = World(nil, { enabled = false })
@@ -227,6 +260,7 @@ Untouched(function(world) world.containers[1].HorizontalDividersPool.EnumerateAc
 Untouched(Without("ApplyPendingBarToShow"))
 Untouched(Without("UpdateDividers"))
 Untouched(Without("shownBarIndex"))
+Untouched(Without("FadeInAnimation"))
 Untouched(function() StatusTrackingBarInfo = nil end)
 Untouched(function() EventRegistry = nil end)
 Untouched(function() hooksecurefunc = nil end)

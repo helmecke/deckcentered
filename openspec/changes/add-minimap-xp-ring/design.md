@@ -15,7 +15,9 @@ Read on 2026-12-30 in Gethe's Forever source for the installed build, 1.60.1 (71
 
 The WowAddons index for the same build lists `StatusBar:SetRenderMode`, `Enum.StatusBarRenderMode.Radial` and `SetRadialProgressBarStartOffset`, `...EndOffset`, `...Reverse` and `...Feather` on textures, with offset 0 at the bottom. Blizzard's own UI uses radial textures in `Blizzard_Gamepad/UI/Reticle/GamepadReticle.xml`: its full circle, `LoadBar`, sets only `startOffset="0.5"`, and the half circles set `endOffset`. This supports setting only the start offset for the ring. ControllerForever uses radial textures for the same kind of ring.
 
-Nothing here was observed in the client by us.
+Nothing above was observed in the client by us.
+
+Observed by the user on 2026-12-30, with the ring shown after a login: the main container's experience bar, frame and tick marks were visible at alpha 1 with their mouse input off, while the second container's experience bar, never faded in, stayed at alpha 0.
 
 ## Goals / Non-Goals
 
@@ -62,6 +64,8 @@ Made during intent grounding on 2026-12-30.
 **Hide parts of the container, not the container.** The container's alpha belongs to the game's animations, and holding it at 0 would send `SetShownBar` down another path. So `GameBar.lua` sets alpha 0 on the experience bar frame of both containers. Only while a container's `shownBarIndex` is experience, it also hides that container's `BarFrameTexture` and active tick marks. It switches off mouse input on the experience bar and its `ExhaustionTick`, which would otherwise open tooltips from an invisible bar. Previous values are remembered and restored.
 
 Hooks on each container's `ApplyPendingBarToShow` and `UpdateDividers` apply this again after the game changes bars, without timers. The hooks stay for the session and do nothing while the bar is not hidden. Hiding or reparenting the containers was rejected: Edit Mode and the bottom bars' layout depend on them.
+
+**Hide again after a fade in.** The containers' `FadeInAnimation` has `setToFinalAlpha`, and as it ends the client writes the final alpha on every part of the container as well, past `SetAlpha` and past both hooked methods. The game starts it after `ApplyPendingBarToShow`, so the hidden bar came back at every login, reload and bar change. `GameBar.lua` therefore also hooks the animation's `OnFinished` and `OnStop`. This follows from the user's observation and from a note in ControllerForever's source about the same bars; Blizzard's source does not state it. Because a fade writes these alphas too, the value remembered for a part is replaced whenever it is found above 0 before hiding. Hiding the bar frames with `Hide` instead was rejected: the manager waits for a bar's status bar to finish animating, which a hidden one may never do.
 
 **The ring's visibility drives the bar.** `OnShow` and `OnHide` of the ring frame, plus the two Edit Mode events, are the only inputs to hiding and restoring. A hidden minimap and the switch therefore bring the bar back the same way. At the maximum level the ring hides too and the changed values are restored, but the game shows no experience bar there. When the ring cannot be drawn, nothing is changed.
 

@@ -190,8 +190,10 @@ and `OnHide` and by Edit Mode:
 Each value goes back to what was found. The containers themselves keep their
 alpha, place and size, because the game's fades and the bottom bars' layout
 depend on them. Hooks on each container's `ApplyPendingBarToShow` and
-`UpdateDividers` apply this again after the game changes bars or tick marks;
-they stay for the session and do nothing while the bar is not hidden. Mouse
+`UpdateDividers` apply this again after the game changes bars or tick marks.
+A container's `FadeInAnimation` ends by writing full alpha on everything in it,
+past `SetAlpha`, so hooks on its `OnFinished` and `OnStop` apply it again too.
+The hooks stay for the session and do nothing while the bar is not hidden. Mouse
 input of a protected bar waits for the end of a fight. With a missing part the
 bar is left alone, and with a missing part of the ring nothing is drawn or
 hidden.

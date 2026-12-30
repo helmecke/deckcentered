@@ -286,6 +286,7 @@ Trace-Source "$api/PaperDollInfoDocumentation.lua" 'LiteralName = "ENABLE_XP_GAI
 # DeckCentered_Minimap/GameBar.lua: the tracking bar containers and Edit Mode.
 $tracking = 'AddOns/Blizzard_StatusTrackingBar'
 Trace-Source "$tracking/Mainline/StatusTrackingBar.xml" 'parentKey="BarFrameTexture"',
+    '<AnimationGroup parentKey="FadeInAnimation" looping="NONE" setToFinalAlpha="true"',
     'name="MainStatusTrackingBarContainer"', 'name="SecondaryStatusTrackingBarContainer"'
 Trace-Source "$tracking/Shared/StatusTrackingBarConstants.lua" 'StatusTrackingBarInfo.BarsEnum = {', 'Experience = 4,'
 Trace-Source "$tracking/Shared/StatusTrackingManager.lua" 'function StatusTrackingBarContainerMixin:ApplyPendingBarToShow()',

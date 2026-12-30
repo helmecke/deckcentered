@@ -31,4 +31,4 @@ If the game lacks something the ring needs, no ring appears and the bar stays. I
 
 **Why is there no number on the ring?** The ring is meant to be read at a glance. Turn it off to get the game's bar and its numbers back.
 
-**Has this been tried in the game?** Not yet. It is checked against Forever's interface source and with simulated tests.
+**Has this been tried in the game?** Only partly. The first try left the game's experience bar showing; the fix for that is checked against Forever's interface source and with simulated tests, not yet in the game.

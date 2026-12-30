@@ -1,14 +1,16 @@
 -- Hides the game's experience bar while the ring is on screen. Relies on the
 -- insides of Forever 1.60.1's tracking bar containers: their alpha belongs to
 -- the game's animations, so only parts of them change, and every value goes
--- back to what was found.
+-- back to what was found. A fade in ends by writing its final alpha on every
+-- part, so the parts are hidden again after it.
 local _, ns = ...
 
 local function Parts(container, experience)
     if not container then return false end
     if not (container.bars and container.BarFrameTexture and container.HorizontalDividersPool
         and container.HorizontalDividersPool.EnumerateActive and container.ApplyPendingBarToShow
-        and container.UpdateDividers and container.shownBarIndex) then
+        and container.UpdateDividers and container.shownBarIndex
+        and container.FadeInAnimation and container.FadeInAnimation.HookScript) then
         return false
     end
     local bar = container.bars[experience]
@@ -71,7 +73,9 @@ function ns.StartGameBar(ring)
             end
         end
         for region in pairs(unseen) do
-            if alphas[region] == nil then alphas[region] = region:GetAlpha() end
+            -- Anything but our 0 is what the game has set since.
+            local alpha = region:GetAlpha()
+            if alphas[region] == nil or alpha > 0 then alphas[region] = alpha end
             region:SetAlpha(0)
         end
     end
@@ -79,6 +83,8 @@ function ns.StartGameBar(ring)
     for _, container in ipairs(containers) do
         hooksecurefunc(container, "ApplyPendingBarToShow", Apply)
         hooksecurefunc(container, "UpdateDividers", Apply)
+        container.FadeInAnimation:HookScript("OnFinished", Apply)
+        container.FadeInAnimation:HookScript("OnStop", Apply)
     end
     ring:HookScript("OnShow", Apply)
     ring:HookScript("OnHide", Apply)

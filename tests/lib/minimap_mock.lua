@@ -150,11 +150,37 @@ end
 local EXPERIENCE, REPUTATION, NONE = 4, 1, -1
 M.EXPERIENCE, M.REPUTATION = EXPERIENCE, REPUTATION
 
+-- A container's alpha animation: only what GameBar hooks.
+local function Fade()
+    local group = { scripts = {} }
+    function group:HookScript(name, fn)
+        self.scripts[name] = self.scripts[name] or {}
+        table.insert(self.scripts[name], fn)
+    end
+    return group
+end
+
+local function SetFinalAlpha(region, alpha)
+    region.alpha = alpha
+    for _, child in ipairs(region.children) do SetFinalAlpha(child, alpha) end
+end
+
+-- The end of a fade. With setToFinalAlpha the client writes the final alpha on
+-- the container and on everything in it, past SetAlpha, then runs OnFinished.
+-- Inferred from the client, not from its source.
+local function EndFade(container, key, alpha)
+    local group = container[key]
+    if not group then return end
+    SetFinalAlpha(container, alpha)
+    for _, fn in ipairs(group.scripts.OnFinished or {}) do fn(group) end
+end
+
 local function Container(name)
     local container = M.CreateFrame("Frame", UIParent)
     container:Hide()
     container.shownBarIndex = NONE
     container.BarFrameTexture = container:CreateTexture()
+    container.FadeInAnimation, container.FadeOutAnimation = Fade(), Fade()
     local experience = M.CreateFrame("Frame", container)
     experience:Hide()
     experience.click, experience.motion = true, true
@@ -198,19 +224,26 @@ local function Container(name)
 end
 
 -- What the game's manager does: the higher priority takes the main container,
--- and each container switches its bar when its fade ends.
+-- and each container fades its old bar out, switches, and fades the new one in.
 function M.UpdateBars(segments)
     local shown = {}
     if M.reputation then shown[#shown + 1] = REPUTATION end
     if GameRulesUtil and GameRulesUtil.CanShowExperienceBar and GameRulesUtil.CanShowExperienceBar() then
         shown[#shown + 1] = EXPERIENCE
     end
+    local arriving = {}
     for i, container in ipairs(M.containers) do
-        container.pending = shown[i] or NONE
+        local index = shown[i] or NONE
+        local changed = (container.shownBarIndex or NONE) ~= index
+        if changed and (container.shownBarIndex or NONE) ~= NONE then EndFade(container, "FadeOutAnimation", 0) end
+        container.pending = index
         if container.ApplyPendingBarToShow then container:ApplyPendingBarToShow() end
         container:SetShown(container.shownBarIndex ~= NONE or M.editing or false)
         if container.UpdateDividers then container:UpdateDividers(segments or 10) end
+        if changed and index ~= NONE then arriving[#arriving + 1] = container end
     end
+    -- A fade in ends half a second after everything above.
+    for _, container in ipairs(arriving) do EndFade(container, "FadeInAnimation", 1) end
 end
 
 -- The player sees this bar: its container and itself shown, with some alpha.
@@ -281,7 +314,8 @@ function M.Load(with, saved)
     M.minimap = Minimap
     M.holder = holder
     M.containers = { Container("MainStatusTrackingBarContainer"), Container("SecondaryStatusTrackingBarContainer") }
-    M.UpdateBars()
+    -- At a login or reload the bars fade in only after the addons have loaded.
+    if not options.login then M.UpdateBars() end
 
     -- Takes one thing away for the missing-part cases.
     if options.remove then options.remove(M) end
@@ -301,6 +335,7 @@ function M.Load(with, saved)
     M.created = #M.frames
     M.Fire("ADDON_LOADED", "DeckCentered_Minimap")
     if not options.loading then M.Fire("PLAYER_ENTERING_WORLD", true, false) end
+    if options.login then M.UpdateBars() end
     return M
 end
 
