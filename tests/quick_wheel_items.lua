@@ -392,7 +392,10 @@ Wins(DRINK, 159, 159, 19318)      -- and before the buffing Alterac water
 Wins(DRINK, 159, 159, 13813)
 Wins(FOOD, 4540, 4540, 13810)     -- Tough Hunk of Bread before Blessed Sunfruit
 Wins(FOOD, 4540, 4540, 11950)
-Wins(FOOD, 4540, 4540, 23176)
+-- The energy drink's own level is the lowest there is.
+Client("en")
+M.items[1] = { name = "Crumb", spell = "Food", sub = 5, level = 1 }
+assert(Read(1, 23176)[FOOD].item == 1 and Read(23176)[FOOD].item == 23176)
 Wins(FOOD, 4540, 4540, 232436)
 Wins(FOOD, 4540, 4540, 232438)
 
