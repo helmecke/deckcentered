@@ -485,6 +485,8 @@ differences:
   worked out at each opening, also in combat, and kept until it closes. A pick
   acts on whoever holds the position then; an empty one only closes the wheel.
   With no party member there, it does not open.
+- The party's [tank](#the-tanks-share) takes the last share, left of the
+  player, out of the order above.
 - Each share shows a portrait and the name, and fills with the member's class
   color from the hub to the rim as far as their health goes. The aimed share
   has its inner border lit. A dead member's share is empty and marked "Dead".
@@ -519,6 +521,22 @@ such as without a controller or a mapped right stick, and captures nothing.
 the wheel was open for that spell and nil otherwise, so you can ask before your
 own conditions. A pick casts the spell ID, and so that rank, on the member
 without changing the target.
+
+#### The tank's share
+
+The tank is the first of these, the earlier party position on a tie: the tank
+role; a warrior, druid or paladin without a role, in that order; one of the
+damage role, in the same order. A healer is never chosen, and there is none when
+the player has the tank role or nobody fits. A withheld class matches no class,
+and a member of withheld role is not chosen.
+
+Snippets on 71619 can ask for neither class nor role, so `SecureWheel.lua`
+chooses outside combat and writes the party position to the ring, which the
+opening snippet puts last if a unit is there. It chooses again on login,
+entering the world, roster and role changes, a member's name (with which a
+late class arrives) and the fight's end. **In combat** the choice stays: after a
+join or a shift the last share may be another member until the fight ends. Each
+share still shows and casts on one unit, with no gap or duplicate.
 
 #### Members out of reach
 
