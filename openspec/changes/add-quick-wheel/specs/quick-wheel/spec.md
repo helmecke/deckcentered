@@ -1,0 +1,210 @@
+# Spec Delta
+
+## Purpose
+
+Give controller players one built-in wheel for the consumables, usable quest items and addon windows they need often, reachable in and out of combat and openable on the page they want.
+
+## ADDED Requirements
+
+### Requirement: Quick wheel name
+
+DeckCentered SHALL ship one built-in combat-safe wheel named "Quick wheel", in German "Schnellrad". Everything the player sees SHALL use that name, including the key binding, the settings and chat messages, and nothing SHALL call it "Custom".
+
+#### Scenario: Look for the wheel
+- **WHEN** the player looks at the key bindings, the settings or the title above the wheel in English or German
+- **THEN** the wheel is called Quick wheel or Schnellrad
+
+### Requirement: Page order
+
+The Quick wheel SHALL offer consumables first, then quest items, then registered addon windows. The addon window page SHALL exist only while at least one window is registered. A page without items SHALL stay and say that it has none.
+
+#### Scenario: No addon windows
+- **WHEN** no addon has registered a window and the player opens the wheel
+- **THEN** it has a consumables page and a quest item page and no addon window page
+
+#### Scenario: No quest items
+- **WHEN** the player carries no usable quest item and turns to the quest item page
+- **THEN** the page says that there are no usable quest items and offers no action
+
+#### Scenario: Nothing to show
+- **WHEN** both item pages are switched off, no window is registered and the player opens the wheel
+- **THEN** the wheel opens empty with a message and offers no action
+
+### Requirement: One consumable per kind
+
+The consumables page SHALL be a single page with one slot per kind, clockwise from the top: food, drink, health potion, mana potion, bandage, healthstone or mana gem, elixir or flask, scroll. Each kind SHALL always keep its slot, and the slot of a kind the player does not carry SHALL stay empty.
+
+#### Scenario: Some kinds are missing
+- **WHEN** the player carries only food, a health potion and a scroll
+- **THEN** those three are in the first, third and eighth slot and the other five slots are empty
+
+#### Scenario: A potion of neither kind
+- **WHEN** the player's only potion restores neither health nor mana
+- **THEN** both potion slots stay empty
+
+#### Scenario: Healthstone and mana gem
+- **WHEN** the player carries both a healthstone and a mana gem
+- **THEN** the shared slot shows the healthstone
+
+### Requirement: Best consumable
+
+Each slot SHALL show the item of its kind with the highest item level among those whose required level the character meets. Items the game reports as unusable SHALL rank below the others, and food that also gives a buff SHALL rank below plain food. Between otherwise equal items, a conjured one SHALL come first. An item of too high a level SHALL NOT appear.
+
+#### Scenario: Several foods
+- **WHEN** a level 30 character carries plain foods that require level 15, 25 and 35
+- **THEN** the food slot shows the one that requires level 25
+
+#### Scenario: Conjured and bought
+- **WHEN** the player carries a conjured and a bought drink of the same item level
+- **THEN** the drink slot shows the conjured one
+
+#### Scenario: Buff food
+- **WHEN** the player carries plain food and buff food
+- **THEN** the food slot shows the plain food
+
+### Requirement: Usable quest items
+
+The quest item pages SHALL show, by name, each quest item in the bags that has a use, and each carried item that a quest in the log offers for use. Items that only start a quest or are only handed in SHALL NOT appear. More than eight items SHALL continue on further quest item pages. An item shown here SHALL NOT also appear among the consumables.
+
+#### Scenario: Mixed quest items
+- **WHEN** the bags hold a quest item with a use, one that is only handed in and one that only starts a quest
+- **THEN** the page shows only the first
+
+#### Scenario: More than eight
+- **WHEN** the player carries ten usable quest items
+- **THEN** eight are on the first quest item page and two on the second
+
+### Requirement: Use a picked item
+
+Picking an item SHALL use exactly that item once, in and out of combat, under the game's own rules for range, target and cooldown. The wheel SHALL NOT grey out or block food and drink because of combat.
+
+#### Scenario: Use a potion in combat
+- **WHEN** the player aims at a health potion in combat and lets the stick return to center
+- **THEN** the wheel closes and the game attempts to use that potion once
+
+#### Scenario: Food in combat
+- **WHEN** the player picks food in combat
+- **THEN** the wheel closes and the game itself refuses it
+
+### Requirement: Item changes
+
+Outside combat, the wheel SHALL show the current bag contents each time it opens. While it is open, its items SHALL keep their slots; changes SHALL apply after it closes. Changes during combat SHALL apply when the fight ends.
+
+#### Scenario: Loot outside combat
+- **WHEN** the player loots a better potion outside combat and then opens the wheel
+- **THEN** the better potion is in the health potion slot
+
+#### Scenario: Bags change while the wheel is open
+- **WHEN** an item arrives in the bags while the wheel is open outside combat
+- **THEN** the wheel stays open with the same page, items and aim, and shows the change at its next opening
+
+#### Scenario: Loot during combat
+- **WHEN** the player loots a usable quest item during combat
+- **THEN** it appears on the wheel after the fight
+
+### Requirement: Count and cooldown
+
+Each item on the wheel SHALL show how many the player carries, counting charges, and any running cooldown. Both SHALL stay current while the wheel is open, in and out of combat. An item that has run out SHALL keep its slot, show 0 and appear greyed. If the game withholds a detail, the wheel SHALL omit it and keep the item pickable.
+
+#### Scenario: Potion on cooldown
+- **WHEN** the player opens the wheel while a carried potion is on cooldown
+- **THEN** its icon shows its count and the running cooldown
+
+#### Scenario: Last one used in combat
+- **WHEN** the player uses their last bandage in combat and opens the wheel again during that fight
+- **THEN** the bandage keeps its slot, greyed, with the count 0
+
+#### Scenario: The game withholds a cooldown
+- **WHEN** the game does not reveal an item's cooldown during combat
+- **THEN** the icon shows no cooldown, no error occurs and the item can still be picked
+
+#### Scenario: Other entries
+- **WHEN** a page shows addon windows
+- **THEN** their icons show neither count nor cooldown
+
+### Requirement: Addon window page
+
+A public registry SHALL accept opt-in window entries with a unique ID, display title, icon and open callback. The Quick wheel SHALL list all registered windows, and only those, alphabetically by title on the addon window page.
+
+#### Scenario: Two addons opt in
+- **WHEN** two independent addons register windows in reverse alphabetical order and the player opens the addon window page
+- **THEN** both windows appear once in alphabetical order
+- **AND** selecting one opens just that addon's registered window
+
+### Requirement: Key binding
+
+DeckCentered SHALL offer the Quick wheel as a WoW key binding that starts unbound and accepts a keyboard or controller control. Pressing it in eligible gameplay SHALL open the wheel on its first page without waiting for release; pressing it again SHALL close the wheel. It SHALL NOT add keyboard or mouse selection. A key the player assigned before the rename SHALL keep working.
+
+#### Scenario: Assign either type of control
+- **WHEN** the player assigns a keyboard key or controller button and presses it with a controller available for selection
+- **THEN** the wheel opens on the press and selection remains controller-only
+
+#### Scenario: No player assignment
+- **WHEN** the player has not assigned the binding
+- **THEN** no keyboard or controller control is reserved for the wheel by default
+
+#### Scenario: Key assigned to the Custom wheel
+- **WHEN** a player who had assigned a key to the Custom wheel updates DeckCentered and presses it
+- **THEN** the Quick wheel opens
+
+### Requirement: Wheel macro
+
+DeckCentered SHALL offer a click target for a player-created macro in a native gamepad crossbar slot that opens the wheel on its first page and closes an open one, under the same rules for controller, combat and focus as the key binding. The macro target of the Custom wheel SHALL keep working the same way. DeckCentered SHALL NOT create or modify any macro, action-bar slot or saved binding.
+
+#### Scenario: Activate and release a crossbar slot
+- **WHEN** the player activates the slot with the macro during eligible gameplay, in or out of combat
+- **THEN** the wheel opens once
+- **AND** releasing the control neither closes the wheel nor activates an entry
+- **AND** a later press of the macro or the key binding closes the open wheel
+
+#### Scenario: Launch is ineligible
+- **WHEN** the slot is activated while another UI owns input or without a usable controller
+- **THEN** no usable wheel opens and the request is not replayed later
+
+#### Scenario: Macro from before the rename
+- **WHEN** the player activates a macro made for the Custom wheel
+- **THEN** the Quick wheel opens on its first page
+
+### Requirement: Page macros
+
+DeckCentered SHALL offer one macro click target each for the consumables, quest items and addon windows, in and out of combat. It SHALL open the wheel on the first page of that content, and the shoulders SHALL still reach every page. With the wheel open on other content it SHALL turn to its page without a pick; with the wheel open on its own content it SHALL close the wheel. A target SHALL keep its meaning when pages are added, switched off or reordered.
+
+#### Scenario: Start on quest items
+- **WHEN** the player activates the quest item macro with the wheel closed, in or out of combat
+- **THEN** the wheel opens on the first quest item page and the shoulders turn to consumables
+
+#### Scenario: Switch while open
+- **WHEN** the wheel shows consumables with an entry aimed and the player activates the quest item macro
+- **THEN** the wheel stays open, shows quest items with no aim and uses nothing
+
+#### Scenario: Close from its own page
+- **WHEN** the wheel shows the first or a further quest item page and the player activates the quest item macro
+- **THEN** the wheel closes without a pick
+
+#### Scenario: Another wheel is open
+- **WHEN** a different DeckCentered wheel is open and the player activates the consumables macro
+- **THEN** that wheel closes without a pick and the Quick wheel opens on consumables
+
+### Requirement: Macro of a missing page
+
+A page macro whose page does not exist, because it is switched off or no window is registered, SHALL open nothing, leave an open wheel unchanged and tell the player why in chat.
+
+#### Scenario: Page switched off
+- **WHEN** the quest item page is switched off and the player activates its macro
+- **THEN** no wheel opens and a chat message says that the page is switched off
+
+#### Scenario: No windows registered
+- **WHEN** no window is registered and the player activates the addon window macro
+- **THEN** no wheel opens and a chat message says that no addon windows are registered
+
+### Requirement: Page switches
+
+The settings SHALL offer one switch each for the consumables page and the quest item page. Both SHALL be on by default and be saved for all characters. A change outside combat SHALL apply at the next opening of the wheel, and a change that arrives during combat after the fight.
+
+#### Scenario: Switch off a page
+- **WHEN** the player switches the consumables page off and opens the wheel
+- **THEN** the wheel opens on quest items and has no consumables page
+
+#### Scenario: Another character
+- **WHEN** the player switches a page off and logs in with another character
+- **THEN** the page is off there too

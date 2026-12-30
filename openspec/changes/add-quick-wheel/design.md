@@ -1,0 +1,110 @@
+# Design
+
+## Context
+
+See [proposal.md](proposal.md) for motivation and [the quick-wheel spec](specs/quick-wheel/spec.md) for behavior. What shapes the approach:
+
+- `CustomWheel.lua` publishes the registered windows as wheel number 0 through `ns.SetCustomWheel`. `SecureWheel.lua` writes each page's actions as attributes of one protected ring, which only addon code outside combat can do.
+- The `OPEN` snippet always sets page 1. A launcher's second click closes its wheel.
+- `ns.BuildWheelPages` takes dense entry lists only, and `WheelRing.lua` decides that a page is empty by `#entries == 0`. Fixed slots need gaps.
+- Rewriting an open wheel closes it. Bags change far more often than registered windows do.
+- The ring draws an icon and a label per slot, with no count or cooldown.
+- `SettingsRegistry.lua` already gives any provider a subpage of toggles.
+
+Checked on 2026-12-30 against the WowAddons index for Forever 1.60.1 (71619). It lists `C_Item.GetItemCount`, `C_Container.GetItemCooldown`, `C_Container.GetContainerItemQuestInfo`, `C_Item.GetItemSpell`, `C_Item.GetItemInfoInstant`, `C_TooltipInfo.GetItemByID`, `BAG_UPDATE_DELAYED`, `BAG_UPDATE_COOLDOWN` and `Enum.ItemConsumableSubclass`. `GetQuestLogSpecialItemInfo` exists at runtime but is undocumented. The index labels `Cooldown:SetCooldown` protected, while installed Forever addons call it on cooldown frames of their own. Nothing here was observed in the client.
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- Reuse the combat-safe wheel, its launchers and its lifecycle rules unchanged where possible.
+- Keep page macros valid when a page is added later, such as one for chat messages.
+
+**Non-Goals:**
+
+- No new public API: item pages, gaps, counts, cooldowns and page launchers stay internal to the core.
+- No page for chat messages, no player-chosen items and no in-game macro creation.
+- No change to party wheels or to wheels that addons register.
+
+## Decisions
+
+### Decisions of the user
+
+Made during intent grounding on 2026-12-30.
+
+| # | Decision | Condition or reason | Supersedes |
+| --- | --- | --- | --- |
+| U1 | The wheel is not called Custom. | First request. | |
+| U2 | Consumables first, quest items on the second page, start page selectable by macro. | First request. | |
+| U3 | Two separate wheels, one for items and one for addon windows. | First round of questions. | |
+| U4 | Everything goes into one wheel, and each page can be started by macro. | Free-text answer to the question about the item wheel's name. | U3 |
+| U5 | The best item of each kind, on one page. | Keeps quest items on page 2. | |
+| U6 | Only quest items that can be used. | Quest starters and hand-in items stay out. | |
+| U7 | With the wheel open, another page's macro switches to its page. | The shown page's macro closes the wheel. | |
+| U8 | Eight kinds: food, drink, health potion, mana potion, bandage, healthstone or mana gem, elixir or flask, scroll. | Only one elixir and one scroll show. | |
+| U9 | The slot of a missing kind stays empty. | Each direction can be learned. | |
+| U10 | Icons show count and cooldown. | | |
+| U11 | A page macro only starts on its page; the shoulders still reach the others. | Settles whether U4 meant showing one page alone. | |
+| U12 | A wheel for chat messages could follow. | Not part of this change; the name and macros must allow for it. | |
+| U13 | The name is Quick wheel. | "Addon wheel" was picked while U3 held; "DeckCentered wheel" was too long. | "Addon wheel" |
+| U14 | The whole plan was confirmed, including the points marked "confirmed" below. | | |
+
+### Decisions of the agent
+
+**One wheel, still number 0.** `CustomWheel.lua` becomes `QuickWheel.lua` and `ns.SetCustomWheel` becomes `ns.SetQuickWheel`, which accepts items as well as callbacks. The pages stay in the core, because the wheel already lives there (confirmed). A separate module was considered under U3; with one wheel it would need a public way to contribute pages.
+
+**Old names stay as inputs.** The binding ID `DECKCENTERED_CUSTOM_WHEEL` is kept, since a renamed binding would silently drop the player's key; only its displayed name changes. `DeckCenteredCustomWheelLauncher` stays as a second launcher beside the new `DeckCenteredQuickWheel`, so existing macros work (confirmed). A comment at each says why.
+
+**Page launchers with stable keys.** Three more secure buttons join the general one:
+
+| Macro | Key |
+| --- | --- |
+| `/click DeckCenteredQuickWheel Macro` | none: first page |
+| `/click DeckCenteredQuickWheelConsumables Macro` | `consumables` |
+| `/click DeckCenteredQuickWheelQuestItems Macro` | `quest` |
+| `/click DeckCenteredQuickWheelAddonWindows Macro` | `windows` |
+
+Each group may carry a key. `Write` stores the first and last page of each key as ring attributes, such as `w0-quest-first` and `w0-quest-last`, and clears those of groups that are gone. A launcher with a `start` attribute reads them in the snippet:
+
+1. No such page: do nothing. The button's `PostClick` tells the player why.
+2. Wheel closed, or another wheel open: open on the first page of the key.
+3. This wheel open, current page inside the range: hide.
+4. This wheel open, another page: set `page` and run `arm`, as the shoulder buttons do.
+
+Macros name content, not a page number, so a later page cannot change what they open. A page number in the macro's button argument was rejected for that reason.
+
+**Gaps and empty texts are internal.** `ns.BuildWheelPages` gains an internal option for a group with fixed slots, which is one page of at most eight entries with holes, and for an empty text per group. Public specs are validated as before, so a list with holes from an addon is still rejected. `WheelRing.lua` tests a page for emptiness with `next(entries)`. `Write` and the snippets already treat an unset slot as empty.
+
+**Reading the bags.** A new file, `QuickWheelItems.lua`, returns the two groups and touches no frame, so it can be tested with plain mocks. It adapts Controller Companion's `Consumables.lua` and `QuestItems.lua` and Easy Controller's healthstone and mana gem IDs, all MIT. ControllerForever's license forbids copying, so it served only for comparison.
+
+- Kind: bandage, drink and food by the item's spell name or subclass; elixir and flask, and scroll, by subclass; healthstone and mana gem by ID.
+- A potion counts as health or mana only if its tooltip names that resource through the client's own `HEALTH` and `MANA` words. One that names both counts as health. Controller Companion treats every other potion as a health potion; here such a potion is left out.
+- Buff food is recognized by the client's name of the Well Fed spell in its tooltip and ranks below plain food, so that it is not eaten by accident.
+- Required level excludes an item. `C_Item.IsUsableItem` only lowers its rank, because it may also answer for a passing state.
+- Conjured is read from the tooltip through `ITEM_CONJURED`. Without that text there is no preference.
+- A quest item has the bag's quest flag or the quest item class and an item spell, or a quest in the log names it as its special item. It is taken out of the consumables.
+- Items whose data has not loaded are requested and read again when it arrives.
+
+**When contents change.** Bag, quest log, level and item data events only mark the items as outdated. They are read again on the next frame outside combat while the Quick wheel is closed, so several events cost one read. An open wheel is not rewritten, since that would close it; the read waits until after it closes. It must not run in the ring's `OnHide`: a picked callback is looked up after the ring hides, so new contents could swap the entry. `PLAYER_REGEN_DISABLED` still precedes the lockdown and brings a closed wheel up to date. Window registrations and page switches keep today's rule and close an open wheel at once.
+
+**Count and cooldown.** Entries from the bags carry an item ID for display. The ring gets a count text and a cooldown frame per slot, created with the first item page and hidden on every other page. Both are read on render and on `BAG_UPDATE_DELAYED` and `BAG_UPDATE_COOLDOWN` while the wheel is drawn, never per frame. They are ordinary frames, so this works in combat. A value that `issecretvalue` reports, or a call that fails, hides that detail. The count includes charges. At 0 the icon is desaturated, but the slot's action stays, as attributes cannot change in combat.
+
+**Settings.** The core registers a provider named after the wheel with two toggles, default on, stored as `DeckCenteredDB.quickWheel`. It registers after saved variables load and before `ns.CreateSettingsPages`.
+
+### Assumptions
+
+- The healthstone and mana gem IDs used by Easy Controller are valid on Forever.
+- Item level orders food, potions and bandages by strength on Forever, as Controller Companion's comments state.
+- `IsUsableItem` answers false for a bandage beyond the character's First Aid skill. If it does not, a bandage that is too strong could take the slot.
+
+## Risks / Trade-offs
+
+- [The game may withhold item cooldowns in combat] → The icon omits the cooldown and stays pickable; tests cover secret answers. This cannot be confirmed without the client.
+- [A potion's tooltip may name a resource without restoring it] → The kind can be wrong for an unusual potion. The tests hold examples to extend when one turns up.
+- [Only one elixir and one scroll show, chosen by level although their effects differ] → Accepted by the user in U8.
+- [Bags change while a picked item is being used] → The snippet reads the action before the ring hides, and contents change only on a later frame.
+- [Renaming files and labels touches many tests] → The rename lands first, on its own, with unchanged behavior.
+
+## Migration Plan
+
+Nothing to migrate: saved keys, macros and preferences keep working. Going back to the previous version leaves the unused `quickWheel` table in the saved data, and the new macros then do nothing.
