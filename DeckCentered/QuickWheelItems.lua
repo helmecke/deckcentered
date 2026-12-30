@@ -103,8 +103,9 @@ end
 function ns.ReadBagItems()
     local best, consumables, quests, waiting, seen = {}, {}, {}, {}, {}
     local log, playerLevel = LogItems(), Plain(UnitLevel("player"))
-    for bag = 0, NUM_TOTAL_EQUIPPED_BAG_SLOTS or 4 do
-        for slot = 1, C_Container.GetContainerNumSlots(bag) do
+    -- The backpack, the bags and, where there is one, the reagent bag.
+    for bag = Enum.BagIndex.Backpack, Enum.BagIndex.ReagentBag do
+        for slot = 1, tonumber(Plain(C_Container.GetContainerNumSlots(bag))) or 0 do
             local info = C_Container.GetContainerItemInfo(bag, slot)
             local itemID = info and Plain(info.itemID)
             if itemID and not seen[itemID] then

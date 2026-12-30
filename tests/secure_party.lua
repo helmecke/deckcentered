@@ -10,6 +10,8 @@ local LIT = { file = 4321, leftTexCoord = 0.1, rightTexCoord = 0.2, topTexCoord 
 C_Texture.GetAtlasInfo = function(atlas)
     return atlas == "gamepad-radial-menu-selected" and LIT or ATLAS
 end
+-- Without the item pages, the Quick wheel is just the addon windows.
+DeckCenteredDB.quickWheel = { consumables = false, quest = false }
 H.Load()
 local ring = H.ring
 

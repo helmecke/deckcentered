@@ -5,6 +5,8 @@ local mock, ns = H.mock, H.ns
 local MENU = { "PADBACK", "PADFORWARD" }
 local AXIS = "GamePadStickAxisButtons"
 mock.saved[MENU[1]], mock.saved[MENU[2]] = "OPENRADIAL", "OPENRADIAL"
+-- Without the item pages, the Quick wheel is just the addon windows.
+DeckCenteredDB.quickWheel = { consumables = false, quest = false }
 H.Load()
 local ring = H.ring
 local observer, camera = DeckCenteredWheelStickObserver, DeckCenteredWheelCameraCapture

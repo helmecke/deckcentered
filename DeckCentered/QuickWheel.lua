@@ -1,5 +1,8 @@
 local _, ns = ...
 local windows = {}
+-- The bag items as last read: consumables by slot, quest items, and those
+-- whose data is still to come.
+local consumables, quests, waiting = {}, {}, {}
 
 -- The crossbar macro and the key binding click this secure button.
 local LAUNCHER = "DeckCenteredQuickWheel"
@@ -17,7 +20,14 @@ local OTHERS = {
 -- The binding keeps the old name: renaming it would drop the player's key.
 local BINDING = "DECKCENTERED_CUSTOM_WHEEL"
 
--- The wheel's contents follow the registry; in combat they wait for its end.
+-- The item pages' switches: on unless switched off.
+local function Switched(key)
+    local saved = DeckCenteredDB and DeckCenteredDB.quickWheel
+    return not (saved and saved[key] == false)
+end
+
+-- The wheel's contents follow the registry and the bags; in combat they wait
+-- for its end.
 local function Publish()
     local entries = {}
     for _, window in pairs(windows) do
@@ -29,6 +39,14 @@ local function Publish()
         return a.id < b.id
     end)
     local labels, groups = ns.labels, {}
+    if Switched("consumables") then
+        groups[#groups + 1] = { title = labels.wheelConsumables, key = "consumables", fixed = true,
+            emptyText = labels.wheelNoConsumables, entries = consumables }
+    end
+    if Switched("quest") then
+        groups[#groups + 1] = { title = labels.wheelQuestItems, key = "quest",
+            emptyText = labels.wheelNoQuestItems, entries = quests }
+    end
     -- The window page exists only with a window to show.
     if #entries > 0 then
         groups[#groups + 1] = { title = labels.wheelAddonWindows, key = "windows", entries = entries }
@@ -66,6 +84,42 @@ end
 BINDING_NAME_DECKCENTERED_CUSTOM_WHEEL = ns.labels.wheelBinding
 Publish()
 
+-- Events only mark the items as outdated. They are read once, on the next frame
+-- outside combat with the Quick wheel closed: rewriting an open wheel would
+-- close it. Not from the ring's OnHide, after which a picked callback is still
+-- looked up.
+local refresher = CreateFrame("Frame")
+refresher:Hide()  -- shown while outdated
+local wait = 0  -- until the next look, while a fight or the open wheel holds it
+local function Refresh()
+    if InCombatLockdown() or ns.QuickWheelOpen() then
+        wait = 0.1
+        return
+    end
+    refresher:Hide()
+    wait = 0
+    consumables, quests, waiting = ns.ReadBagItems()
+    Publish()
+end
+refresher:SetScript("OnUpdate", function(_, elapsed)
+    wait = wait - elapsed
+    if wait <= 0 then Refresh() end
+end)
+refresher:SetScript("OnEvent", function(self, event, itemID, success)
+    if event == "PLAYER_REGEN_DISABLED" then
+        -- Still before the lockdown: the last chance before the fight.
+        if self:IsShown() then Refresh() end
+        return
+    end
+    -- A failed load must not ask again and again.
+    if event == "ITEM_DATA_LOAD_RESULT" and not (success and waiting[itemID]) then return end
+    self:Show()
+end)
+for _, event in ipairs({ "BAG_UPDATE_DELAYED", "QUEST_LOG_UPDATE", "PLAYER_LEVEL_UP", "ITEM_DATA_LOAD_RESULT",
+    "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_DISABLED" }) do
+    refresher:RegisterEvent(event)
+end
+
 local function HasRightStick()
     if not C_GamePad.IsEnabled() or #C_GamePad.GetAllDeviceIDs() == 0 then return false end
     local state = C_GamePad.GetDeviceMappedState(C_GamePad.GetActiveDeviceID())
@@ -82,8 +136,7 @@ end
 -- waits for the end of a fight.
 local function Missing(key)
     if key == "windows" then return next(windows) == nil and ns.labels.wheelNoWindows or nil end
-    local switches = DeckCenteredDB and DeckCenteredDB.quickWheel
-    return switches and switches[key] == false and ns.labels.wheelPageOff[key] or nil
+    return not Switched(key) and ns.labels.wheelPageOff[key] or nil
 end
 
 local function Say(message)

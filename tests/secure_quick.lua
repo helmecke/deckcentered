@@ -16,6 +16,9 @@ local function Example(name)
     mock.Event("ADDON_LOADED", name)
 end
 DeckCentered = {}
+-- The item pages are switched off until their tests, so that the windows' page
+-- is the whole wheel.
+DeckCenteredDB.quickWheel = { consumables = false, quest = false }
 H.Load()
 local ring = H.ring
 
@@ -283,7 +286,7 @@ local function Window(id, more)
     return DeckCentered:RegisterWindow(spec)
 end
 -- A page macro without its page says why and changes nothing. There are no
--- windows yet, and the consumables page is switched off.
+-- windows yet, and the item pages are switched off.
 local CONSUMABLES = "DeckCenteredQuickWheelConsumables"
 local QUEST = "DeckCenteredQuickWheelQuestItems"
 local ADDONS = "DeckCenteredQuickWheelAddonWindows"
@@ -291,7 +294,6 @@ local german = Labels("deDE")
 assert(german.wheelNoWindows ~= ns.labels.wheelNoWindows
     and german.wheelPageOff.consumables ~= ns.labels.wheelPageOff.consumables
     and german.wheelPageOff.quest ~= ns.labels.wheelPageOff.quest)
-DeckCenteredDB.quickWheel = { consumables = false, quest = false }
 local missing = { { ADDONS, ns.labels.wheelNoWindows }, { CONSUMABLES, ns.labels.wheelPageOff.consumables },
     { QUEST, ns.labels.wheelPageOff.quest } }
 for _, combat in ipairs({ false, true }) do
@@ -312,7 +314,6 @@ for _, combat in ipairs({ false, true }) do
     mock.SetCombat(false)
 end
 for index = #chat, 1, -1 do chat[index] = nil end
-DeckCenteredDB.quickWheel = nil
 
 -- A first window registered in a fight gets its page when the fight ends;
 -- until then there is nothing to explain.
@@ -672,6 +673,161 @@ H.Closed()
 mock.Macro(CONSUMABLES)
 mock.Macro(QUEST)
 assert(ring:IsShown() and Page() == 1, "a missing page changed an open wheel")
+mock.Macro(CONSUMABLES)
+H.Closed()
+assert(#H.errors == 0, H.errors[1])
+
+-- The item pages, from the bags: consumables, quest items, then the windows.
+DeckCenteredDB.quickWheel = nil
+local function Potion(name, level)
+    return { name = name, level = level, sub = 1, spell = "Potion", lines = { "Use: Restores health." } }
+end
+mock.items[1] = { name = "Bread", spell = "food", sub = 5 }
+mock.items[2] = Potion("Weak Potion", 10)
+mock.items[3] = Potion("Strong Potion", 20)
+mock.items[4] = { name = "Flare", class = 12, spell = "Flare" }
+for id = 11, 20 do mock.items[id] = { name = "Errand " .. id, class = 12, spell = "Use" } end
+local function Bags(...)
+    mock.bag = { ... }
+    mock.Event("BAG_UPDATE_DELAYED")
+end
+local function Settle(...)
+    Bags(...)
+    mock.Update()
+end
+local FOOD, HEALING = 1, 3
+Settle(1, 2)
+assert(ring:GetAttribute("w0-consumables-first") == 1 and ring:GetAttribute("w0-quest-first") == 2
+    and ring:GetAttribute("w0-windows-first") == 3)
+local function Used(id, count)
+    local action = mock.actions[#mock.actions]
+    return #mock.actions == count and action.kind == "item" and action.value == "item:" .. id and not action.unit
+end
+-- A pick uses exactly the shown item once, food in combat included: whether
+-- the game allows it there is the game's to say.
+for _, combat in ipairs({ false, true }) do
+    mock.SetCombat(combat)
+    for slot, id in pairs({ [FOOD] = 1, [HEALING] = 2 }) do
+        mock.Macro(CONSUMABLES)
+        assert(H.Shown("Bread") and H.Shown("Weak Potion") and Grey() == 0)
+        local used = #mock.actions
+        PickSlot(slot)
+        mock.Update()
+        H.Closed()
+        assert(Used(id, used + 1), "slot " .. slot)
+    end
+    mock.SetCombat(false)
+end
+
+-- Loot outside combat shows at the next opening.
+Settle(1, 2, 3)
+mock.Macro(CONSUMABLES)
+assert(H.Shown("Strong Potion") and not H.Shown("Weak Potion"))
+mock.Macro(CONSUMABLES)
+
+-- With the wheel open the page, items and aim stay, and the change waits.
+Settle(1, 2)
+mock.Macro(CONSUMABLES)
+Stick(1, -1)
+mock.Press("PADRSTICKDOWN")
+assert(ring:GetAttribute("sticky") == 4)
+local reads = mock.reads
+Settle(1, 2, 3, 4)
+mock.Update()
+assert(mock.reads == reads, "bags read with the wheel open")
+assert(ring:IsShown() and Page() == 1 and ring:GetAttribute("sticky") == 4 and H.Shown("Weak Potion")
+    and not H.Shown("Strong Potion"))
+mock.Tap("PAD2")
+mock.Release("PADRSTICKDOWN")
+Stick(0, 0)
+H.Closed()
+mock.Update(0.1)
+assert(mock.reads == reads + 1)
+mock.Macro(CONSUMABLES)
+assert(H.Shown("Strong Potion") and ring:GetAttribute("w0-2-1-value") == "item:4")
+mock.Macro(CONSUMABLES)
+
+-- A window picked while a refresh waits runs as picked, although the refresh
+-- moves its page.
+Settle(4)
+local errands = { 4 }
+for id = 11, 20 do errands[#errands + 1] = id end
+for _, combat in ipairs({ false, true }) do
+    Settle(4)
+    mock.Macro(ADDONS)
+    assert(Page() == 3 and H.Shown("Aardvark"))
+    Bags(unpack(errands))
+    mock.SetCombat(combat)
+    local before = #opened
+    Aim(0, 1)
+    LetGo()
+    mock.Update()
+    assert(#H.errors == 0, H.errors[1])
+    assert(#opened == before + 1 and opened[#opened] == "Aardvark", "not the picked window")
+    mock.SetCombat(false)
+    mock.Update(0.1)
+    assert(ring:GetAttribute("w0-windows-first") == 4)
+end
+
+-- Loot during a fight shows when it is over.
+Settle(1)
+mock.SetCombat(true)
+reads = mock.reads
+Settle(1, 3, 4)
+mock.Update()
+assert(mock.reads == reads, "bags read in combat")
+mock.Macro(QUEST)
+assert(not H.Shown("Flare") and H.Shown(ns.labels.wheelNoQuestItems))
+mock.Macro(QUEST)
+mock.SetCombat(false)
+mock.Update(0.1)
+mock.Macro(QUEST)
+assert(H.Shown("Flare"))
+mock.Macro(QUEST)
+
+-- A fight starting right after a bag change has the new items.
+Settle(1)
+Bags(1, 3)
+mock.SetCombat(true)
+mock.Macro(CONSUMABLES)
+assert(H.Shown("Strong Potion"), "the fight started with old items")
+mock.Macro(CONSUMABLES)
+mock.SetCombat(false)
+mock.Update(0.1)
+
+-- Several events in a frame cost one read, and none is made unasked.
+reads = mock.reads
+for _ = 1, 5 do mock.Event("BAG_UPDATE_DELAYED") end
+mock.Event("QUEST_LOG_UPDATE")
+mock.Event("PLAYER_LEVEL_UP", 61)
+assert(mock.reads == reads, "read before the next frame")
+mock.Update()
+mock.Update()
+assert(mock.reads == reads + 1, "reads: " .. mock.reads - reads)
+for _, event in ipairs({ "QUEST_LOG_UPDATE", "PLAYER_LEVEL_UP", "PLAYER_ENTERING_WORLD" }) do
+    mock.Event(event)
+    mock.Update()
+    reads = reads + 1
+    assert(mock.reads == reads + 1, "no read after " .. event)
+end
+
+-- An item whose data is missing appears once it arrives.
+mock.items[3].unloaded = true
+Settle(1, 3)
+assert(mock.requested[3] == 1)
+mock.Macro(CONSUMABLES)
+assert(not H.Shown("Strong Potion"))
+mock.Macro(CONSUMABLES)
+reads = mock.reads
+mock.Event("ITEM_DATA_LOAD_RESULT", 2, true)
+mock.Event("ITEM_DATA_LOAD_RESULT", 3, false)
+mock.Update()
+assert(mock.reads == reads, "read for another item or a failed load")
+mock.items[3].unloaded = nil
+mock.Event("ITEM_DATA_LOAD_RESULT", 3, true)
+mock.Update()
+mock.Macro(CONSUMABLES)
+assert(H.Shown("Strong Potion"))
 mock.Macro(CONSUMABLES)
 H.Closed()
 assert(#H.errors == 0, H.errors[1])

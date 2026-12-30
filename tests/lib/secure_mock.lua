@@ -624,4 +624,6 @@ Enum = { BindingContext = { GamepadModeInGameCore = 9 }, LuaCurveType = { Step =
 function InCombatLockdown() return M.combat end
 function IsKeyDown(key) return M.held[key] or false end
 
+assert(loadfile("tests/lib/item_mock.lua"))()(M)
+
 return M

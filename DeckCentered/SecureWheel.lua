@@ -926,6 +926,10 @@ function ns.SetQuickWheel(spec, name, command, others)
     Flush()
 end
 
+function ns.QuickWheelOpen()
+    return ring:IsShown() and ring:GetAttribute("active") == 0
+end
+
 -- Whether a page launcher finds its content on the ring.
 function ns.QuickWheelHasPage(key)
     return ring:GetAttribute("w0-" .. key .. "-first") ~= nil

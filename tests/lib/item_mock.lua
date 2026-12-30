@@ -17,7 +17,8 @@ return function(M)
         return held, 1
     end
     HEALTH, MANA, ITEM_CONJURED = "Health", "Mana", "Conjured Item"
-    NUM_TOTAL_EQUIPPED_BAG_SLOTS = 5
+    Enum = Enum or {}
+    Enum.BagIndex = { Backpack = 0, ReagentBag = 5 }
     C_Container = {
         GetContainerNumSlots = function(bag)
             if bag ~= 0 then return 0 end
