@@ -926,6 +926,11 @@ function ns.SetQuickWheel(spec, name, command, others)
     Flush()
 end
 
+-- Whether a page launcher finds its content on the ring.
+function ns.QuickWheelHasPage(key)
+    return ring:GetAttribute("w0-" .. key .. "-first") ~= nil
+end
+
 function DeckCentered:RegisterWheel(spec)
     return Submit(spec, true)
 end

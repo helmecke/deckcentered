@@ -53,7 +53,7 @@ Refused("RegisterWheel", Spec())
 assert(DeckCentered:UpdateWheel(Spec({ title = "Friends" })))
 -- Registering adds nothing to the Quick wheel.
 mock.Macro("DeckCenteredQuickWheel")
-assert(ring:IsShown() and H.Shown("No addon windows are registered") and not H.Shown("Friends"))
+assert(ring:IsShown() and H.Shown("Nothing to show") and not H.Shown("Friends"))
 mock.Tap("PAD2")
 H.Closed()
 

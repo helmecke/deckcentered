@@ -24,7 +24,15 @@ ns.labels = {
     wheelAddonWindows = de and "Addon-Fenster" or "Addon windows",
     wheelEmpty = de and "Keine Einträge" or "No entries",
     wheelDead = de and "Tot" or "Dead",
-    wheelNoWindows = de and "Keine Addon-Fenster registriert" or "No addon windows are registered",
+    wheelNothing = de and "Nichts anzuzeigen" or "Nothing to show",
+    wheelNoWindows = de and "DeckCentered: Es sind keine Addon-Fenster registriert."
+        or "DeckCentered: No addon windows are registered.",
+    wheelPageOff = {
+        consumables = de and "DeckCentered: Die Seite mit Verbrauchsgütern ist ausgeschaltet."
+            or "DeckCentered: The consumables page is switched off.",
+        quest = de and "DeckCentered: Die Seite mit Questgegenständen ist ausgeschaltet."
+            or "DeckCentered: The quest item page is switched off.",
+    },
     wheelNoController = de and "DeckCentered: Das Schnellrad benötigt einen Controller mit rechtem Stick."
         or "DeckCentered: The Quick wheel needs a controller with a right stick.",
     anchors = {

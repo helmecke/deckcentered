@@ -81,12 +81,12 @@ assert(not DeckCentered:RegisterWindow({ version = 1, id = "bad", title = "Inval
 
 -- With no windows the Quick wheel opens empty, takes no shoulders and picks nothing.
 Launch()
-assert(ring:IsShown() and H.Shown(ns.labels.wheelNoWindows))
+assert(ring:IsShown() and H.Shown(ns.labels.wheelNothing))
 -- The message sits in the middle of the ring.
 local messages = 0
 for _, frame in ipairs(mock.frames) do
     for _, region in ipairs(frame.regions) do
-        if frame:IsVisible() and region.shown and region.text == ns.labels.wheelNoWindows then
+        if frame:IsVisible() and region.shown and region.text == ns.labels.wheelNothing then
             local point = region.point
             assert(point[1] == "CENTER" and point[2] == frame and point[3] == "CENTER" and not point[4])
             messages = messages + 1
@@ -128,7 +128,7 @@ for _, combat in ipairs({ false, true }) do
     mock.SetCombat(combat)
     for _, name in ipairs(LAUNCHERS) do
         mock.Macro(name)
-        assert(ring:IsShown() and H.Shown(ns.labels.wheelNoWindows), name .. " did not open")
+        assert(ring:IsShown() and H.Shown(ns.labels.wheelNothing), name .. " did not open")
         mock.Macro(name)
         Shut()
     end
@@ -178,7 +178,7 @@ end
 Bind("F8")
 assert(mock.Override("F8") == route and mock.saved.F8 == BINDING)
 mock.Tap("F8")
-assert(ring:IsShown() and H.Shown(ns.labels.wheelNoWindows) and not H.Shown("Launcher: close")
+assert(ring:IsShown() and H.Shown(ns.labels.wheelNothing) and not H.Shown("Launcher: close")
     and not H.Shown("Right stick: aim and release"))
 mock.Tap("F8")
 assert(not ring:IsShown(), "a release neither reopens nor toggles")
@@ -271,7 +271,50 @@ local function Window(id, more)
     for key, value in pairs(more or {}) do spec[key] = value end
     return DeckCentered:RegisterWindow(spec)
 end
+-- A page macro without its page says why and changes nothing. There are no
+-- windows yet, and the consumables page is switched off.
+local CONSUMABLES = "DeckCenteredQuickWheelConsumables"
+local QUEST = "DeckCenteredQuickWheelQuestItems"
+local ADDONS = "DeckCenteredQuickWheelAddonWindows"
+local german = Labels("deDE")
+assert(german.wheelNoWindows ~= ns.labels.wheelNoWindows
+    and german.wheelPageOff.consumables ~= ns.labels.wheelPageOff.consumables
+    and german.wheelPageOff.quest ~= ns.labels.wheelPageOff.quest)
+DeckCenteredDB.quickWheel = { consumables = false, quest = false }
+local missing = { { ADDONS, ns.labels.wheelNoWindows }, { CONSUMABLES, ns.labels.wheelPageOff.consumables },
+    { QUEST, ns.labels.wheelPageOff.quest } }
+for _, combat in ipairs({ false, true }) do
+    mock.SetCombat(combat)
+    for _, case in ipairs(missing) do
+        local said = #chat
+        mock.Macro(case[1])
+        H.Closed()
+        assert(#chat == said + 1 and chat[#chat] == case[2], case[1])
+        Launch()
+        local page = ring:GetAttribute("page")
+        mock.Macro(case[1])
+        assert(ring:IsShown() and ring:GetAttribute("page") == page and #chat == said + 2
+            and chat[#chat] == case[2], "an open wheel changed: " .. case[1])
+        Launch()
+        H.Closed()
+    end
+    mock.SetCombat(false)
+end
+for index = #chat, 1, -1 do chat[index] = nil end
+DeckCenteredDB.quickWheel = nil
+
+-- A first window registered in a fight gets its page when the fight ends;
+-- until then there is nothing to explain.
+mock.SetCombat(true)
 Example("DeckStatus")
+mock.Macro(ADDONS)
+H.Closed()
+assert(#chat == 0, chat[1])
+mock.SetCombat(false)
+mock.Macro(ADDONS)
+assert(ring:IsShown() and H.Shown("Deck Status"))
+mock.Macro(ADDONS)
+H.Closed()
 Example("DeckNotes")
 assert(Window("Alpha", { disabled = true }))
 assert(not Window("Alpha"), "duplicate window")
@@ -542,9 +585,6 @@ assert(#H.errors == 0, H.errors[1])
 
 -- A launcher per content: it opens there, turns an open wheel there, and
 -- closes a wheel that shows it.
-local CONSUMABLES = "DeckCenteredQuickWheelConsumables"
-local QUEST = "DeckCenteredQuickWheelQuestItems"
-local ADDONS = "DeckCenteredQuickWheelAddonWindows"
 local function Group(title, key, from, to)
     local entries = {}
     for id = from, to do entries[#entries + 1] = Item(id) end

@@ -28,11 +28,16 @@ local function Publish()
         if left ~= right then return left < right end
         return a.id < b.id
     end)
-    local labels = ns.labels
-    ns.SetQuickWheel({
-        version = 1, title = labels.wheelQuick, emptyText = labels.wheelNoWindows,
-        groups = { { title = labels.wheelAddonWindows, entries = entries } },
-    }, LAUNCHER, BINDING, OTHERS)
+    local labels, groups = ns.labels, {}
+    -- The window page exists only with a window to show.
+    if #entries > 0 then
+        groups[#groups + 1] = { title = labels.wheelAddonWindows, key = "windows", entries = entries }
+    end
+    -- A wheel needs a page, if only to say that there is nothing.
+    if #groups == 0 then
+        groups[1] = { title = labels.wheelQuick, emptyText = labels.wheelNothing, entries = {} }
+    end
+    ns.SetQuickWheel({ version = 1, title = labels.wheelQuick, groups = groups }, LAUNCHER, BINDING, OTHERS)
 end
 
 function DeckCentered:RegisterWindow(spec)
@@ -73,12 +78,24 @@ end
 
 -- The snippet refuses a launch without a controller silently; say why. Combat
 -- and another UI's input stay quiet.
-local function Explain(_, button, down)
+-- Why there is no page for a key; nothing while one that should be there
+-- waits for the end of a fight.
+local function Missing(key)
+    if key == "windows" then return next(windows) == nil and ns.labels.wheelNoWindows or nil end
+    local switches = DeckCenteredDB and DeckCenteredDB.quickWheel
+    return switches and switches[key] == false and ns.labels.wheelPageOff[key] or nil
+end
+
+local function Say(message)
+    if message and DEFAULT_CHAT_FRAME then DEFAULT_CHAT_FRAME:AddMessage(message) end
+end
+
+local function Explain(self, button, down)
     -- The same clicks the launcher acts on.
     if (button == "Macro") == down then return end
-    if not ns.WheelBlocked() and not HasRightStick() and DEFAULT_CHAT_FRAME then
-        DEFAULT_CHAT_FRAME:AddMessage(ns.labels.wheelNoController)
-    end
+    local key = self:GetAttribute("start")
+    if key and not ns.QuickWheelHasPage(key) then return Say(Missing(key)) end
+    if not ns.WheelBlocked() and not HasRightStick() then Say(ns.labels.wheelNoController) end
 end
 _G[LAUNCHER]:SetScript("PostClick", Explain)
 for _, other in ipairs(OTHERS) do _G[other[1]]:SetScript("PostClick", Explain) end
