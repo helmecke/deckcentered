@@ -28,6 +28,7 @@ local EATEN = Set(
     1401,                                                   -- Green Tea Leaf, which "heals damage"
     23172,                                                  -- Refreshing Red Apple, untranslated in German
     11950, 21537, 23176,                                    -- berries, dumplings, energy drink
+    11952, 14894, 15723, 17747, 255663,                     -- health and mana, some at once
     19060, 19061, 19062, 272053, 272054, 272055,            -- Warsong Gulch and Darkspear rations
     20062, 20063, 20064, 20222, 20223, 20224, 20225, 20226, 20227)  -- Arathi Basin rations
 local DRUNK = Set(13813, 19318)     -- sunfruit juice, Alterac spring water
@@ -42,7 +43,8 @@ local LIMITED = Set(
     19060, 19061, 19062, 272053, 272054, 272055,                                                -- rations
     20062, 20063, 20064, 20222, 20223, 20224, 20225, 20226, 20227,
     17348, 17349, 17351, 17352,                                                                 -- draughts
-    223913, 223914)                                                             -- Major and Greater Healing Potion
+    223913, 223914,                                                             -- Major and Greater Healing Potion
+    255663)                                                                     -- Windstone
 local CONSUMABLE, QUEST_ITEM = 0, 12                                  -- item classes
 local POTION, ELIXIR_CLASS, FLASK, SCROLL_CLASS, FOOD_DRINK, BANDAGE_CLASS, OTHER = 1, 2, 3, 4, 5, 7, 8
 local UNKNOWN_ICON = 134400  -- the question mark

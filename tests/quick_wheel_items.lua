@@ -399,4 +399,16 @@ assert(Read(1, 23176)[FOOD].item == 1 and Read(23176)[FOOD].item == 23176)
 Wins(FOOD, 4540, 4540, 232436)
 Wins(FOOD, 4540, 4540, 232438)
 
+-- Health and mana together, also at once: food. Potions stay potions.
+Alone({
+    [11952] = "food",   -- Night Dragon's Breath
+    [15723] = "food",   -- Tea with Sugar
+    [17747] = "food",   -- Razorlash Root
+    [14894] = "food",   -- Lily Root
+    [255663] = "food",  -- Windstone, in Skywall only
+    [11951] = "food",   -- Whipper Root Tuber, health at once
+    [9144] = "health potion",  -- Wildvine Potion
+})
+Wins(FOOD, 4540, 4540, 255663)
+
 print("quick wheel items: ok")
