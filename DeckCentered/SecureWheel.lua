@@ -924,7 +924,7 @@ end
 -- content whose pages the launcher opens.
 function ns.SetQuickWheel(spec, name, command, others)
     order[0] = order[0] or { number = 0, name = name, command = command, others = others }
-    order[0].pending = ns.BuildWheelPages(spec, { activate = true, item = true }, true)
+    order[0].pending = ns.BuildWheelPages(spec, { activate = true, item = true, macro = true }, true)
     Flush()
 end
 

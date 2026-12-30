@@ -23,6 +23,7 @@ local SPELL_GAP = 2      -- between the button and the name
 local NAME_HEIGHT, NAME_MAX = 28, 32  -- two lines, and the most that fits the hub
 local GOLD = { 1, 0.82, 0 }
 local GREY = { 0.5, 0.5, 0.5 }  -- disabled, as the native menu's labels
+local EMPTY_ICON = 134400  -- the question mark, for a worn slot emptied
 
 -- A slot's icon and label, as Forever's radial lays its segments out
 -- (GamepadRadial): segments 150 out (112, 112 on a diagonal), an icon 20
@@ -668,9 +669,10 @@ local function Ask(call, ...)
     return first, second, third
 end
 
--- The count and cooldown of bag items over their icons, followed while drawn.
--- Its frames are ordinary ones, so this works in combat.
-local function CreateDetails(ring, slots)
+-- The count and cooldown of bag items over their icons, and what each worn
+-- slot holds, followed while drawn. Its frames are ordinary ones, so this works
+-- in combat. recolor redraws the labels' colors.
+local function CreateDetails(ring, slots, recolor)
     local frame = CreateFrame("Frame", nil, ring)
     frame:SetAllPoints(ring)
     frame:Hide()
@@ -695,7 +697,15 @@ local function CreateDetails(ring, slots)
             local entry, cooldown = entries[index], cooldowns[index]
             local itemID = entry and entry.itemID
             local count, start, duration, enable
-            if itemID then
+            if entry and entry.worn then
+                -- A pick uses whatever the slot holds, so draw that.
+                local held, name, icon, usable = ns.WornItem(entry.worn)
+                SetSlotIcon(slot.icon, icon or EMPTY_ICON)
+                slot.label:SetText(name or "")
+                slot.gone = not (held and usable)
+                slot.icon:SetDesaturated(slot.gone)
+                start, duration, enable = Ask(GetInventoryItemCooldown, "player", entry.worn)
+            elseif itemID then
                 -- With charges, as the action bars count.
                 count = Ask(C_Item.GetItemCount, itemID, false, true)
                 start, duration, enable = Ask(C_Container.GetItemCooldown, itemID)
@@ -708,15 +718,18 @@ local function CreateDetails(ring, slots)
                 cooldown:Clear()
             end
         end
+        recolor()
     end
 
     frame:SetScript("OnShow", function()
         frame:RegisterEvent("BAG_UPDATE_DELAYED")
         frame:RegisterEvent("BAG_UPDATE_COOLDOWN")
+        frame:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
     end)
     frame:SetScript("OnHide", function()
         frame:UnregisterEvent("BAG_UPDATE_DELAYED")
         frame:UnregisterEvent("BAG_UPDATE_COOLDOWN")
+        frame:UnregisterEvent("PLAYER_EQUIPMENT_CHANGED")
     end)
     frame:SetScript("OnEvent", Update)
 
@@ -730,7 +743,7 @@ end
 
 local function HasItem(entries)
     for _, entry in pairs(entries) do
-        if entry.itemID then return true end
+        if entry.itemID or entry.worn then return true end
     end
     return false
 end
@@ -880,6 +893,18 @@ function ns.CreateWheelRing()
     local sharing = false
     local details  -- built with the first page of bag items
 
+    -- The picked entry's label turns white, like the native menu.
+    local drawn, picked = {}, nil
+    local function Recolor()
+        for index, slot in ipairs(slots) do
+            local entry = drawn[index]
+            if entry then
+                slot.label:SetTextColor(unpack((entry.disabled or slot.gone) and GREY
+                    or index == picked and { 1, 1, 1 } or GOLD))
+            end
+        end
+    end
+
     local function Highlight(entries, pick, emptyText)
         -- A page of fixed slots may have gaps, so "#" cannot tell.
         empty:SetText(next(entries) == nil and emptyText or "")
@@ -896,13 +921,8 @@ function ns.CreateWheelRing()
         else
             highlight:Hide()
         end
-        -- The picked entry's label turns white, like the native menu.
-        for index, other in ipairs(slots) do
-            local entry = entries[index]
-            if entry then
-                other.label:SetTextColor(unpack(entry.disabled and GREY or index == pick and { 1, 1, 1 } or GOLD))
-            end
-        end
+        drawn, picked = entries, pick
+        Recolor()
     end
 
     -- One page of even shares: no slots or text above, the spell in the hub.
@@ -945,6 +965,7 @@ function ns.CreateWheelRing()
             -- Like Blizzard's unset segments, leave just the wheel background.
             slot.icon:SetShown(entry ~= nil)
             slot.label:SetShown(entry ~= nil)
+            slot.gone = nil
             if entry then
                 SetSlotIcon(slot.icon, entry.icon)
                 slot.icon:SetDesaturated(entry.disabled == true)
@@ -981,7 +1002,7 @@ function ns.CreateWheelRing()
         pageRight.set(following)
         Highlight(page.entries, nil, page.emptyText)
         if HasItem(page.entries) then
-            details = details or CreateDetails(ring, slots)
+            details = details or CreateDetails(ring, slots, Recolor)
             details.show(page.entries)
         elseif details then
             details.hide()

@@ -463,4 +463,68 @@ M.items[2] = { name = "Field Kit", spell = "First Aid", sub = 7,
 M.items[3] = { name = "Dressing", spell = "First Aid", sub = 7, lines = { "Requires First Aid (200)" } }
 assert(Read(2, 3)[BANDAGE].item == 3 and Read(3, 2)[BANDAGE].item == 3)
 
+-- The worn items with a use: the trinkets each in their own place, the rest
+-- after them in the order of their slots.
+local function Gear(worn)
+    M.worn = worn
+    return (ns.ReadWornItems())
+end
+local function Places(entries)
+    local out = {}
+    for place = 1, 9 do out[#out + 1] = entries[place] and entries[place].worn or "-" end
+    return table.concat(out, " ")
+end
+for id = 601, 612 do M.items[id] = { name = "Gear " .. id, spell = "Use" } end
+M.items[620] = { name = "Plain Gear" }
+assert(Places(Gear({})) == "- - - - - - - - -")
+assert(Places(Gear({ [13] = 620, [14] = 601, [6] = 602, [16] = 603, [1] = 604, [5] = 620 })) == "- 14 1 6 16 - - - -")
+assert(Places(Gear({ [13] = 601 })) == "13 - - - - - - - -")
+local same = Gear({ [13] = 601, [14] = 601 })
+assert(Places(same) == "13 14 - - - - - - -" and same[1].macro == "/use 13" and same[2].macro == "/use 14")
+assert(same[1].title == "Gear 601" and same[1].icon == 1601 and same[1].item == nil and same[1].itemID == nil)
+-- Every slot can hold one; a page holds eight.
+local all = {}
+for slot = 1, 19 do all[slot] = 601 end
+local full = Gear(all)
+assert(Places(full) == "13 14 1 2 3 4 5 6 -", Places(full))
+for place in pairs(full) do assert(place >= 1 and place <= 8) end
+-- A name still loading is asked for.
+M.items[610].unloaded = true
+M.requested = {}
+M.worn = { [13] = 610, [14] = 601 }
+local found, loading = ns.ReadWornItems()
+assert(Places(found) == "- 14 - - - - - - -" and loading[610] and M.requested[610] == 1)
+M.items[610].unloaded = nil
+-- Restricted or missing answers leave the slot out.
+M.worn = { [13] = 601 }
+local function Withheld(owner, name, answer, places)
+    local original = owner[name]
+    owner[name] = answer
+    local ok, entries = pcall(Gear, { [13] = 601 })
+    owner[name] = original
+    assert(ok, name .. ": " .. tostring(entries))
+    assert(Places(entries) == places, name .. ": " .. Places(entries))
+    return entries
+end
+local none = "- - - - - - - - -"
+Withheld(_G, "GetInventoryItemID", function() return Secret() end, none)
+Withheld(_G, "GetInventoryItemID", nil, none)
+for _, answer in ipairs({ function() return Secret() end, false }) do
+    local entries = Withheld(_G, "GetInventoryItemTexture", answer or nil, "13 - - - - - - - -")
+    assert(entries[1].icon == 134400)
+end
+Withheld(C_Item, "GetItemNameByID", function() return Secret() end, none)
+Withheld(C_Item, "GetItemSpell", function() return Secret() end, none)
+
+-- The bag pages hold no trinket and nothing that is worn: picking it there
+-- would equip it, and what is worn has its own page.
+M.items[630] = { name = "Bag Trinket", spell = "Use", class = 12, equip = "INVTYPE_TRINKET" }
+M.items[631] = { name = "Quest Trinket", spell = "Use", equip = "INVTYPE_TRINKET" }
+M.items[632] = { name = "Worn Twin", spell = "Use", class = 12, equip = "INVTYPE_WAIST" }
+M.items[633] = { name = "Bag Belt", spell = "Use", class = 12, equip = "INVTYPE_WAIST" }
+M.worn, M.log, M.bag = { [6] = 632 }, { 631 }, { 630, 631, 632, 633 }
+local consumables, quests = ns.ReadBagItems()
+assert(not next(consumables) and #quests == 1 and quests[1].title == "Bag Belt")
+M.worn, M.log = {}, {}
+
 print("quick wheel items: ok")

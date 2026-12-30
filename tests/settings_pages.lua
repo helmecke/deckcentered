@@ -69,14 +69,15 @@ assert(io.open("DeckCentered/SettingsPages.xml"):read("*a")
     :find('name="DeckCenteredSettingsIntroTemplate" mixin="DeckCenteredSettingsIntroMixin"', 1, true))
 print("main page with the introduction only: ok")
 
--- The Quick wheel's subpage: two switches, on unless saved off.
+-- The Quick wheel's subpage: a switch per item page, on unless saved off.
 local function Wheel(mock, name)
     local view = mock.Display(mock.Page(name or "Quick wheel"))
-    assert(#view == 2)
-    return view, view[1], view[2]
+    assert(#view == 3)
+    return view, view[1], view[2], view[3]
 end
-local wheel, items, quests = Wheel(M)
-assert(items.name == "Consumables" and quests.name == "Quest items")
+local wheel, items, quests, gear = Wheel(M)
+assert(items.name == "Consumables" and quests.name == "Quest items" and gear.name == "Equipment")
+assert(gear.value == true)
 assert(items.initializer.template == "checkbox" and items.value == true and quests.value == true)
 assert(M.Published() == 1, "the saved switches are published after loading")
 items:Click()
@@ -86,10 +87,14 @@ assert(M.Published() == 2 and items.value == false and quests.value == true)
 quests:Click()
 M.Timers()
 assert(DeckCenteredDB.quickWheel.quest == false and M.Published() == 3)
+gear:Click()
+M.Timers()
+assert(DeckCenteredDB.quickWheel.equipment == false and M.Published() == 4)
 M.Defaults(M.Page("Quick wheel"))
 M.Timers()
 assert(DeckCenteredDB.quickWheel.consumables == true and DeckCenteredDB.quickWheel.quest == true
-    and items.value == true and quests.value == true and M.Published() == 5)
+    and items.value == true and quests.value == true and M.Published() == 7)
+assert(DeckCenteredDB.quickWheel.equipment == true and gear.value == true)
 M = World({ db = { quickWheel = { quest = false } } })
 wheel, items, quests = Wheel(M)
 assert(items.value == true and quests.value == false, "saved switches")

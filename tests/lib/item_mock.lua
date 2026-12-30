@@ -3,10 +3,29 @@
 --   M.items[id] = { name, level, minLevel, class, sub, icon, lines, spell,
 --       usable, quest, unloaded, uses, cooldown }
 -- where spell is "food", "drink", "firstAid" or any name, and lines are the
--- tooltip's below the name. M.bag[slot] = id or { id, stack }.
+-- tooltip's below the name. M.bag[slot] = id or { id, stack }; M.worn[slot]
+-- the ID worn in an inventory slot, M.wornCooldown[slot] its cooldown. equip is
+-- an item's equip location.
 return function(M)
     M.items, M.bag, M.log, M.requested, M.reads, M.level = {}, {}, {}, {}, 0, 60
     M.tooltips = {}
+    M.worn, M.wornCooldown = {}, {}
+    local function Restricted(slot) assert(not issecretvalue(slot), "restricted slot passed back") end
+    function GetInventoryItemID(unit, slot)
+        assert(unit == "player")
+        return M.worn[slot]
+    end
+    function GetInventoryItemTexture(unit, slot)
+        assert(unit == "player")
+        local item = M.items[M.worn[slot]]
+        if M.worn[slot] then return item and item.icon or 1000 + M.worn[slot] end
+    end
+    function GetInventoryItemCooldown(unit, slot)
+        assert(unit == "player")
+        Restricted(slot)
+        if M.wornCooldown[slot] then return unpack(M.wornCooldown[slot]) end
+        return 0, 0, 1
+    end
     local SPELLS = { food = 433, drink = 430, firstAid = 746 }
     local function Item(id)
         local item = M.items[id]
@@ -63,7 +82,7 @@ return function(M)
             local item = Item(id)
             if not item then return end
             return item.name, "|Hitem:" .. id .. "|h", 1, item.level or 1, item.minLevel or 0, "type", "subtype", 20,
-                "", item.icon or 1000 + id, 1, item.class or 0, item.sub or 0
+                item.equip or "", item.icon or 1000 + id, 1, item.class or 0, item.sub or 0
         end,
         GetItemSpell = function(id)
             local item = Item(id)
@@ -74,6 +93,17 @@ return function(M)
             local item = Item(id)
             if not item or item.usable == nil then return true, false end
             return item.usable, false
+        end,
+        GetItemNameByID = function(id)
+            assert(not issecretvalue(id), "restricted item ID passed back")
+            local item = Item(id)
+            if item then return item.name end
+        end,
+        IsEquippedItem = function(id)
+            for _, held in pairs(M.worn) do
+                if held == id then return true end
+            end
+            return false
         end,
         RequestLoadItemDataByID = function(id) M.requested[id] = (M.requested[id] or 0) + 1 end,
     }

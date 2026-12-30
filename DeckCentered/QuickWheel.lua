@@ -1,8 +1,8 @@
 local _, ns = ...
 local windows = {}
--- The bag items as last read: consumables by slot, quest items, and those
--- whose data is still to come.
-local consumables, quests, waiting = {}, {}, {}
+-- The items as last read: consumables by slot, quest items, worn items by
+-- place, and those whose data is still to come.
+local consumables, quests, worn, waiting = {}, {}, {}, {}
 
 -- The crossbar macro and the key binding click this secure button.
 local LAUNCHER = "DeckCenteredQuickWheel"
@@ -15,6 +15,7 @@ local OTHERS = {
     { OLD_LAUNCHER },
     { "DeckCenteredQuickWheelConsumables", "consumables" },
     { "DeckCenteredQuickWheelQuestItems", "quest" },
+    { "DeckCenteredQuickWheelEquipment", "equipment" },
     { "DeckCenteredQuickWheelAddonWindows", "windows" },
 }
 -- The binding keeps the old name: renaming it would drop the player's key.
@@ -47,7 +48,10 @@ local function Publish()
         groups[#groups + 1] = { title = labels.wheelQuestItems, key = "quest",
             emptyText = labels.wheelNoQuestItems, entries = quests }
     end
-    -- The window page exists only with a window to show.
+    -- The equipment and window pages exist only with something to show.
+    if Switched("equipment") and next(worn) then
+        groups[#groups + 1] = { title = labels.wheelEquipment, key = "equipment", fixed = true, entries = worn }
+    end
     if #entries > 0 then
         groups[#groups + 1] = { title = labels.wheelAddonWindows, key = "windows", entries = entries }
     end
@@ -101,6 +105,9 @@ local function Refresh()
     refresher:Hide()
     wait = 0
     consumables, quests, waiting = ns.ReadBagItems()
+    local loading
+    worn, loading = ns.ReadWornItems()
+    for itemID in pairs(loading) do waiting[itemID] = true end
     Publish()
 end
 refresher:SetScript("OnUpdate", function(_, elapsed)
@@ -119,7 +126,7 @@ refresher:SetScript("OnEvent", function(self, event, itemID, success)
     if event == "TOOLTIP_DATA_UPDATE" and not ns.BagTooltipChanged(itemID) then return end
     self:Show()
 end)
-for _, event in ipairs({ "BAG_UPDATE_DELAYED", "QUEST_LOG_UPDATE", "QUEST_WATCH_LIST_CHANGED", "PLAYER_LEVEL_UP", "ITEM_DATA_LOAD_RESULT",
+for _, event in ipairs({ "BAG_UPDATE_DELAYED", "PLAYER_EQUIPMENT_CHANGED", "QUEST_LOG_UPDATE", "QUEST_WATCH_LIST_CHANGED", "PLAYER_LEVEL_UP", "ITEM_DATA_LOAD_RESULT",
     "TOOLTIP_DATA_UPDATE", "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_DISABLED" }) do
     refresher:RegisterEvent(event)
 end
@@ -140,7 +147,11 @@ end
 -- waits for the end of a fight.
 local function Missing(key)
     if key == "windows" then return next(windows) == nil and ns.labels.wheelNoWindows or nil end
-    return not Switched(key) and ns.labels.wheelPageOff[key] or nil
+    if not Switched(key) then return ns.labels.wheelPageOff[key] end
+    if key == "equipment" then
+        local found, loading = ns.ReadWornItems()
+        return not (next(found) or next(loading)) and ns.labels.wheelNoEquipment or nil
+    end
 end
 
 local function Say(message)

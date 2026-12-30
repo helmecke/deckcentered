@@ -26,6 +26,7 @@ local function RegisterQuickWheel()
     DeckCentered:RegisterSettings({ version = 1, id = "QuickWheel", name = L.wheelQuick, settings = {
         Switch("consumables", L.wheelConsumables, L.wheelConsumablesSwitch),
         Switch("quest", L.wheelQuestItems, L.wheelQuestItemsSwitch),
+        Switch("equipment", L.wheelEquipment, L.wheelEquipmentSwitch),
     } })
     -- The wheel was published before the saved switches loaded.
     ns.PublishQuickWheel()

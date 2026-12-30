@@ -23,6 +23,11 @@ ns.labels = {
     wheelBinding = de and "DeckCentered: Schnellrad öffnen" or "DeckCentered: Open Quick wheel",
     wheelConsumables = de and "Verbrauchsgüter" or "Consumables",
     wheelQuestItems = de and "Questgegenstände" or "Quest items",
+    wheelEquipment = de and "Ausrüstung" or "Equipment",
+    wheelEquipmentSwitch = de and "Zeigt die Seite mit angelegten Gegenständen, die man benutzen kann."
+        or "Shows the page of worn items with a use on the Quick wheel.",
+    wheelNoEquipment = de and "DeckCentered: Nichts Angelegtes lässt sich benutzen."
+        or "DeckCentered: Nothing you wear has a use.",
     wheelConsumablesSwitch = de and "Zeigt die Seite mit Verbrauchsgütern auf dem Schnellrad."
         or "Shows the consumables page on the Quick wheel.",
     wheelQuestItemsSwitch = de and "Zeigt die Seiten mit Questgegenständen auf dem Schnellrad."
@@ -40,6 +45,8 @@ ns.labels = {
             or "DeckCentered: The consumables page is switched off.",
         quest = de and "DeckCentered: Die Seite mit Questgegenständen ist ausgeschaltet."
             or "DeckCentered: The quest item page is switched off.",
+        equipment = de and "DeckCentered: Die Seite mit der Ausrüstung ist ausgeschaltet."
+            or "DeckCentered: The equipment page is switched off.",
     },
     wheelNoController = de and "DeckCentered: Das Schnellrad benötigt einen Controller mit rechtem Stick."
         or "DeckCentered: The Quick wheel needs a controller with a right stick.",

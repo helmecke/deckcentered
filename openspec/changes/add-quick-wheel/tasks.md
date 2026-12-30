@@ -58,8 +58,8 @@ The decisions are in the spec and design.md, marked as agent decisions after rev
 
 ## 9. Worn items with a use
 
-- [ ] 9.1 Read the worn items with a use into the equipment page and keep trinkets and worn items off the bag pages; verify slots, order, names still loading, restricted answers and more than eight
-- [ ] 9.2 Pick by inventory slot, with its macro, switch, chat reasons and refresh on gear changes; verify picks in and out of combat, two identical trinkets and each reason
-- [ ] 9.3 Draw what each slot holds now, with its cooldown; verify a swap during combat, an emptied slot and restricted cooldowns
-- [ ] 9.4 Bring README in step
+- [x] 9.1 Read the worn items with a use into the equipment page and keep trinkets and worn items off the bag pages; verify slots, order, names still loading, restricted answers and more than eight
+- [x] 9.2 Pick by inventory slot, with its macro, switch, chat reasons and refresh on gear changes; verify picks in and out of combat, two identical trinkets and each reason
+- [x] 9.3 Draw what each slot holds now, with its cooldown; verify a swap during combat, an emptied slot and restricted cooldowns
+- [x] 9.4 Bring README in step
 

@@ -212,6 +212,46 @@ function ns.BagTooltipChanged(instance)
     return true
 end
 
+-- What an inventory slot holds now: its item, name, icon and whether it has a
+-- use. Nothing for an empty slot; no name while the game has none.
+function ns.WornItem(slot)
+    -- Undocumented, as the texture below; the paper doll calls both.
+    local itemID = GetInventoryItemID and Plain(GetInventoryItemID("player", slot))
+    if not itemID then return end
+    return itemID, Plain(C_Item.GetItemNameByID(itemID)),
+        GetInventoryItemTexture and Plain(GetInventoryItemTexture("player", slot)),
+        Plain((C_Item.GetItemSpell(itemID))) ~= nil
+end
+
+-- The inventory slots in the order of the equipment page: the upper and lower
+-- trinket, each in its own place, then the rest.
+local WORN = { 13, 14, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 16, 17, 18, 19 }
+
+-- Returns the worn items with a use by their place on the page, with holes, and
+-- those whose data was not there yet, which were asked for. A pick goes by the
+-- slot: "/use" with its number never equips, unlike the secure item action.
+function ns.ReadWornItems()
+    local worn, waiting, last = {}, {}, 2
+    for index, slot in ipairs(WORN) do
+        local itemID, name, icon, usable = ns.WornItem(slot)
+        if itemID and not name then
+            waiting[itemID] = true
+            C_Item.RequestLoadItemDataByID(itemID)
+        elseif usable then
+            local place = index
+            if index > 2 then
+                last = last + 1
+                place = last
+            end
+            -- A page holds eight.
+            if place <= 8 then
+                worn[place] = { title = name, icon = icon or UNKNOWN_ICON, macro = "/use " .. slot, worn = slot }
+            end
+        end
+    end
+    return worn, waiting
+end
+
 -- Returns the consumables by slot, with holes; the quest items by name; and the
 -- items whose data was not there yet, which were asked for.
 function ns.ReadBagItems()
@@ -224,12 +264,16 @@ function ns.ReadBagItems()
             local info = C_Container.GetContainerItemInfo(bag, slot)
             local itemID = info and Plain(info.itemID)
             if itemID and not seen[itemID] then
-                local name, _, _, level, minLevel, _, _, _, _, icon, _, classID, subclassID =
+                local name, _, _, level, minLevel, _, _, _, equipLoc, icon, _, classID, subclassID =
                     C_Item.GetItemInfo(itemID)
                 name, icon = Plain(name), Plain(icon) or Plain(info.iconFileID)
                 if not name then
                     waiting[itemID] = true
                     C_Item.RequestLoadItemDataByID(itemID)
+                -- A trinket is used only when worn, and what is worn has
+                -- its own page: a pick here would equip it.
+                elseif Plain(equipLoc) == "INVTYPE_TRINKET" or Plain(C_Item.IsEquippedItem(itemID)) then
+                    seen[itemID] = true
                 else
                     seen[itemID] = true
                     classID, subclassID = Plain(classID), Plain(subclassID)

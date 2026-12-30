@@ -1137,6 +1137,130 @@ do
     InputIconTextureSetUtility, C_Texture.GetAtlasInfo = nil, info
 end
 
+-- The equipment page: worn items with a use, picked by their inventory slot.
+local EQUIPMENT = "DeckCenteredQuickWheelEquipment"
+local function Gear(worn)
+    mock.worn = worn
+    mock.Event("PLAYER_EQUIPMENT_CHANGED", 13, true)
+    mock.Update()
+end
+local function Says(label)
+    local before = #chat
+    mock.Macro(EQUIPMENT)
+    assert(not ring:IsShown() and #chat == before + 1 and chat[#chat] == label,
+        tostring(chat[#chat]))
+end
+mock.items[601] = { name = "Charm", spell = "Use", equip = "INVTYPE_TRINKET" }
+mock.items[602] = { name = "Sword", spell = "Use" }
+mock.items[603] = { name = "Club" }
+Says(ns.labels.wheelNoEquipment)
+assert(ring:GetAttribute("w0-equipment-first") == nil)
+-- Gear put on in a fight shows after it; meanwhile the macro stays quiet.
+mock.SetCombat(true)
+Gear({ [13] = 601, [14] = 601, [16] = 602 })
+assert(ring:GetAttribute("w0-equipment-first") == nil)
+local before = #chat
+mock.Macro(EQUIPMENT)
+assert(not ring:IsShown() and #chat == before, "no reason to give yet")
+mock.SetCombat(false)
+mock.Update(0.2)
+assert(ring:GetAttribute("w0-equipment-first") == ring:GetAttribute("w0-quest-first") + 1
+    and ring:GetAttribute("w0-windows-first") == ring:GetAttribute("w0-equipment-first") + 1)
+-- Each pick uses its own slot, also of two identical trinkets, and equips
+-- nothing: the macro "/use" never does.
+local function Picks(x, y, slot)
+    mock.Macro(EQUIPMENT)
+    local count = #mock.actions
+    Aim(x, y)
+    LetGo()
+    local action = mock.actions[count + 1]
+    assert(#mock.actions == count + 1 and action.kind == "macro" and action.value == "/use " .. slot,
+        tostring(action and action.value))
+end
+for _, combat in ipairs({ false, true }) do
+    mock.SetCombat(combat)
+    Picks(0, 1, 13)
+    Picks(0.7, 0.7, 14)
+    Picks(1, 0, 16)
+    mock.SetCombat(false)
+end
+local function Icon(title)
+    for _, frame in ipairs(mock.frames) do
+        for _, region in ipairs(frame.regions) do
+            if frame:IsVisible() and region.shown and region.text == title then return region end
+        end
+    end
+end
+local function Grey()
+    local count = 0
+    for _, frame in ipairs(mock.frames) do
+        for _, region in ipairs(frame.regions) do
+            if frame:IsVisible() and region.shown and rawget(region, "desaturated") then count = count + 1 end
+        end
+    end
+    return count
+end
+-- A weapon swapped in a fight: the open wheel follows what the slot holds.
+mock.SetCombat(true)
+mock.wornCooldown[16] = { 100, 30, 1 }
+mock.cooled = {}
+mock.Macro(EQUIPMENT)
+assert(H.Shown("Sword") and H.Shown("Charm") and Grey() == 0 and not next(mock.cooled))
+local function Cooling()
+    local found = 0
+    for _, frame in ipairs(mock.frames) do
+        if frame.template == "CooldownFrameTemplate" and frame:IsVisible() and rawget(frame, "cooldown") and frame.cooldown[1] == 100 and frame.cooldown[2] == 30 then found = found + 1 end
+    end
+    return found
+end
+assert(Cooling() == 1, "cooldown of the worn weapon")
+mock.wornCooldown[16] = nil
+mock.worn[16] = 603
+mock.Event("PLAYER_EQUIPMENT_CHANGED", 16, true)
+assert(H.Shown("Club") and not H.Shown("Sword") and Grey() == 1 and Cooling() == 0)
+assert(table.concat(Icon("Club").textColor, ",") == "0.5,0.5,0.5", "label of a swapped item without a use")
+-- The grey of a worn slot does not stay with its place on the next page.
+mock.Tap("PADRSHOULDER")
+local third = assert(Icon("Deck Notes"), "no window in the third slot")
+assert(table.concat(third.textColor, ",") ~= "0.5,0.5,0.5", "grey left behind")
+mock.Tap("PADLSHOULDER")
+assert(H.Shown("Club"))
+mock.worn[16] = nil
+mock.Event("PLAYER_EQUIPMENT_CHANGED", 16, false)
+assert(not H.Shown("Club") and Grey() == 1)
+mock.worn[16] = 602
+mock.Event("PLAYER_EQUIPMENT_CHANGED", 16, true)
+assert(H.Shown("Sword") and Grey() == 0 and table.concat(Icon("Sword").textColor, ",") ~= "0.5,0.5,0.5")
+-- Restricted cooldowns show none and leave the pick.
+local cooldown = GetInventoryItemCooldown
+GetInventoryItemCooldown = function() return mock.Secret(100), 30, 1 end
+mock.Event("BAG_UPDATE_COOLDOWN")
+assert(Cooling() == 0 and #H.errors == 0 and H.Shown("Sword"))
+GetInventoryItemCooldown = cooldown
+mock.Macro(EQUIPMENT)
+H.Closed()
+mock.SetCombat(false)
+assert(#H.errors == 0, H.errors[1])
+-- Taking everything off removes the page.
+Gear({})
+assert(ring:GetAttribute("w0-equipment-first") == nil)
+Says(ns.labels.wheelNoEquipment)
+-- A name still loading joins the page when it arrives.
+mock.items[601].unloaded = true
+Gear({ [13] = 601 })
+assert(ring:GetAttribute("w0-equipment-first") == nil)
+mock.items[601].unloaded = nil
+mock.Event("ITEM_DATA_LOAD_RESULT", 601, true)
+mock.Update()
+assert(ring:GetAttribute("w0-equipment-first") ~= nil)
+-- Switched off, the page goes and its macro says so.
+DeckCenteredDB.quickWheel = { equipment = false }
+ns.PublishQuickWheel()
+assert(ring:GetAttribute("w0-equipment-first") == nil)
+Says(ns.labels.wheelPageOff.equipment)
+DeckCenteredDB.quickWheel = nil
+Gear({})
+
 -- The switches on the wheel's settings subpage, through the core's own loader.
 DeckCenteredDB.quickWheel = { consumables = false }
 ns.CreateSettingsPages = function() end

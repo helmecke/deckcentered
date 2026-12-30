@@ -69,8 +69,9 @@ local function Entries(group, kinds, internal)
             and index % 1 == 0) then return nil, "Invalid group" end
         local copy = Entry(entry, kinds)
         if not copy then return nil, "Invalid wheel entry" end
-        -- The bag item whose count and cooldown the ring shows.
-        if internal then copy.itemID = entry.itemID end
+        -- The bag item whose count and cooldown the ring shows, or the
+        -- inventory slot whose item it follows.
+        if internal then copy.itemID, copy.worn = entry.itemID, entry.worn end
         entries[index] = copy
     end
     return entries
@@ -79,7 +80,7 @@ end
 -- Validates a version 1 wheel and snapshots it into pages. kinds names the
 -- entry actions the caller accepts. internal is the core's own wheel: a group
 -- may be one page of fixed slots, have an empty text of its own and name its
--- content with a key, and an entry may carry a bag item's ID.
+-- content with a key, and an entry may carry a bag item's ID or a worn slot.
 function ns.BuildWheelPages(spec, kinds, internal)
     if type(spec) ~= "table" or spec.version ~= 1 then return nil, "Unsupported version" end
     if not Text(spec.title) or (spec.emptyText ~= nil and not Text(spec.emptyText)) then
