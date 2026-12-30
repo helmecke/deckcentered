@@ -17,7 +17,7 @@ The WowAddons index for the same build lists `StatusBar:SetRenderMode`, `Enum.St
 
 Nothing above was observed in the client by us.
 
-Observed by the user on 2026-12-30, with the ring shown after a login: the main container's experience bar, frame and tick marks were visible at alpha 1 with their mouse input off, while the second container's experience bar, never faded in, stayed at alpha 0.
+Observed by the user on 2026-12-30, with the ring shown after a login: the main container's experience bar, frame and tick marks were visible at alpha 1 with their mouse input off, while the second container's experience bar, never faded in, stayed at alpha 0. With the hooks on the fade in, the user saw the bar stay hidden after a reload and after tracking and untracking a reputation, and come back complete with the ring off.
 
 ## Goals / Non-Goals
 
