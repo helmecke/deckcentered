@@ -8,10 +8,10 @@
 
 ## 2. Ring
 
-- [ ] 2.1 Draw the track, rested stretch and fill in `Ring.lua` as a child of the minimap; verify in Lua the values for no, partial and overflowing rested experience, the start at the top, the size after the minimap changes, and that no part takes mouse input.
-- [ ] 2.2 Read experience and listen to the events; verify that the ring is absent at the maximum level, with experience gain off, with banked experience, a zero maximum or a secret value, and returns when experience can be earned again.
-- [ ] 2.3 Add the sliding fill, the tip's light and the level-up sweep; verify with a simulated clock that each ends and stops its `OnUpdate`, that login and reload do not animate, and that both orders of `PLAYER_LEVEL_UP` and `PLAYER_XP_UPDATE` give one sweep and the right final fill.
-- [ ] 2.4 Check the needed functions before creating anything; verify for each missing one that no ring appears and no error is raised.
+- [x] 2.1 Draw the track, rested stretch and fill in `Ring.lua` as a child of the minimap; verify in Lua the values for no, partial and overflowing rested experience, the start at the top, the size after the minimap changes, and that no part takes mouse input.
+- [x] 2.2 Read experience and listen to the events; verify that the ring is absent at the maximum level, with experience gain off, with banked experience, a zero maximum or a secret value, and returns when experience can be earned again.
+- [x] 2.3 Add the sliding fill, the tip's light and the level-up sweep; verify with a simulated clock that each ends and stops its `OnUpdate`, that login and reload do not animate, and that both orders of `PLAYER_LEVEL_UP` and `PLAYER_XP_UPDATE` give one sweep and the right final fill.
+- [x] 2.4 Check the needed functions before creating anything; verify for each missing one that no ring appears and no error is raised.
 
 ## 3. The game's experience bar
 

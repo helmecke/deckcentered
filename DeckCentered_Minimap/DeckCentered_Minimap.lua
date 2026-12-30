@@ -1,10 +1,99 @@
 -- Experience as a thin ring around the minimap.
-local ADDON_NAME = ...
+local ADDON_NAME, ns = ...
+
+local ring
+local initialized, entered
+-- What the fill last showed, to tell a gain from a new level.
+local last = {}
+
+-- The level's maximum, the earned share and where rested experience ends, or
+-- nothing while the game would show no experience bar or it cannot be read.
+local function Read()
+    if not GameRulesUtil.CanShowExperienceBar() then return end
+    local xp, max, rested = UnitXP("player"), UnitXPMax("player"), GetXPExhaustion()
+    if issecretvalue(xp) or issecretvalue(max) or issecretvalue(rested) or max <= 0 then return end
+    -- Experience banked at a trial limit: the game's bar explains that state.
+    if GameLimitedMode_IsBankedXPActive and GameLimitedMode_IsBankedXPActive() then
+        local level = UnitLevel("player")
+        if issecretvalue(level) or level >= GameLimitedMode_GetLevelLimit() then return end
+    end
+    local share = math.max(0, math.min(1, xp / max))
+    local reach = 0
+    if rested and rested > 0 then reach = math.min(1, share + rested / max) end
+    return max, share, reach
+end
+
+-- "gain" may slide the fill, "snap" sets it at once, and "keep" leaves it to
+-- the experience event that follows.
+local function Update(how)
+    if not ring then return end
+    local max, share, reach
+    if entered and DeckMinimapDB.enabled then max, share, reach = Read() end
+    if not max then
+        ring.frame:Hide()
+        return
+    end
+    ring.Rested(reach)
+    if not ring.frame:IsShown() then
+        ring.Fill(share)
+        ring.frame:Show()
+    elseif how == "keep" then
+        return
+    elseif max == last.max and share == last.share then
+        return
+    elseif how == "snap" or not ring.frame:IsVisible() then
+        ring.Fill(share)
+    elseif max ~= last.max or share < last.share then
+        ring.Slide(share, 0)
+    else
+        ring.Slide(share)
+    end
+    last.max, last.share = max, share
+end
+
+local EVENTS = {
+    PLAYER_ENTERING_WORLD = "snap",
+    PLAYER_XP_UPDATE = "gain",
+    PLAYER_LEVEL_UP = "gain",
+    UPDATE_EXHAUSTION = "keep",
+    UNIT_LEVEL = "keep",
+    ENABLE_XP_GAIN = "snap",
+    DISABLE_XP_GAIN = "snap",
+    PLAYER_MAX_LEVEL_UPDATE = "snap",
+}
+
+local function Start()
+    if not (GameRulesUtil and GameRulesUtil.CanShowExperienceBar and GameRulesUtil.GetEffectiveMaxLevelForPlayer
+        and UnitXP and UnitXPMax and GetXPExhaustion) then
+        return
+    end
+    ring = ns.CreateRing()
+    if not ring then return end
+    local events = CreateFrame("Frame")
+    for event in pairs(EVENTS) do
+        if event == "UNIT_LEVEL" then
+            events:RegisterUnitEvent(event, "player")
+        else
+            events:RegisterEvent(event)
+        end
+    end
+    events:SetScript("OnEvent", function(_, event, level)
+        if event == "PLAYER_ENTERING_WORLD" then entered = true end
+        Update(EVENTS[event])
+        -- UnitLevel may still be the old level here, so the payload decides.
+        if event == "PLAYER_LEVEL_UP" and ring.frame:IsVisible()
+            and level < GameRulesUtil.GetEffectiveMaxLevelForPlayer() then
+            ring.Sweep()
+        end
+    end)
+end
 
 local loader = CreateFrame("Frame")
 loader:RegisterEvent("ADDON_LOADED")
 loader:SetScript("OnEvent", function(_, _, addonName)
-    if addonName ~= ADDON_NAME then return end
+    if initialized or addonName ~= ADDON_NAME then return end
+    initialized = true
     DeckMinimapDB = type(DeckMinimapDB) == "table" and DeckMinimapDB or {}
     DeckMinimapDB.enabled = DeckMinimapDB.enabled ~= false
+    Start()
 end)
