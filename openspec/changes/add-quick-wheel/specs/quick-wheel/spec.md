@@ -11,7 +11,7 @@ Give controller players one built-in wheel for the consumables, usable quest ite
 DeckCentered SHALL ship one built-in combat-safe wheel named "Quick wheel", in German "Schnellrad". Everything the player sees SHALL use that name, including the key binding, the settings and chat messages, and nothing SHALL call it "Custom".
 
 #### Scenario: Look for the wheel
-- **WHEN** the player looks at the key bindings, the settings or the title above the wheel in English or German
+- **WHEN** the player looks at the key bindings, the settings or a chat message about the wheel in English or German
 - **THEN** the wheel is called Quick wheel or Schnellrad
 
 ### Requirement: Page order

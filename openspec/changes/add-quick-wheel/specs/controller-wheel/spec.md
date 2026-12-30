@@ -232,7 +232,7 @@ DeckCentered SHALL let an addon register a combat-safe party wheel under a uniqu
 - **THEN** the method reports a reason and leaves existing wheels unchanged
 
 ### Requirement: Page text only on wheels with several pages
-A shared wheel with more than one page SHALL show above the ring its title, the current group and page, page dots and a prompt for each shoulder it uses for paging. A wheel with one page, including every party wheel, SHALL show nothing above the ring, neither text nor bar.
+A shared wheel with more than one page SHALL show above the ring the current page's title, with its number where a group fills several pages, page dots and a prompt for each shoulder it uses for paging. The wheel's own title SHALL NOT show. These SHALL match the native radial's "Main Menu" line, dots and prompts in place and size, the title also in font and color. A wheel with one page, including every party wheel, SHALL show nothing above the ring, neither text nor bar.
 
 #### Scenario: One page
 - **WHEN** a wheel with one page opens with the open method, as a registered wheel or as the Quick wheel
@@ -240,7 +240,11 @@ A shared wheel with more than one page SHALL show above the ring its title, the 
 
 #### Scenario: Several pages
 - **WHEN** a wheel with two or more pages opens
-- **THEN** its title, the current group and page, the dots and the prompts of the shoulders it uses for paging show above the ring
+- **THEN** the current page's title, the dots and the prompts of the shoulders it uses for paging show above the ring, and the wheel's title shows nowhere
+
+#### Scenario: Turn the page
+- **WHEN** the player turns from the Quick wheel's consumables to its quest items
+- **THEN** the title above the ring changes from "Consumables" to "Quest items"
 
 #### Scenario: A wheel with several pages came before
 - **WHEN** a one-page or party wheel opens after a wheel with several pages

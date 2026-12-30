@@ -109,6 +109,14 @@ Macros name content, not a page number, so a later page cannot change what they 
 - Item level orders food and potions by strength on Forever, as Controller Companion's comments state. It does not order crafted bandages, hence their own list.
 - `IsUsableItem` answers false for a bandage beyond the character's First Aid skill. If it does not, a bandage that is too strong could take the slot.
 
+**The header follows Blizzard's (user decision after trying it in the game).** Above a wheel with several pages stands the current page's title where the native menu says "Main Menu", and no second title sits in the band. This holds for every DeckCentered wheel, since they share the drawing. One-page and party wheels show nothing above the ring, as before. A group over several pages keeps its "1/2", so that its pages can be told apart. The values are those of `GamepadRadial.xml` at source `2b3f0932`:
+
+- `HeaderText`: `GameFontNormalLarge` in white, its bottom 25 above the 590-high frame, whose art is 10 above its middle.
+- `PageIndicator*`: 15 wide, 5 apart, their top 24 under the title.
+- `Page*InputPrompt`: 26 by 26, 3 beside the outer dot and 2 low. `InputIconTextureMixin:ApplyTextureLayout` draws an atlas on the padded 76x75 canvas 5 past each side, so 36 wide. Ours drew that canvas 22 wide, about 0.6 of Blizzard's.
+
+The prompts are plain frames and textures with these values, not `InputIconTextureFrameTemplate`, whose mixin would register an addon frame with Blizzard's icon set callbacks.
+
 ## Risks / Trade-offs
 
 - [The game may withhold item cooldowns in combat] → The icon omits the cooldown and stays pickable; tests cover secret answers. This cannot be confirmed without the client.

@@ -51,3 +51,7 @@ The decisions are in the spec and design.md, marked as agent decisions after rev
 - [x] 7.11 Look watched quests up by ID for their special item without expanding headers; verify with a watched quest the log does not list by index
 - [x] 7.12 Cover every ID list entry and the First Aid name check, and remove the redundant `UpdateShield()` call
 
+## 8. Header as Blizzard's
+
+- [ ] 8.1 Show the page's title in the place of "Main Menu", nothing else in the band, and the dots where Blizzard's are; verify title, position, color and page turns, and that one-page and party wheels stay bare
+- [ ] 8.2 Draw the shoulder prompts in Blizzard's size and place; verify both atlas canvases and the spacing
