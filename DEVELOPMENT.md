@@ -508,6 +508,9 @@ except for `"any"`, out of the spell's range, not drawn by the client or in
 another phase. A withheld or missing answer counts as reachable. The player's
 own share is never greyed.
 
+Under `"dead"`, a released ghost is greyed only if offline: range, visibility
+and phase may describe the ghost rather than the corpse, so the game decides.
+
 Letting go on a greyed share casts nothing and leaves the wheel open. The next
 aim works at once; until the stick has rested, only an aim more than 135 degrees
 from the refused one is ignored, or, where the stick reads too near center to

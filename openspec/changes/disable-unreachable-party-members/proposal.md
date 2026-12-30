@@ -9,7 +9,7 @@ The player reported that a pick on the party wheel cast on themselves, and asked
 - A party wheel pick of a member the pressed spell cannot reach (too far, not drawn, offline, other phase) casts nothing and leaves the wheel open.
 - One exception, decided by the user: in combat, for a member who is drawn and only beyond the spell's range, the wheel closes and the pick goes to the game, which is expected to answer with its out-of-range error. The same happens in combat for a resurrection on a dead member and for Ritual of Summoning on a member who is not drawn or offline; neither can land on the player instead.
 - Such a member is greyed out (portrait and health fill, also the name) and never highlighted, updated while the wheel is open, in and out of combat. Health stays readable and "Dead" stays.
-- A dead or ghost member is refused and greyed for every spell but a resurrection.
+- A dead or ghost member is refused and greyed for every spell but a resurrection. For a resurrection, a released ghost is greyed only when offline, as the game may report the ghost's whereabouts instead of the corpse's.
 - The player's own share, a targetable member with no range answer and a dead member in resurrection range stay pickable. Ritual of Summoning keeps working on far members.
 - The party wheel's `cast` snippet takes an optional second argument saying which targets the spell can reach. Without it, the wheel assumes a living member the game lets the player help. This changes behavior for other addons' party wheels.
 - No new switch and no blocked buttons.

@@ -553,6 +553,11 @@ end
 local function Unreachable(unit)
     if unit == "player" or not UnitExists(unit) then return false end
     local reach = ring:GetAttribute("reach")
+    -- A released ghost may stand far from the corpse a resurrection goes on,
+    -- and a resurrection cannot go on the living: let the game decide.
+    if reach == "dead" and Says(UnitIsGhost(unit), true) then
+        return Says(UnitIsConnected(unit), false)
+    end
     if reach ~= "any" then
         local dead = UnitIsDeadOrGhost(unit)
         local helpless = Says(UnitCanAssist("player", unit), false)

@@ -25,7 +25,9 @@ local function Counted(owner, key)
 end
 -- What tells whether a member is within reach, and how often per member.
 local REACH = { UnitExists = 1, UnitIsConnected = 1, UnitCanAssist = 2, UnitCanAttack = 2, UnitIsDeadOrGhost = 1,
-    UnitIsVisible = 1, UnitPhaseReason = 1, IsSpellInRange = 2 }
+    UnitIsVisible = 1, UnitPhaseReason = 1, IsSpellInRange = 2, UnitIsGhost = 1 }
+-- What the running wheel's reach does not ask.
+local unasked = { UnitIsGhost = true }
 for key, argument in pairs(REACH) do
     local owner = key == "IsSpellInRange" and C_Spell or _G
     local real = owner[key]
@@ -49,7 +51,8 @@ addon:RegisterForClicks("AnyDown")
 SecureHandlerSetFrameRef(addon, "wheel", DeckCenteredWheel_Party)
 -- The reach that asks the most: every member only attackable, so each question
 -- is put for each of them.
-addon:SetAttribute("_onclick", [[ self:GetFrameRef("wheel"):RunAttribute("cast", 2061, "harm") ]])
+addon:SetAttribute("_onclick", [[ self:GetFrameRef("wheel"):RunAttribute("cast", 2061, self:GetAttribute("reach")) ]])
+addon:SetAttribute("reach", "harm")
 local function Open()
     mock.Click("Addon", "LeftButton", true)
     assert(ring:IsShown() and H.Drawn())
@@ -126,6 +129,7 @@ local function Second(what, looks, least)
     end
     local most = looks == 60 and 61 or looks
     for name in pairs(REACH) do
+        local least = unasked[name] and 0 or least
         for index = 1, 4 do
             local count = perUnit[name .. " party" .. index] or 0
             assert(count <= most and count >= least, what .. ": " .. name .. " " .. count .. " times")
@@ -191,8 +195,23 @@ for _, combat in ipairs({ false, true }) do
 end
 mock.SetCombat(false)
 
--- Opening again builds nothing, and a closed wheel does nothing.
+-- A resurrection asks about ghosts, not about attacking, as often.
 mock.Tap("PAD2")
+mock.Engine(addon.SetAttribute, addon, "reach", "dead")
+-- Living members a resurrection reaches, so that every question is put.
+mock.assist = {}
+Open()
+unasked = { UnitCanAttack = true }
+mock.stick = { x = 0, y = 0 }
+Second("idle for a resurrection", 10, 1)
+mock.stick = { x = 1, y = 0 }
+mock.Press("PADRSTICKRIGHT")
+Second("aiming for a resurrection", 60, 60)
+mock.Release("PADRSTICKRIGHT")
+
+-- Opening again builds nothing, and a closed wheel does nothing.
+mock.stick = { x = 0, y = 0 }
+if ring:IsShown() then mock.Tap("PAD2") end
 H.Closed()
 local frames = #mock.frames
 for _ = 1, 5 do

@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: Never cast on a member out of reach
-A party wheel pick of a member the pressed spell cannot reach SHALL cast nothing, neither on them nor on the player. A member is out of reach when they are beyond that spell's range, not drawn by the client, offline, in another phase, dead for a spell that is no resurrection, or no valid target for it. This holds in and out of combat, except as the in-combat and Ritual of Summoning requirements state.
+A party wheel pick of a member the pressed spell cannot reach SHALL cast nothing, neither on them nor on the player. A member is out of reach when they are beyond that spell's range, not drawn by the client, offline, in another phase, dead for a spell that is no resurrection, or no valid target for it. This holds in and out of combat, except as the in-combat, released ghost and Ritual of Summoning requirements state.
 
 #### Scenario: A member is too far outside combat
 - **WHEN** the player lets go outside combat on a member beyond the pressed spell's range
@@ -51,8 +51,19 @@ In combat, a resurrection picked on a dead member, and any pick for Ritual of Su
 - **WHEN** the player picks an offline member for Ritual of Summoning in combat
 - **THEN** the game is asked to cast on that member and no one else
 
+### Requirement: A resurrection on a released ghost
+For a resurrection, the range, visibility and phase of a member who has released and is a ghost SHALL NOT stop the pick, as they may describe the ghost rather than the corpse; the game decides. An offline ghost SHALL be greyed and, outside combat, not picked.
+
+#### Scenario: The ghost has wandered off
+- **WHEN** the player picks, in or out of combat, a member for a resurrection whose ghost is out of range, not drawn or in another phase
+- **THEN** the game is asked to resurrect that member and no one else
+
+#### Scenario: An offline ghost outside combat
+- **WHEN** the player lets go on an offline ghost for a resurrection outside combat
+- **THEN** nothing is cast
+
 ### Requirement: Reachable members stay pickable
-The player's own share SHALL always be pickable. So SHALL a valid target for which the game gives no range answer, and a dead member within a resurrection's range.
+The player's own share SHALL always be pickable. So SHALL a valid target for which the game gives no range answer, a dead member within a resurrection's range and, for a resurrection, an online ghost.
 
 #### Scenario: Pick yourself
 - **WHEN** every other member is out of reach and the player picks their own share

@@ -302,6 +302,7 @@ function UnitExists(unit) return M.units[unit] or false end
 function UnitHealth(unit) return M.health[unit] or 100 end
 function UnitHealthMax(unit) return M.maxHealth[unit] or 100 end
 function UnitIsDeadOrGhost(unit) return M.dead[unit] or M.ghost[unit] or false end
+function UnitIsGhost(unit) return M.ghost[unit] or false end
 function UnitCanAssist(player, unit)
     assert(player == "player")
     return Answer(M.assist, unit, true)

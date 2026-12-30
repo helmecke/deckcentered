@@ -1808,6 +1808,59 @@ mock.SetCombat(false)
 Plain()
 Close()
 
+-- A released member's ghost may stand far from the corpse a resurrection goes
+-- on, so for "dead" only being offline counts against them; the game decides.
+-- A dead member who has not released keeps the full check.
+local AWAY = { { "range", false }, { "visible", false }, { "phase", 1 } }
+for _, combat in ipairs({ false, true }) do
+    for _, way in ipairs(AWAY) do
+        local what = way[1] .. ", combat " .. tostring(combat)
+        mock.SetCombat(combat)
+        Plain()
+        Close()
+        mock.assist.party1, mock.ghost.party1, mock[way[1]].party1 = false, true, way[2]
+        Cast(2006, nil, "dead")
+        assert(select(2, Share()) == WHITE and (combat or Mark() == nil), "a far ghost greyed: " .. what)
+        mock.refusals = {}
+        local actions = Flick(120)
+        local handed = actions[1] or mock.refusals[1]
+        assert(#actions + #mock.refusals == 1 and handed.unit == "party1", "a far ghost kept: " .. what)
+        H.Closed()
+        mock.refusals = {}
+        -- For a heal the ghost is as out of reach as before.
+        Cast(2061)
+        assert(select(2, Share()) == GREY and #Flick(120) == 0, "a ghost healed: " .. what)
+        Kept("a heal on a far ghost: " .. what)
+        Close()
+    end
+    -- An offline ghost is grey, and only in combat handed to the game.
+    Plain()
+    mock.assist.party1, mock.ghost.party1, mock.connected.party1 = false, true, false
+    Cast(2006, nil, "dead")
+    assert(select(2, Share()) == GREY and (combat or Mark() == true), "an offline ghost, combat " .. tostring(combat))
+    local actions = Flick(120)
+    if combat then
+        assert(Both(actions, "party1"), "an offline ghost in combat")
+        H.Closed()
+    else
+        assert(#actions == 0)
+        Kept("an offline ghost")
+        Close()
+    end
+end
+-- Not released: far is out of reach.
+mock.SetCombat(false)
+for _, way in ipairs(AWAY) do
+    Plain()
+    Close()
+    mock.assist.party1, mock.dead.party1, mock[way[1]].party1 = false, true, way[2]
+    Cast(2006, nil, "dead")
+    assert(select(2, Share()) == GREY and Mark() == true and #Flick(120) == 0, "a dead member, " .. way[1])
+    Kept("a far dead member, " .. way[1])
+end
+Plain()
+Close()
+
 -- Range is the named spell's own, also after a switch.
 Plain()
 Close()
