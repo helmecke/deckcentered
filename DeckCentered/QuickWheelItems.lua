@@ -26,6 +26,7 @@ local MANA_GEMS = Set(5514, 5513, 8007, 8008)
 -- so in every language.
 local EATEN = Set(
     1401,                                                   -- Green Tea Leaf, which "heals damage"
+    23172,                                                  -- Refreshing Red Apple, untranslated in German
     11950, 21537, 23176,                                    -- berries, dumplings, energy drink
     19060, 19061, 19062, 272053, 272054, 272055,            -- Warsong Gulch and Darkspear rations
     20062, 20063, 20064, 20222, 20223, 20224, 20225, 20226, 20227)  -- Arathi Basin rations

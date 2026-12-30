@@ -301,6 +301,7 @@ Alone({
     [13724] = "food",   -- Enriched Manna Biscuit restores both
     [282018] = "food",  -- Restorative Bread, both while drinking, no Drink spell
     [19696] = "food",   -- Harvest Bread
+    [23172] = "food",   -- Refreshing Red Apple, whose German text is English
     [17198] = "food",   -- Egg Nog
     [1072] = "drink",   -- Full Moonshine restores mana only
     [249865] = "drink", -- Peace Tea
