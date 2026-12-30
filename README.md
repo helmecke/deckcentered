@@ -55,7 +55,8 @@ gem, elixir or flask, scroll. A kind you do not carry leaves its slot empty.
 Food is what restores health by eating, a drink what restores mana. What
 restores both keeps the slot of its own food or drink, and otherwise counts as
 food. Alcohol, Thistle Tea, Deviate Fish and the like restore neither and get no
-slot.
+slot. Potions, rations, water and elixirs count also where the game files them as
+other consumables.
 
 Each slot holds the best item of its kind that your level allows: the highest
 item level, with these exceptions. An item the game reports as unusable ranks

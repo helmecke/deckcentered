@@ -9,20 +9,30 @@ local _, ns = ...
 -- The consumables page's slots, clockwise from the top.
 local FOOD, DRINK, HEALTH_POTION, MANA_POTION, BANDAGE, STONE, ELIXIR, SCROLL = 1, 2, 3, 4, 5, 6, 7, 8
 
-local HEALTHSTONES = {}
-for _, id in ipairs({ 5512, 19004, 19005, 5511, 19006, 19007, 5509, 19008, 19009, 5510, 19010, 19011, 9421,
-    19012, 19013 }) do
-    HEALTHSTONES[id] = true
-end
-local MANA_GEMS = { [5514] = true, [5513] = true, [8007] = true, [8008] = true }
 -- The game's own spells, whose names are in the client's language.
 local SPELL_FIRST_AID, SPELL_WELL_FED = 746, 19705
 local FOOD_SPELLS = { 433, 1248377 }          -- Food, Nutritious Food
 local DRINK_SPELLS = { 430, 24355, 1249906 }  -- Drink, under both German names, Nutritious Drink
--- Eaten for health, though no text of theirs says so in every language.
-local EATEN = { [1401] = true }  -- Green Tea Leaf, which "heals damage"
+local HEALING_SPELL, MANA_SPELL = 439, 437  -- Healing Potion, Restore Mana
+local function Set(...)
+    local set = {}
+    for index = 1, select("#", ...) do set[select(index, ...)] = true end
+    return set
+end
+local HEALTHSTONES = Set(5512, 19004, 19005, 5511, 19006, 19007, 5509, 19008, 19009, 5510, 19010, 19011, 9421,
+    19012, 19013)
+local MANA_GEMS = Set(5514, 5513, 8007, 8008)
+-- Eaten for health, drunk for mana, or elixirs, though no text of theirs says
+-- so in every language.
+local EATEN = Set(
+    1401,                                                   -- Green Tea Leaf, which "heals damage"
+    11950, 21537, 23176,                                    -- berries, dumplings, energy drink
+    19060, 19061, 19062, 272053, 272054, 272055,            -- Warsong Gulch and Darkspear rations
+    20062, 20063, 20064, 20222, 20223, 20224, 20225, 20226, 20227)  -- Arathi Basin rations
+local DRUNK = Set(13813, 19318)     -- sunfruit juice, Alterac spring water
+local ELIXIRS = Set(22192, 22193)   -- Bloodkelp
 local CONSUMABLE, QUEST_ITEM = 0, 12                                  -- item classes
-local POTION, ELIXIR_CLASS, FLASK, SCROLL_CLASS, FOOD_DRINK, BANDAGE_CLASS = 1, 2, 3, 4, 5, 7  -- subclasses
+local POTION, ELIXIR_CLASS, FLASK, SCROLL_CLASS, FOOD_DRINK, BANDAGE_CLASS, OTHER = 1, 2, 3, 4, 5, 7, 8
 local UNKNOWN_ICON = 134400  -- the question mark
 
 -- A restricted answer counts as none.
@@ -77,6 +87,13 @@ local function Kind(itemID, classID, subclassID, spell)
     if spell and Named(spell, DRINK_SPELLS) then return DRINK end
     if classID ~= CONSUMABLE or not spell then return end
     if EATEN[itemID] then return FOOD end
+    if DRUNK[itemID] then return DRINK end
+    if ELIXIRS[itemID] then return ELIXIR end
+    -- Potions among the other consumables, known by their spell's name.
+    if subclassID == OTHER then
+        if spell == C_Spell.GetSpellName(HEALING_SPELL) then return HEALTH_POTION end
+        if spell == C_Spell.GetSpellName(MANA_SPELL) then return MANA_POTION end
+    end
     if subclassID == FOOD_DRINK then
         -- Alcohol and the like restore neither and get no slot.
         local effect = Effect(itemID)

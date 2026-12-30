@@ -324,4 +324,18 @@ M.items[1] = { name = "Scharfer Tee", spell = "Tee", sub = 5,
 assert(Read(1)[DRINK] and not Read(1)[FOOD])
 Client("en")
 
+-- What the game files as other consumables, and the German drinks.
+Alone({
+    [18839] = "health potion",  -- Combat Healing Potion
+    [223913] = "health potion", [223914] = "health potion",
+    [18841] = "mana potion",    -- Combat Mana Potion
+    [19060] = "food", [19061] = "food", [19062] = "food", [20064] = "food", [272053] = "food",
+    [11950] = "food", [21537] = "food",
+    [19318] = "drink",          -- Bottled Alterac Spring Water
+    [13813] = "drink",          -- Blessed Sunfruit Juice
+    [19997] = "drink",          -- Harvest Nectar, "Getränk" in German
+    [21241] = "drink",          -- Winter Veil Eggnog
+    [22192] = "elixir", [22193] = "elixir",  -- Bloodkelp elixirs
+})
+
 print("quick wheel items: ok")
