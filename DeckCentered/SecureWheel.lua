@@ -742,7 +742,6 @@ SecureHandlerWrapScript(ring, "OnHide", ring, [[
 local function Present()
     DropPick()
     lost = false
-    UpdateShield()
     device = C_GamePad.GetActiveDeviceID()
     if ns.WheelInputTaken() or StickStale(C_GamePad.GetDeviceMappedState(device)) then return Lose() end
     ns.ClaimInput("securewheel")

@@ -429,4 +429,38 @@ assert(Read(14530, 19068)[BANDAGE].item == 19068 and Read(19068, 14530)[BANDAGE]
 M.items[19068].usable = false       -- neither: the one that works everywhere
 assert(Read(14530, 19068)[BANDAGE].item == 14530 and Read(19068, 14530)[BANDAGE].item == 14530)
 
+-- Every entry of the ID lists, with made-up stats.
+Client("en")
+local function Made(id, spell, level)
+    M.items[id] = { name = "Item " .. id, spell = spell, sub = 8, level = level }
+end
+local function Listed(slot, ...)
+    for _, id in ipairs({ ... }) do
+        Made(id, "Thing", 1)
+        assert(Read(id)[slot], "not in its slot: " .. id)
+    end
+end
+Listed(FOOD, 1401, 23172, 11950, 21537, 23176, 11952, 14894, 15723, 17747, 255663, 19060, 19061, 19062,
+    272053, 272054, 272055, 20062, 20063, 20064, 20222, 20223, 20224, 20225, 20226, 20227)
+Listed(DRINK, 13813, 19318)
+Listed(ELIXIR, 22192, 22193)
+-- A plain food of the lowest level and ID beats a stronger listed one.
+Made(1, "Food", 1)
+local function Below(...)
+    for _, id in ipairs({ ... }) do
+        Made(id, "Food", 50)
+        assert(Read(1, id)[FOOD].item == 1 and Read(id)[FOOD].item == id, "not ranked below: " .. id)
+    end
+end
+Below(11950, 13810, 13813, 19318, 23176, 232436, 232438)          -- buffs
+Below(19066, 19067, 19068, 19307, 20065, 20066, 20067, 20232, 20234, 20235, 20237, 20243, 20244,
+    272056, 272057, 272058, 19060, 19061, 19062, 272053, 272054, 272055,
+    20062, 20063, 20064, 20222, 20223, 20224, 20225, 20226, 20227,
+    17348, 17349, 17351, 17352, 223913, 223914, 255663)           -- battleground and zone items
+-- A bandage's skill is the First Aid one, not another number in its tooltip.
+M.items[2] = { name = "Field Kit", spell = "First Aid", sub = 7,
+    lines = { "Requires Engineering (300)", "Requires First Aid (100)" } }
+M.items[3] = { name = "Dressing", spell = "First Aid", sub = 7, lines = { "Requires First Aid (200)" } }
+assert(Read(2, 3)[BANDAGE].item == 3 and Read(3, 2)[BANDAGE].item == 3)
+
 print("quick wheel items: ok")
