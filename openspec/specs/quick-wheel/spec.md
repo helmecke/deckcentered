@@ -16,7 +16,7 @@ DeckCentered SHALL ship one built-in combat-safe wheel named "Quick wheel", in G
 
 ### Requirement: Page order
 
-The Quick wheel SHALL offer consumables first, then quest items, then equipment, then registered addon windows. The addon window page SHALL exist only while at least one window is registered. A page without items SHALL stay and say that it has none.
+The Quick wheel SHALL offer consumables first, then quest items, then equipment, then registered addon windows. The equipment page SHALL exist only while something worn has a use, and the addon window page only while at least one window is registered. A consumables or quest item page without items SHALL stay and say that it has none.
 
 #### Scenario: No addon windows
 - **WHEN** no addon has registered a window and the player opens the wheel
