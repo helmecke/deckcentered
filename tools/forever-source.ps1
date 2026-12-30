@@ -245,4 +245,21 @@ Trace-Source 'AddOns/Blizzard_FrameXML/Mainline/ReadyCheck.lua' '"UI-LFG-Pending
     '"UI-LFG-DeclineMark-Raid"'
 Trace-Source 'AddOns/Blizzard_FrameXMLBase/Constants.lua' 'DEFAULT_READY_CHECK_STAY_TIME = 10;'
 Trace-Source "$unitFrame/Mainline/PlayerFrame.xml" 'UI-HUD-UnitFrame-Player-CombatIcon'
+# DeckCentered_PartyFrames: class portraits, by the game's option.
+Trace-Source 'AddOns/Blizzard_SettingsDefinitions_Frame/Interface.lua' 'C_CVar.GetCVar("ReplaceOtherPlayerPortraits")'
+Trace-Source "$unitFrame/Mainline/UnitFrame.lua" 'function UnitFramePortrait_Update (self)', 'GetClassAtlas(class)',
+    'function UnitFrame_ShouldReplacePortrait(self)', 'GetCVarBool("ReplaceOtherPlayerPortraits")', '"PORTRAITS_UPDATED"'
+Trace-Source 'AddOns/Blizzard_SharedXML/SharedConstants.lua' 'function GetClassAtlas(className)'
+Trace-Source "$api/ConsoleDocumentation.lua" 'LiteralName = "CVAR_UPDATE"'
+Trace-Source "$api/UnitDocumentation.lua" 'Name = "UnitClass"', 'Name = "UnitIsHumanPlayer"', 'LiteralName = "PORTRAITS_UPDATED"'
+Trace-Source "$unitFrame/Mainline/PartyFrameTemplates.xml" 'parentKey="PortraitMask" atlas="CircleMask"'
+# DeckCentered_PartyFrames/Roles.lua: leader and role icons.
+Trace-Source "$unitFrame/Mainline/PartyMemberFrame.lua" 'function PartyMemberFrameMixin:UpdateLeader()', 'HasLFGRestrictions()',
+    'function PartyMemberFrameMixin:UpdateAssignedRoles()', 'UnitGroupRolesAssignedEnum(self:GetUnit())',
+    'roleicon-tiny-tank', 'roleicon-tiny-healer', 'roleicon-tiny-dps'
+Trace-Source "$unitFrame/Mainline/PartyFrameTemplates.xml" 'UI-HUD-UnitFrame-Player-Group-LeaderIcon',
+    'UI-HUD-UnitFrame-Player-Group-GuideIcon', 'parentKey="RoleIcon"'
+Trace-Source "$unitFrame/Camelot/PartyMemberFrame.lua" 'Role = {'
+Trace-Source "$api/UnitDocumentation.lua" 'Name = "UnitIsGroupLeader"', 'Name = "UnitGroupRolesAssignedEnum"'
+Trace-Source "$api/PartyInfoDocumentation.lua" 'LiteralName = "PARTY_LEADER_CHANGED"', 'LiteralName = "PLAYER_ROLES_ASSIGNED"'
 Write-Output 'Static evidence only. Verify API contracts, runtime loading, input delivery and taint separately.'
