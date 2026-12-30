@@ -518,7 +518,8 @@ Bind("PADRSHOULDER")
 mock.Tap("PADRSHOULDER")
 assert(ring:IsShown() and ring:GetAttribute("page") == 1)
 -- The launcher holds the right shoulder, so only its left prompt shows.
-assert(Top() == 6 and H.Shown(ns.labels.wheelQuick) and not H.Shown("RB"), "no top block: " .. Top())
+assert(Top() == 5 and H.Shown(ns.labels.wheelAddonWindows .. "  1/2") and not H.Shown(ns.labels.wheelQuick)
+    and not H.Shown("RB"), "no top block: " .. Top())
 assert(mock.Override("PADRSHOULDER") == route and mock.Override("PADLSHOULDER") ~= nil)
 mock.Tap("PADLSHOULDER")
 assert(ring:GetAttribute("page") == 2)
@@ -1075,6 +1076,66 @@ mock.Update(0.05)
 assert(mock.reads == reads, "looked again too soon")
 mock.Update(0.06)
 assert(mock.reads == reads + 1)
+
+-- The block above the ring as GamepadRadial's: the page's title in the place of
+-- "Main Menu", nothing else written, and the prompts in Blizzard's size.
+do
+    local info = C_Texture.GetAtlasInfo
+    C_Texture.GetAtlasInfo = function(atlas)
+        if atlas == "prompt-PADLSHOULDER" then return { width = 76, height = 75 } end
+        if atlas == "prompt-PADRSHOULDER" then return { width = 64, height = 64 } end
+        return info(atlas)
+    end
+    InputIconTextureSetUtility = { GetNormalActiveInputIconButtonTexture = function(key)
+        return "prompt-" .. key
+    end }
+    local function Visible(wanted)
+        local found = {}
+        for _, frame in ipairs(mock.frames) do
+            for _, region in ipairs(frame.regions) do
+                if frame:IsVisible() and region.shown and wanted(region) then found[#found + 1] = region end
+            end
+        end
+        return found
+    end
+    local function Titled(title)
+        local found = Visible(function(region) return region.text == title end)
+        assert(#found == 1, title .. ": " .. #found)
+        local header, point = found[1], found[1].point
+        assert(point[1] == "BOTTOM" and point[2] == header.frame and point[3] == "CENTER"
+            and point[4] == 0 and point[5] == 310, "title position")
+        assert(table.concat(header.textColor, ",") == "1,1,1", "title color")
+        assert(#Visible(function(region) return region.text == ns.labels.wheelQuick end) == 0)
+        return header
+    end
+    local function Prompt(key, size, x)
+        local found = Visible(function(region) return rawget(region, "atlas") == "prompt-" .. key end)
+        assert(#found == 1, key)
+        local icon, frame = found[1], found[1].frame
+        assert(icon.width == size and icon.height == size, key .. " size " .. tostring(icon.width))
+        assert(frame.width == 26 and frame.height == 26)
+        local point = frame.point
+        assert(point[1] == "CENTER" and point[3] == "CENTER" and point[4] == x and point[5] == -2,
+            key .. " at " .. tostring(point[4]))
+        return point[2]
+    end
+    mock.Macro(CONSUMABLES)
+    local header = Titled(ns.labels.wheelConsumables)
+    -- Four dots, 20 apart: the outer ones 30 from the middle.
+    local row = Prompt("PADLSHOULDER", 36, -53.5)
+    assert(Prompt("PADRSHOULDER", 26, 53.5) == row)
+    assert(row.point[1] == "TOP" and row.point[2] == header and row.point[3] == "BOTTOM"
+        and row.point[5] == -24, "dot row")
+    mock.Tap("PADRSHOULDER")
+    Titled(ns.labels.wheelQuestItems)
+    mock.Tap("PADRSHOULDER")
+    Titled(ns.labels.wheelAddonWindows .. "  1/2")
+    mock.Tap("PADRSHOULDER")
+    Titled(ns.labels.wheelAddonWindows .. "  2/2")
+    mock.Tap("PAD2")
+    H.Closed()
+    InputIconTextureSetUtility, C_Texture.GetAtlasInfo = nil, info
+end
 
 -- The switches on the wheel's settings subpage, through the core's own loader.
 DeckCenteredDB.quickWheel = { consumables = false }

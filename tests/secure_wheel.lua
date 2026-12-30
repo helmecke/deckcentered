@@ -134,7 +134,7 @@ for _, combat in ipairs({ false, true }) do
 
     mock.Tap("PAD3")
     Page(1)
-    assert(Shown("Tools") and Shown("Tool 1") and not Shown("Tool 9") and not Shown("Changed by the caller"))
+    assert(not Shown("Tools") and Shown("Tool 1") and not Shown("Tool 9") and not Shown("Changed by the caller"))
     assert(Bound("PAD2") and Bound("PADLSHOULDER") and Bound("PADRSHOULDER"))
     NothingBelow()
     assert(TopArt() == 5, "no top block: " .. TopArt())
@@ -193,7 +193,7 @@ for _, combat in ipairs({ false, true }) do
     mock.Tap("PADRSHOULDER")
     mock.Tap("F1")
     assert(Shown("Only 1") and not Bound("PADRSHOULDER"))
-    assert(not Shown("Tools") and not Shown("Main  2/2") and TopArt() == 0, "a top block left over")
+    assert(not Shown("Main  2/2") and TopArt() == 0, "a top block left over")
 
     -- An ineligible launcher leaves the open wheel alone.
     mock.pad = false

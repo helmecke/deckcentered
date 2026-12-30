@@ -442,7 +442,7 @@ for _, combat in ipairs({ false, true }) do
     -- A wheel with pages has its top block; none of it stays for a party wheel
     -- or a wheel with one page.
     H.Open("Many")
-    assert(H.Shown("Many") and H.Shown("Main  1/2") and TopArt() == 5, "no top block: " .. TopArt())
+    assert(H.Shown("Main  1/2") and not H.Shown("Many") and TopArt() == 5, "no top block: " .. TopArt())
     Cast(2061)
     assert(not H.Shown("Many") and not H.Shown("Main  1/2") and TopArt() == 0 and #SpellIcons() == 1)
     H.Open("Full")

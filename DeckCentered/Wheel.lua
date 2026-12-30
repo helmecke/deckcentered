@@ -225,11 +225,16 @@ local function OpeningDeviceConnected()
     return false
 end
 
+-- A shoulder prompt as GamepadRadial draws it: the input's atlas and its size,
+-- else the fallback text. InputIconTextureMixin:ApplyTextureLayout: an atlas on
+-- the padded 76x75 canvas reaches 5 past each side of the 26 prompt.
 function ns.WheelGlyph(key, fallback)
     local utility = InputIconTextureSetUtility
     local atlas = utility and utility.GetNormalActiveInputIconButtonTexture(key)
     if type(atlas) == "string" and atlas ~= "" then
-        return "|A:" .. atlas .. ":22:22|a"
+        local info = C_Texture.GetAtlasInfo(atlas)
+        local padded = info and info.width == 76 and info.height == 75
+        return { atlas = atlas, size = padded and 36 or 26 }
     end
     return fallback
 end

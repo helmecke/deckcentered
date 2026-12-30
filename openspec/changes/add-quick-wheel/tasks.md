@@ -53,5 +53,5 @@ The decisions are in the spec and design.md, marked as agent decisions after rev
 
 ## 8. Header as Blizzard's
 
-- [ ] 8.1 Show the page's title in the place of "Main Menu", nothing else in the band, and the dots where Blizzard's are; verify title, position, color and page turns, and that one-page and party wheels stay bare
-- [ ] 8.2 Draw the shoulder prompts in Blizzard's size and place; verify both atlas canvases and the spacing
+- [x] 8.1 Show the page's title in the place of "Main Menu", nothing else in the band, and the dots where Blizzard's are; verify title, position, color and page turns, and that one-page and party wheels stay bare
+- [x] 8.2 Draw the shoulder prompts in Blizzard's size and place; verify both atlas canvases and the spacing

@@ -168,7 +168,10 @@ local function Recenter()
 end
 local function Text(text)
     for _, item in ipairs(strings) do
-        if item.frame == Ring() and item.region.shown and item.region.text == text then return true end
+        -- The shoulder prompts are frames of their own on the ring.
+        local frame = item.frame
+        local onRing = frame == Ring() or (frame.parent == Ring() and frame.shown)
+        if onRing and item.region.shown and item.region.text == text then return true end
     end
     return false
 end
@@ -196,7 +199,7 @@ local function CheckTop(shown)
         end
     end
     assert(bars == 1)
-    for _, text in ipairs({ "LB", "RB", "Test", "Deck Wheel Example" }) do
+    for _, text in ipairs({ "LB", "RB", "Test", "Deck Wheel Example", "Numbered choices  1/2" }) do
         assert(shown or not Text(text), "text above a one-page wheel: " .. text)
     end
 end

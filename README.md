@@ -34,8 +34,9 @@ gone with it; use `/dc` or the path above.
 ### Use the Quick wheel
 
 The Quick wheel (German: **Schnellrad**) opens where WoW shows its main gamepad radial, with room for the
-wheel on smaller displays. Its title, page dots and shoulder prompts show only
-when there is more than one page. The wheel shows no aim or close hints: aim and
+wheel on smaller displays. With more than one page, the current page's title shows
+where Blizzard's menu says "Main Menu", with page dots and shoulder prompts below
+it as there. The wheel shows no aim or close hints: aim and
 release to pick, **B** to cancel.
 
 1. In WoW's Keybindings, under AddOns, assign **DeckCentered: Open Quick wheel** to a controller button or keyboard key. It starts unbound.

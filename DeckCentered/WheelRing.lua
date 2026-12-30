@@ -42,6 +42,27 @@ local function SlotLayout(dx, dy)
     return ix, iy, ix + lx, iy + ly
 end
 
+-- One of GamepadRadial's shoulder prompts: a 26 frame with the input's icon,
+-- or its name where there is none.
+local function CreatePrompt(ring)
+    local frame = CreateFrame("Frame", nil, ring)
+    frame:SetSize(26, 26)
+    local icon = frame:CreateTexture(nil, "ARTWORK")
+    icon:SetPoint("CENTER")
+    local text = frame:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    text:SetPoint("CENTER")
+    local function Set(glyph)
+        local art = type(glyph) == "table"
+        if art then
+            icon:SetAtlas(glyph.atlas)
+            icon:SetSize(glyph.size, glyph.size)
+        end
+        icon:SetShown(art)
+        text:SetText(not art and glyph or "")
+    end
+    return { frame = frame, set = Set }
+end
+
 local function HasAtlas(atlas)
     return C_Texture.GetAtlasInfo(atlas) ~= nil
 end
@@ -736,25 +757,24 @@ function ns.CreateWheelRing()
     Atlas(highlight, "gamepad-radial-menu-selected", { 1, 0.82, 0, 0.25 })
     highlight:Hide()
 
+    -- The block above the ring, placed as GamepadRadial's. Its HeaderText sits
+    -- 25 above the radial's frame (590 high), whose art is 10 up: 310 above the
+    -- art's middle.
     local header = ring:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    header:SetTextColor(1, 1, 1)
     header:SetShadowOffset(1, -1)
-    header:SetPoint("BOTTOM", ring, "TOP", 0, 40)
+    header:SetPoint("BOTTOM", ring, "CENTER", 0, 310)
     header:SetWidth(470)
     header:SetWordWrap(false)
     local headerBar = ring:CreateTexture(nil, "OVERLAY", nil, -2)
     headerBar:SetSize(487, 75)
     headerBar:SetPoint("TOP", header, "BOTTOM", 0, 4)
     Atlas(headerBar, "gamepad-radial-menu-toptext", { 0, 0, 0, 0.65 })
-    local groupLabel = ring:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    groupLabel:SetPoint("TOP", header, "BOTTOM", 0, -6)
-    groupLabel:SetWidth(360)
-    groupLabel:SetWordWrap(false)
     local dotRow = CreateFrame("Frame", nil, ring)
     dotRow:SetSize(1, 15)
-    dotRow:SetPoint("TOP", header, "BOTTOM", 0, -33)
+    dotRow:SetPoint("TOP", header, "BOTTOM", 0, -24)
     local dots = {}
-    local pageLeft = ring:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    local pageRight = ring:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    local pageLeft, pageRight = CreatePrompt(ring), CreatePrompt(ring)
 
     -- The message of a wheel without entries, in the open hub.
     local empty = ring:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -828,9 +848,9 @@ function ns.CreateWheelRing()
         return best
     end
 
-    -- The title, group, dots and shoulder prompts, only with pages to turn.
+    -- The page's title, dots and shoulder prompts, only with pages to turn.
     local function ShowTop(shown)
-        for _, region in ipairs({ header, headerBar, groupLabel, dotRow, pageLeft, pageRight }) do
+        for _, region in ipairs({ header, headerBar, dotRow, pageLeft.frame, pageRight.frame }) do
             region:SetShown(shown)
         end
     end
@@ -919,8 +939,7 @@ function ns.CreateWheelRing()
         spellIcon:Hide()
         spellRim:Hide()
         spellName:SetText("")
-        header:SetText(data.title)
-        groupLabel:SetText(page.title .. (page.of > 1 and ("  " .. page.number .. "/" .. page.of) or ""))
+        header:SetText(page.title .. (page.of > 1 and ("  " .. page.number .. "/" .. page.of) or ""))
         for index, slot in ipairs(slots) do
             local entry = page.entries[index]
             -- Like Blizzard's unset segments, leave just the wheel background.
@@ -951,13 +970,15 @@ function ns.CreateWheelRing()
                 or "gamepad-radialgamemenu-cursorbg-inactive", lit and { 1, 1, 1, 1 } or { 0.4, 0.4, 0.4, 1 })
             dot:Show()
         end
-        local edge = (total - 1) * 10 + 12
-        pageLeft:ClearAllPoints()
-        pageLeft:SetPoint("RIGHT", dotRow, "CENTER", -edge, -2)
-        pageLeft:SetText(previous or "")
-        pageRight:ClearAllPoints()
-        pageRight:SetPoint("LEFT", dotRow, "CENTER", edge, -2)
-        pageRight:SetText(following or "")
+        -- A prompt's frame ends 3 beside the outer dot and hangs 2 low. The
+        -- dots are 15 wide and 20 apart.
+        local beside = (total - 1) * 10 + 7.5 + 3 + 13
+        for prompt, x in pairs({ [pageLeft] = -beside, [pageRight] = beside }) do
+            prompt.frame:ClearAllPoints()
+            prompt.frame:SetPoint("CENTER", dotRow, "CENTER", x, -2)
+        end
+        pageLeft.set(previous)
+        pageRight.set(following)
         Highlight(page.entries, nil, page.emptyText)
         if HasItem(page.entries) then
             details = details or CreateDetails(ring, slots)
