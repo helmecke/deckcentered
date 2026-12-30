@@ -22,8 +22,8 @@
 
 ## 4. Settings and documentation
 
-- [ ] 4.1 Register both switches with explanations in English and German; verify default on, account-wide storage, an effect without a reload in both directions, and that ring, access and icons do not affect each other, also when the ring cannot be drawn.
-- [ ] 4.2 Update the TOC notes, the module's `README.md`, the root `README.md` and `ARCHITECTURE.md`: how to open the drawer, what A does and its limits, which icons stay, the lost badges, and conflicts with other icon collectors; verify each statement against the spec's scenarios.
+- [x] 4.1 Register both switches with explanations in English and German; verify default on, account-wide storage, an effect without a reload in both directions, and that ring, access and icons do not affect each other, also when the ring cannot be drawn.
+- [x] 4.2 Update the TOC notes, the module's `README.md`, the root `README.md` and `ARCHITECTURE.md`: how to open the drawer, what A does and its limits, which icons stay, the lost badges, and conflicts with other icon collectors; verify each statement against the spec's scenarios.
 
 ## 5. Integration verification
 

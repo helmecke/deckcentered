@@ -6,7 +6,7 @@ for the options of its modules in the game's own Settings.
 It is the core of a small family. Each module has its own folder, requires
 DeckCentered and appears under it in the AddOns list:
 
-- [DeckCentered: Minimap](DeckCentered_Minimap/README.md): experience as a ring around the minimap.
+- [DeckCentered: Minimap](DeckCentered_Minimap/README.md): experience as a ring around the minimap, and the addon drawer for controllers.
 - [DeckCentered: Party](DeckCentered_Party/README.md): cast friendly spells on party members.
 - [DeckCentered: Party Frames](DeckCentered_PartyFrames/README.md): classic party frames under the Gamepad UI.
 - [DeckCentered: Tooltip](DeckCentered_Tooltip/README.md): a readable card for world tooltips.
@@ -232,18 +232,23 @@ Install `DeckCentered_Tooltip` as a separate
 unit or object in the world shows a card near the top of the screen. Its switch
 and position are on the **DeckCentered: Tooltip** subpage.
 
-## Experience around the minimap with DeckCentered: Minimap
+## Experience ring and addon drawer with DeckCentered: Minimap
 
 Install `DeckCentered_Minimap` as a separate
 `Interface/AddOns/DeckCentered_Minimap` folder beside DeckCentered. A thin gold
 ring around the minimap shows your experience and rested experience, and takes
 the place of the game's experience bar; a tracked reputation keeps its bar.
-There is no ring at the maximum level or with experience gain off. It is on by
-default for all characters; turn it off on the **DeckCentered: Minimap** subpage
-(`/dc`) and the bar is back.
+There is no ring at the maximum level or with experience gain off.
+
+With a controller, **Addons** below Clock on the gamepad radial opens the game's
+addon drawer, and the select button opens an addon's menu there as a right click
+does. Addon icons that the drawer can open leave the minimap. All of it is on by
+default for all characters; the **DeckCentered: Minimap** subpage (`/dc`) has a
+switch each for the ring, the drawer's controller access and the icons.
 
 Do not combine it with ControllerForever's **XP Ring**: both draw in the same
-place and hide the same bar. See [the module's README](DeckCentered_Minimap/README.md).
+place and hide the same bar. The same goes for other addons that collect minimap
+icons. See [the module's README](DeckCentered_Minimap/README.md).
 
 ## Updating from DeckParty or DeckTooltip
 

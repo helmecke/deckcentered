@@ -77,7 +77,19 @@ Only equal names count. Prefixes or similar names could hide a button that the d
 
 **Everything checked up front.** Without the drawer, its list and `RegisterAddon`, nothing is hidden and no entry is drawn. Without the radial's fields only the entry is missing, and without `Menu.ModifyMenu` only the right click. Without the library only TOC entries and self-built buttons are considered.
 
+### Corrections made while implementing
+
+Read on 2026-12-30 in the same source and installed addons; where these differ from the text above, they hold.
+
+- **The entry's highlight.** The game greys its segment highlight over a place without an entry, so `RadialEntry.lua` sets the highlight's desaturation while the entry is aimed at: colored, or grey in combat.
+- **Only a drawer that shows.** Icons are hidden only while `AddonCompartmentFrame` is shown, checked after adding entries. This covers the game rule and an addon that hides the drawer button, such as a skin that replaces it.
+- **Triggers.** The hook is on `UpdateDisplay`, not `RegisterAddon`: the library's `RemoveButtonFromCompartment` only calls the former, and without a pass the icon would be neither on the minimap nor in the drawer. The drawer's `OnShow` and `OnHide`, `PLAYER_REGEN_ENABLED` and a one-second check of `Minimap:GetNumChildren()` add passes; the last finds a self-built button made later without any event.
+- **What an addon wants.** `Show`, `Hide` and `SetShown` are hooked besides `OnShow`, because hiding a hidden button runs no script. Naowh Forever switches a module's icon off with the library's `Hide` without saving `db.hide`, so an icon counts as switched off with either. The library's `Refresh` runs on restore only when the addon wants the button shown.
+- **Self-built names.** A button counts only when its name carries the `LibDBIcon10_` prefix or the `MinimapButton` suffix; a bare equal name is not taken.
+
 ## Risks / Trade-offs
+
+- [An addon's icon name matches neither its own drawer entry nor its folder or title] → The icon gets a second entry. None of the installed addons does this, and only equal names can be trusted.
 
 - [The entry, the closing of the radial or the focus in the drawer behave differently in the client] → The approach matches our earlier entry and Questie Gamepad's. The final reply lists what to look at in the game.
 - [Opening the drawer from addon code taints its menu] → Its entries are addon code anyway, and the game already calls them insecurely. The entry is not available in combat.

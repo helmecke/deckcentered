@@ -57,7 +57,7 @@ assert(M.BarSeen(M.REPUTATION) and M.containers[1].BarFrameTexture.alpha == 1)
 
 local page = panel.Display(panel.Page("DeckCentered: Minimap"))
 local checkbox = page["Show experience ring around the minimap"]
-assert(#page == 1 and checkbox.value == true)
+assert(#page == 3 and checkbox.value == true)
 checkbox:Click()
 Check("switch off", false)
 assert(M.BarSeen(M.REPUTATION) and DeckMinimapDB.enabled == false)

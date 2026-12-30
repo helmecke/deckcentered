@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: DeckCentered: Minimap
-## Notes: Shows experience as a thin ring around the minimap.
+## Notes: Experience as a ring around the minimap, and the addon drawer for controllers.
 ## IconTexture: Interface\Icons\inv_misc_map_01
 ## Group: DeckCentered
 ## Version: 1.0.0

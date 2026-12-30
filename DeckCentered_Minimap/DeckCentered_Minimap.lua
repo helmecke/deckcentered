@@ -112,6 +112,37 @@ local function RegisterSettings()
                     Update("snap")
                 end,
             },
+            {
+                id = "drawerAccess",
+                type = "toggle",
+                category = "display",
+                label = de and "Addon-Fach mit dem Controller bedienen" or "Use the addon drawer with the controller",
+                tooltip = de and "Fügt dem Gamepad-Rad unter der Uhr den Eintrag Addons hinzu, der das Addon-Fach "
+                    .. "der Minikarte öffnet. Dort öffnet die Auswahltaste des Controllers das Menü eines Addons, "
+                    .. "wie ein Rechtsklick."
+                    or "Adds an Addons entry below Clock on the gamepad radial that opens the minimap's addon "
+                    .. "drawer. There the controller's select button opens an addon's menu, as a right click does.",
+                default = true,
+                get = function() return DeckMinimapDB.drawerAccess end,
+                set = function(enabled) DeckMinimapDB.drawerAccess = enabled end,
+            },
+            {
+                id = "hideIcons",
+                type = "toggle",
+                category = "display",
+                label = de and "Addon-Symbole von der Minikarte ins Addon-Fach verlegen"
+                    or "Move addon icons from the minimap to the drawer",
+                tooltip = de and "Blendet die Symbole an der Minikarte aus, die das Addon-Fach öffnen kann, und "
+                    .. "trägt fehlende dort ein. Andere Knöpfe bleiben."
+                    or "Hides the minimap icons that the addon drawer can open and adds missing ones to it. "
+                    .. "Other buttons stay.",
+                default = true,
+                get = function() return DeckMinimapDB.hideIcons end,
+                set = function(enabled)
+                    DeckMinimapDB.hideIcons = enabled
+                    if ns.RefreshIcons then ns.RefreshIcons() end
+                end,
+            },
         },
     })
 end
