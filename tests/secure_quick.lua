@@ -540,6 +540,91 @@ end
 mock.SetCombat(false)
 assert(#H.errors == 0, H.errors[1])
 
+-- A launcher per content: it opens there, turns an open wheel there, and
+-- closes a wheel that shows it.
+local CONSUMABLES = "DeckCenteredQuickWheelConsumables"
+local QUEST = "DeckCenteredQuickWheelQuestItems"
+local ADDONS = "DeckCenteredQuickWheelAddonWindows"
+local function Group(title, key, from, to)
+    local entries = {}
+    for id = from, to do entries[#entries + 1] = Item(id) end
+    return { title = title, key = key, entries = entries }
+end
+local CONTENTS = { Group("Eats", "consumables", 31, 31), Group("Errands", "quest", 41, 49),
+    Group("Windows", "windows", 51, 51) }
+Pages(CONTENTS)
+assert(DeckCentered:RegisterWheel(H.Spec("Other", { { title = "Other entry", icon = 1, spell = 9 } })))
+local function Page() return ring:GetAttribute("page") end
+local function Shoulder(key, page)
+    mock.Tap(key)
+    assert(Page() == page, "shoulder to " .. page .. ", got " .. Page())
+end
+for _, combat in ipairs({ false, true }) do
+    mock.SetCombat(combat)
+    local used = #mock.actions
+    -- Each opens its page, and the shoulders reach the others.
+    for _, case in ipairs({ { CONSUMABLES, 1, "Item 31" }, { QUEST, 2, "Item 41" }, { ADDONS, 4, "Item 51" } }) do
+        mock.Macro(case[1])
+        assert(ring:IsShown() and Page() == case[2] and H.Shown(case[3]), case[1])
+        Shoulder("PADRSHOULDER", case[2] % 4 + 1)
+        Shoulder("PADLSHOULDER", case[2])
+        Shoulder("PADLSHOULDER", (case[2] - 2) % 4 + 1)
+        mock.Tap("PAD2")
+        H.Closed()
+    end
+    -- Another content's launcher turns the page and drops the aim.
+    mock.Macro(CONSUMABLES)
+    Aim(0, 1)
+    assert(ring:GetAttribute("aimed"))
+    mock.Macro(QUEST)
+    assert(ring:IsShown() and Page() == 2 and H.Shown("Item 41") and not H.Shown("Item 31"))
+    assert(not ring:GetAttribute("aimed") and not ring:GetAttribute("sticky"), "the aim stayed")
+    LetGo()
+    assert(ring:IsShown() and #mock.actions == used, "the dropped aim picked")
+    -- Its own closes it from either of its pages, without a pick.
+    Aim(0, 1)
+    mock.Macro(QUEST)
+    LetGo()
+    H.Closed()
+    mock.Macro(QUEST)
+    Shoulder("PADRSHOULDER", 3)
+    mock.Macro(QUEST)
+    H.Closed()
+    assert(#mock.actions == used)
+    -- The first page's launchers close any page.
+    mock.Macro(ADDONS)
+    Launch()
+    H.Closed()
+    -- A page launcher replaces another wheel, without a pick.
+    H.Open("Other")
+    Aim(0, 1)
+    mock.Macro(QUEST)
+    assert(ring:IsShown() and ring:GetAttribute("active") == 0 and Page() == 2 and H.Shown("Item 41"))
+    LetGo()
+    assert(#mock.actions == used)
+    mock.Tap("PAD2")
+    H.Closed()
+    -- A registered wheel's launcher works as before, also over the Quick wheel.
+    mock.Macro(QUEST)
+    H.Open("Other")
+    assert(ring:GetAttribute("active") ~= 0 and Page() == 1 and H.Shown("Other entry"))
+    H.Open("Other")
+    H.Closed()
+    mock.SetCombat(false)
+end
+-- Content that is gone leaves no page behind.
+Pages({ CONTENTS[1], CONTENTS[3] })
+assert(not ring:GetAttribute("w0-quest-first") and not ring:GetAttribute("w0-quest-last"))
+assert(ring:GetAttribute("w0-windows-first") == 2 and ring:GetAttribute("w0-windows-last") == 2)
+mock.Macro(QUEST)
+H.Closed()
+mock.Macro(CONSUMABLES)
+mock.Macro(QUEST)
+assert(ring:IsShown() and Page() == 1, "a missing page changed an open wheel")
+mock.Macro(CONSUMABLES)
+H.Closed()
+assert(#H.errors == 0, H.errors[1])
+
 -- The examples still open their own windows without the host.
 DeckCentered = nil
 SlashCmdList.DECKNOTES()

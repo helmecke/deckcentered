@@ -6,6 +6,14 @@ local LAUNCHER = "DeckCenteredQuickWheel"
 -- The wheel's name before it was the Quick wheel. It stays a second launcher so
 -- that the macros players made with it keep working.
 local OLD_LAUNCHER = "DeckCenteredCustomWheelLauncher"
+-- Besides the old one, a launcher for each content, named by its page key so
+-- that a macro keeps its meaning when pages are added or switched off.
+local OTHERS = {
+    { OLD_LAUNCHER },
+    { "DeckCenteredQuickWheelConsumables", "consumables" },
+    { "DeckCenteredQuickWheelQuestItems", "quest" },
+    { "DeckCenteredQuickWheelAddonWindows", "windows" },
+}
 -- The binding keeps the old name: renaming it would drop the player's key.
 local BINDING = "DECKCENTERED_CUSTOM_WHEEL"
 
@@ -24,7 +32,7 @@ local function Publish()
     ns.SetQuickWheel({
         version = 1, title = labels.wheelQuick, emptyText = labels.wheelNoWindows,
         groups = { { title = labels.wheelAddonWindows, entries = entries } },
-    }, LAUNCHER, BINDING, { OLD_LAUNCHER })
+    }, LAUNCHER, BINDING, OTHERS)
 end
 
 function DeckCentered:RegisterWindow(spec)
@@ -73,7 +81,7 @@ local function Explain(_, button, down)
     end
 end
 _G[LAUNCHER]:SetScript("PostClick", Explain)
-_G[OLD_LAUNCHER]:SetScript("PostClick", Explain)
+for _, other in ipairs(OTHERS) do _G[other[1]]:SetScript("PostClick", Explain) end
 
 -- A binding's own script cannot open a wheel in combat, so the keys the player
 -- assigned click the secure button instead. No binding is saved.

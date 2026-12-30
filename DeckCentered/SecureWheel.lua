@@ -330,8 +330,22 @@ local LAUNCH = [[
     local wheel = self:GetAttribute("wheel")
     -- A party wheel opens only for a spell, named by "cast".
     if ring:GetAttribute("w" .. wheel .. "-party") then return end
+    -- A launcher with a "start" key is for that content's pages.
+    local start = self:GetAttribute("start")
+    local first, last
+    if start then
+        first = ring:GetAttribute("w" .. wheel .. "-" .. start .. "-first")
+        last = ring:GetAttribute("w" .. wheel .. "-" .. start .. "-last")
+        if not first then return end
+    end
     if ring:IsShown() and ring:GetAttribute("active") == wheel then
-        ring:Hide()
+        local page = ring:GetAttribute("page")
+        if not start or page >= first and page <= last then
+            ring:Hide()
+        else
+            ring:SetAttribute("page", first)
+            ring:RunAttribute("arm")
+        end
         return
     end
     self:RunAttribute("open")
@@ -359,7 +373,8 @@ local OPEN = [[
     end
     ring:SetAttribute("shares", count)
     ring:SetAttribute("active", wheel)
-    ring:SetAttribute("page", 1)
+    local start = self:GetAttribute("start")
+    ring:SetAttribute("page", start and ring:GetAttribute("w" .. wheel .. "-" .. start .. "-first") or 1)
     ring:SetAttribute("command", self:GetAttribute("command"))
     ring:Show()
     -- With the UI hidden, never leave a wheel to appear later.
@@ -814,6 +829,25 @@ local function Write(wheel)
     end
     ring:SetAttribute(prefix .. "-pages", #pages)
     ring:SetAttribute(prefix .. "-party", wheel.data.party)
+    -- Where the pages of each content key lie, for the launchers that name one.
+    local ranges = {}
+    for number, page in ipairs(pages) do
+        if page.key then
+            ranges[page.key] = ranges[page.key] or { number }
+            ranges[page.key][2] = number
+        end
+    end
+    for key in pairs(wheel.keys or {}) do
+        if not ranges[key] then
+            ring:SetAttribute(prefix .. "-" .. key .. "-first", nil)
+            ring:SetAttribute(prefix .. "-" .. key .. "-last", nil)
+        end
+    end
+    for key, range in pairs(ranges) do
+        ring:SetAttribute(prefix .. "-" .. key .. "-first", range[1])
+        ring:SetAttribute(prefix .. "-" .. key .. "-last", range[2])
+    end
+    wheel.keys = ranges
 end
 
 local function MakeLauncher(wheel, name)
@@ -838,7 +872,9 @@ local function Flush()
             if not visual then CreateVisual() end
             if not wheel.launcher then
                 wheel.launcher = MakeLauncher(wheel, wheel.name)
-                for _, name in ipairs(wheel.aliases or {}) do MakeLauncher(wheel, name) end
+                for _, other in ipairs(wheel.others or {}) do
+                    MakeLauncher(wheel, other[1]):SetAttribute("start", other[2])
+                end
             end
             Write(wheel)
         end
@@ -882,8 +918,10 @@ end
 
 -- The Quick wheel is a combat-safe wheel outside the addons' IDs that keeps its
 -- own button names and key binding.
-function ns.SetQuickWheel(spec, name, command, aliases)
-    order[0] = order[0] or { number = 0, name = name, command = command, aliases = aliases }
+-- others: further launchers as { name, start }, where start is the key of the
+-- content whose pages the launcher opens.
+function ns.SetQuickWheel(spec, name, command, others)
+    order[0] = order[0] or { number = 0, name = name, command = command, others = others }
     order[0].pending = ns.BuildWheelPages(spec, { activate = true, item = true }, true)
     Flush()
 end
