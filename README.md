@@ -13,7 +13,7 @@ DeckCentered and appears under it in the AddOns list:
 ## What it does
 
 - Gives each module and participating addon its own settings subpage under **AddOns > DeckCentered**, built from the game's own checkboxes, dropdowns and sliders.
-- Opens opted-in addon windows from the **Quick wheel**'s alphabetized controller page, also in combat.
+- Puts the best consumable of each kind and your usable quest items on the **Quick wheel**, also in combat, followed by the windows of opted-in addons in alphabetical order.
 - Lets addons register their own wheels that work in combat and can cast, use items, run macros or target party members.
 - With the optional [DeckCentered: Party](DeckCentered_Party/README.md), casts a friendly spell from your gamepad bars on a party member with one press and one flick.
 
@@ -39,12 +39,39 @@ when there is more than one page. The wheel shows no aim or close hints: aim and
 release to pick, **B** to cancel.
 
 1. In WoW's Keybindings, under AddOns, assign **DeckCentered: Open Quick wheel** to a controller button or keyboard key. It starts unbound.
-2. With a controller connected, press your binding to open the Quick wheel, in or out of combat. Windows appear automatically when their addons opt in. A greyed entry is disabled by its addon.
-3. Use the shoulders to page. Aim with the right stick and let it return to center to open the highlighted window. Use **B** or press the launcher again to cancel. Release of the launcher alone does nothing.
+2. With a controller connected, press your binding to open the Quick wheel, in or out of combat. It opens on its first page.
+3. Use the shoulders to page. Aim with the right stick and let it return to center to use the highlighted item or open the highlighted window. Use **B** or press the launcher again to cancel. Release of the launcher alone does nothing.
 
 Avoid assigning the launcher to a shoulder you want to use for paging: the
 launcher takes precedence on that binding. Keyboard and mouse do not select
 wheel entries.
+
+#### The pages
+
+**Consumables** is one page with a fixed direction for each kind, clockwise from
+the top: food, drink, health potion, mana potion, bandage, healthstone or mana
+gem, elixir or flask, scroll. A kind you do not carry leaves its slot empty.
+Each slot holds the best item of its kind that your level allows: the highest
+item level, with these exceptions. An item the game reports as unusable ranks
+below the others, food that also gives a buff ranks below plain food, and
+between otherwise equal items a conjured one comes first. A healthstone comes
+before a mana gem. A potion counts only if its tooltip names health or mana; one
+that names both counts as a health potion.
+
+**Quest items** lists, by name, the quest items in your bags that have a use and
+the items a quest in your log offers for use. Items that only start a quest or
+are only handed in do not appear. More than eight continue on further pages, and
+an item listed here is not also among the consumables.
+
+**Addon windows** follows, once an addon has registered one. Windows appear
+automatically when their addons opt in, and a greyed entry is disabled by its
+addon.
+
+The wheel shows what is in your bags when you open it outside combat. While it
+is open its items keep their slots, and changes show after you close it. In a
+fight the pages stay as they were; loot shows once the fight ends. Picking an
+item uses it under the game's own rules, so the game refuses food and drink in
+a fight as usual.
 
 #### In combat
 

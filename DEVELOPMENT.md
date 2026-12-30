@@ -623,6 +623,21 @@ identifies version `0.13.7`; the ranges below are from that copy.
 The art and masks are client assets referenced by their stock atlas names and
 texture path. DeckCentered does not load either ImprovedForever addon.
 
+### Item classification lineage
+
+`QuickWheelItems.lua` adapts two MIT-licensed addons. Their notices are
+packaged beside the TOC: [Controller Companion](DeckCentered/CONTROLLERCOMPANION-MIT.txt)
+(fitzsimmons6) and [Easy Controller](DeckCentered/EASYCONTROLLER-MIT.txt)
+(moust4ki).
+
+| Installed source | DeckCentered adaptation |
+| --- | --- |
+| Controller Companion 2.1.0, `Consumables.lua` | Food, drink and bandages by the item's spell name or subclass, elixirs, flasks and scrolls by subclass, and ranking by item level. A potion whose tooltip names neither `HEALTH` nor `MANA` is left out instead of counting as a health potion, health wins when both are named, and each kind has one fixed slot instead of a page of its own. |
+| Controller Companion 2.1.0, `QuestItems.lua` | The bag's quest flag or the quest item class with an item spell, and the items quests in the log name through `GetQuestLogSpecialItemInfo`. Quest starters stay out. |
+| Easy Controller 1.31.0, `ConsumableWheel.lua` | The healthstone and mana gem IDs, and recognizing buff food by the client's name of the Well Fed spell in its tooltip. |
+
+ControllerForever's license forbids copying, so it served only for comparison.
+
 ### Wheel API evidence
 
 Installed executable: Forever **1.60.1 (71619)**, Interface **16001** (reported
