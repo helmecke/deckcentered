@@ -2001,11 +2001,19 @@ do
     -- The player's class or other role does not count.
     Set({ { "PALADIN" }, { "MAGE" } }, { "WARRIOR", DAMAGE })
     Order("player 2 1")
+    Set({ { "PALADIN" }, { "MAGE" } }, { "WARRIOR" })
+    Order("player 2 1", "a player of a tank class without a role")
 
     -- Withheld answers: a secret class matches no class rule, a secret role is
     -- not "no role", and neither raises.
     Set({ { mock.Secret("WARRIOR") }, { "PALADIN", DAMAGE }, { "MAGE" } })
     Order("player 1 3 2", "secret class")
+    -- The mock's secret would miss the class table anyway: a withheld name that
+    -- would hit it shows that it is never looked up.
+    mock.secrets.WARRIOR = true
+    Set({ { "WARRIOR" }, { "PALADIN", DAMAGE }, { "MAGE" } })
+    Order("player 1 3 2", "a secret class looked up")
+    mock.secrets.WARRIOR = nil
     Set({ { "WARRIOR", mock.Secret(TANK) }, { "PALADIN", DAMAGE }, { "MAGE" } })
     Order("player 1 3 2", "secret role")
     Set({ { mock.Secret("MAGE"), TANK }, { "WARRIOR" } })

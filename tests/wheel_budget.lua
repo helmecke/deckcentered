@@ -41,7 +41,8 @@ end
 for _, key in ipairs({ "GetDeviceMappedState", "GetAllDeviceIDs", "StickIndexToConfigName" }) do
     Counted(C_GamePad, key)
 end
-for _, key in ipairs({ "UnitHealthPercent", "UnitExists", "UnitName", "UnitClass", "SetPortraitTexture" }) do
+for _, key in ipairs({ "UnitHealthPercent", "UnitExists", "UnitName", "UnitClass", "SetPortraitTexture",
+    "UnitGroupRolesAssignedEnum" }) do
     Counted(_G, key)
 end
 
@@ -227,8 +228,12 @@ Nothing(function()
 end, "closed")
 -- A member's name, which can bring their class, asks only who the tank is:
 -- once per position, and nothing is drawn or marked.
-local _, drawn = Measure(function() mock.Event("UNIT_NAME_UPDATE", "party1") end)
+local made, drawn = Measure(function() mock.Event("UNIT_NAME_UPDATE", "party1") end)
 assert(drawn == 0 and marks == 0, "a closed wheel drew a name")
+for name in pairs(made) do
+    assert(name == "UnitExists" or name == "UnitClass" or name == "UnitGroupRolesAssignedEnum",
+        "a closed wheel called " .. name)
+end
 for of, count in pairs(perUnit) do
     assert(of:match("^UnitExists party%d$") and count == 1, "a closed wheel asked " .. of .. " " .. count)
 end
