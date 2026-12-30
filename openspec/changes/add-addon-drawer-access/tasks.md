@@ -9,8 +9,8 @@
 
 ## 2. Select in the drawer
 
-- [ ] 2.1 Pass the controller's select as a right click through `Menu.ModifyMenu`; verify with a mock of the menu that the original click function gets `RightButton`, the entry's data and the menu, for entries from the TOC, from `RegisterAddon` and from the library.
-- [ ] 2.2 Tell the mouse from the controller; verify that left and right mouse clicks arrive unchanged with the controller interface on and off, also directly before and after a controller press, and that no other menu tag is touched.
+- [x] 2.1 Pass the controller's select as a right click through `Menu.ModifyMenu`; verify with a mock of the menu that the original click function gets `RightButton`, the entry's data and the menu, for entries from the TOC, from `RegisterAddon` and from the library.
+- [x] 2.2 Tell the mouse from the controller; verify that left and right mouse clicks arrive unchanged with the controller interface on and off, also directly before and after a controller press, and that no other menu tag is touched.
 
 ## 3. Icons
 
