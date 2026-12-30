@@ -8,4 +8,5 @@
 ## SavedVariables: DeckMinimapDB
 
 Ring.lua
+GameBar.lua
 DeckCentered_Minimap.lua

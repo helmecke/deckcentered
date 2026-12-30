@@ -69,6 +69,7 @@ local function Start()
     end
     ring = ns.CreateRing()
     if not ring then return end
+    ns.StartGameBar(ring.frame)
     local events = CreateFrame("Frame")
     for event in pairs(EVENTS) do
         if event == "UNIT_LEVEL" then

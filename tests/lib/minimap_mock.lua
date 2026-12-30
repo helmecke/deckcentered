@@ -185,7 +185,8 @@ local function Container(name)
         local index = self.pending
         if not index then return end
         self.pending = nil
-        local old, new = self.bars[self.shownBarIndex], self.bars[index]
+        local bars = self.bars or {}
+        local old, new = bars[self.shownBarIndex], bars[index]
         if old and old ~= new then old:Hide() end
         if new then new:Show() end
         self.shownBarIndex = index
