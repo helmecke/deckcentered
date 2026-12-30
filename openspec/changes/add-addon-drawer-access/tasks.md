@@ -27,5 +27,5 @@
 
 ## 5. Integration verification
 
-- [ ] 5.1 Run the module with DeckCentered in one Lua test, from login with library, TOC and self-built icons through the radial pick, a selection in the drawer, combat and both switches; verify after every step that each addon is on the minimap or in the drawer unless its player switched it off.
-- [ ] 5.2 Run `powershell -NoProfile -File tools/check.ps1`; verify exit 0.
+- [x] 5.1 Run the module with DeckCentered in one Lua test, from login with library, TOC and self-built icons through the radial pick, a selection in the drawer, combat and both switches; verify after every step that each addon is on the minimap or in the drawer unless its player switched it off.
+- [x] 5.2 Run `powershell -NoProfile -File tools/check.ps1`; verify exit 0.
