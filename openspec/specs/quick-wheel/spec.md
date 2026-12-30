@@ -1,10 +1,10 @@
-# Spec Delta
+# quick-wheel Specification
 
 ## Purpose
 
-Give controller players one built-in wheel for the consumables, usable quest items and addon windows they need often, reachable in and out of combat and openable on the page they want.
+Give controller players one built-in wheel for the consumables, usable quest items, worn items with a use and addon windows they need often, reachable in and out of combat and openable on the page they want.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Quick wheel name
 

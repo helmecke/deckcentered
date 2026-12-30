@@ -8,11 +8,11 @@ Let players find and change every DeckCentered option in the game's own Settings
 
 ### Requirement: Native settings pages
 
-DeckCentered SHALL have one entry in the AddOns list of the game's Settings panel. Its main page SHALL show only a short introduction. Each registered provider SHALL have its own subpage, named after the provider, with that provider's options in registration order.
+DeckCentered SHALL have one entry in the AddOns list of the game's Settings panel. Its main page SHALL show only a short introduction. The core's Quick wheel options and each registered provider SHALL have their own subpage, named after the wheel or the provider, with its options in registration order.
 
 #### Scenario: Core alone
-- **WHEN** the player opens the DeckCentered entry and no provider has registered
-- **THEN** the page explains what DeckCentered is, and there are no subpages
+- **WHEN** the player opens the DeckCentered entry and no other addon has registered
+- **THEN** the page explains what DeckCentered is, and the only subpage is the Quick wheel's
 
 #### Scenario: Several providers
 - **WHEN** Party Frames and Tooltip have registered

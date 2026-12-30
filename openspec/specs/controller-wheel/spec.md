@@ -8,12 +8,12 @@ Let independent addons use a shared controller wheel and opt their windows into 
 
 ### Requirement: Addons can open their own wheels
 
-DeckCentered SHALL expose a public method any addon can use to open a wheel with a title, named page groups and ordered entries. Each entry SHALL supply a display title, an icon and a Lua callback that runs under normal WoW restrictions. Using the method SHALL require no Custom registration. This method SHALL NOT accept spell, item, macro or unit actions; those require a registered combat-safe wheel.
+DeckCentered SHALL expose a public method any addon can use to open a wheel with a title, named page groups and ordered entries. Each entry SHALL supply a display title, an icon and a Lua callback that runs under normal WoW restrictions. Using the method SHALL require no Quick wheel registration. This method SHALL NOT accept spell, item, macro or unit actions; those require a registered combat-safe wheel.
 
 #### Scenario: An independent addon opens a wheel
 - **WHEN** an independent addon opens an eligible wheel with two named groups and ordered entries
 - **THEN** DeckCentered renders the supplied wheel, group title, entry titles and icons and preserves the supplied group and entry order
-- **AND** opening it does not add any entries to Custom
+- **AND** opening it does not add any entries to the Quick wheel
 
 #### Scenario: An invalid request
 - **WHEN** an addon submits malformed wheel data, such as an entry without a callback
@@ -24,7 +24,7 @@ DeckCentered SHALL expose a public method any addon can use to open a wheel with
 DeckCentered SHALL place every shared wheel's artwork where Blizzard's main gamepad radial artwork is when the wheel opens, even if another addon moved it, and SHALL only read that radial. Without a readable position it SHALL use the Forever 71619 default, 312 `UIParent` units right and 10 up from the center. Responsive scaling SHALL shift the wheel inward only as needed to fit on-screen.
 
 #### Scenario: The native position fits
-- **WHEN** Custom or an addon wheel opens and its full layout fits at the native radial position
+- **WHEN** the Quick wheel or an addon wheel opens and its full layout fits at the native radial position
 - **THEN** the artwork center stays at that position, including on Steam Deck
 
 #### Scenario: The native position would clip
@@ -53,7 +53,7 @@ DeckCentered SHALL render an ImprovedForever-style ring with eight slots per pag
 - **AND** if the whole page is empty, the wheel still shows its empty message in the open middle
 
 #### Scenario: Another wheel opens after a party wheel
-- **WHEN** a party wheel with two shares closes and an ordinary, registered or Custom wheel opens
+- **WHEN** a party wheel with two shares closes and an ordinary, registered or Quick wheel opens
 - **THEN** that wheel has its eight slots, with no shares or health fills left over
 
 ### Requirement: Right stick selects and commits
@@ -105,13 +105,13 @@ DeckCentered SHALL cancel a wheel on B, a press of the launcher that opened it, 
 - **AND** if another UI takes focus during combat, a combat-safe wheel becomes invisible, cannot pick and does not reappear when that UI closes
 
 #### Scenario: Launch in combat while another UI owns input
-- **WHEN** the player presses the launcher of a combat-safe wheel or Custom in combat while another UI owns input
+- **WHEN** the player presses the launcher of a combat-safe wheel or the Quick wheel in combat while another UI owns input
 - **THEN** nothing is drawn or picked, and the wheel does not appear or become usable when the other UI closes
 - **AND** the buttons the wheel takes stay taken, with the stick setting off, until one press of B, the same launcher or Menu, or the end of the fight releases all of them and restores the player's value
 
 #### Scenario: The controller mapping changes during combat
 - **WHEN** the mapping loses or moves the right stick during combat
-- **THEN** an open combat-safe wheel or Custom becomes invisible and cannot pick
+- **THEN** an open combat-safe wheel or the Quick wheel becomes invisible and cannot pick
 - **AND** a launch is rejected like one made while another UI owns input: nothing is drawn or picked
 - **AND** with the right stick mapped as before, or after the fight, a new launch works
 - **AND** a stick release handled before the game reports the change MAY still pick the entry that was aimed at
@@ -145,70 +145,28 @@ DeckCentered SHALL cancel a wheel on B, a press of the launcher that opened it, 
 
 ### Requirement: Only combat-safe wheels work in combat
 
-DeckCentered SHALL let registered combat-safe wheels and Custom open, page, cancel and activate entries during combat. It SHALL reject every other wheel request during combat, cancel any other open wheel when combat begins and never invoke that wheel's callbacks in combat.
+DeckCentered SHALL let registered combat-safe wheels and the Quick wheel open, page, cancel and activate entries during combat. It SHALL reject every other wheel request during combat, cancel any other open wheel when combat begins and never invoke that wheel's callbacks in combat.
 
 #### Scenario: Combat starts while aiming
 - **WHEN** combat begins between an aim and its return to center on a wheel opened with the open method
 - **THEN** the wheel closes, releases its temporary controls and never invokes the selection, even after combat ends
 
 #### Scenario: Combat starts with a combat-safe wheel open
-- **WHEN** combat begins while the player aims at an entry on a combat-safe wheel or Custom
+- **WHEN** combat begins while the player aims at an entry on a combat-safe wheel or the Quick wheel
 - **THEN** the wheel stays open on the same page with the same aim
 - **AND** returning the stick to center activates that entry once
 
 #### Scenario: Open a combat-safe wheel in combat
-- **WHEN** the player presses the launcher of a registered combat-safe wheel or Custom during combat
+- **WHEN** the player presses the launcher of a registered combat-safe wheel or the Quick wheel during combat
 - **THEN** the wheel opens and accepts aiming, paging, cancellation and one pick
 
 #### Scenario: Attempt to open in combat
 - **WHEN** an addon requests a wheel through the open method during combat
 - **THEN** no wheel opens and the request is not replayed after combat
 
-### Requirement: Custom shows only registered addon windows
-DeckCentered SHALL ship a single built-in wheel named Custom through its public wheel API. A separate public registry SHALL accept opt-in window entries with a unique ID, display title, icon and open callback. Custom SHALL automatically offer only registered windows, alphabetically by title, and SHALL show an empty message when none are registered.
-
-#### Scenario: Two addons opt in
-- **WHEN** two independent addons register windows in reverse alphabetical order and the player next opens Custom without configuring its contents
-- **THEN** both windows appear once in alphabetical order
-- **AND** selecting one opens just that addon's registered window
-
-#### Scenario: The registry is empty
-- **WHEN** no addon has registered a window and the player opens Custom
-- **THEN** Custom tells the player in the open middle of the ring that no addon windows are registered and offers no actions
-
-### Requirement: Player-assigned Custom launcher
-
-DeckCentered SHALL expose Custom through a WoW binding that starts unbound and that the player can assign to a keyboard or controller control. Pressing the assigned binding in eligible gameplay SHALL open Custom without waiting for button release. The binding SHALL NOT add keyboard or mouse selection.
-
-#### Scenario: Assign either type of control
-- **WHEN** the player assigns a keyboard key or controller button through WoW and presses it with a controller available for selection
-- **THEN** Custom opens on the press and selection remains controller-only
-
-#### Scenario: No player assignment
-- **WHEN** the player has not assigned the binding
-- **THEN** no keyboard or controller control is reserved for Custom by default
-
-### Requirement: Optional crossbar Custom launcher
-
-DeckCentered SHALL expose a named click target for a player-created macro placed in a native gamepad crossbar slot. This launcher SHALL use the same wheel, controller eligibility, combat and focus rules as the WoW binding. DeckCentered SHALL NOT create or modify any macro, action-bar slot, or saved binding.
-
-#### Scenario: Activate and release a crossbar slot
-- **WHEN** the player activates the slot containing the Custom launcher macro during eligible gameplay
-- **THEN** Custom opens once on the native slot activation
-- **AND** releasing the physical control neither toggles the wheel nor activates an entry
-- **AND** a later activation of either launcher cancels Custom while it is open
-
-#### Scenario: Activate a crossbar slot in combat
-- **WHEN** the player activates the slot during combat with a usable controller and no other UI owning input
-- **THEN** Custom opens as it does outside combat
-
-#### Scenario: Crossbar launch is ineligible
-- **WHEN** the slot is activated while another UI owns input or without a usable controller
-- **THEN** no usable wheel opens and the request is not replayed later
-
 ### Requirement: Combat-safe wheel registration
 
-DeckCentered SHALL expose a public method to register a combat-safe wheel under a unique ID and to replace its contents later. Each registered wheel SHALL have its own launcher that starts unbound and works from a player-assigned key binding or a player-created crossbar macro. Registration SHALL NOT add entries to Custom.
+DeckCentered SHALL expose a public method to register a combat-safe wheel under a unique ID and to replace its contents later. Each registered wheel SHALL have its own launcher that starts unbound and works from a player-assigned key binding or a player-created crossbar macro. Registration SHALL NOT add entries to the Quick wheel.
 
 #### Scenario: Register and launch
 - **WHEN** an addon registers a valid wheel outside combat and the player presses the launcher they assigned
@@ -225,7 +183,7 @@ DeckCentered SHALL keep at most one shared wheel open. Opening a different wheel
 
 #### Scenario: Open another DeckCentered wheel
 - **WHEN** the player presses the launcher of a different wheel while one is open, in or out of combat
-- **THEN** the open wheel is cancelled and the requested wheel opens on its first page with no aim
+- **THEN** the open wheel is cancelled and the requested wheel opens with no aim, on its first page or on the page its launcher names
 
 #### Scenario: The other wheel is not eligible
 - **WHEN** a request for a different wheel is rejected while one is open
@@ -237,7 +195,7 @@ DeckCentered SHALL keep at most one shared wheel open. Opening a different wheel
 
 ### Requirement: Menu closes a combat-safe wheel in combat
 
-While a combat-safe wheel or Custom is open in combat, the first Menu press SHALL only close that wheel and return all its controls. The next Menu press SHALL open Blizzard's wheel as usual. A shoulder or Menu key held when the wheel opens or the fight starts is taken only after its release, within about 0.2 seconds; until then its presses reach gameplay.
+While a combat-safe wheel or the Quick wheel is open in combat, the first Menu press SHALL only close that wheel and return all its controls. The next Menu press SHALL open Blizzard's wheel as usual. A shoulder or Menu key held when the wheel opens or the fight starts is taken only after its release, within about 0.2 seconds; until then its presses reach gameplay.
 
 #### Scenario: Press Menu twice in combat
 - **WHEN** the player presses Menu twice while a combat-safe wheel is open in combat
@@ -255,7 +213,7 @@ While a combat-safe wheel or Custom is open in combat, the first Menu press SHAL
 
 ### Requirement: Contents are fixed during combat
 
-DeckCentered SHALL keep the contents, order and disabled states of combat-safe wheels and Custom unchanged during combat. It SHALL accept registrations and updates made in combat and apply the latest one when combat ends. Only a party wheel's members and named spell SHALL follow each opening, and only its unreachable shares SHALL follow the game while it is open.
+DeckCentered SHALL keep the contents, order and disabled states of combat-safe wheels and the Quick wheel unchanged during combat. It SHALL accept registrations and updates made in combat and apply the latest one when combat ends. Only a party wheel's members and named spell SHALL follow each opening; while a wheel is open, only a party wheel's unreachable shares, the Quick wheel's item counts and cooldowns, and the icon, name and grey state of its worn items SHALL follow the game.
 
 #### Scenario: Update during combat
 - **WHEN** an addon replaces a wheel's contents twice during combat
@@ -265,6 +223,10 @@ DeckCentered SHALL keep the contents, order and disabled states of combat-safe w
 #### Scenario: Register during combat
 - **WHEN** an addon registers a wheel or window for the first time during combat
 - **THEN** it becomes available after combat ends
+
+#### Scenario: Use an item during combat
+- **WHEN** the player uses an item from the Quick wheel in combat and opens the wheel again
+- **THEN** the item keeps its slot and shows its new count and cooldown
 
 ### Requirement: Combat action entries
 
@@ -299,21 +261,9 @@ A combat-safe wheel SHALL accept entries for the player or a party position that
 - **WHEN** the player picks an entry whose party position is empty
 - **THEN** the wheel closes and no target change or cast on another unit results
 
-### Requirement: Disabled entries
-
-DeckCentered SHALL let addons mark any wheel entry or registered window as disabled. A disabled entry SHALL keep its slot, appear greyed out and never activate. DeckCentered SHALL NOT disable or hide entries on its own because of combat.
-
-#### Scenario: Aim at a disabled entry
-- **WHEN** the player aims at a disabled entry and returns the stick to center
-- **THEN** nothing activates and the wheel stays open
-
-#### Scenario: Custom in combat
-- **WHEN** the player opens Custom in combat with three registered windows, one disabled by its addon
-- **THEN** all three keep their slots, one is greyed out and the other two can be picked
-
 ### Requirement: Temporary stick setting
 
-DeckCentered SHALL switch on the game's stick-as-buttons setting only while a combat-safe wheel or Custom is open and SHALL restore the player's previous value when it closes. While an invisible wheel still holds controls in combat, the setting SHALL be off, also for a player who keeps it on. If restoring is refused or interrupted, it SHALL retry after combat and at the next login. It SHALL change no other game setting.
+DeckCentered SHALL switch on the game's stick-as-buttons setting only while a combat-safe wheel or the Quick wheel is open and SHALL restore the player's previous value when it closes. While an invisible wheel still holds controls in combat, the setting SHALL be off, also for a player who keeps it on. If restoring is refused or interrupted, it SHALL retry after combat and at the next login. It SHALL change no other game setting.
 
 #### Scenario: Normal close
 - **WHEN** a combat-safe wheel closes through a pick or cancellation
@@ -333,7 +283,7 @@ DeckCentered SHALL let an addon register a combat-safe party wheel under a uniqu
 
 #### Scenario: Register a party wheel
 - **WHEN** an addon registers a valid party wheel outside combat
-- **THEN** registration succeeds and nothing is added to Custom
+- **THEN** registration succeeds and nothing is added to the Quick wheel
 
 #### Scenario: Mixed or malformed registration
 - **WHEN** an addon registers a party wheel that also supplies its own entries, or reuses a registered ID
@@ -444,15 +394,19 @@ The edges of a party wheel's health fill and lit border SHALL be smooth, without
 - **THEN** the rim, hub, divider and health edges and the lit border look smooth, and the gap between a fill and the border has the same width all along each edge
 
 ### Requirement: Page text only on wheels with several pages
-A shared wheel with more than one page SHALL show above the ring its title, the current group and page, page dots and a prompt for each shoulder it uses for paging. A wheel with one page, including every party wheel, SHALL show nothing above the ring, neither text nor bar.
+A shared wheel with more than one page SHALL show above the ring the current page's title, with its number where a group fills several pages, page dots and a prompt for each shoulder it uses for paging. The wheel's own title SHALL NOT show. These SHALL match the native radial's "Main Menu" line, dots and prompts in place and size, the title also in font and color. A wheel with one page, including every party wheel, SHALL show nothing above the ring, neither text nor bar.
 
 #### Scenario: One page
-- **WHEN** a wheel with one page opens with the open method, as a registered wheel or as Custom
+- **WHEN** a wheel with one page opens with the open method, as a registered wheel or as the Quick wheel
 - **THEN** neither its title nor its group name shows, and there is nothing else above the ring
 
 #### Scenario: Several pages
 - **WHEN** a wheel with two or more pages opens
-- **THEN** its title, the current group and page, the dots and the prompts of the shoulders it uses for paging show above the ring
+- **THEN** the current page's title, the dots and the prompts of the shoulders it uses for paging show above the ring, and the wheel's title shows nowhere
+
+#### Scenario: Turn the page
+- **WHEN** the player turns from the Quick wheel's consumables to its quest items
+- **THEN** the title above the ring changes from "Consumables" to "Quest items"
 
 #### Scenario: A wheel with several pages came before
 - **WHEN** a one-page or party wheel opens after a wheel with several pages
@@ -501,7 +455,7 @@ An open party wheel SHALL show, in the open middle, the icon of the spell it wil
 - **THEN** it wraps to a second line and stays inside the middle
 
 #### Scenario: Another wheel opens after a party wheel
-- **WHEN** a party wheel closes and an ordinary, registered or Custom wheel opens
+- **WHEN** a party wheel closes and an ordinary, registered or Quick wheel opens
 - **THEN** no spell icon or name shows
 
 ### Requirement: Unreachable shares on a party wheel
@@ -564,3 +518,15 @@ A party wheel that stays open as a fight starts or ends SHALL keep greying by th
 #### Scenario: The fight ends
 - **WHEN** the fight ends with the wheel open and the player lets go on a member who is out of range
 - **THEN** nothing is picked and the wheel stays open
+
+### Requirement: Disabled wheel entries
+
+DeckCentered SHALL let addons mark any wheel entry or registered window as disabled. A disabled entry SHALL keep its slot, appear greyed out and never activate. DeckCentered SHALL NOT disable or hide entries on its own because of combat.
+
+#### Scenario: Aim at a disabled entry
+- **WHEN** the player aims at a disabled entry and returns the stick to center
+- **THEN** nothing activates and the wheel stays open
+
+#### Scenario: Quick wheel in combat
+- **WHEN** the player opens the addon window page of the Quick wheel in combat with three registered windows, one disabled by its addon
+- **THEN** all three keep their slots, one is greyed out and the other two can be picked
