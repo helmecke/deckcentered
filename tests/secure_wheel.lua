@@ -103,6 +103,11 @@ for _, spec in ipairs({
 }) do
     Refused("RegisterWheel", spec)
 end
+-- Fixed slots with gaps are the core's own; an addon's list may not have holes.
+local gaps = Spec("Gaps", "Gaps", { [1] = { title = "One", icon = 1, spell = 1 },
+    [3] = { title = "Three", icon = 1, spell = 3 } })
+gaps.groups[1].fixed = true
+Refused("RegisterWheel", gaps)
 Refused("RegisterWheel", "no table")
 Refused("UpdateWheel", Spec("Unknown", "Unknown", {}))
 assert(not DeckCenteredWheel_Bad)

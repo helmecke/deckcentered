@@ -59,9 +59,28 @@ local function ListLength(list)
     if count == length then return count end
 end
 
+-- A group's entries by position, checked and copied; "fixed" allows holes.
+local function Entries(group, kinds, internal)
+    local fixed = internal and group.fixed
+    if type(group.entries) ~= "table" or not (fixed or ListLength(group.entries)) then return end
+    local entries = {}
+    for index, entry in pairs(group.entries) do
+        if fixed and not (type(index) == "number" and index >= 1 and index <= SLOTS_PER_PAGE
+            and index % 1 == 0) then return nil, "Invalid group" end
+        local copy = Entry(entry, kinds)
+        if not copy then return nil, "Invalid wheel entry" end
+        -- The bag item whose count and cooldown the ring shows.
+        if internal then copy.itemID = entry.itemID end
+        entries[index] = copy
+    end
+    return entries
+end
+
 -- Validates a version 1 wheel and snapshots it into pages. kinds names the
--- entry actions the caller accepts.
-function ns.BuildWheelPages(spec, kinds)
+-- entry actions the caller accepts. internal is the core's own wheel: a group
+-- may be one page of fixed slots, have an empty text of its own and name its
+-- content with a key, and an entry may carry a bag item's ID.
+function ns.BuildWheelPages(spec, kinds, internal)
     if type(spec) ~= "table" or spec.version ~= 1 then return nil, "Unsupported version" end
     if not Text(spec.title) or (spec.emptyText ~= nil and not Text(spec.emptyText)) then
         return nil, "Invalid wheel text"
@@ -70,25 +89,23 @@ function ns.BuildWheelPages(spec, kinds)
     if not count or count == 0 then return nil, "Expected named groups" end
     local pages = {}
     for _, group in ipairs(spec.groups) do
-        local length = type(group) == "table" and ListLength(group.entries)
-        if not length or not Text(group.title) then return nil, "Invalid group" end
-        local entries = {}
-        for _, entry in ipairs(group.entries) do
-            local copy = Entry(entry, kinds)
-            if not copy then return nil, "Invalid wheel entry" end
-            entries[#entries + 1] = copy
-        end
+        if type(group) ~= "table" or not Text(group.title) then return nil, "Invalid group" end
+        local entries, reason = Entries(group, kinds, internal)
+        if not entries then return nil, reason or "Invalid group" end
+        local fixed = internal and group.fixed
+        local length = fixed and SLOTS_PER_PAGE or #entries
+        local empty = internal and group.emptyText or spec.emptyText or ns.labels.wheelEmpty
         -- ImprovedForever_Wheel Ring.lua: each group starts a page of its own.
         local total = math.max(1, math.ceil(length / SLOTS_PER_PAGE))
         for number = 1, total do
-            local first = (number - 1) * SLOTS_PER_PAGE + 1
-            pages[#pages + 1] = {
-                title = group.title, number = number, of = total,
-                entries = { unpack(entries, first, math.min(length, first + SLOTS_PER_PAGE - 1)) },
-            }
+            local first = (number - 1) * SLOTS_PER_PAGE
+            local page = { title = group.title, number = number, of = total, entries = {},
+                emptyText = empty, key = internal and group.key or nil }
+            for slot = 1, SLOTS_PER_PAGE do page.entries[slot] = entries[first + slot] end
+            pages[#pages + 1] = page
         end
     end
-    return { title = spec.title, pages = pages, emptyText = spec.emptyText or ns.labels.wheelEmpty }
+    return { title = spec.title, pages = pages }
 end
 
 function ns.WheelIsOpen()
@@ -250,10 +267,11 @@ local function Update()
     local available, changed = binder.Bind(current.wanted, true)
     if not available then return ns.CancelWheel() end
     local lengthSq = stick.x * stick.x + stick.y * stick.y
-    local entries = current.data.pages[current.page].entries
+    local page = current.data.pages[current.page]
+    local entries = page.entries
     if changed then
         Render()
-        ring.highlight(entries, current.pick, current.data.emptyText)
+        ring.highlight(entries, current.pick, page.emptyText)
     end
     if lengthSq <= CENTER_SQ then
         local entry = current.pick and entries[current.pick]
@@ -280,7 +298,7 @@ local function Update()
         local pick = entries[index] and not entries[index].disabled and index or nil
         if pick ~= current.pick then
             current.pick = pick
-            ring.highlight(entries, pick, current.data.emptyText)
+            ring.highlight(entries, pick, page.emptyText)
         end
     end
 end

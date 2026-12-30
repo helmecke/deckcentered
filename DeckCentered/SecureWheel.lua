@@ -608,8 +608,10 @@ local function Render()
             and ns.WheelGlyph(ring:GetAttribute("key" .. index), fallback)
     end
     local data = wheel.data
-    emptyText, highlighted, party = data.emptyText, nil, data.party
+    local page = data.pages[ring:GetAttribute("page")]
+    highlighted, party = nil, data.party
     if party then
+        emptyText = nil
         offered = {}
         for index = 1, ring:GetAttribute("shares") do
             local unit = ring:GetAttribute("share" .. index)
@@ -617,7 +619,7 @@ local function Render()
         end
         visual.party(offered, ring:GetAttribute("spell"))
     else
-        offered = data.pages[ring:GetAttribute("page")].entries
+        offered, emptyText = page.entries, page.emptyText
         visual.render(data, ring:GetAttribute("page"), Prompt(1, "LB"), Prompt(2, "RB"))
     end
     Aim()
@@ -882,7 +884,7 @@ end
 -- own button names and key binding.
 function ns.SetQuickWheel(spec, name, command, aliases)
     order[0] = order[0] or { number = 0, name = name, command = command, aliases = aliases }
-    order[0].pending = ns.BuildWheelPages(spec, { activate = true })
+    order[0].pending = ns.BuildWheelPages(spec, { activate = true, item = true }, true)
     Flush()
 end
 

@@ -391,6 +391,10 @@ assert(not DeckCentered:OpenWheel({ version = 1, title = "Bad", groups = {
     { title = "Group", entries = { { title = "Bad", icon = 4 } } },
 } }))
 assert(not DeckCentered:OpenWheel({ version = 1, title = "Sparse", groups = { [2] = data.groups[1] } }))
+-- Fixed slots with gaps are the core's own; an addon's list may not have holes.
+assert(not DeckCentered:OpenWheel({ version = 1, title = "Gaps", groups = {
+    { title = "Group", fixed = true, entries = { [1] = data.groups[1].entries[1], [3] = data.groups[1].entries[1] } },
+} }))
 assert(Text("First") and not Text("Caller changed the original"))
 Aim(1, 0)
 Aim(0, 0)

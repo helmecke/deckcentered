@@ -471,6 +471,75 @@ mock.Tap("PADRSHOULDER")
 assert(not ring:IsShown())
 Bind(nil)
 
+-- The Quick wheel's own groups: one page of fixed slots with gaps, each page
+-- with its own empty text.
+local function Item(id)
+    return { title = "Item " .. id, icon = id, item = id }
+end
+local function Pages(groups)
+    ns.SetQuickWheel({ version = 1, title = "Quick", groups = groups },
+        "DeckCenteredQuickWheel", BINDING)
+end
+-- Pushes the stick at a slot and lets go.
+local function PickSlot(slot)
+    local angle = math.pi / 2 - (slot - 1) * math.pi / 4
+    local x, y = math.cos(angle), math.sin(angle)
+    local key = math.abs(x) > math.abs(y) and (x > 0 and "PADRSTICKRIGHT" or "PADRSTICKLEFT")
+        or (y > 0 and "PADRSTICKUP" or "PADRSTICKDOWN")
+    Stick(x, y)
+    mock.Press(key)
+    LetGo(key)
+end
+-- Which side of the middle the label of a title is drawn on.
+local function Where(title)
+    for _, frame in ipairs(mock.frames) do
+        for _, region in ipairs(frame.regions) do
+            if frame:IsVisible() and region.shown and region.text == title then
+                local x, y = region.point[4], region.point[5]
+                return (x > 1 and 1 or x < -1 and -1 or 0) .. " " .. (y > 1 and 1 or y < -1 and -1 or 0)
+            end
+        end
+    end
+end
+Pages({
+    { title = "Fixed", fixed = true, emptyText = "Nothing fixed", entries = { [1] = Item(11), [3] = Item(13),
+        [8] = Item(18) } },
+    { title = "Empty", fixed = true, emptyText = "Nothing here", entries = {} },
+    { title = "Listed", emptyText = "Nothing listed", entries = {} },
+    -- With the first slot free, "#" would call this page empty.
+    { title = "Late", fixed = true, emptyText = "Nothing late", entries = { [3] = Item(23) } },
+})
+for _, combat in ipairs({ false, true }) do
+    mock.SetCombat(combat)
+    Launch()
+    assert(Where("Item 11") == "0 1" and Where("Item 13") == "1 0" and Where("Item 18") == "-1 1")
+    assert(not H.Shown("Nothing fixed"), "a page with gaps counts as empty")
+    local used = #mock.actions
+    for _, slot in ipairs({ 2, 4, 5, 6, 7 }) do
+        PickSlot(slot)
+        assert(ring:IsShown() and #mock.actions == used, "an empty slot picked: " .. slot)
+    end
+    for _, slot in ipairs({ 1, 3, 8 }) do
+        if not ring:IsShown() then Launch() end
+        PickSlot(slot)
+        H.Closed()
+        local action = mock.actions[#mock.actions]
+        assert(#mock.actions == used + 1 and action.value == "item:1" .. slot, "slot " .. slot)
+        used = #mock.actions
+    end
+    Launch()
+    mock.Tap("PADRSHOULDER")
+    assert(H.Shown("Nothing here") and not H.Shown("Item 11"))
+    mock.Tap("PADRSHOULDER")
+    assert(H.Shown("Nothing listed") and not H.Shown("Nothing here"))
+    mock.Tap("PADRSHOULDER")
+    assert(H.Shown("Item 23") and not H.Shown("Nothing late") and not H.Shown("Nothing listed"))
+    mock.Tap("PAD2")
+    H.Closed()
+end
+mock.SetCombat(false)
+assert(#H.errors == 0, H.errors[1])
+
 -- The examples still open their own windows without the host.
 DeckCentered = nil
 SlashCmdList.DECKNOTES()

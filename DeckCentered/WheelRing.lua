@@ -786,7 +786,8 @@ function ns.CreateWheelRing()
     local sharing = false
 
     local function Highlight(entries, pick, emptyText)
-        empty:SetText(#entries == 0 and emptyText or "")
+        -- A page of fixed slots may have gaps, so "#" cannot tell.
+        empty:SetText(next(entries) == nil and emptyText or "")
         if sharing then
             shares.highlight(pick)
             return
@@ -881,7 +882,7 @@ function ns.CreateWheelRing()
         pageRight:ClearAllPoints()
         pageRight:SetPoint("LEFT", dotRow, "CENTER", edge, -2)
         pageRight:SetText(following or "")
-        Highlight(page.entries, nil, data.emptyText)
+        Highlight(page.entries, nil, page.emptyText)
     end
 
     -- Only a party wheel, once drawn, has shares to mark.
