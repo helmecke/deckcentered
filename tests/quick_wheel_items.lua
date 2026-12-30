@@ -279,6 +279,7 @@ local function Alone(expected)
 end
 -- The winner of a slot among several items, in both languages and any order.
 local function Wins(slot, winner, ...)
+    for _, id in ipairs({ ... }) do assert(REAL[id], "no fixture for " .. id) end
     local ids = { ... }
     for _, code in ipairs({ "en", "de" }) do
         Client(code)
