@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: DeckCentered: Questie
+## Notes: Controller support for Questie's My Journey window.
+## IconTexture: Interface\Icons\inv_misc_book_09
+## Group: DeckCentered
+## Version: 1.0.0
+## Dependencies: DeckCentered
+## OptionalDeps: Questie
+## SavedVariables: DeckQuestieDB
+
+Controls.lua
+DeckCentered_Questie.lua

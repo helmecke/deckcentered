@@ -10,9 +10,9 @@
 
 ## 2. Package
 
-- [ ] 2.1 Add `DeckCentered_Questie` with TOC, switch, settings text in English and German, and an entry in `tools/packages.ps1`; verify default on, account-wide storage, an effect without a reload in both directions, and that nothing happens without Questie.
+- [x] 2.1 Add `DeckCentered_Questie` with TOC, switch, settings text in English and German, and an entry in `tools/packages.ps1`; verify default on, account-wide storage, an effect without a reload in both directions, and that nothing happens without Questie.
 - [x] 2.2 Build a test model of the My Journey window with side tabs, zone tabs, a reused-row list, details, History, note window and question, following the facts in `design.md` and copying no Questie code; verify that it reproduces the reset of hover on an update and the filter's guarded generator.
-- [ ] 2.3 Check for the needed parts on first opening; verify for each missing part that no button is taken and no error is raised.
+- [x] 2.3 Check for the needed parts on first opening; verify for each missing part that no button is taken and no error is raised.
 
 ## 3. Move, highlight and select
 
