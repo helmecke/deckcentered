@@ -109,7 +109,7 @@ Trace-Source "$tooltipData/Blizzard_SharedXMLGame.toc" 'Tooltip\TooltipDataHandl
 Trace-Source "$tooltipData/Tooltip/TooltipDataHandler.lua" 'function TooltipDataHandlerMixin:ProcessInfo(info)',
     'function TooltipDataHandlerMixin:ClearHandlerInfo()', 'function TooltipDataHandlerMixin:GetPrimaryTooltipInfo()'
 Trace-Source "$tooltip/Mainline/GameTooltip.lua" 'GameTooltipDataMixin = CreateFromMixins(TooltipDataHandlerMixin);',
-    'C_TooltipInfo.GetWorldCursor()', 'getterName = "GetWorldCursor",', 'self:ProcessInfo(tooltipInfo);', 'self:ClearHandlerInfo();'
+    'C_TooltipInfo.GetWorldCursor()', 'getterName = "GetWorldCursor",', 'self:ProcessInfo(tooltipInfo);', 'self:ClearHandlerInfo();', 'self:FadeOut();'
 Trace-Source "$tooltip/Mainline/GameTooltip.xml" 'mixin="GameTooltipDataMixin"'
 Trace-Source "$settings/Blizzard_Settings_Shared.toc" 'Blizzard_Keybindings.lua'
 Trace-Source "$settings/Blizzard_Keybindings.lua" 'GetBindingKey(action, nil, bindingContext)'
