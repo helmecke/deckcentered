@@ -91,6 +91,35 @@ local function Start()
     hooksecurefunc("PlayerFrame_ToPlayerArt", Update)
 end
 
+local function RegisterSettings()
+    local de = GetLocale() == "deDE"
+    DeckCentered:RegisterSettings({
+        version = 1,
+        id = "DeckFiveSecondRule",
+        name = "DeckCentered: Five Second Rule",
+        settings = {
+            {
+                id = "enabled",
+                type = "toggle",
+                category = "display",
+                label = de and "Fünf-Sekunden-Regel am Manabalken anzeigen"
+                    or "Show the five second rule on the mana bar",
+                tooltip = de and "Nach einem Zauber, der Mana kostet, pausiert die Manaregeneration durch "
+                    .. "Willenskraft fünf Sekunden lang. So lange läuft eine Markierung von links nach rechts "
+                    .. "über den Manabalken deines Spielerfensters."
+                    or "After a spell that costs mana, Spirit regenerates no mana for five seconds. For that "
+                    .. "long a marker moves from left to right across the mana bar of your player frame.",
+                default = true,
+                get = function() return DeckFiveSecondRuleDB.enabled end,
+                set = function(enabled)
+                    DeckFiveSecondRuleDB.enabled = enabled
+                    Update()
+                end,
+            },
+        },
+    })
+end
+
 local loader = CreateFrame("Frame")
 loader:RegisterEvent("ADDON_LOADED")
 loader:SetScript("OnEvent", function(_, _, addonName)
@@ -99,4 +128,5 @@ loader:SetScript("OnEvent", function(_, _, addonName)
     DeckFiveSecondRuleDB = type(DeckFiveSecondRuleDB) == "table" and DeckFiveSecondRuleDB or {}
     DeckFiveSecondRuleDB.enabled = DeckFiveSecondRuleDB.enabled ~= false
     Start()
+    RegisterSettings()
 end)

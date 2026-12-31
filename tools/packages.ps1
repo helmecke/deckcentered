@@ -9,7 +9,7 @@ $AddonPackages = @(
     @{ Name = 'DeckCentered_Party'; Folder = 'DeckCentered_Party'; Sidecars = @('README.md') }
     @{ Name = 'DeckCentered_PartyFrames'; Folder = 'DeckCentered_PartyFrames'; Sidecars = @('README.md') }
     @{ Name = 'DeckCentered_Minimap'; Folder = 'DeckCentered_Minimap'; Sidecars = @('README.md', 'Art/xp-ring.tga', 'Art/xp-glow.tga') }
-    @{ Name = 'DeckCentered_FiveSecondRule'; Folder = 'DeckCentered_FiveSecondRule' }
+    @{ Name = 'DeckCentered_FiveSecondRule'; Folder = 'DeckCentered_FiveSecondRule'; Sidecars = @('README.md') }
     @{ Name = 'DeckWheelExample'; Folder = 'examples/DeckWheelExample'; Sidecars = @('Bindings.xml') }
     @{ Name = 'DeckNotes'; Folder = 'examples/DeckNotes' }
     @{ Name = 'DeckStatus'; Folder = 'examples/DeckStatus' }

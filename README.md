@@ -6,6 +6,7 @@ for the options of its modules in the game's own Settings.
 It is the core of a small family. Each module has its own folder, requires
 DeckCentered and appears under it in the AddOns list:
 
+- [DeckCentered: Five Second Rule](DeckCentered_FiveSecondRule/README.md): the pause in Spirit regeneration on the mana bar.
 - [DeckCentered: Minimap](DeckCentered_Minimap/README.md): experience as a ring around the minimap, and the addon drawer for controllers.
 - [DeckCentered: Party](DeckCentered_Party/README.md): cast friendly spells on party members.
 - [DeckCentered: Party Frames](DeckCentered_PartyFrames/README.md): classic party frames under the Gamepad UI.
@@ -249,6 +250,17 @@ switch each for the ring, the drawer's controller access and the icons.
 Do not combine it with ControllerForever's **XP Ring**: both draw in the same
 place and hide the same bar. The same goes for other addons that collect minimap
 icons. See [the module's README](DeckCentered_Minimap/README.md).
+
+## The five second rule with DeckCentered: Five Second Rule
+
+Install `DeckCentered_FiveSecondRule` as a separate
+`Interface/AddOns/DeckCentered_FiveSecondRule` folder beside DeckCentered. After
+a spell that costs mana, the cast bar's marker crosses the mana bar of the game's
+player frame in the five seconds during which Spirit regenerates no mana. It
+needs that frame: with another addon's player frame in its place there is no
+marker. It is on by default for all characters; turn it off on the
+**DeckCentered: Five Second Rule** subpage (`/dc`). See
+[the module's README](DeckCentered_FiveSecondRule/README.md).
 
 ## Updating from DeckParty or DeckTooltip
 

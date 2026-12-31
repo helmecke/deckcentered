@@ -17,6 +17,7 @@ modules in `DeckCentered_<Module>/`, titled "DeckCentered: <Module>" and
 grouped under DeckCentered in the AddOns list. Modules require the core, so they
 need no code for its absence, and may use what it offers our own addons, such as
 `DeckCentered.ScreenPlacement`. [Tooltip](DeckCentered_Tooltip/README.md),
+[Five Second Rule](DeckCentered_FiveSecondRule/README.md),
 [Minimap](DeckCentered_Minimap/README.md),
 [Party](DeckCentered_Party/README.md) and
 [Party Frames](DeckCentered_PartyFrames/README.md) are the current modules. The addons in
@@ -229,6 +230,24 @@ and record what its addon wants, which is what comes back. Passes run a frame
 after the world is entered, a new icon, a change of the drawer's entries or
 `ADDON_LOADED`, and when the minimap gains a child. Nothing is hidden while the
 drawer does not show.
+
+## Five second rule
+
+[DeckCentered_FiveSecondRule](DeckCentered_FiveSecondRule/DeckCentered_FiveSecondRule.lua)
+needs the game's own player frame. It lays a `StatusBar` of its own, with an
+unseen fill, over `PlayerFrame_GetManaBar()` and anchors the cast bar's marker
+to the fill's moving edge. The bar is a child of the mana bar, so it moves and
+hides with the frame; the mana bar, its own `Spark` and its settings are not
+touched. `SetTimerDuration` with a duration object animates the fill, so no Lua
+runs per frame, and one timer ends it.
+
+A completed cast of the player starts it when `C_Spell.GetSpellPowerCost` names a
+mana cost above zero; a secret mana cost counts. No amount of mana is read. The
+five seconds run whatever the bar shows, and the marker is visible while
+`UnitPowerType("player")` is mana and `PlayerFrame.unit` is the player. Post-hooks
+on `PlayerFrame_ToVehicleArt` and `PlayerFrame_ToPlayerArt` follow the frame's
+unit into and out of a vehicle without depending on the order of events. With a
+missing part nothing is created.
 
 ## Extension interface
 

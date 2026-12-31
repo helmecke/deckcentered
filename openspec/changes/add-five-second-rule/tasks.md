@@ -10,8 +10,8 @@
 
 ## 2. Settings and documentation
 
-- [ ] 2.1 Register the switch on its own subpage, in English and German; verify default on, account-wide storage and an immediate effect in both directions, also in combat and while the marker moves.
-- [ ] 2.2 Write the module's `README.md` and add the module to the root `README.md` and `ARCHITECTURE.md`, including that it needs the game's own player frame; verify each statement against the spec's scenarios.
+- [x] 2.1 Register the switch on its own subpage, in English and German; verify default on, account-wide storage and an immediate effect in both directions, also in combat and while the marker moves.
+- [x] 2.2 Write the module's `README.md` and add the module to the root `README.md` and `ARCHITECTURE.md`, including that it needs the game's own player frame; verify each statement against the spec's scenarios.
 
 ## 3. Integration verification
 
