@@ -40,11 +40,6 @@ local function Missing()
     end
 end
 
-local function Blocked()
-    return ns.WheelBlocked() or not InputUtil.IsGamepadUIEnabled() or not C_GamePad.IsEnabled()
-        or #C_GamePad.GetAllDeviceIDs() == 0
-end
-
 -- Calls what an addon gave, which may raise an error.
 local function Call(fn, argument)
     if fn then xpcall(function() fn(argument) end, geterrorhandler()) end
@@ -117,6 +112,11 @@ end
 
 ns.AddSurface("list", ns.CancelList)
 
+-- Also while a closed list waits for its keys to be let go.
+function ns.ListIsOpen()
+    return session ~= nil
+end
+
 -- Closes by the player's choice. The watcher releases the keys once they are
 -- let go, so no release falls through to the game, and only then runs "after".
 local function Close(after)
@@ -126,14 +126,14 @@ end
 
 local function Pick(index)
     if not (session and session.open) then return end
-    if Blocked() then return ns.CancelList() end
+    if ns.ControllerBlocked() then return ns.CancelList() end
     PlaySound(MenuVariants.GetButtonSoundKit())
     Close(session.rows[index].activate)
 end
 
 local function Press(action)
     if not (session and session.open) then return end
-    if Blocked() then return ns.CancelList() end
+    if ns.ControllerBlocked() then return ns.CancelList() end
     local count = #session.rows
     if action == "up" then Select((session.selected - 2) % count + 1)
     elseif action == "down" then Select(session.selected % count + 1)
@@ -142,7 +142,7 @@ local function Press(action)
 end
 
 local function Update()
-    if Blocked() then return ns.CancelList() end
+    if ns.ControllerBlocked() then return ns.CancelList() end
     if session.open then
         -- A key held while opening is bound once it is let go.
         if not binder.Bind(ALL, true) then ns.CancelList() end
@@ -260,7 +260,7 @@ local function CreateControls()
     EventRegistry:RegisterCallback("Gamepad.ShowMainMenu", ns.CancelList, watcher)
     EventRegistry:RegisterCallback("MenuProxy.OnShow", ns.CancelList, watcher)
     EventRegistry:RegisterCallback("Gamepad.RefreshFrameFocus", function()
-        if session and Blocked() then ns.CancelList() end
+        if session and ns.ControllerBlocked() then ns.CancelList() end
     end, watcher)
     ns.HookBlockers("OnShow", ns.CancelList)
 end
@@ -298,7 +298,7 @@ function DeckCentered:OpenList(spec)
     if not data then return false, "Invalid list" end
     local usable, reason = self:CanUseList()
     if not usable then return false, reason end
-    if Blocked() or ns.WheelIsOpen() or (ns.SecureWheelShown and ns.SecureWheelShown()) then
+    if ns.ControllerBlocked() or ns.WheelIsOpen() or (ns.SecureWheelShown and ns.SecureWheelShown()) then
         return false, "List unavailable while another UI has input, without a controller or in combat"
     end
     if not list and not pcall(Create) then

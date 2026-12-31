@@ -19,6 +19,7 @@ QuickWheelItems.lua
 QuickWheel.lua
 Footer.lua
 List.lua
+WindowInput.lua
 SettingsPages.lua
 SettingsPages.xml
 DeckCentered.lua

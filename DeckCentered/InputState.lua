@@ -30,7 +30,8 @@ function ns.HookBlockers(script, handler)
     end
 end
 
--- The surfaces are "wheel" and "securewheel"; each says how to cancel itself.
+-- The surfaces are "wheel", "securewheel", "list" and "window"; each says how to
+-- cancel itself.
 local surfaces = {}
 
 function ns.AddSurface(name, cancel)
@@ -51,6 +52,13 @@ end
 -- For ordinary wheels, which refuse combat.
 function ns.WheelBlocked()
     return ns.NativeInputBlocked() or WheelCovered()
+end
+
+-- For what is used with the D-pad and buttons: also without the controller
+-- interface or a controller.
+function ns.ControllerBlocked()
+    return ns.WheelBlocked() or not InputUtil.IsGamepadUIEnabled() or not C_GamePad.IsEnabled()
+        or #C_GamePad.GetAllDeviceIDs() == 0
 end
 
 -- For combat-safe wheels: another UI has the input, combat aside.
