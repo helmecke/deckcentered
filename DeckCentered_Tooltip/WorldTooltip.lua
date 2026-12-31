@@ -129,6 +129,11 @@ function ns.StartWorldTooltip()
         Clear()
         dismissed = nil
     end
+    -- Hiding clears too (GameTooltip_OnHide calls ClearHandlerInfo); that is not a reuse.
+    local function Cleared()
+        if cardFade:IsPlaying() and not tip:IsShown() then return end
+        Clear()
+    end
     local function Replace()
         if not (DeckTooltipDB.enabled and current and not tip:IsForbidden() and tip:IsShown()) then return end
         if tip:GetPrimaryTooltipInfo() ~= current then return end
@@ -156,9 +161,9 @@ function ns.StartWorldTooltip()
             Drop()
         end
     end)
-    tip:HookScript("OnTooltipCleared", Clear)
+    tip:HookScript("OnTooltipCleared", Cleared)
     hooksecurefunc(tip, "SetOwner", Clear)
-    hooksecurefunc(tip, "ClearHandlerInfo", Clear)
+    hooksecurefunc(tip, "ClearHandlerInfo", Cleared)
     if tip.FadeOut then
         -- Unit frames call FadeOut too: only a card cleared in this frame may fade.
         hooksecurefunc(tip, "FadeOut", function()

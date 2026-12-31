@@ -10,7 +10,7 @@ Enum = {
 }
 
 local frames, timers, rejectTarget, lastAnimation
-local now, ownerClears, cardFade = 0, false, nil
+local now, ownerClears, hideClears, cardFade = 0, false, false, nil
 function GetTime() return now end
 local Frame = {}
 local function New(parent, template)
@@ -143,6 +143,14 @@ local function Boot(saved, reject, noFadeOut)
         if ownerClears and self.scripts.OnTooltipCleared then self.scripts.OnTooltipCleared(self) end
     end
     if not noFadeOut then function GameTooltip:FadeOut() end end
+    -- GameTooltip_OnHide, the frame's own handler, drops the handler info before any hook on OnHide.
+    GameTooltip.scripts.OnHide = function(self) self:ClearHandlerInfo() end
+    -- The client may also clear the tooltip once it is hidden.
+    function GameTooltip:Hide()
+        self.shown = false
+        if hideClears and self.scripts.OnTooltipCleared then self.scripts.OnTooltipCleared(self) end
+        self.scripts.OnHide(self)
+    end
     function GameTooltip:NumLines() return self.count end
     function GameTooltip:GetPrimaryTooltipInfo() return self.info end
     function GameTooltip:ClearHandlerInfo() self.info = nil end
@@ -233,13 +241,14 @@ assert(not Find(panel, "text", "5") and not Find(panel, "texture", "target"))
 -- Native data rebuild uses ProcessInfo without setting the owner again.
 GameTooltip:ProcessInfo({ getterName = "GetWorldCursor", tooltipData = Unit() })
 Presented(panel)
-for _, clears in ipairs({ false, true }) do
-    ownerClears = clears
+-- Whether the client clears the tooltip inside SetOwner, and once it is hidden.
+for _, client in ipairs({ { false, false }, { true, false }, { false, true }, { true, true } }) do
+    ownerClears, hideClears = client[1], client[2]
     Inspect(Unit())
     Dismiss()
     assert(panel:IsShown() and lastAnimation:IsPlaying(), string.format(
         "fade the card and keep the native fade hidden (SetOwner clears: %s; card shown: %s, suppressed: %s)",
-        tostring(clears), tostring(panel:IsShown()), tostring(lastAnimation:IsPlaying())))
+        tostring(ownerClears), tostring(panel:IsShown()), tostring(lastAnimation:IsPlaying())))
     assert(UnitExists("target"), "the card goes although the target stays selected")
     Fading(panel, true)
     assert(cardFade.duration > 0 and cardFade.duration < 1)
@@ -257,6 +266,27 @@ for _, clears in ipairs({ false, true }) do
     assert(not panel:IsShown() and lastAnimation:IsPlaying())
     GameTooltip:Hide()
     Native(panel)
+
+    -- The card still fading after the native hide stops at once on reuse or a settings change.
+    local function HiddenFade()
+        Inspect(Unit())
+        Dismiss()
+        GameTooltip:Hide()
+        Fading(panel, false)
+    end
+    HiddenFade()
+    GameTooltip:SetOwner(UIParent)
+    Native(panel)
+    assert(not cardFade:IsPlaying())
+    HiddenFade()
+    GameTooltip:ProcessInfo({ getterName = "GetUnit", tooltipData = Unit() })
+    Native(panel)
+    assert(not cardFade:IsPlaying())
+    HiddenFade()
+    toggle.set(false)
+    Native(panel)
+    assert(not cardFade:IsPlaying())
+    toggle.set(true)
 
     -- Interruptions of a running fade.
     Inspect(Unit())
@@ -338,7 +368,7 @@ for _, clears in ipairs({ false, true }) do
         group.rejectPlay = false
     end
 end
-ownerClears = false
+ownerClears, hideClears = false, false
 Inspect(Unit())
 GameTooltip:Hide()
 Native(panel)

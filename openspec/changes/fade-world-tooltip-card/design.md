@@ -43,7 +43,9 @@ Alternative: skip clearing in the `SetOwner` hook. Rejected, because that hook i
 
 ### Separate the two ends
 
-Suppression ends when the native tooltip hides or is reused. The card ends when its own fade finishes. `OnHide` during the card's fade releases suppression and leaves the card to finish. `SetOwner`, `OnTooltipCleared`, `ProcessInfo` and a settings refresh stop both at once. A `Hide` without a preceding `FadeOut` still removes the card immediately.
+Suppression ends when the native tooltip hides or is reused. The card ends when its own fade finishes. `OnHide` during the card's fade releases suppression and leaves the card to finish. `SetOwner`, `ProcessInfo` and a settings refresh stop both at once. `OnTooltipCleared` and `ClearHandlerInfo` do too, except while the card is fading and the tooltip is not shown: that clear belongs to the hide. A `Hide` without a preceding `FadeOut` still removes the card immediately.
+
+Revised after implementation: the first version let `OnTooltipCleared` and `ClearHandlerInfo` always stop both. An independent review of the diff found that `GameTooltip_OnHide` calls `self:ClearHandlerInfo()` (`GameTooltip.lua:421`) before the addon's `OnHide` hook runs, so a native fade that ended first cut off the card's fade. The mock's `Hide` lacked that call, so the test passed wrongly. The client may also fire `OnTooltipCleared` on a hidden tooltip; the same guard covers it.
 
 ### Give the card its own fade
 
