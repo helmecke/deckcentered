@@ -94,21 +94,40 @@ local function Suppression(tip)
     return group
 end
 
+-- The card's own fade. Stopping it returns the panel to full opacity.
+local function CardFade(panel)
+    local group = panel:CreateAnimationGroup()
+    local alpha = group:CreateAnimation("Alpha")
+    alpha:SetFromAlpha(1)
+    alpha:SetToAlpha(0)
+    alpha:SetDuration(0.3)
+    group:SetScript("OnFinished", function() panel:Hide() end)
+    return group
+end
+
 function ns.StartWorldTooltip()
     local tip = GameTooltip
     if not (tip and tip.ProcessInfo and tip.ClearHandlerInfo and tip.GetPrimaryTooltipInfo) then return end
     local ok, fade = pcall(Suppression, tip)
     if not ok or not fade then return end
     local panel, Layout = ns.CreateCard()
-    local current
+    local cardFade = CardFade(panel)
+    local current, dismissed
 
     local function Restore()
         if fade:IsPlaying() then fade:Stop() end
+        if cardFade:IsPlaying() then cardFade:Stop() end
         panel:Hide()
     end
     local function Clear()
+        -- The game clears before it fades: remember a presented card for FadeOut.
+        if current and panel:IsShown() then dismissed = GetTime() end
         current = nil
         Restore()
+    end
+    local function Drop()
+        Clear()
+        dismissed = nil
     end
     local function Replace()
         if not (DeckTooltipDB.enabled and current and not tip:IsForbidden() and tip:IsShown()) then return end
@@ -127,14 +146,33 @@ function ns.StartWorldTooltip()
     end
 
     -- Forever 71619 (wow-ui-source 2b3f093): SetWorldCursor and TooltipDataHandler's rebuild both
-    -- call ProcessInfo; dismissal calls ClearHandlerInfo or hides the frame.
-    -- Also release before a ClearLines/SetOwner-based UI tooltip takes over.
-    tip:HookScript("OnHide", Clear)
+    -- call ProcessInfo; dismissal calls SetOwner, then ClearHandlerInfo and FadeOut, or hides
+    -- the frame. Also release before a ClearLines/SetOwner-based UI tooltip takes over.
+    tip:HookScript("OnHide", function()
+        -- The native fade ended first: release it and let the card finish its own.
+        if cardFade:IsPlaying() then
+            if fade:IsPlaying() then fade:Stop() end
+        else
+            Drop()
+        end
+    end)
     tip:HookScript("OnTooltipCleared", Clear)
     hooksecurefunc(tip, "SetOwner", Clear)
     hooksecurefunc(tip, "ClearHandlerInfo", Clear)
+    if tip.FadeOut then
+        -- Unit frames call FadeOut too: only a card cleared in this frame may fade.
+        hooksecurefunc(tip, "FadeOut", function()
+            local recent = dismissed == GetTime()
+            dismissed = nil
+            if not recent or tip:GetPrimaryTooltipInfo() then return end
+            panel:Show()
+            fade:Play()
+            cardFade:Play()
+            if not (fade:IsPlaying() and cardFade:IsPlaying()) then Restore() end
+        end)
+    end
     hooksecurefunc(tip, "ProcessInfo", function(_, info)
-        Clear()
+        Drop()
         if issecretvalue(info) or not info then return end
         local read, isWorld = pcall(function()
             local getter = info.getterName

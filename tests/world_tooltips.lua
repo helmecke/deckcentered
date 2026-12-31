@@ -10,6 +10,8 @@ Enum = {
 }
 
 local frames, timers, rejectTarget, lastAnimation
+local now, ownerClears, cardFade = 0, false, nil
+function GetTime() return now end
 local Frame = {}
 local function New(parent, template)
     local f = setmetatable({ parent = parent, template = template, shown = true, scripts = {}, parts = {} },
@@ -61,21 +63,35 @@ function Frame:GetStringHeight() return 15 * math.max(1, math.ceil(#self.text * 
 function Frame:IsTruncated() return self.width < 7 end
 function Frame:CreateAnimationGroup()
     local group = { owner = self, playing = false }
-    lastAnimation = group
+    assert(self ~= GameTooltip)
     function group:IsPlaying() return self.playing end
     function group:Play() self.playing = not self.rejectPlay end
     function group:Stop() self.playing = false end
     function group:SetLooping(loop) assert(loop == "REPEAT") end
+    function group:SetScript(event, handler)
+        assert(event == "OnFinished")
+        self.onFinished = handler
+    end
+    function group:Finish()
+        assert(self.playing)
+        self.playing = false
+        self.onFinished(self)
+    end
+    -- A targeted group suppresses GameTooltip; an untargeted one fades its own frame.
     function group:CreateAnimation(kind)
         assert(kind == "Alpha")
         return {
             SetTarget = function(_, target)
                 assert(target == GameTooltip and group.owner ~= target)
+                group.suppresses, lastAnimation = true, group
                 return not rejectTarget
             end,
-            SetFromAlpha = function(_, alpha) assert(alpha == 0) end,
+            SetFromAlpha = function(_, alpha)
+                if not group.suppresses then cardFade = group end
+                assert(alpha == (group.suppresses and 0 or 1))
+            end,
             SetToAlpha = function(_, alpha) assert(alpha == 0) end,
-            SetDuration = function() end,
+            SetDuration = function(_, seconds) group.duration = seconds end,
         }
     end
     return group
@@ -106,7 +122,7 @@ function SetPortraitTexture(texture, token) texture:SetTexture(token) end
 local core = {}
 assert(loadfile("DeckCentered/ScreenPlacement.lua"))("DeckCentered", core)
 
-local function Boot(saved, reject)
+local function Boot(saved, reject, noFadeOut)
     frames, timers, rejectTarget = {}, {}, reject
     DeckTooltipDB = saved
     local host = { supportsPlacement = true, ScreenPlacement = core.ScreenPlacement, count = 0 }
@@ -121,7 +137,12 @@ local function Boot(saved, reject)
     UIParent = New()
     UIParent:SetSize(1280, 800)
     GameTooltip = New(UIParent)
-    function GameTooltip:SetOwner(owner) self.owner = owner end
+    -- The client may clear the tooltip inside SetOwner, before any post-hook on it.
+    function GameTooltip:SetOwner(owner)
+        self.owner = owner
+        if ownerClears and self.scripts.OnTooltipCleared then self.scripts.OnTooltipCleared(self) end
+    end
+    if not noFadeOut then function GameTooltip:FadeOut() end end
     function GameTooltip:NumLines() return self.count end
     function GameTooltip:GetPrimaryTooltipInfo() return self.info end
     function GameTooltip:ClearHandlerInfo() self.info = nil end
@@ -165,6 +186,18 @@ local function Inspect(data)
     GameTooltip:SetOwner(UIParent)
     GameTooltip:ProcessInfo({ getterName = "GetWorldCursor", tooltipData = data })
 end
+-- Forever's SetWorldCursor on leaving a subject under the default anchor. The
+-- native Hide follows when its fade has run.
+local function Dismiss()
+    now = now + 1
+    GameTooltip:SetOwner(UIParent)
+    GameTooltip:ClearHandlerInfo()
+    if GameTooltip.FadeOut then GameTooltip:FadeOut() end
+end
+local function Fading(panel, suppressed)
+    assert(panel:IsShown() and cardFade:IsPlaying(), "fade the card")
+    assert(lastAnimation:IsPlaying() == suppressed, "native suppression")
+end
 local function Find(region, key, value)
     if region[key] == value then return region end
     for _, part in ipairs(region.parts) do
@@ -200,9 +233,112 @@ assert(not Find(panel, "text", "5") and not Find(panel, "texture", "target"))
 -- Native data rebuild uses ProcessInfo without setting the owner again.
 GameTooltip:ProcessInfo({ getterName = "GetWorldCursor", tooltipData = Unit() })
 Presented(panel)
-GameTooltip:ClearHandlerInfo()
-Native(panel)
-assert(GameTooltip:IsShown() and UnitExists("target"), "native fade may continue with target selected")
+for _, clears in ipairs({ false, true }) do
+    ownerClears = clears
+    Inspect(Unit())
+    Dismiss()
+    assert(panel:IsShown() and lastAnimation:IsPlaying(), string.format(
+        "fade the card and keep the native fade hidden (SetOwner clears: %s; card shown: %s, suppressed: %s)",
+        tostring(clears), tostring(panel:IsShown()), tostring(lastAnimation:IsPlaying())))
+    assert(UnitExists("target"), "the card goes although the target stays selected")
+    Fading(panel, true)
+    assert(cardFade.duration > 0 and cardFade.duration < 1)
+
+    -- The native fade ends first: the card still finishes.
+    GameTooltip:Hide()
+    Fading(panel, false)
+    cardFade:Finish()
+    Native(panel)
+
+    -- The card's fade ends first: the native one stays hidden until its hide.
+    Inspect(Unit())
+    Dismiss()
+    cardFade:Finish()
+    assert(not panel:IsShown() and lastAnimation:IsPlaying())
+    GameTooltip:Hide()
+    Native(panel)
+
+    -- Interruptions of a running fade.
+    Inspect(Unit())
+    Dismiss()
+    Inspect(Object("Chest"))
+    Presented(panel)
+    assert(not cardFade:IsPlaying() and Find(panel, "text", "Chest"), "new subject at full opacity")
+    Dismiss()
+    GameTooltip:SetOwner(UIParent)
+    Native(panel)
+    assert(not cardFade:IsPlaying())
+    Inspect(Unit())
+    Dismiss()
+    GameTooltip:ClearLines()
+    Native(panel)
+    assert(not cardFade:IsPlaying())
+    Inspect(Unit())
+    Dismiss()
+    GameTooltip:ProcessInfo({ getterName = "GetUnit", tooltipData = Unit() })
+    Native(panel)
+    assert(not cardFade:IsPlaying())
+    Inspect(Unit())
+    Dismiss()
+    toggle.set(false)
+    Native(panel)
+    assert(not cardFade:IsPlaying())
+    toggle.set(true)
+    Native(panel)
+
+    -- Under the cursor and nameplate anchors the game hides without a fade.
+    Inspect(Unit())
+    now = now + 1
+    GameTooltip:SetOwner(UIParent)
+    GameTooltip:Hide()
+    Native(panel)
+    GameTooltip:ClearHandlerInfo()
+    GameTooltip:FadeOut()
+    Native(panel)
+
+    -- A UI tooltip filled and faded in the same frame revives nothing.
+    Inspect(Unit())
+    now = now + 1
+    GameTooltip:SetOwner(UIParent)
+    GameTooltip:ProcessInfo({ getterName = "GetUnit", tooltipData = Unit() })
+    GameTooltip:ClearHandlerInfo()
+    GameTooltip:FadeOut()
+    Native(panel)
+
+    -- An ineligible subject keeps its native fade.
+    local ineligible = Object("Chest")
+    ineligible.worldLootObjectInventoryType = 1
+    Inspect(ineligible)
+    Dismiss()
+    Native(panel)
+
+    -- A unit frame's later FadeOut, with or without an intervening reuse.
+    Inspect(Unit())
+    now = now + 1
+    GameTooltip:SetOwner(UIParent)
+    GameTooltip:ClearHandlerInfo()
+    now = now + 1
+    GameTooltip:FadeOut()
+    Native(panel)
+
+    -- A tooltip that has info again is not a dismissal.
+    Inspect(Unit())
+    now = now + 1
+    GameTooltip:SetOwner(UIParent)
+    GameTooltip:FadeOut()
+    Native(panel)
+
+    -- A refused animation, either one, leaves neither card nor suppression.
+    for _, group in ipairs({ cardFade, lastAnimation }) do
+        Inspect(Unit())
+        group.rejectPlay = true
+        Dismiss()
+        Native(panel)
+        assert(not cardFade:IsPlaying())
+        group.rejectPlay = false
+    end
+end
+ownerClears = false
 Inspect(Unit())
 GameTooltip:Hide()
 Native(panel)
@@ -245,6 +381,13 @@ Presented(panel)
 Boot(nil, true)
 Inspect(Unit())
 assert(GameTooltip:IsShown() and not lastAnimation:IsPlaying())
+
+-- Without FadeOut the card goes as soon as inspection ends.
+event, panel = Boot(nil, nil, true)
+Inspect(Unit())
+Presented(panel)
+Dismiss()
+Native(panel)
 
 event, panel, toggle, placement = Boot()
 Inspect(Unit())
