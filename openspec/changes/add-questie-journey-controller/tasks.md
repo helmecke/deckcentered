@@ -39,5 +39,5 @@
 
 - [ ] 6.1 Write the module's `README.md` with the buttons, the limits and the Questie names and version relied on, and update the root `README.md` and `ARCHITECTURE.md`; verify each statement against the spec's scenarios.
 - [x] 6.2 Add the game names relied on to `tools/forever-source.ps1`; verify it exits 0 against the installed build.
-- [ ] 6.3 Run the module with the core in one Lua test, from opening through browsing, map, History, notes, combat and the switch; verify after each step who has the buttons and that none is left bound at the end.
+- [x] 6.3 Run the module with the core in one Lua test, from opening through browsing, map, History, notes, combat and the switch; verify after each step who has the buttons and that none is left bound at the end.
 - [ ] 6.4 Run `powershell -NoProfile -File tools/check.ps1`; verify exit 0.
