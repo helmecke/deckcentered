@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Let controller players open the game's addon drawer and the addons' menus in it, so that addon icons no longer have to sit around the minimap.
+Let controller players open the addons of the game's addon drawer, so that addon icons no longer have to sit around the minimap.
 
 ## ADDED Requirements
 
@@ -26,17 +26,65 @@ While the game's controller interface is active, the addon SHALL show an entry n
 - **WHEN** fewer than two places of the page are free
 - **THEN** the entry is not shown and the radial works as without the addon
 
-### Requirement: Open the drawer
+### Requirement: Open the addon list
 
-Aiming at the entry and letting the stick return to center SHALL close the radial and open the game's addon drawer with controller focus in its list. Canceling the selection SHALL open nothing.
+Aiming at the entry and letting the stick return to center SHALL close the radial and open the addon list with its first addon selected. Canceling the selection SHALL open nothing. The game's own drawer SHALL stay closed.
 
 #### Scenario: Pick the entry
 - **WHEN** the player aims at Addons outside combat and lets the stick return to center
-- **THEN** the radial closes and the drawer opens once
+- **THEN** the radial closes and the list opens once
 
 #### Scenario: Cancel
 - **WHEN** the player aims at Addons and cancels the selection
-- **THEN** the radial stays open and the drawer stays closed
+- **THEN** the radial stays open and no list opens
+
+### Requirement: The list shows the drawer's addons
+
+The list SHALL show the same addons as the game's drawer at that moment, with the same names, icons and order. When they do not fit on the screen, the list SHALL scroll with the selection.
+
+#### Scenario: Compare with the drawer
+- **WHEN** the player opens the list and later the game's drawer with the mouse
+- **THEN** both show the same addons in the same order
+
+#### Scenario: Many addons
+- **WHEN** more addons are in the drawer than fit on the screen
+- **THEN** the player reaches every one of them with the D-pad and the selected one is always visible
+
+### Requirement: Look of the list
+
+The list SHALL look like the game's drawer menu under the controller interface: the menu background and row size, name on the left, icon on the right, the row highlight, the controller pointer at the selected row, and the button hints for Select and Close below. It SHALL open where the game's drawer opens and SHALL stay on the screen.
+
+#### Scenario: Side by side
+- **WHEN** the player compares the list with the game's own drawer menu
+- **THEN** background, font, row height, icon place and highlight are the same
+
+### Requirement: Use the list with the controller
+
+While the list is open, D-pad up and down SHALL move the selection, A SHALL open the selected addon and B SHALL close the list. A press that the list uses SHALL NOT also act in the game. Other controls, such as moving and turning, SHALL keep working. The mouse SHALL be able to pick a row as well.
+
+#### Scenario: Move and open
+- **WHEN** the player presses D-pad down and then A
+- **THEN** the second addon opens and no action bar slot is used
+
+#### Scenario: Close
+- **WHEN** the player presses B
+- **THEN** the list closes, nothing opens, and D-pad, A and B do in the game what they did before
+
+#### Scenario: Interact afterwards
+- **WHEN** the player has closed the list, with B or by opening an addon and closing it, and interacts with a character
+- **THEN** the interaction works without a reload and the game reports no blocked action
+
+### Requirement: The list gives way
+
+The list SHALL close by itself, without opening anything, when combat starts, the radial opens, another window or menu of the game takes the controller, the controller interface is switched off or the controller is disconnected. It SHALL NOT open while one of these holds.
+
+#### Scenario: Combat starts
+- **WHEN** combat starts while the list is open
+- **THEN** the list closes and D-pad, A and B act in the game at once
+
+#### Scenario: Radial opened
+- **WHEN** the player opens the radial while the list is open
+- **THEN** the list closes and the radial works as without the addon
 
 ### Requirement: Entry in combat
 
@@ -44,7 +92,7 @@ In combat the entry SHALL be shown greyed out and picking it SHALL do nothing. I
 
 #### Scenario: Pick in combat
 - **WHEN** the player picks Addons in combat
-- **THEN** the radial stays open, the drawer stays closed and nothing opens after the fight
+- **THEN** the radial stays open, no list opens and nothing opens after the fight
 
 #### Scenario: Combat ends
 - **WHEN** combat ends while the page is shown
@@ -66,25 +114,29 @@ The addon SHALL NOT add to, remove from or reorder the game's own radial entries
 - **WHEN** the player picks Clock, Calendar or PvP while the Addons entry is shown
 - **THEN** the game does what it does without the addon
 
-### Requirement: Select opens the addon's menu
+### Requirement: Select opens the addon
 
-In the addon drawer, the controller's select button SHALL act as a right click on the addon. What a right click does is up to that addon. Mouse clicks SHALL keep their meaning, also while the controller interface is active.
+Selecting an addon in the list SHALL close the list and do what a left click on that addon's minimap icon does, also while the icon is hidden. For an addon without an icon of the common icon library it SHALL do what a left click on its entry in the game's drawer does. What that is, is up to the addon.
 
-#### Scenario: Addon with a menu
-- **WHEN** the player selects Questie or Spoken in the drawer with the controller
-- **THEN** that addon's short menu opens
+#### Scenario: Icon and drawer entry differ
+- **WHEN** the player selects Questie, whose icon opens My Journey and whose drawer entry opens its settings
+- **THEN** My Journey opens
 
-#### Scenario: Addon without a menu
-- **WHEN** the player selects an addon whose right click does something else
-- **THEN** that action happens, such as Forever Dungeon Journal opening its settings
+#### Scenario: Addon without a library icon
+- **WHEN** the player selects an addon that has only a drawer entry
+- **THEN** that entry receives a left click
 
-#### Scenario: Mouse
-- **WHEN** the player left-clicks an addon in the drawer with the mouse
-- **THEN** the addon receives a left click
+#### Scenario: Addon with an error
+- **WHEN** the selected addon raises an error
+- **THEN** the list is closed and D-pad, A and B act in the game again
 
-#### Scenario: Other menus
-- **WHEN** the player selects something in any other menu of the game with the controller
-- **THEN** the addon changes nothing about it
+### Requirement: The game's drawer stays
+
+The addon SHALL NOT open the game's drawer or change what a click in it does.
+
+#### Scenario: Mouse in the drawer
+- **WHEN** the player clicks an addon in the game's drawer with the left or right mouse button
+- **THEN** the addon receives that click as without this addon
 
 ### Requirement: Icons leave the minimap
 
@@ -145,7 +197,7 @@ The addon SHALL NOT change the saved settings of other addons. When icons are no
 
 ### Requirement: Drawer switches
 
-The DeckCentered: Minimap subpage SHALL offer one switch for the controller access, meaning the radial entry and the select button's right click, and one for hiding icons. Both SHALL be on by default, independent of each other and of the experience ring, apply without a reload and persist account-wide.
+The DeckCentered: Minimap subpage SHALL offer one switch for the controller access, meaning the radial entry and its list, and one for hiding icons. Both SHALL be on by default, independent of each other and of the experience ring, apply without a reload and persist account-wide.
 
 #### Scenario: First use
 - **WHEN** the addon runs with these switches for the first time
@@ -153,7 +205,7 @@ The DeckCentered: Minimap subpage SHALL offer one switch for the controller acce
 
 #### Scenario: Controller access off
 - **WHEN** the player turns the controller access off
-- **THEN** the radial has no Addons entry and the drawer handles every click as the game does
+- **THEN** the radial has no Addons entry
 - **AND** the icons stay hidden
 
 #### Scenario: Another character
