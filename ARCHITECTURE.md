@@ -49,8 +49,9 @@ framework before its first consumers exist.
 Temporary controller input outside the secure ring has two private modules.
 [BindingOwner](DeckCentered/BindingOwner.lua) is the only place that takes override
 bindings; it releases them safely around combat and on conflicts.
-[InputState](DeckCentered/InputState.lua) decides when input is blocked and which of the
-two wheel paths cancels the other. The settings take no input of their own.
+[InputState](DeckCentered/InputState.lua) decides when input is blocked and lets the
+two wheel paths and the [list](DeckCentered/List.lua) cancel one another. The
+settings take no input of their own.
 
 ## Wheels in and out of combat
 
@@ -205,32 +206,42 @@ Use one of the two.
 
 ## Minimap addon drawer
 
-The same module opens `AddonCompartmentFrame` for controller players and takes
-addon icons off the minimap.
-[Drawer](DeckCentered_Minimap/Drawer.lua) opens it and, through
-`Menu.ModifyMenu("MENU_ADDON_COMPARTMENT")`, replaces each entry's responder. A
-controller's select arrives as a `LeftButton` click, so the responder passes
-`RightButton` on when the controller interface is active and no mouse button is
-at work, told by `GLOBAL_MOUSE_DOWN` and, one frame later, `GLOBAL_MOUSE_UP`.
+The same module lets controller players open the addons of
+`AddonCompartmentFrame` and takes addon icons off the minimap. It does not open
+the game's drawer: in a trial on 2026-12-30 a menu opened by addon code took no
+controller input, and the game then reported a blocked action.
+[Drawer](DeckCentered_Minimap/Drawer.lua) copies the drawer's entries, sorts the
+copy as the game does and hands them to the core's
+[list](DeckCentered/List.lua). Picking a row does a left click on the library
+icon that carries the entry's name or its addon's folder, else on the entry.
+
+[List](DeckCentered/List.lua) is a window of the core's own, drawn after the
+drawer menu: the client's default menu style, 20 high rows, the SmartNavigation
+pointer and the footer's two prompts. It never opens a game menu and leaves
+`SmartNavigation`, `FrameControlsManager` and prompted binding footers alone.
+Its D-pad, A and B are override bindings of
+[BindingOwner](DeckCentered/BindingOwner.lua). After A or B they stay bound until
+every held one is released, and only then does the addon run, so no release
+reaches the game.
 
 [RadialEntry](DeckCentered_Minimap/RadialEntry.lua) draws its own frame over the
 last free place of the radial's third page and reads `currentIndex` and
 `lastDistanceSq` to notice the pick. It writes nothing into the radial's tables,
 which would taint the game's own entries. A secure handler hides the radial,
-outside combat only, and the drawer opens a frame later.
+outside combat only, and the list opens a frame later.
 
 [Icons](DeckCentered_Minimap/Icons.lua) hides a minimap button only when the
-drawer verifiably opens the same addon: the library put it there, its name equals
-an entry's text or the folder of an addon with a TOC entry (without color codes,
-spaces and case), or the module added the entry itself. Self-built buttons count
-only as `Button` children of `Minimap` named `LibDBIcon10_<name>` or
-`<name>MinimapButton`. Added entries are the module's own tables, because the
-library's `AddButtonToCompartment` writes into the other addon's saved settings.
-Hooks on each button's `Show`, `Hide`, `SetShown` and `OnShow` keep it hidden
-and record what its addon wants, which is what comes back. Passes run a frame
-after the world is entered, a new icon, a change of the drawer's entries or
-`ADDON_LOADED`, and when the minimap gains a child. Nothing is hidden while the
-drawer does not show.
+drawer verifiably opens the same addon: its name equals an entry's text or the
+folder of an addon with a TOC entry (without color codes, spaces and case), which
+covers the library's own entries, or the module added the entry itself.
+Self-built buttons count only as `Button` children of `Minimap` named
+`LibDBIcon10_<name>` or `<name>MinimapButton`. Added entries are the module's own
+tables, because the library's `AddButtonToCompartment` writes into the other
+addon's saved settings. Hooks on each button's `Show`, `Hide`, `SetShown` and
+`OnShow` keep it hidden and record what its addon wants, which is what comes
+back. Passes run a frame after the world is entered, a new icon, a change of the
+drawer's entries or `ADDON_LOADED`, and when the minimap gains a child. Nothing
+is hidden while the drawer does not show.
 
 ## Five second rule
 

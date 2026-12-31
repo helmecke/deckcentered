@@ -50,7 +50,7 @@ assert(M.BarSeen(M.EXPERIENCE))
 -- The drawer's two switches: on by default, account-wide, at once in both
 -- directions and each on its own.
 local World_ = assert(loadfile("tests/lib/minimap_drawer_mock.lua"))()
-local ACCESS, ICONS = "Use the addon drawer with the controller", "Move addon icons from the minimap to the drawer"
+local ACCESS, ICONS = "Addon list for the controller", "Move addon icons from the minimap to the drawer"
 local function Drawer(spec)
     spec = spec or {}
     spec.addons = { { name = "Notes", compartment = true } }
@@ -107,7 +107,7 @@ assert(not Access(W) and not Icons(W))
 -- German.
 W = Drawer({ locale = "deDE" })
 local rows = assert(loadfile("tests/lib/settings_rows.lua"))()(W.core)
-assert(rows.Find("Addon-Fach mit dem Controller bedienen") and rows.Find(
+assert(rows.Find("Addon-Liste für den Controller") and rows.Find(
     "Addon-Symbole von der Minikarte ins Addon-Fach verlegen"))
 
 io.write("minimap settings: ok\n")

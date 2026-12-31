@@ -126,7 +126,7 @@ Check("combat", true)
 M.radial:Hide()
 
 local page = panel.Display(panel.Page("DeckCentered: Minimap"))
-local access = page["Use the addon drawer with the controller"]
+local access = page["Addon list for the controller"]
 local icons = page["Move addon icons from the minimap to the drawer"]
 icons:Click()
 M.Settle()

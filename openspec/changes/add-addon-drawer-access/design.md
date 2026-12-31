@@ -125,3 +125,42 @@ Read on 2026-12-30 in the same source and installed addons; where these differ f
 
 - Hiding and showing library buttons is allowed in combat, as they are ordinary buttons.
 - The labels are "Addons" in both languages for the entry, and English and German for the switches.
+
+### Corrections made while building the list
+
+Read on 2026-12-31 in the same source (commit `2b3f09328`); where these differ
+from the text above, they hold. Files read for the look:
+`Blizzard_Menu` (`Blizzard_Menu.toc`, `Menu.lua`, `Camelot/Menu.xml`,
+`MenuTemplates.lua`, `Compositor.lua`, `MenuVariants.lua`,
+`Mainline/MenuVariants.lua`, `Mainline/MenuTemplates.lua`, `DropdownButton.lua`
+and `.xml`), `Blizzard_Minimap` (`Mainline` and `Camelot/AddonCompartment.lua`
+and `.xml`), `Blizzard_GamepadSharedUtility`
+(`PromptedBindings/PromptedBindingFooter.lua`,
+`InputPrompts/InputPrompts.lua` and `.xml`,
+`InputPrompts/InputLegendPromptGroup.lua`),
+`Blizzard_GamepadSmartNavigation` (`SmartNavigation.lua` and `.xml`) and
+`Blizzard_SharedXML/Shared/InputIcons/InputIconTexture.lua` and `.xml`.
+
+- **Pointer.** The game's pointer is `gamepad-largecursor-white` at 0.8 scale,
+  tinted with `GAMEPAD_SMARTNAV_CURSOR_COLOR` and bobbing 4 units, not
+  `gamepad-largecursor`. Its 32 unit frame ends at the row's left edge.
+- **Place.** The drawer's menu has its `TOPRIGHT` at the button's `BOTTOMLEFT`
+  (`menuRelativePoint` keeps its default), so the list does too. The list is
+  clamped together with the pointer and the hints.
+- **Sizes.** A row is as wide as the widest text, 16 more with an icon and the 15
+  by which the icon reaches further left than the text, at least 50, plus the
+  style's padding of 20; insets come from the style. The hints are 44 high, with
+  24 unit button icons, 4 before the label and 15 between the two.
+- **Selection.** It goes round at both ends, as SmartNavigation does. Held D-pad
+  buttons do not repeat. The mouse wheel moves it, so that the mouse reaches the
+  rows of a long list.
+- **Release.** The keys stay bound until none of the bound ones is held, not only
+  the one pressed, so that a D-pad button held while pressing A does not fall
+  through either. `BindingOwner.lua` is unchanged; the list polls `IsKeyDown`.
+- **A missing part.** `DeckCentered:CanUseList()` tells the radial entry, which is
+  then not drawn. `OpenList` returns the reason; nothing is printed.
+- **Wheels.** A wheel that opens cancels the list, and an open wheel refuses it;
+  `SecureWheel.lua` gained `SecureWheelShown` for that.
+- **Not copied.** The golden glow that the game can draw around a focused frame
+  belongs to its focus handling; the list has none.
+

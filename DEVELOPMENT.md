@@ -582,6 +582,30 @@ An older DeckCentered refuses the `layout = "party"` registration, so test the
 result of `RegisterWheel`. [DeckCentered: Party](DeckCentered_Party/DeckCentered_Party.lua) uses
 this from Blizzard's gamepad action buttons.
 
+### The controller list
+
+[List.lua](DeckCentered/List.lua) is for DeckCentered modules; it is not an
+interface for other authors and may change with the module that uses it.
+
+```lua
+local opened, reason = DeckCentered:OpenList({
+    anchor = AddonCompartmentFrame, -- the list's top right goes to its bottom left
+    rows = {
+        { text = "Name", icon = 134400, activate = function(list) end,
+          enter = function(row) end, leave = function(row) end },
+    },
+})
+```
+
+`text` and `activate` are required. The list closes, releases its bindings and
+only then calls `activate`; `enter` and `leave` follow the selection, with the
+row's frame. It returns `false, reason` without opening in combat, while another
+UI or a wheel has the input, without a controller, when one of its four keys is
+taken by another override, or when the client lacks a part of the look.
+`DeckCentered:CanUseList()` checks only that last condition. Opening a wheel
+closes the list, and so does everything that blocks it. Its sizes, atlases and
+sounds are traced by `tools/forever-source.ps1`.
+
 ### Register a window in the Quick wheel
 
 Opening your own wheel does not register anything in the Quick wheel. To opt in:

@@ -116,12 +116,13 @@ local function RegisterSettings()
                 id = "drawerAccess",
                 type = "toggle",
                 category = "display",
-                label = de and "Addon-Fach mit dem Controller bedienen" or "Use the addon drawer with the controller",
-                tooltip = de and "Fügt dem Gamepad-Rad unter der Uhr den Eintrag Addons hinzu, der das Addon-Fach "
-                    .. "der Minikarte öffnet. Dort öffnet die Auswahltaste des Controllers das Menü eines Addons, "
-                    .. "wie ein Rechtsklick."
-                    or "Adds an Addons entry below Clock on the gamepad radial that opens the minimap's addon "
-                    .. "drawer. There the controller's select button opens an addon's menu, as a right click does.",
+                label = de and "Addon-Liste für den Controller" or "Addon list for the controller",
+                tooltip = de and "Fügt dem Gamepad-Rad unter der Uhr den Eintrag Addons hinzu, der die Addons aus "
+                    .. "dem Addon-Fach der Minikarte als Liste öffnet. Das Steuerkreuz wählt, A öffnet das Addon "
+                    .. "wie ein Linksklick, B schließt die Liste."
+                    or "Adds an Addons entry below Clock on the gamepad radial that opens the addons of the "
+                    .. "minimap's addon drawer as a list. The D-pad moves, A opens the addon as a left click does, "
+                    .. "B closes the list.",
                 default = true,
                 get = function() return DeckMinimapDB.drawerAccess end,
                 set = function(enabled) DeckMinimapDB.drawerAccess = enabled end,
