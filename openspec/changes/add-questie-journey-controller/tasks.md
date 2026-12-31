@@ -5,7 +5,7 @@
 - [x] 1.1 Move the button hints of `DeckCentered/List.lua` into a shared footer that takes any prompts; verify that `tests/controller_list.lua` passes unchanged.
 - [x] 1.2 Add `DeckCentered/WindowInput.lua`: a session with keys, press handlers, prompts and release, on top of `BindingOwner` and `InputState`; verify in a Lua test a key held while opening, a used key given back only once let go, a key owned by another override, and taking the keys again once they are free.
 - [x] 1.3 Give way to combat, the radial, a wheel, the list, native focus, a game menu, a blocking window, the controller interface going off and a disconnect; verify each case in the test and that no binding is left.
-- [ ] 1.4 Add held D-pad repeat and right stick scrolling with a still camera; verify start, repeat and stop of both, and that the stick capture ends with the session.
+- [x] 1.4 Add held D-pad repeat and right stick scrolling with a still camera; verify start, repeat and stop of both, and that the stick capture ends with the session.
 - [ ] 1.5 Describe the session in `DEVELOPMENT.md` and `ARCHITECTURE.md` as for DeckCentered modules only; verify every statement against the test.
 
 ## 2. Package

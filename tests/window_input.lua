@@ -328,4 +328,109 @@ M.Frame()
 assert(M.Bound() == 0 and not Footer() and #changes == 0)
 assert(#errors == 0)
 
+-- A held direction repeats after a delay and stops when it is let go; other
+-- keys do not.
+Fresh()
+Open()
+local function Held(seconds)
+    for _ = 1, math.floor(seconds / 0.05 + 0.5) do M.Frame(0.05) end
+    return #log
+end
+for _, key in ipairs({ UP, DOWN, LEFT, RIGHT }) do
+    log = {}
+    M.Press(key)
+    assert(#log == 1 and Held(0.3) == 1, key .. ": before the delay")
+    assert(Held(0.15) == 2, key .. ": first repeat")
+    assert(Held(1) == 12, key .. ": every tenth of a second: " .. #log)
+    M.Release(key)
+    assert(Held(1) == 12, key .. ": let go")
+end
+log = {}
+M.Press(A)
+assert(Held(1) == 1, "A does not repeat")
+M.Release(A)
+-- Another press or losing the controller ends it.
+log = {}
+M.Press(DOWN)
+M.Press(A)
+assert(Held(1) == 2, "another press")
+M.Release(A)
+M.Release(DOWN)
+log = {}
+M.Press(DOWN)
+M.Combat(true)
+M.Combat(false)
+assert(Held(1) == 1, "not after a fight")
+M.Release(DOWN)
+M.fell = {}
+
+-- The right stick scrolls, and the camera stays still while the window has the
+-- controller. The stick frames are those of WheelInput.xml.
+local stickState, observer, camera
+local function Sticks(W)
+    local function Listener(name, propagates)
+        local frame = W.CreateFrame("Frame", UIParent)
+        frame:Hide()
+        function frame:IsGamePadStickEnabled() return true end
+        function frame:GetPropagateKeyboardInput() return propagates end
+        _G[name] = frame
+        return frame
+    end
+    observer = Listener("DeckCenteredWheelStickObserver", true)
+    camera = Listener("DeckCenteredWheelCameraCapture", false)
+end
+local scrolled
+Fresh({ scroll = function(y, seconds) scrolled[#scrolled + 1] = { y, seconds } end }, Sticks)
+stickState = { stickCount = 2, sticks = { { x = 0, y = 0 }, { x = 0, y = 0 } } }
+function C_GamePad.GetActiveDeviceID() return 1 end
+function C_GamePad.GetDeviceMappedState() return stickState end
+function C_GamePad.StickIndexToConfigName(index) return index == 0 and "Movement" or "Camera" end
+-- One frame of the game: the stick events, then the capture's update.
+local function Stick(x, y)
+    scrolled = {}
+    stickState.sticks[2] = { x = x, y = y }
+    local taken = false
+    if observer.shown then
+        observer.scripts.OnGamePadStick(observer, "Right", x, y)
+        if camera.shown then taken = camera.scripts.OnGamePadStick(camera, "Camera", x, y) == false end
+    end
+    if observer.shown and observer.scripts.OnUpdate then observer.scripts.OnUpdate(observer, 0.02) end
+    return taken
+end
+assert(not observer.shown)
+Open()
+assert(observer.shown)
+assert(Stick(0, -1) and #scrolled == 1 and scrolled[1][1] == -1 and scrolled[1][2] == 0.02, "scroll down")
+assert(Stick(0, 0.5) and scrolled[1][1] == 0.5, "scroll up")
+assert(Stick(0, 0.5) and #scrolled == 1, "while it is held")
+assert(Stick(1, 0.1) and #scrolled == 0, "sideways only holds the camera")
+assert(not Stick(0, 0) and #scrolled == 0, "stopped")
+-- Closing and giving way end the capture.
+window:Hide()
+assert(not observer.shown and not Stick(0, 1) and #scrolled == 0, "closed")
+Open()
+assert(observer.shown)
+M.Combat(true)
+assert(not observer.shown and not Stick(0, 1), "combat")
+M.Combat(false)
+M.Frame()
+assert(observer.shown)
+StaticPopup1:Show()
+assert(not observer.shown, "a blocking window")
+StaticPopup1:Hide()
+M.Frame()
+M.focused = true
+assert(not Stick(0, 1) and #scrolled == 0 and not observer.shown, "focus taken without an event")
+M.focused = false
+M.Frame()
+-- A scroll handler's error ends it too.
+Fresh({ scroll = function() error("broken scroll") end }, Sticks)
+function C_GamePad.GetActiveDeviceID() return 1 end
+function C_GamePad.GetDeviceMappedState() return stickState end
+function C_GamePad.StickIndexToConfigName(index) return index == 0 and "Movement" or "Camera" end
+Open()
+Stick(0, 1)
+M.Frame()
+assert(#errors == 1 and M.Bound() == 0 and not observer.shown)
+
 io.write("window input: ok\n")

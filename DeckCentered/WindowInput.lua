@@ -4,6 +4,11 @@
 -- window is visible and nothing else has the input.
 local _, ns = ...
 
+-- A held D-pad direction repeats, as fast as a long list can still be followed.
+local REPEAT_DELAY, REPEAT_EVERY = 0.4, 0.1
+-- How far the right stick has to point up or down to scroll.
+local DEAD_ZONE = 0.2
+
 -- The one session whose keys are bound, and that of the window shown last,
 -- which goes first while it is visible.
 local holder, front
@@ -14,6 +19,13 @@ local function Blocked()
         or ns.ListIsOpen()
 end
 
+local function RightStick()
+    local state = C_GamePad.GetDeviceMappedState(C_GamePad.GetActiveDeviceID())
+    for index = 1, state and state.stickCount or 0 do
+        if C_GamePad.StickIndexToConfigName(index - 1) == "Camera" then return state.sticks[index] end
+    end
+end
+
 -- A wheel or the list takes the input: give the keys back at once.
 ns.AddSurface("window", function()
     if holder then holder.Drop() end
@@ -22,6 +34,10 @@ end)
 -- spec:
 --   frame    the window
 --   press    { [gamepad key] = function() end }; these keys are taken
+--            A D-pad direction repeats while it is held.
+--   scroll   function(y, seconds), each frame the right stick points up or down
+--            (y above 0 is up). The camera stays still while the session has
+--            the controller.
 --   changed  function(active), when the session gets or loses the controller
 --   yieldTo  a pattern of binding actions of another addon. While one of the
 --            keys has such an action, no key is taken. A binding set later
@@ -35,12 +51,20 @@ function DeckCentered:NewWindowInput(spec)
     -- failed: a handler raised an error; the window is left to the mouse until
     -- it is shown again.
     local active, failed = false, false
+    -- The held D-pad direction and the time until it repeats.
+    local repeating, wait
+    local capture
     local watcher = CreateFrame("Frame")
     watcher:Hide()
 
     local function SetActive(value)
         if active == value then return end
         active = value
+        repeating = nil
+        -- The camera is held still for as long as the session has the keys.
+        if spec.scroll then
+            if value then ns.StartStickCapture(capture) else ns.StopStickCapture(capture) end
+        end
         if value and not footer then
             footer = ns.NewFooter(UIParent, frame)
             footer:SetFrameStrata("FULLSCREEN_DIALOG")
@@ -69,8 +93,8 @@ function DeckCentered:NewWindowInput(spec)
     end
 
     -- Calls what the module gave. An error releases the keys.
-    local function Run(fn)
-        if not xpcall(fn, geterrorhandler()) then
+    local function Run(fn, argument, seconds)
+        if not xpcall(function() fn(argument, seconds) end, geterrorhandler()) then
             failed = true
             SetActive(false)
         end
@@ -79,7 +103,21 @@ function DeckCentered:NewWindowInput(spec)
     local function Press(key)
         if not active or Leaving() then return end
         if Blocked() then return session.Drop() end
+        repeating, wait = key:find("^PADD") and key or nil, REPEAT_DELAY
         Run(spec.press[key])
+    end
+
+    local function Repeat(seconds)
+        if not repeating then return end
+        if not IsKeyDown(repeating, true) then
+            repeating = nil
+            return
+        end
+        wait = wait - seconds
+        if wait <= 0 then
+            wait = REPEAT_EVERY
+            Run(spec.press[repeating])
+        end
     end
 
     local function HeldElsewhere()
@@ -90,7 +128,7 @@ function DeckCentered:NewWindowInput(spec)
         return false
     end
 
-    local function Update()
+    local function Update(seconds)
         if Blocked() then
             session.Drop()
             if not frame:IsVisible() then watcher:Hide() end
@@ -115,7 +153,18 @@ function DeckCentered:NewWindowInput(spec)
         if HeldElsewhere() or not binder.Bind(wanted, true) then return Release() end
         holder = session
         SetActive(true)
+        Repeat(seconds)
     end
+
+    -- The wheel's stick capture, which swallows only the camera's movement.
+    capture = {
+        readable = function() return C_GamePad.IsEnabled() and not ns.WheelBlocked() end,
+        cancel = function() session.Drop() end,
+        update = function(seconds)
+            local stick = active and RightStick()
+            if stick and math.abs(stick.y) > DEAD_ZONE then Run(spec.scroll, stick.y, seconds) end
+        end,
+    }
 
     local function Shown()
         failed = false
@@ -151,8 +200,9 @@ function DeckCentered:NewWindowInput(spec)
     watcher:SetScript("OnUpdate", function(_, delta)
         elapsed = elapsed + delta
         if elapsed < 0.016 then return end
+        local seconds = elapsed
         elapsed = 0
-        Update()
+        Update(seconds)
     end)
     -- Combat locks the bindings before the next frame could see it; the rest
     -- must not wait either.
