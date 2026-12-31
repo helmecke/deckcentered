@@ -7,11 +7,43 @@ local World = assert(loadfile("tests/lib/minimap_drawer_mock.lua"))()
 --   noQuestie  Questie is not installed
 return function(spec)
     spec = spec or {}
-    local M = World({ locale = spec.locale })
+    -- The stick frames are those of WheelInput.xml.
+    local observer, camera
+    local M = World({ locale = spec.locale, setup = function(W)
+        local function Listener(name, propagates)
+            local frame = W.CreateFrame("Frame", UIParent)
+            frame:Hide()
+            function frame:IsGamePadStickEnabled() return true end
+            function frame:GetPropagateKeyboardInput() return propagates end
+            _G[name] = frame
+            return frame
+        end
+        observer = Listener("DeckCenteredWheelStickObserver", true)
+        camera = Listener("DeckCenteredWheelCameraCapture", false)
+    end })
     local C = { M = M, J = assert(loadfile("tests/lib/questie_mock.lua"))()(M) }
     assert(loadfile("DeckCentered/WindowInput.lua"))("DeckCentered", M.core)
 
     local J = C.J
+    local stick = { x = 0, y = 0 }
+    function C_GamePad.GetActiveDeviceID() return 1 end
+    function C_GamePad.GetDeviceMappedState() return { stickCount = 2, sticks = { { x = 0, y = 0 }, stick } } end
+    function C_GamePad.StickIndexToConfigName(index) return index == 0 and "Movement" or "Camera" end
+    -- The right stick held at "y" for "seconds". True if the camera got
+    -- nothing of it.
+    function C.Stick(y, seconds)
+        stick.y = y
+        local taken = false
+        if observer.shown then
+            observer.scripts.OnGamePadStick(observer, "Right", 0, y)
+            if camera.shown then taken = camera.scripts.OnGamePadStick(camera, "Camera", 0, y) == false end
+        end
+        if observer.shown and observer.scripts.OnUpdate then observer.scripts.OnUpdate(observer, seconds) end
+        -- Let go again.
+        stick.y = 0
+        M.Settle()
+        return taken
+    end
     QuestieLoader = not spec.noQuestie and {
         ImportModule = function(_, name) return J.modules[name] or {} end,
     } or nil

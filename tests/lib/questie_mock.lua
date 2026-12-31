@@ -217,6 +217,7 @@ return function(M)
             Layout()
         end
         function box:HasScrollableExtent() return Range() > 0 end
+        function box:GetDerivedScrollRange() return Range() * rowHeight end
         function box:GetScrollPercentage() return Range() > 0 and offset / Range() or 0 end
         function box:SetScrollPercentage(percentage)
             offset = math.floor(math.max(0, math.min(1, percentage)) * Range() + 0.5)
@@ -539,7 +540,11 @@ return function(M)
         note.titleBox = EditBox(note.canvasContainer, 318, 538, 370, 22)
         local scroll = Frame(note.canvasContainer, 314, 264, 374, 250)
         -- A scroll box that is no list, around the message.
-        scroll.SetScrollPercentage = function() end
+        local position = 0
+        scroll.SetScrollPercentage = function(_, value) position = value end
+        scroll.GetScrollPercentage = function() return position end
+        scroll.HasScrollableExtent = function() return true end
+        scroll.GetDerivedScrollRange = function() return 600 end
         note.messageBox = EditBox(scroll, 324, 270, 350, 230)
         note.dragBar = Frame(note, 340, 616, 340, 28)
         note.add = Button(note.canvasContainer, 492, 214, 200, 30, function()
@@ -572,6 +577,8 @@ return function(M)
         J.history = page
         page.picker = Picker(canvas, { "Everything", "Quests", "Level ups", "Notes" }, function(choice)
             page.filter = choice
+            -- Questie writes the choice on the dropdown.
+            page.picker.text = choice
             page.Update()
         end)
         page.noteButton = Button(canvas, 752, 563, 220, 26, function()

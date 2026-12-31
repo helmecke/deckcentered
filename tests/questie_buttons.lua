@@ -310,6 +310,13 @@ assert(#J.maps == 1 and J.maps[1] == quests.nodes[2], "the quest, not " .. tostr
 Closed("scrolled details")
 Long(true)
 assert(#J.maps == 0 and Open(), "no map for this quest")
+Fresh()
+quests = J.quests
+quests.nodes[2].long, quests.nodes[2].noMap = 6, true
+Point(quests.tree:Row(2))
+Tap(GAMEPAD_FACE_LEFT)
+M.Settle()
+assert(quests.details:Row(6).part.ShowMap:IsVisible() and #J.maps == 0 and Open(), "nor the person's")
 -- Only quests have X: not a faction's overview, a zone that was found, nor a
 -- person, object or item that was found.
 local fill
@@ -351,7 +358,7 @@ M.Settle()
 J.history.tree:Row(1).fillTooltip = function() J.modules.JourneyLinks.FillTooltip("quest", 1) end
 Point(J.history.tree:Row(1))
 Tap(GAMEPAD_FACE_LEFT)
-assert(Open() and #J.maps == 0 and not Footer():find("map"))
+assert(Open() and #J.maps == 0 and not Footer():find("map") and J.history.selected == nil)
 
 -- A map that was open already hides nothing after another press.
 Fresh()
@@ -432,6 +439,58 @@ Tap(GAMEPAD_MENU_LEFT)
 assert(J.selectedTab == "quests" and J.quests.search:HasFocus() and At() == J.quests.search, "from History")
 
 ---------------------------------------------------------------------------
+-- The right stick
+---------------------------------------------------------------------------
+Fresh()
+quests = J.quests
+quests.nodes[2].long = 40
+Press(quests.tree:Row(2))
+local details, tree = quests.details, quests.tree
+assert(details:GetScrollPercentage() == 0)
+assert(C.Stick(-1, 0.5), "the camera stays still")
+local down = details:GetScrollPercentage()
+assert(down > 0 and tree:GetScrollPercentage() == 0 and At() == tree:Row(2), "a quest in the list: its details")
+C.Stick(1, 0.5)
+assert(details:GetScrollPercentage() == 0, "and up again")
+C.Stick(-0.1, 0.5)
+assert(details:GetScrollPercentage() == 0, "not for a stick at rest")
+C.Stick(-0.5, 0.5)
+assert(details:GetScrollPercentage() > 0 and details:GetScrollPercentage() < down, "slower when tilted less")
+C.Stick(-1, 10)
+assert(details:GetScrollPercentage() == 1, "to the end")
+C.Stick(1, 10)
+Tap(GAMEPAD_DPAD_RIGHT)
+assert(At():GetLeft() >= 500)
+C.Stick(-1, 0.5)
+assert(details:GetScrollPercentage() > 0 and At() and At():IsVisible(), "in the details")
+C.Stick(1, 10)
+Point(quests.bar.buttons[1])
+C.Stick(-1, 0.5)
+assert(details:GetScrollPercentage() > 0 and tree:GetScrollPercentage() == 0, "elsewhere on the page")
+-- Short details and the text field of a search: nothing to do.
+Fresh()
+C.Stick(-1, 0.5)
+assert(J.quests.details:GetScrollPercentage() == 0 and #M.errors == 0)
+-- In the note window the message scrolls, at the question nothing.
+Fresh("history")
+Press(J.history.noteButton)
+Tap(GAMEPAD_FACE_RIGHT)
+Tap(GAMEPAD_DPAD_BOTTOM)
+assert(At() == J.note.messageBox)
+assert(C.Stick(-1, 0.5) and J.note.messageBox:GetParent():GetScrollPercentage() == 0.5, "the message")
+Tap(GAMEPAD_FACE_RIGHT)
+J.history.Add("one")
+M.Settle()
+Press(J.history.tree:Row(1))
+Press(J.history.details:Row(2).step)
+C.Stick(-1, 0.5)
+assert(J.question:IsShown() and #M.errors == 0)
+-- Gone with the controller.
+QuestieJourneyFrame:Hide()
+M.Settle()
+assert(not C.Stick(-1, 0.5), "the camera moves again")
+
+---------------------------------------------------------------------------
 -- 5.1 Text fields
 ---------------------------------------------------------------------------
 Fresh()
@@ -489,7 +548,7 @@ assert(At() == note.add, "down to the button")
 Point(note.titleBox)
 Tap(GAMEPAD_DPAD_RIGHT)
 Tap(GAMEPAD_DPAD_TOP)
-assert(At() == note.CloseButton or At() == note.titleBox)
+assert(At() == note.CloseButton, "up to the close button")
 Tap(GAMEPAD_FACE_RIGHT)
 assert(not note:IsShown() and Open() and At() == history.noteButton, "back where it was")
 assert(Footer():find("Close"))
@@ -537,6 +596,8 @@ local CHOICES = { "Everything", "Quests", "Level ups", "Notes" }
 for index, choice in ipairs(CHOICES) do
     Fresh("history")
     history = J.history
+    history.all = { { text = "a level", kind = "Level ups" }, { text = "a note", kind = "Notes" } }
+    history.Update()
     history.filter = "none"
     local own = history.picker.IsMenuOpen
     Press(history.picker)
@@ -546,6 +607,10 @@ for index, choice in ipairs(CHOICES) do
     Tap(GAMEPAD_FACE_BOTTOM)
     M.Settle()
     assert(history.filter == choice, choice .. ": " .. history.filter)
+    assert(history.picker.text == choice)
+    if choice == "Notes" then
+        assert(history.tree:GetDataProviderSize() == 1 and history.tree:Row(1).node.text == "a note")
+    end
     assert(history.picker.IsMenuOpen == own and not history.picker:IsMenuOpen())
     C.Has("after " .. choice)
 end

@@ -6,6 +6,8 @@ local ADDON_NAME, ns = ...
 local WINDOW = "QuestieJourneyFrame"
 -- The side tabs' buttons, by which the window is recognized.
 local TABS = { "quests", "history", "settings" }
+-- Pixels a second with the right stick all the way.
+local SCROLL_SPEED = 600
 
 local window, input, expectMap
 -- What the controller is in: My Journey, the note window or the question, and
@@ -585,6 +587,21 @@ local function Changed(active)
     end
 end
 
+-- The right stick scrolls the details while the highlight is in them or in the
+-- list, else the box around the highlighted control, such as the note's message,
+-- and else the page's details.
+local function Scroll(y, seconds)
+    local box = nil
+    if not (at and (at.region == "list" or at.region == "details")) then
+        box = hovered
+        while box and not box.SetScrollPercentage do box = box:GetParent() end
+    end
+    box = box or parts.details
+    if not (box and box:HasScrollableExtent()) then return end
+    local percentage = box:GetScrollPercentage() - y * SCROLL_SPEED * seconds / box:GetDerivedScrollRange()
+    box:SetScrollPercentage(math.max(0, math.min(1, percentage)), true)
+end
+
 local function Attach()
     local function Press(direction)
         return function()
@@ -612,6 +629,7 @@ local function Attach()
             [GAMEPAD_TRIGGER_RIGHT] = InJourney(function() ZoneTab(1) end),
             [GAMEPAD_MENU_LEFT] = Search,
         },
+        scroll = Scroll,
         enabled = function() return DeckQuestieDB.journeyController and not broken end,
         changed = Changed,
         -- Questie Gamepad's buttons while its tracker or map journal is active.
