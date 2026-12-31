@@ -236,6 +236,29 @@ assert(J.quests.tree:GetDataProviderSize() == 0 and At() ~= QuestieJourneyFrame.
 M.Settle()
 assert(At() == J.quests.tree:Row(4) and At().node.text == "here 3", "the entry it was on")
 
+-- A on an overview tile opens a zone whose list is filled late: the highlight
+-- moves to its first entry, unless the player moved before it was there.
+local function OpenZone()
+    Fresh()
+    J.quests.Show("overview")
+    M.Settle()
+    Point(J.quests.categories:Row(1).tiles[1])
+    J.slow = 12
+    M.Tap(GAMEPAD_FACE_BOTTOM)
+    assert(J.quests.shown == "zone1" and J.quests.tree:GetDataProviderSize() == 0)
+    assert(At() and At() ~= QuestieJourneyFrame.CloseButton)
+end
+OpenZone()
+M.Settle()
+assert(At() == J.quests.tree:Row(1) and At().node.text == "zone1 header", "into the new list")
+OpenZone()
+local resting = At()
+M.Tap(GAMEPAD_DPAD_LEFT)
+local chosen = At()
+assert(chosen ~= resting and J.quests.tree:GetDataProviderSize() == 0, "moved before the list")
+M.Settle()
+assert(At() == chosen, "left where the player took it")
+
 -- 3.3 One control looks hovered at a time, as under the mouse.
 local function Hovered()
     local count = 0

@@ -193,15 +193,20 @@ end
 local function Refresh(seek)
     Turn()
     stale = false
-    -- Questie fills a list from a later frame, at first and anew.
-    if at and at.box and at.box:IsVisible() and at.box:GetDataProviderSize() == 0 then
-        awaited, at = at, nil
+    if at and at.box and surface:IsVisible() then
+        if not at.box:IsVisible() then
+            -- Another page took its place, such as a zone after the overview.
+            at = nil
+        elseif at.box:GetDataProviderSize() == 0 then
+            -- Questie fills a list from a later frame, at first and anew.
+            awaited, at = at, nil
+        end
     end
     local control, provisional
     if at then
         local box = at.box
         control = Locate(at, seek or box ~= nil and (moved[box] or box:GetDataProviderSize() ~= at.size))
-    elseif awaited and awaited.box:GetDataProviderSize() > 0 then
+    elseif awaited and awaited.box:IsVisible() and awaited.box:GetDataProviderSize() > 0 then
         control = Locate(awaited, true)
     else
         control = First(Read())
