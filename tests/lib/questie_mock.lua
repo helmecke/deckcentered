@@ -538,7 +538,8 @@ return function(M)
         note.CloseButton = Button(note, 686, 616, 24, 24, function() note:Hide() end)
         note.canvasContainer = Frame(note, 300, 210, 400, 400)
         note.titleBox = EditBox(note.canvasContainer, 318, 538, 370, 22)
-        local scroll = Frame(note.canvasContainer, 314, 264, 374, 250)
+        note.container = Button(note.canvasContainer, 314, 264, 374, 250, function() note.messageBox:SetFocus() end)
+        local scroll = Frame(note.container, 314, 264, 374, 250)
         -- A scroll box that is no list, around the message.
         local position = 0
         scroll.SetScrollPercentage = function(_, value) position = value end

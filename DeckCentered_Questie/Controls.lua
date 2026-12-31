@@ -88,6 +88,13 @@ function ns.IsDropdown(frame)
     return frame.SetupMenu ~= nil
 end
 
+local function Wraps(frame)
+    for _, child in ipairs({ frame:GetChildren() }) do
+        if child:IsObjectType("EditBox") or Wraps(child) then return true end
+    end
+    return false
+end
+
 -- What a mouse click activates. Back and Forward are disabled while there is
 -- nothing to go to, and a details row without a link does not take the mouse.
 -- The divider and the scroll bars act on mouse down, not on a click.
@@ -95,7 +102,10 @@ local function IsControl(frame)
     if not frame:IsMouseClickEnabled() then return false end
     if frame:IsObjectType("EditBox") then return true end
     if ns.IsDropdown(frame) then return ns.CanChoose(frame) end
+    -- A button around a text field, as around the note's message, only hands it
+    -- the cursor and shows nothing under the mouse: the field itself is reached.
     return frame:IsObjectType("Button") and frame:IsEnabled() and frame:GetScript("OnClick") ~= nil
+        and not Wraps(frame)
 end
 
 -- Show Map is the field of that name of a details row or one of its parts.

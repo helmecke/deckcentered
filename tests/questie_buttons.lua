@@ -545,6 +545,14 @@ Tap(GAMEPAD_FACE_RIGHT)
 note.messageBox.text = "A big one."
 Tap(GAMEPAD_DPAD_BOTTOM)
 assert(At() == note.add, "down to the button")
+-- The button around the message shows nothing and is passed over.
+Tap(GAMEPAD_DPAD_TOP)
+assert(At() == note.messageBox, "up to the message")
+for _, key in ipairs({ GAMEPAD_DPAD_LEFT, GAMEPAD_DPAD_RIGHT, GAMEPAD_DPAD_BOTTOM, GAMEPAD_DPAD_LEFT,
+    GAMEPAD_DPAD_RIGHT, GAMEPAD_DPAD_TOP, GAMEPAD_DPAD_TOP }) do
+    Tap(key)
+    assert(At() ~= note.container, "on the button around the message")
+end
 Point(note.titleBox)
 Tap(GAMEPAD_DPAD_RIGHT)
 Tap(GAMEPAD_DPAD_TOP)
