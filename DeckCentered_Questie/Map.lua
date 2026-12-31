@@ -29,7 +29,11 @@ function ns.NewMapReturn(window, enabled)
         if not enabled() then
             pressed, away = nil, nil
         elseif pressed then
-            if MapShown() and (pressed.shows or not pressed.open) then
+            -- A press that closed the window, as on the settings tab, opens no
+            -- map of its own to come back from.
+            if not window:IsShown() then
+                pressed = nil
+            elseif MapShown() and (pressed.shows or not pressed.open) then
                 pressed, away = nil, true
                 window:Hide()
             else
