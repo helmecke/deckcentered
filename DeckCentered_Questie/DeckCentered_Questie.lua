@@ -297,8 +297,9 @@ local function Target(direction)
     local pane = direction == "right" and from.region == "list" and "details"
         or direction == "left" and from.region == "details" and "list"
     target = pane and ns.Nearest(controls, from, direction, function(control) return control.region == pane end)
-    -- Right of the list there is only the details, or nothing to go to.
-    if not target and not (from.region == "list" and direction == "right") then
+    -- Right of the list there is only the details, and right of the details
+    -- there is nothing to go to.
+    if not target and not (direction == "right" and (from.region == "list" or from.region == "details")) then
         target = ns.Nearest(controls, from, direction, Outside)
     end
     -- Into another region, to the control used there last if it lies that way.

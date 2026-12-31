@@ -307,6 +307,14 @@ end
 Point(J.quests.details:Row(3).map)
 Stays(GAMEPAD_DPAD_RIGHT, "right from the edge of the details")
 
+-- Also not to a zone tab above and farther right than a wide row.
+J.quests.tabs = { "here", "two", "three", "four", "five" }
+J.quests.bar.Update()
+M.Settle()
+assert(J.quests.bar.plus:GetLeft() > J.quests.details:Row(2).step:GetCenter())
+Point(J.quests.details:Row(2).step)
+Stays(GAMEPAD_DPAD_RIGHT, "right from a wide row of the details")
+
 -- The mouse on a side tab does not take the highlight there.
 local before = At()
 M.Mouse(QuestieJourneyFrame_Tab_history_Button)
