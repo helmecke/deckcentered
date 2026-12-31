@@ -61,6 +61,15 @@ local function Activate(data)
     end
 end
 
+-- The game calls an entry's tooltip handler with the row's button and the menu's
+-- element description, whose text the library's entries read. The entry itself
+-- stands in for the description.
+local function Tooltip(handler, data)
+    if handler then
+        return function(row) handler(row, data) end
+    end
+end
+
 local function Before(a, b)
     return strcmputf8i(C_StringUtil.StripHyperlinks(a.text), C_StringUtil.StripHyperlinks(b.text)) < 0
 end
@@ -76,7 +85,7 @@ function ns.OpenAddonList()
     local rows = {}
     for index, data in ipairs(entries) do
         rows[index] = { text = data.text, icon = data.icon, activate = Activate(data),
-            enter = data.funcOnEnter, leave = data.funcOnLeave }
+            enter = Tooltip(data.funcOnEnter, data), leave = Tooltip(data.funcOnLeave, data) }
     end
     return DeckCentered:OpenList({ anchor = drawer, rows = rows })
 end

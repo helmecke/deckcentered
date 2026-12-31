@@ -161,6 +161,10 @@ and `.xml`), `Blizzard_GamepadSharedUtility`
   then not drawn. `OpenList` returns the reason; nothing is printed.
 - **Wheels.** A wheel that opens cancels the list, and an open wheel refuses it;
   `SecureWheel.lua` gained `SecureWheelShown` for that.
+- **Tooltip arguments.** The game calls `funcOnEnter` and `funcOnLeave` with the
+  row and the menu's element description (`Menu.lua`, `HandleOnEnter`), and
+  LibDBIcon's entries read the description's `text`. The list passes the entry
+  itself as the second argument.
 - **Not copied.** The golden glow that the game can draw around a focused frame
   belongs to its focus handling; the list has none.
 

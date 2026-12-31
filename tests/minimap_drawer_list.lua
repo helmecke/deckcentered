@@ -14,8 +14,16 @@ local function Own(text)
         func = function(data, input, menu)
             M.clicks[#M.clicks + 1] = { name = text, first = data, second = input, third = menu }
         end,
-        funcOnEnter = function(row) seen[#seen + 1] = "enter " .. row.label.text end,
-        funcOnLeave = function(row) seen[#seen + 1] = "leave " .. row.label.text end }
+        -- As the library's entries do, they read the name from the second
+        -- argument, the menu's element description.
+        funcOnEnter = function(row, description)
+            assert(description.text == row.label.text)
+            seen[#seen + 1] = "enter " .. description.text
+        end,
+        funcOnLeave = function(row, description)
+            assert(description.text == row.label.text)
+            seen[#seen + 1] = "leave " .. description.text
+        end }
 end
 M.drawer:RegisterAddon(Own("zeta"))
 M.drawer:RegisterAddon(Own("|Haddon:x|hAlpha|h"))
