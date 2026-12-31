@@ -1,5 +1,5 @@
 -- An "Addons" entry on the game's gamepad radial, on the page of Calendar and
--- Clock, that opens the addon drawer. Relies on private state of Forever
+-- Clock, that opens the drawer's addons as a list. Relies on private state of Forever
 -- 1.60.1's radial. It is drawn over a free place: an entry written into the
 -- radial's own tables would taint the game's entries.
 local _, ns = ...
@@ -29,6 +29,7 @@ function ns.StartRadialEntry()
         local menus = Menu and Menu.GetManager and Menu.GetManager()
         return DeckMinimapDB.drawerAccess and drawer and drawer:IsVisible() and InputUtil.IsGamepadUIEnabled()
             and not (menus and menus:IsAnyMenuOpen())
+            and DeckCentered.CanUseList and DeckCentered:CanUseList()
     end
 
     local function Dismiss(radial)
@@ -53,7 +54,7 @@ function ns.StartRadialEntry()
                 local bindings = radial.inputBindings
                 if not radial:IsShown() and not InCombatLockdown() and Eligible()
                     and not GamepadMode.IsBindingGroupActive(bindings) then
-                    ns.OpenDrawer()
+                    ns.OpenAddonList()
                 end
             end)
         end

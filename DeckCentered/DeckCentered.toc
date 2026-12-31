@@ -17,6 +17,7 @@ Wheel.lua
 SecureWheel.lua
 QuickWheelItems.lua
 QuickWheel.lua
+List.lua
 SettingsPages.lua
 SettingsPages.xml
 DeckCentered.lua

@@ -783,6 +783,10 @@ end)
 
 ns.AddSurface("securewheel", Lose)
 
+function ns.SecureWheelShown()
+    return ring:IsShown()
+end
+
 -- Blizzard's wheel, a menu, a dialog or native focus takes the input.
 EventRegistry:RegisterCallback("Gamepad.ShowMainMenu", function() Lose() end, ring)
 EventRegistry:RegisterCallback("MenuProxy.OnShow", function() Lose() end, ring)

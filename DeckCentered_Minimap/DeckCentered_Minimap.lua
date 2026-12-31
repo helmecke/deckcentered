@@ -157,7 +157,6 @@ loader:SetScript("OnEvent", function(_, _, addonName)
     DeckMinimapDB.drawerAccess = DeckMinimapDB.drawerAccess ~= false
     DeckMinimapDB.hideIcons = DeckMinimapDB.hideIcons ~= false
     Start()
-    ns.StartDrawer()
     ns.StartRadialEntry()
     ns.StartIcons()
     RegisterSettings()

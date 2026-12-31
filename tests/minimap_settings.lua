@@ -63,9 +63,6 @@ local function Access(W)
     W.OpenRadial()
     local entry = W.Entry() ~= nil
     W.radial:Hide()
-    W.drawer:OpenMenu()
-    local right = W.Select("Notes").second.buttonName == "RightButton"
-    assert(entry == right, "entry and select go together")
     return entry
 end
 local function Icons(W)

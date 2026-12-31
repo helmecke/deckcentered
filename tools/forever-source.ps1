@@ -310,25 +310,52 @@ Trace-Source "$radial.lua" 'self.mainMenuPages = {', '"time",', '"calendar",', '
 Trace-Source "$radial.xml" 'parentKey="SegmentHighlight"'
 Trace-Source "$restricted/RestrictedFrames.lua" 'function HANDLE:Hide(skipAttr)'
 Trace-Source 'AddOns/Blizzard_SharedXML/Mainline/InputUtil.lua' 'function InputUtil.IsGamepadUIEnabled()'
-# DeckCentered_Minimap/Drawer.lua and Icons.lua: the addon drawer and its menu.
+# DeckCentered_Minimap/Drawer.lua and Icons.lua: the addon drawer, its entries,
+# their order and what a click gives them.
 $compartment = "$minimap/Mainline/AddonCompartment.lua"
-Trace-Source "$minimap/Camelot/AddonCompartment.xml" 'name="AddonCompartmentFrame"'
-Trace-Source $compartment 'self.registeredAddons = { };', 'rootDescription:SetTag("MENU_ADDON_COMPARTMENT");',
-    'rootDescription:CreateButton(text, addonData.func);', 'button:RegisterForClicks("AnyUp");',
+Trace-Source "$minimap/Camelot/AddonCompartment.xml" 'name="AddonCompartmentFrame"', 'key="menuPoint" type="string" value="TOPRIGHT"'
+Trace-Source $compartment 'self.registeredAddons = { };', 'table.sort(self.registeredAddons, SortAddons);',
+    'strcmputf8i(C_StringUtil.StripHyperlinks(addonData1.text)', 'texture:SetSize(16, 16);',
+    'button:SetOnEnter(addonData.funcOnEnter);', 'button:SetOnLeave(addonData.funcOnLeave);',
     'C_AddOns.GetAddOnMetadata(addonIndex, "AddonCompartmentFunc")', 'addonData.text = title;',
     'menuInputData.buttonName', 'function AddonCompartmentMixin:RegisterAddon(addonData)',
     'function AddonCompartmentMixin:UpdateDisplay()', 'self:SetShown(featureEnabled and (addonCount > 0));'
-Trace-Source 'AddOns/Blizzard_Menu/DropdownButton.lua' 'function DropdownButtonMixin:OpenMenu()'
-Trace-Source 'AddOns/Blizzard_Menu/Menu.lua' 'function Menu.ModifyMenu(tag, callback)',
-    'function MenuElementDescriptionProxyMixin:SetResponder(callback)', 'self.responder = callback;',
-    'descriptionProxy.responder(descriptionProxy:GetData(), menuInputData, menuProxy)', 'buttonName = menuInputButtonName,',
-    'MenuElementDescriptionProxyMixin.EnumerateElementDescriptions = EnumerateElementDescriptions;',
-    'function MenuManagerProxyMixin:IsAnyMenuOpen()'
-Trace-Source "$nav/SmartNavigation.lua" 'local function PerformClick(inButton, button)', '"MouseDown", inButton, button);'
-Trace-Source "$api/SystemDocumentation.lua" 'LiteralName = "GLOBAL_MOUSE_DOWN"', 'LiteralName = "GLOBAL_MOUSE_UP"'
 Trace-Source "$api/AddOnsDocumentation.lua" 'Name = "GetNumAddOns"', 'Name = "GetAddOnMetadata"', 'Name = "GetAddOnInfo"'
 Trace-Source "$api/UITimerDocumentation.lua" 'Name = "NewTicker"'
 Trace-Source "$api/SimpleFrameAPIDocumentation.lua" 'Name = "GetNumChildren"', 'Name = "GetChildren"'
+# DeckCentered/List.lua: the drawer menu's place, background, rows and sounds.
+$menu = 'AddOns/Blizzard_Menu'
+Trace-Source "$menu/DropdownButton.xml" 'key="menuRelativePoint" type="string" value="BOTTOMLEFT"'
+Trace-Source "$menu/Blizzard_Menu.toc" '[Family]\MenuVariants.lua', 'Camelot\Menu.xml'
+Trace-Source "$menu/Camelot/Menu.xml" 'key="minimumElementWidth" type="number" value="50"'
+Trace-Source "$menu/Mainline/MenuVariants.lua" 'function MenuVariants.GetDefaultMenuMixin()', 'return MenuStyle1Mixin;'
+Trace-Source "$menu/Mainline/MenuTemplates.lua" 'function MenuStyle1Mixin:Generate()', 'local background = self:AttachTexture();',
+    'background:SetAtlas("common-dropdown-bg");', 'function MenuStyle1Mixin:GetInset()',
+    'function MenuStyle1Mixin:GetChildExtentPadding()'
+Trace-Source "$menu/MenuVariants.lua" 'fontString:SetHeight(20);',
+    'highlight:SetTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight");', 'highlight:SetBlendMode("ADD");',
+    'function MenuVariants.GetButtonSoundKit()', 'return SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON;',
+    'function MenuVariants.GetDropdownOpenSoundKit()', 'function MenuVariants.GetDropdownCloseSoundKit()',
+    'return SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_OFF;'
+Trace-Source "$menu/Compositor.lua" 'fontString:SetFontObject("GameFontHighlight");'
+Trace-Source "$menu/Menu.lua" 'local strata = "FULLSCREEN_DIALOG";', 'self.footer:AddStandardSelectPrompt();',
+    'self.footer:AddStandardBackPrompt(FRAME_ACTION_CLOSE);', 'function MenuManagerProxyMixin:IsAnyMenuOpen()'
+Trace-Source "$menu/MenuTemplates.lua" 'button.customSmartNavOffsetX = 0;'
+# The list's controller pointer and button hints.
+Trace-Source "$nav/SmartNavigation.xml" '<Frame name="SmartNavigation" parent="UIParent"', '<Size x="32" y="32" />',
+    'atlas="gamepad-largecursor-white" useAtlasSize="true" scale="0.8"', '<Color color="GAMEPAD_SMARTNAV_CURSOR_COLOR"/>',
+    'offsetX="4" offsetY="0"'
+Trace-Source "$nav/SmartNavigation.lua" 'self:SetPoint("RIGHT", self.currentButton, "LEFT", xOffset, yOffset);'
+$prompts = "$shared/InputPrompts"
+Trace-Source "$shared/PromptedBindings/PromptedBindingFooter.lua" 'optionalLabel or ACTION_LABEL_SELECT;',
+    'self.inputLegend:SetPoint("TOPLEFT", self.parentFrame, "BOTTOMLEFT", self.xOffset, self.yOffset);'
+Trace-Source "$prompts/InputLegendPromptGroup.lua" '"gamepad-footer-slot-frameneutral"', '"gamepad-footer-slot-bg"',
+    'local LEGEND_BACKGROUND_PADDING = 10;', 'local STANDARD_PROMPT_PADDING = 15;', 'local ICON_SIZE = 24;'
+Trace-Source "$prompts/InputPrompts.xml" 'name="InputPromptOneIconWithTextTemplate"', 'inherits="GameFontNormal"'
+Trace-Source "$prompts/InputPrompts.lua" 'local TEXT_LEFT_PADDING_FOLLOWING_ICON = 4;'
+$icons = 'AddOns/Blizzard_SharedXML/Shared/InputIcons/InputIconTexture.lua'
+Trace-Source $icons 'function InputIconTextureSetUtility.GetNormalActiveInputIconButtonTexture(buttonKey, variant)',
+    'texture:SetPoint("TOPLEFT", -5, 5);'
 # DeckCentered_FiveSecondRule: the player frame's mana bar and vehicle art.
 $playerFrame = "$unitFrame/Mainline/PlayerFrame"
 Trace-Source "$unitFrame/Blizzard_UnitFrame.toc" '[Family]\PlayerFrame.lua', '[Game]\PlayerFrame.lua', '[Family]\PlayerFrame.xml'

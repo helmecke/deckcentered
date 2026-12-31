@@ -74,8 +74,9 @@ M.drawer:OpenMenu()
 for _, buttonName in ipairs({ "LeftButton", "RightButton" }) do
     assert(M.Mouse("Lonely", buttonName).second == buttonName)
 end
-M.Frame()
-assert(M.Select("Lonely").second == "RightButton")
+M.menuOpen = false
+assert(M.ns.OpenAddonList())
+assert(M.Choose("Lonely").second == "LeftButton")
 -- Switched off in its addon: neither on the minimap nor added.
 assert(M.Listed("Off") == 0 and not M.lib.objects.Off:IsShown())
 assert(Count(M) == 1)

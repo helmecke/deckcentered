@@ -3,13 +3,8 @@
 -- settings are only read.
 local _, ns = ...
 
--- A name as it is compared: without color codes, spaces and case.
-local function Plain(text)
-    local plain = tostring(text or ""):gsub("|cn[^:]*:", ""):gsub("|c%x%x%x%x%x%x%x%x", "")
-    return (plain:gsub("|r", ""):gsub("%s", ""):lower())
-end
-
 function ns.StartIcons()
+    local Plain = ns.Plain
     local drawer = ns.DrawerButton()
     if not (drawer and Minimap and C_Timer and C_Timer.NewTicker and C_AddOns and hooksecurefunc) then return end
     ---@cast drawer -?
@@ -90,17 +85,11 @@ function ns.StartIcons()
     -- The names that have a drawer entry someone else made: the entries' texts,
     -- and the folder of an addon whose TOC entry is among them.
     local function Names()
-        local names, folders = {}, {}
+        local names = {}
         for _, data in ipairs(drawer.registeredAddons) do
             if not ours[data] then names[Plain(data.text)] = true end
         end
-        for index = 1, C_AddOns.GetNumAddOns() do
-            if C_AddOns.GetAddOnMetadata(index, "AddonCompartmentFunc") then
-                local folder, title = C_AddOns.GetAddOnInfo(index)
-                if names[Plain(title)] then folders[Plain(folder)] = true end
-            end
-        end
-        for folder in pairs(folders) do names[folder] = true end
+        for folder in pairs(ns.Folders(names)) do names[folder] = true end
         names[""] = nil
         return names
     end

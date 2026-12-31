@@ -41,7 +41,7 @@ M.OpenRadial(3)
 M.Stick(3)
 M.Stick(0)
 M.Frame()
-assert(M.radial:IsShown() and M.opened == 0)
+assert(M.radial:IsShown() and M.Lists() == 0)
 
 -- Cancel: nothing opens and the radial stays.
 M.Stick(8)
@@ -51,16 +51,17 @@ M.Frame()
 M.radial.isCancelled = false
 M.Frame()
 M.Frame()
-assert(M.radial:IsShown() and M.opened == 0)
+assert(M.radial:IsShown() and M.Lists() == 0)
 
 -- A pick, also a short flick seen in one frame only: the radial closes, and the
--- drawer opens once, a frame later.
+-- list opens once, a frame later, with its first
+-- row selected.
 M.Stick(8)
 M.Stick(0)
-assert(not M.radial:IsShown() and M.opened == 0 and not M.Entry(), "dismiss before opening")
+assert(not M.radial:IsShown() and M.Lists() == 0 and not M.Entry(), "dismiss before opening")
 M.Frame()
 M.Frame()
-assert(M.opened == 1 and M.menuOpen)
+assert(M.Lists() == 1 and select(2, M.Shown()) == "Notes")
 
 -- While the radial's bindings are still active, nothing opens and nothing is
 -- tried again.
@@ -69,7 +70,7 @@ M.Stick(8)
 GamepadMode.IsBindingGroupActive = function() return true end
 M.Stick(0)
 M.Settle()
-assert(M.opened == 1 and not M.radial:IsShown())
+assert(M.Lists() == 1 and not M.radial:IsShown() and not M.List())
 GamepadMode.IsBindingGroupActive = function() return M.bound end
 
 -- The game's entries work and the radial's tables stay as they were.
@@ -78,7 +79,7 @@ for index, key in pairs({ [1] = "time", [2] = "calendar", [5] = "pvp" }) do
     M.Stick(index)
     M.Stick(0)
     M.Settle()
-    assert(M.used[#M.used] == key and M.opened == 1, key)
+    assert(M.used[#M.used] == key and M.Lists() == 1, key)
 end
 local pages = 0
 for _ in pairs(M.radial.mainMenuPages) do pages = pages + 1 end
@@ -109,7 +110,7 @@ assert(not M.Entry())
 M.Stick(8)
 M.Stick(0)
 M.Settle()
-assert(M.opened == 0 and M.radial:IsShown())
+assert(M.Lists() == 0 and M.radial:IsShown())
 
 -- No entry without the controller interface, the switch or the drawer.
 M = Fresh()
@@ -147,19 +148,19 @@ M.Stick(8)
 assert(M.radial.SegmentHighlight.desaturated == true)
 M.Stick(0)
 M.Settle()
-assert(M.radial:IsShown() and M.opened == 0 and M.Entry())
+assert(M.radial:IsShown() and M.Lists() == 0 and M.Entry())
 assert(not M.blocked, "no secure call is tried in combat")
 M.Combat(false)
 M.Settle()
-assert(M.opened == 0, "nothing opens after the fight")
+assert(M.Lists() == 0, "nothing opens after the fight")
 entry = M.Entry()
 assert(entry.icon.desaturated == false and entry.label.textColor[1] == 1)
 M.Stick(8)
 M.Stick(0)
 M.Settle()
-assert(M.opened == 1)
+assert(M.Lists() == 1)
 
--- Combat starting between the pick and the drawer's frame opens nothing.
+-- Combat starting between the pick and the list's frame opens nothing.
 M = Fresh()
 M.OpenRadial()
 M.Stick(8)
@@ -168,7 +169,17 @@ M.Combat(true)
 M.Settle()
 M.Combat(false)
 M.Settle()
-assert(M.opened == 0)
+assert(M.Lists() == 0)
+
+-- A client without a part of the list has no entry, and the game's drawer is
+-- never opened.
+M = Fresh({ without = { list = true } })
+M.OpenRadial()
+assert(not M.Entry() and #M.errors == 0)
+M = Fresh()
+M.missing["gamepad-largecursor-white"] = true
+M.OpenRadial()
+assert(not M.Entry() and M.opened == 0)
 
 assert(#M.errors == 0, M.errors[1])
 io.write("minimap radial entry: ok\n")

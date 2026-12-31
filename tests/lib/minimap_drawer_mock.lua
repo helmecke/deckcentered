@@ -1,4 +1,5 @@
--- What DeckCentered_Minimap's drawer parts meet, on top of minimap_mock.lua:
+-- What DeckCentered_Minimap's drawer parts meet, on top of minimap_mock.lua
+-- and list_mock.lua:
 -- the addon drawer and its menu (Blizzard_Minimap, Blizzard_Menu), the gamepad
 -- radial (Blizzard_Gamepad), LibDBIcon-1.0, the addon list and timers, as read
 -- from Forever 71619 and the installed library. Simulation only.
@@ -8,13 +9,13 @@
 --   addons   { name, title, compartment = true, loaded = false, click }
 --   icons    { name, compartment = true, hide = true } made before the module
 --   setup    function(M) run before the module loads
---   without  { drawer = true, library = true, modifyMenu = true }
+--   without  { drawer = true, library = true, list = true }
 local function World(spec)
     spec = spec or {}
     local without = spec.without or {}
     local M = assert(loadfile("tests/lib/minimap_mock.lua"))()
     M.clicks, M.gamepad, M.bound, M.ruleOff, M.opened, M.menuOpen = {}, true, false, false, 0, false
-    local timers, tickers, modify = {}, {}, {}
+    local timers, tickers = {}, {}
 
     -- One frame: what waits for the next one, then every OnUpdate.
     function M.Frame(seconds)
@@ -55,14 +56,12 @@ local function World(spec)
         -- Generates the menu anew, as DropdownButtonMixin:OpenMenu does.
         function drawer:OpenMenu()
             local elements = {}
-            table.sort(self.registeredAddons, function(a, b) return a.text:lower() < b.text:lower() end)
+            table.sort(self.registeredAddons, function(a, b)
+                return strcmputf8i(C_StringUtil.StripHyperlinks(a.text), C_StringUtil.StripHyperlinks(b.text)) < 0
+            end)
             for _, data in ipairs(self.registeredAddons) do
-                local element = { text = data.text, data = data, responder = data.func }
-                function element:SetResponder(fn) self.responder = fn end
-                elements[#elements + 1] = element
+                elements[#elements + 1] = { text = data.text, data = data, responder = data.func }
             end
-            local root = { EnumerateElementDescriptions = function() return ipairs(elements) end }
-            for _, fn in ipairs(modify.MENU_ADDON_COMPARTMENT or {}) do fn(self, root) end
             M.entries, M.menuOpen = elements, true
             M.opened = M.opened + 1
         end
@@ -251,17 +250,42 @@ local function World(spec)
         end
     end
 
-    -- A controller's select: a binding click, without mouse events.
-    function M.Select(text) return M.Pick(text, "LeftButton") end
-    -- A mouse click, with the button's OnClick before or after the game reports
-    -- the release.
-    function M.Mouse(text, buttonName, clickFirst)
-        M.Fire("GLOBAL_MOUSE_DOWN", buttonName)
-        local got
-        if clickFirst then got = M.Pick(text, buttonName) end
-        M.Fire("GLOBAL_MOUSE_UP", buttonName)
-        if not clickFirst then got = M.Pick(text, buttonName) end
-        return got
+    -- A mouse click on an entry of the game's open drawer menu. Returns what
+    -- the entry's function got.
+    function M.Mouse(text, buttonName)
+        for _, element in ipairs(M.entries) do
+            if element.text == text then
+                local before = #M.clicks
+                element.responder(element.data, { context = "MouseButton", buttonName = buttonName }, { menu = text })
+                assert(#M.clicks == before + 1, "the addon was not clicked: " .. text)
+                return M.clicks[#M.clicks]
+            end
+        end
+        error("not in the menu: " .. text)
+    end
+
+    -- How often the addon's list has opened.
+    function M.Lists()
+        local count = 0
+        for _, sound in ipairs(M.sounds) do
+            if sound == "open" then count = count + 1 end
+        end
+        return count
+    end
+    -- In the open list: moves down to the row with this text and presses A.
+    -- Returns what the addon's click function got, if it records it.
+    function M.Choose(text)
+        for _ = 1, #M.drawer.registeredAddons do
+            local _, selected = M.Shown()
+            if selected == text then
+                local before = #M.clicks
+                M.Tap(GAMEPAD_FACE_BOTTOM)
+                assert(not M.List() and M.Bound() == 0, "closed")
+                return M.clicks[before + 1]
+            end
+            M.Tap(GAMEPAD_DPAD_BOTTOM)
+        end
+        error("not in the list: " .. text)
     end
 
     local function Install(W)
@@ -283,16 +307,13 @@ local function World(spec)
         GamepadMode = { IsBindingGroupActive = function() return W.bound end }
         Menu = {
             GetManager = function() return { IsAnyMenuOpen = function() return W.menuOpen end } end,
-            ModifyMenu = not without.modifyMenu and function(tag, fn)
-                modify[tag] = modify[tag] or {}
-                table.insert(modify[tag], fn)
-            end or nil,
+            ModifyMenu = function() error("the game's menu is left alone") end,
         }
-        W.modify = modify
         AddonCompartmentFrame, LibStub, GamepadRadial = nil, nil, nil
         if not without.drawer then Drawer() end
         if not without.library then Library() end
         Radial()
+        assert(loadfile("tests/lib/list_mock.lua"))()(W)
         for _, icon in ipairs(spec.icons or {}) do
             W.Icon(icon.name, icon)
         end
@@ -302,6 +323,13 @@ local function World(spec)
     local options = {}
     for key, value in pairs(spec) do options[key] = value end
     options.loading = true
+    -- The registry, and the core's parts that the list is made of.
+    options.core = spec.core or function(ns)
+        for _, file in ipairs({ "SettingsRegistry", "InputState", "BindingOwner", "Wheel", "List" }) do
+            assert(loadfile("DeckCentered/" .. file .. ".lua"))("DeckCentered", ns)
+        end
+        if without.list then DeckCentered.CanUseList = nil end
+    end
     options.setup = function(W)
         Install(W)
         if spec.setup then spec.setup(W) end
