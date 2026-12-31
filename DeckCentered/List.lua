@@ -75,6 +75,8 @@ local function Render()
             if type(entry.icon) == "string" and C_Texture.GetAtlasInfo(entry.icon) then
                 row.icon:SetAtlas(entry.icon)
             else
+                -- An atlas drawn here before leaves its coordinates behind.
+                row.icon:SetTexCoord(0, 1, 0, 1)
                 row.icon:SetTexture(entry.icon)
             end
         end
@@ -310,7 +312,7 @@ local function Rows(spec)
     if type(spec) ~= "table" or not spec.anchor or type(spec.rows) ~= "table" or #spec.rows == 0 then return end
     local copy = {}
     for index, entry in ipairs(spec.rows) do
-        if type(entry) ~= "table" or not ns.WheelText(entry.text) or type(entry.activate) ~= "function" then
+        if type(entry) ~= "table" or type(entry.text) ~= "string" or type(entry.activate) ~= "function" then
             return
         end
         copy[index] = { text = entry.text, icon = ns.WheelIcon(entry.icon) and entry.icon or nil,

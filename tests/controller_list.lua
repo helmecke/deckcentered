@@ -294,10 +294,26 @@ MenuVariants.GetDefaultMenuMixin = function() return { Generate = function(self)
 local opened, why = Open()
 assert(opened == false and why and not M.List() and M.Bound() == 0)
 
+-- A row with a blank name is listed, as the drawer menu lists it, and does not
+-- keep the others from opening.
+Fresh()
+assert(DeckCentered:OpenList({ anchor = anchor, rows = { { text = "", activate = function() end }, Rows(1)[1] } }))
+assert(#M.Shown() == 2)
+
+-- An icon drawn after an atlas in the same row gets the whole texture again.
+Fresh()
+UIParent:SetSize(1280, 87)
+assert(DeckCentered:OpenList({ anchor = anchor, rows = { { text = "Atlas", icon = "atlas-1", activate = function() end },
+    { text = "File", icon = 134400, activate = function() end } } }))
+list, rows = M.List()
+assert(#rows == 1 and rows[1].icon.atlas == "atlas-1")
+M.Tap("PADDDOWN")
+assert(rows[1].icon.texture == 134400 and rows[1].icon.coords[2] == 1 and not rows[1].icon.atlas)
+
 -- Rows are checked.
 Fresh()
 for _, spec in ipairs({ false, {}, { anchor = anchor }, { anchor = anchor, rows = {} },
-    { rows = Rows(1) }, { anchor = anchor, rows = { { text = " ", activate = function() end } } },
+    { rows = Rows(1) }, { anchor = anchor, rows = { { text = 1, activate = function() end } } },
     { anchor = anchor, rows = { { text = "No action" } } } }) do
     assert(DeckCentered:OpenList(spec) == false)
 end

@@ -70,8 +70,13 @@ local function Tooltip(handler, data)
     end
 end
 
+-- Another addon may have registered an entry without a name.
+local function Name(data)
+    return tostring(data.text or "")
+end
+
 local function Before(a, b)
-    return strcmputf8i(C_StringUtil.StripHyperlinks(a.text), C_StringUtil.StripHyperlinks(b.text)) < 0
+    return strcmputf8i(C_StringUtil.StripHyperlinks(Name(a)), C_StringUtil.StripHyperlinks(Name(b))) < 0
 end
 
 -- Opens a list of what the drawer holds, in the order of its menu, at the
@@ -84,7 +89,7 @@ function ns.OpenAddonList()
     table.sort(entries, Before)
     local rows = {}
     for index, data in ipairs(entries) do
-        rows[index] = { text = data.text, icon = data.icon, activate = Activate(data),
+        rows[index] = { text = Name(data), icon = data.icon, activate = Activate(data),
             enter = Tooltip(data.funcOnEnter, data), leave = Tooltip(data.funcOnLeave, data) }
     end
     return DeckCentered:OpenList({ anchor = drawer, rows = rows })

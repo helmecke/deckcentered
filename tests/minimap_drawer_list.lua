@@ -98,6 +98,14 @@ M.Choose("Broken")
 assert(#M.errors == 1 and M.errors[1]:find("broken addon") and not M.List() and M.Bound() == 0)
 M.errors[1] = nil
 
+-- An entry without a name, which another addon may register, does not keep the
+-- others from being listed.
+M.drawer.registeredAddons[#M.drawer.registeredAddons + 1] = { func = function() end }
+assert(M.ns.OpenAddonList())
+assert(#M.Shown() == #registered + 1 and M.Shown()[1] == "")
+M.Tap("PAD2")
+table.remove(M.drawer.registeredAddons)
+
 -- The same addons, names and order as the game's menu, which sorts the list it
 -- holds.
 Untouched()

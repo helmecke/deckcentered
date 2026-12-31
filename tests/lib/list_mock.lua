@@ -11,7 +11,13 @@ return function(M)
     function Region:SetJustifyH(value) self.justifyH = value end
     function Region:SetMaxLines(value) self.maxLines = value end
     function Region:GetStringWidth() return 7 * #(self.text or "") end
-    function Region:SetAtlas(atlas) self.atlas, self.texture = atlas, nil end
+    function Region:SetAtlas(atlas) self.atlas, self.texture, self.coords = atlas, nil, "atlas" end
+    function Region:SetTexCoord(...) self.coords = { ... } end
+    local setTexture = Region.SetTexture
+    function Region:SetTexture(file)
+        self.atlas = nil
+        return setTexture(self, file)
+    end
     function Region:SetClampedToScreen(value) self.clamped = value end
     function Region:SetClampRectInsets(...) self.clampInsets = { ... } end
     function Region:EnableMouseWheel(value) self.wheel = value end
