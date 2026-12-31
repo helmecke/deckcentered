@@ -1,0 +1,10 @@
+## Interface: 16001
+## Title: DeckCentered: Five Second Rule
+## Notes: Shows on the mana bar how long Spirit regeneration is still paused.
+## IconTexture: Interface\Icons\inv_misc_pocketwatch_01
+## Group: DeckCentered
+## Version: 1.0.0
+## Dependencies: DeckCentered
+## SavedVariables: DeckFiveSecondRuleDB
+
+DeckCentered_FiveSecondRule.lua

@@ -57,6 +57,8 @@ Made during intent grounding on 2026-12-30 and 2026-12-31.
 
 **Running time and visibility are separate.** The start time is kept whatever the bar shows. The overlay is shown while time is left, the switch is on, `UnitPowerType("player")` is mana and the player frame's unit is the player. This is checked on a cast, on `UNIT_DISPLAYPOWER`, on entering and leaving a vehicle and on `PLAYER_ENTERING_WORLD`. Showing it again uses the original start time, so the position is right.
 
+**Vehicles are followed through the player frame, not through events.** A post-hook on `PlayerFrame_ToVehicleArt` and `PlayerFrame_ToPlayerArt` runs the check right after the frame changes its unit. The game's frame listens to the same vehicle events, and nothing promises that it hears them before the module does. On leaving, it may change on `UNIT_EXITING_VEHICLE` or only on `UNIT_EXITED_VEHICLE`.
+
 **Size.** The marker takes the mana bar's height and keeps the picture's proportions, so about 4×10. It is one constant and may need correcting once seen in the game.
 
 **Everything checked once, up front.** The module looks for the mana bar and the functions it needs before creating anything. If one is missing, it draws nothing.
