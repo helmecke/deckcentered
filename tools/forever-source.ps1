@@ -356,4 +356,11 @@ Trace-Source "$api/UITimerDocumentation.lua" 'Name = "NewTimer"'
 Trace-Source "$api/TextureUtilsDocumentation.lua" 'Name = "GetAtlasInfo"'
 Trace-Source "$api/SimpleTextureBaseAPIDocumentation.lua" 'Name = "SetAtlas"'
 Trace-Source 'AddOns/Blizzard_UIPanels_Game/Mainline/CastingBarFrame.xml' 'atlas="ui-castingbar-pip"', '<Size x="8" y="20"/>'
+# DeckCentered_ActionBar: the label that carries a macro's name.
+Trace-Source "$bars/ActionBarButton.xml" 'name="GamepadActionBarButtonTemplate" inherits="ActionBarButtonTemplate"'
+Trace-Source 'AddOns/Blizzard_ActionBar/Mainline/ActionButtonTemplate.xml' 'name="$parentName" parentKey="Name"',
+    'name="ActionBarButtonTemplate" inherits="ActionButtonTemplate, ActionBarButtonCodeTemplate"'
+Trace-Source 'AddOns/Blizzard_ActionBar/Shared/ActionButton.lua' 'local actionName = self.Name;',
+    'actionName:SetText(C_ActionBar.GetActionText(action));'
+Trace-Source "$api/SimpleRegionAPIDocumentation.lua" 'Name = "GetAlpha"', 'Name = "SetAlpha"'
 Write-Output 'Static evidence only. Verify API contracts, runtime loading, input delivery and taint separately.'

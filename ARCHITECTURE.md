@@ -17,6 +17,7 @@ modules in `DeckCentered_<Module>/`, titled "DeckCentered: <Module>" and
 grouped under DeckCentered in the AddOns list. Modules require the core, so they
 need no code for its absence, and may use what it offers our own addons, such as
 `DeckCentered.ScreenPlacement`. [Tooltip](DeckCentered_Tooltip/README.md),
+[Action Bar](DeckCentered_ActionBar/README.md),
 [Five Second Rule](DeckCentered_FiveSecondRule/README.md),
 [Minimap](DeckCentered_Minimap/README.md),
 [Party](DeckCentered_Party/README.md) and
@@ -248,6 +249,15 @@ five seconds run whatever the bar shows, and the marker is visible while
 on `PlayerFrame_ToVehicleArt` and `PlayerFrame_ToPlayerArt` follow the frame's
 unit into and out of a vehicle without depending on the order of events. With a
 missing part nothing is created.
+
+## Macro names
+
+[DeckCentered_ActionBar](DeckCentered_ActionBar/DeckCentered_ActionBar.lua) gives
+the `Name` label of the 28 pageable gamepad action buttons alpha 0 and puts the
+alpha it found back when switched off. The game rewrites the label's text with
+every button update but leaves its alpha alone, so there is no hook and no event
+to follow. It writes nothing on the buttons themselves, and labels are not
+protected, so the switch also works in combat.
 
 ## Extension interface
 

@@ -1,0 +1,10 @@
+## Interface: 16001
+## Title: DeckCentered: Action Bar
+## Notes: Hides the macro names on the gamepad action bars.
+## IconTexture: Interface\Icons\INV_Misc_Note_01
+## Group: DeckCentered
+## Version: 1.0.0
+## Dependencies: DeckCentered
+## SavedVariables: DeckActionBarDB
+
+DeckCentered_ActionBar.lua

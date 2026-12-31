@@ -6,6 +6,7 @@ for the options of its modules in the game's own Settings.
 It is the core of a small family. Each module has its own folder, requires
 DeckCentered and appears under it in the AddOns list:
 
+- [DeckCentered: Action Bar](DeckCentered_ActionBar/README.md): gamepad action bars without macro names.
 - [DeckCentered: Five Second Rule](DeckCentered_FiveSecondRule/README.md): the pause in Spirit regeneration on the mana bar.
 - [DeckCentered: Minimap](DeckCentered_Minimap/README.md): experience as a ring around the minimap, and the addon drawer for controllers.
 - [DeckCentered: Party](DeckCentered_Party/README.md): cast friendly spells on party members.
@@ -261,6 +262,15 @@ needs that frame: with another addon's player frame in its place there is no
 marker. It is on by default for all characters; turn it off on the
 **DeckCentered: Five Second Rule** subpage (`/dc`). See
 [the module's README](DeckCentered_FiveSecondRule/README.md).
+
+## Hide macro names with DeckCentered: Action Bar
+
+Install `DeckCentered_ActionBar` as a separate
+`Interface/AddOns/DeckCentered_ActionBar` folder beside DeckCentered. The names
+that the game writes across macro icons disappear from the gamepad action bars;
+the mouse and keyboard bars keep theirs. It is on by default for all characters;
+turn it off on the **DeckCentered: Action Bar** subpage (`/dc`). See
+[the module's README](DeckCentered_ActionBar/README.md).
 
 ## Updating from DeckParty or DeckTooltip
 
