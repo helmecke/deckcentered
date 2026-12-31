@@ -45,6 +45,7 @@ function Region:Hide() self.shown = false end
 function Region:SetScript(name, fn) self.scripts[name] = fn end
 function Region:RegisterEvent(event) self.events[event] = true end
 function Region:RegisterUnitEvent(event, unit) self.events[event] = unit end
+function Region:UnregisterEvent(event) self.events[event] = nil end
 function Region:SetAllPoints(other) self.all = other end
 function Region:SetPoint(point, to, toPoint) self.points[point] = { to = to, point = toPoint } end
 function Region:SetWidth(width) self.width = width end
