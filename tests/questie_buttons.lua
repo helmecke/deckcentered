@@ -135,6 +135,9 @@ assert(Hint(GAMEPAD_TRIGGER_RIGHT).point[2] == quests.bar.plus, "behind the plus
 Tap(GAMEPAD_SHOULDER_LEFT)
 Tap(GAMEPAD_TRIGGER_LEFT)
 assert(J.selectedTab == "quests" and quests.shown == "here", "nothing before the first")
+Point(quests.tree:Row(5))
+Tap(GAMEPAD_SHOULDER_LEFT)
+assert(At() == quests.tree:Row(5), "Quests is shown already")
 Tap(GAMEPAD_TRIGGER_RIGHT)
 assert(quests.shown == "Westfall" and At() and At():IsVisible() and At().node.text == "Westfall header")
 assert(not Grey(GAMEPAD_TRIGGER_LEFT) and not Grey(GAMEPAD_TRIGGER_RIGHT))
@@ -157,6 +160,10 @@ Tap(GAMEPAD_SHOULDER_LEFT)
 assert(J.selectedTab == "quests" and At():IsVisible())
 assert(#J.clicks == 0)
 C.Has("after the tabs")
+Point(quests.tree:Row(5))
+Tap(GAMEPAD_SHOULDER_RIGHT)
+Tap(GAMEPAD_SHOULDER_LEFT)
+assert(At() == quests.tree:Row(1), "starts afresh")
 -- A single tab and the overview behind it.
 Fresh()
 quests = J.quests
@@ -283,6 +290,91 @@ Map(true)
 Point(J.quests.tree:Row(3))
 Tap(GAMEPAD_FACE_LEFT)
 Closed("map open before")
+
+-- The quest's own Show Map is used, wherever the details were scrolled to, and
+-- never that of a person further down.
+local function Long(noMap)
+    Fresh()
+    quests = J.quests
+    quests.nodes[2].long, quests.nodes[2].noMap = 40, noMap
+    Press(quests.tree:Row(2))
+    quests.details:SetScrollPercentage(1)
+    M.Settle()
+    assert(not quests.details:Row(3) and quests.details:Row(40), "the status is out of view")
+    Point(quests.tree:Row(2))
+    Tap(GAMEPAD_FACE_LEFT)
+    M.Settle()
+end
+Long()
+assert(#J.maps == 1 and J.maps[1] == quests.nodes[2], "the quest, not " .. tostring(J.maps[1]))
+Closed("scrolled details")
+Long(true)
+assert(#J.maps == 0 and Open(), "no map for this quest")
+-- Only quests have X: not a faction's overview, a zone that was found, nor a
+-- person, object or item that was found.
+local fill
+for _, node in ipairs({ { text = "Overview", overview = true }, { text = "Westfall", source = "Westfall" },
+    { text = "Hogger", kind = "npc" }, { text = "Chest", kind = "object" }, { text = "Sword", kind = "item" } }) do
+    Fresh()
+    quests = J.quests
+    fill = J.modules.JourneyLinks.FillTooltip
+    node.quest = 1
+    table.insert(quests.nodes, 2, node)
+    quests.tree:Refresh()
+    M.Settle()
+    Point(quests.tree:Row(2))
+    assert(Footer() == "Select, Close", node.text .. ": " .. Footer())
+    Tap(GAMEPAD_FACE_LEFT)
+    M.Settle()
+    assert(Open() and #J.maps == 0 and quests.shown == "here" and quests.current == nil, node.text)
+    assert(J.modules.JourneyLinks.FillTooltip == fill, "Questie's function is back")
+end
+-- A quest that was found is one.
+Fresh()
+quests = J.quests
+table.insert(quests.nodes, 2, { text = "found", kind = "quest", quest = 1 })
+quests.tree:Refresh()
+M.Settle()
+Point(quests.tree:Row(2))
+assert(Footer() == "Select, Show on map, Close", Footer())
+-- An error in Questie's function leaves it as it was, and the entry without X.
+fill = J.modules.JourneyLinks.FillTooltip
+local row = quests.tree:Row(3)
+row.fillTooltip = function() error("Questie's own error") end
+assert(not C.ns.IsQuestEntry({ frame = row, region = "list" }))
+assert(J.modules.JourneyLinks.FillTooltip == fill and #M.errors == 1)
+M.errors[1] = nil
+-- History's quests have no X.
+Fresh("history")
+J.history.Add("one")
+M.Settle()
+J.history.tree:Row(1).fillTooltip = function() J.modules.JourneyLinks.FillTooltip("quest", 1) end
+Point(J.history.tree:Row(1))
+Tap(GAMEPAD_FACE_LEFT)
+assert(Open() and #J.maps == 0 and not Footer():find("map"))
+
+-- A map that was open already hides nothing after another press.
+Fresh()
+Map(true)
+Press(J.quests.tree:Row(3))
+M.Settle()
+assert(Open())
+-- Nor do combat and the settings tab bring the window back.
+Fresh()
+M.combat = true
+M.Fire("PLAYER_REGEN_DISABLED")
+QuestieJourneyFrame:Hide()
+M.Settle()
+M.combat = false
+Map(true)
+Map(false)
+assert(not Open() and not J.shownAgain)
+Fresh()
+Press(QuestieJourneyFrame_Tab_settings_Button)
+M.Settle()
+Map(true)
+Map(false)
+assert(not Open() and not J.shownAgain)
 
 ---------------------------------------------------------------------------
 -- 4.4 The footer's prompts

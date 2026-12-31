@@ -269,6 +269,9 @@ return function(M)
         row.step = Hovering(Button(row, 0, 0, 1, 1, function() row.data.onClick() end), "")
         row.map = Button(row, 0, 0, 1, 1, function() row.data.onShowMap() end)
         row.ShowMap = row.map
+        row.part = CreateFrame("Frame", nil, row)
+        row.part.Button = CreateFrame("Frame", nil, row.part)
+        row.part.ShowMap = Button(row.part.Button, 0, 0, 1, 1, function() row.data.entityMap() end)
         row.tiles = {}
         for side = 1, 2 do
             row.tiles[side] = Button(row, 0, 0, 1, 1, function() row.data.tiles[side]() end)
@@ -282,6 +285,10 @@ return function(M)
         row.step:EnableMouse(data.onClick ~= nil)
         row.step.label = data.text
         row.map:SetShown(data.onShowMap ~= nil)
+        row.part:SetRect(left, bottom, width, height)
+        row.part.Button:SetRect(left, bottom, width, height)
+        row.part.ShowMap:SetRect(left + width - 90, bottom, 90, height)
+        row.part.ShowMap:SetShown(data.entityMap ~= nil)
         if data.nested then
             -- As in Questie's rows about a quest giver: a small button at the
             -- top right, inside the one that fills the row.
@@ -335,6 +342,9 @@ return function(M)
         end), function(row, index)
             local node = rows[index]
             row.node, row.text = node, node.text
+            row.fillTooltip = not (node.header or node.source or node.overview) and function()
+                J.modules.JourneyLinks.FillTooltip(node.kind or "quest", node.quest)
+            end or nil
             row.selected = node == page.selected
             row.isSelected = row.selected
             row.Toggle:SetShown(node.header and true or false)
@@ -412,6 +422,7 @@ return function(M)
             { text = "status", onShowMap = not node.noMap and function() J.map(node) end or nil },
             {}, { text = "chain", onClick = function() page.Open("chain") end } }
         for index = 6, node.long or 5 do rows[index] = {} end
+        if node.long then rows[node.long] = { text = "ender", entityMap = function() J.map("ender") end } end
         return rows
     end
 
@@ -604,6 +615,7 @@ return function(M)
 
     -- The modules of Questie that the addon may ask for.
     J.modules = {
+        JourneyLinks = { FillTooltip = function(kind) GameTooltip:SetText(kind) end },
         QuestiePopup = { FindVisible = function(key)
             assert(key == "QUESTIE_DELETE_NOTE_CONFIRM", key)
             return J.question and J.question:IsShown() and J.question or nil

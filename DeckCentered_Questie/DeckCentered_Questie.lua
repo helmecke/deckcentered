@@ -404,19 +404,19 @@ local function Back()
     end
 end
 
--- X: selects the highlighted quest and clicks its Show Map, if it has one.
+-- X: selects the highlighted quest and clicks the Show Map of its status, if it
+-- has one. The status is at the top of the details, which may be scrolled away.
 local function ShowOnMap()
     if Page() ~= "quests" then return end
     local control = Shown()
     if not control or not ns.IsQuestEntry(control) then return end
     if not control.frame.isSelected then Click(control.frame) end
-    local show
+    Read()
+    if not parts.details then return end
+    parts.details:SetScrollPercentage(0, true)
     for _, other in ipairs(Read()) do
-        if other.region == "details" and ns.IsShowMap(other.frame) and (not show or other.y > show.y) then
-            show = other
-        end
+        if other.region == "details" and ns.IsQuestShowMap(other.frame) then return Click(other.frame) end
     end
-    if show then Click(show.frame) end
 end
 
 -- What was highlighted belongs to the page or tab that is left.

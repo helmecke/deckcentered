@@ -109,10 +109,37 @@ function ns.IsShowMap(frame)
     return false
 end
 
--- A quest in the list: a row with a name that is no header.
+-- The Show Map of a quest's status, not that of a person or object: theirs sit
+-- on a button inside their part of a row.
+function ns.IsQuestShowMap(frame)
+    local parent = frame:GetParent()
+    return parent ~= nil and parent.ShowMap == frame
+end
+
+-- By a row's tooltip function, the kind of entry it is for.
+local kinds = setmetatable({}, { __mode = "k" })
+
+-- A list also holds people, objects, items, zones and factions, and a row looks
+-- much the same for each. Only its tooltip function knows: it names the kind to
+-- Questie's JourneyLinks, which records it in place of filling a tooltip.
+local function Kind(fill)
+    if kinds[fill] == nil then
+        local links = _G.QuestieLoader:ImportModule("JourneyLinks")
+        local own = rawget(links, "FillTooltip")
+        if not own then return end
+        local kind = false
+        links.FillTooltip = function(name) kind = name end
+        xpcall(fill, geterrorhandler())
+        links.FillTooltip = own
+        kinds[fill] = kind
+    end
+    return kinds[fill]
+end
+
+-- A quest in the list.
 function ns.IsQuestEntry(control)
-    local row = control.frame
-    return control.region == "list" and row.Label ~= nil and not (row.Toggle and row.Toggle:IsShown())
+    local fill = control.frame.fillTooltip
+    return control.region == "list" and fill ~= nil and Kind(fill) == "quest"
 end
 
 -- Every control has its frame, rectangle and region. One in a list also has
@@ -161,6 +188,7 @@ function ns.ReadControls(window)
 
     table.sort(boxes, function(a, b) return a:GetLeft() < b:GetLeft() end)
     local list, details = boxes[1], boxes[2]
+    parts.details = details
     table.sort(parts.tabs, function(a, b) return a:GetLeft() < b:GetLeft() end)
     -- Back is the leftmost button between the search field and the list, also
     -- while it is disabled.
