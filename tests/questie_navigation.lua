@@ -259,6 +259,18 @@ assert(chosen ~= resting and J.quests.tree:GetDataProviderSize() == 0, "moved be
 M.Settle()
 assert(At() == chosen, "left where the player took it")
 
+-- Closed with A on the close button, the window opens in the list again: the
+-- next A must not close it once more. The same after B from that button.
+for _, key in ipairs({ GAMEPAD_FACE_BOTTOM, GAMEPAD_FACE_RIGHT }) do
+    Fresh()
+    Point(QuestieJourneyFrame.CloseButton)
+    Tap(key)
+    assert(not QuestieJourneyFrame:IsShown())
+    J.Open()
+    M.Settle()
+    assert(At() == J.quests.tree:Row(1), "in the list")
+end
+
 -- 3.3 One control looks hovered at a time, as under the mouse.
 local function Hovered()
     local count = 0

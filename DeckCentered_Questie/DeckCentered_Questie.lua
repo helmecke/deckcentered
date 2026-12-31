@@ -82,6 +82,7 @@ end
 local function Highlight(control)
     awaited = nil
     at = ns.Remember(control)
+    at.closes = control.frame == window.CloseButton
     last[control.region] = at
     Hover(control)
 end
@@ -645,7 +646,11 @@ local function Attach()
     surface, kind = window, "journey"
     expectMap = ns.NewMapReturn(window, function() return DeckQuestieDB.journeyController end)
     -- Before the session's own hook, which asks whether it is wanted.
-    window:HookScript("OnShow", function() broken = false end)
+    window:HookScript("OnShow", function()
+        broken = false
+        -- Left on the close button, the next A would close the window again.
+        if at and at.closes then Forget() end
+    end)
     input = DeckCentered:NewWindowInput({
         frame = window,
         press = {
