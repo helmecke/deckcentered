@@ -433,4 +433,38 @@ Stick(0, 1)
 M.Frame()
 assert(#errors == 1 and M.Bound() == 0 and not observer.shown)
 
+-- Switched off while open, it gives the keys back once let go and shows no
+-- hints; switched on again, it takes them.
+local on = true
+Fresh({ enabled = function() return on end })
+Open()
+Has("on")
+M.Press(A)
+on = false
+log = {}
+M.Frame()
+assert(M.Bound() == 7 and not Footer():IsVisible() and changes[#changes] == false)
+M.Press(UP)
+M.Release(UP)
+assert(#log == 0)
+M.Release(A)
+M.Frame()
+Free("switched off")
+assert(#M.fell == 0)
+on = true
+M.Frame()
+Has("switched on")
+on = false
+window:Hide()
+M.Frame()
+local closed = 0
+ns.AddSurface("wheel", function() closed = closed + 1 end)
+Open()
+assert(closed == 0 and M.Bound() == 0, "off: an open wheel stays")
+on = true
+window:Hide()
+Open()
+assert(closed == 1, "opening closes a wheel")
+Has("opened switched on")
+
 io.write("window input: ok\n")

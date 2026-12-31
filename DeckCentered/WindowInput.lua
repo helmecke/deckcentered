@@ -38,6 +38,8 @@ end)
 --   scroll   function(y, seconds), each frame the right stick points up or down
 --            (y above 0 is up). The camera stays still while the session has
 --            the controller.
+--   enabled  function(); while it returns false the session leaves the window
+--            to the mouse, as after its closing
 --   changed  function(active), when the session gets or loses the controller
 --   yieldTo  a pattern of binding actions of another addon. While one of the
 --            keys has such an action, no key is taken. A binding set later
@@ -88,8 +90,12 @@ function DeckCentered:NewWindowInput(spec)
         Release()
     end
 
+    local function Off()
+        return failed or (spec.enabled ~= nil and not spec.enabled())
+    end
+
     local function Leaving()
-        return failed or after ~= nil or not frame:IsVisible()
+        return after ~= nil or Off() or not frame:IsVisible()
     end
 
     -- Calls what the module gave. An error releases the keys.
@@ -171,7 +177,7 @@ function DeckCentered:NewWindowInput(spec)
         watcher:Show()
         front = session
         if holder and holder ~= session then holder.Drop() end
-        if not ns.ControllerBlocked() then ns.ClaimInput("window") end
+        if not Off() and not ns.ControllerBlocked() then ns.ClaimInput("window") end
     end
 
     -- The footer's hints, as in ns.SetPrompts.
