@@ -69,14 +69,18 @@ function StatusBar:SetStatusBarColor(...) self.color = { ... } end
 -- The share of the bar that is filled now, by the client's own animation.
 function M.Filled(bar)
     local duration = assert(bar.duration, "no duration")
-    return math.max(0, math.min(1, (M.now - duration.start) / duration.length))
+    local elapsed = math.max(0, math.min(1, (M.now - duration.start) / duration.length))
+    return bar.direction == Enum.StatusBarTimerDirection.RemainingTime and 1 - elapsed or elapsed
 end
 
 local function CreateFrame(kind, _, parent)
     if kind == "StatusBar" then
         local bar = setmetatable(New(kind, parent), StatusBar)
         if not options.noTimerDuration then
-            bar.SetTimerDuration = function(self, duration) self.duration = duration end
+            bar.SetTimerDuration = function(self, duration, interpolation, direction)
+                assert(interpolation == Enum.StatusBarInterpolation.Immediate)
+                self.duration, self.direction = duration, direction
+            end
         end
         return bar
     end
@@ -147,7 +151,9 @@ function M.Load(with, saved)
             handler(...)
         end
     end
-    Enum = { PowerType = { Mana = M.MANA, Rage = M.RAGE, Energy = M.ENERGY } }
+    Enum = { PowerType = { Mana = M.MANA, Rage = M.RAGE, Energy = M.ENERGY },
+        StatusBarInterpolation = { Immediate = 0, ExponentialEaseOut = 1 },
+        StatusBarTimerDirection = { ElapsedTime = 0, RemainingTime = 1 } }
     UnitPowerType = function(unit)
         assert(unit == "player", unit)
         return M.power

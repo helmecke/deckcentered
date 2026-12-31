@@ -348,8 +348,10 @@ Trace-Source "$api/PowerTypeConstantsDocumentation.lua" 'Name = "Mana", Type = "
 # The marker: the cast bar's picture on a bar the client animates.
 Trace-Source "$api/DurationUtilDocumentation.lua" 'Name = "CreateDuration"'
 Trace-Source "$api/LuaDurationObjectAPIDocumentation.lua" 'Name = "SetTimeFromStart"'
-Trace-Source "$api/SimpleStatusBarAPIDocumentation.lua" 'Name = "SetTimerDuration"', 'Default = "ElapsedTime"',
+Trace-Source "$api/SimpleStatusBarAPIDocumentation.lua" 'Name = "SetTimerDuration"', 'Name = "direction", Type = "StatusBarTimerDirection"',
     'Name = "SetStatusBarTexture"', 'Name = "GetStatusBarTexture"', 'Name = "SetStatusBarColor"'
+Trace-Source "$api/SimpleStatusBarConstantsDocumentation.lua" 'Name = "Immediate", Type = "StatusBarInterpolation"',
+    'Name = "RemainingTime", Type = "StatusBarTimerDirection"'
 Trace-Source "$api/UITimerDocumentation.lua" 'Name = "NewTimer"'
 Trace-Source "$api/TextureUtilsDocumentation.lua" 'Name = "GetAtlasInfo"'
 Trace-Source "$api/SimpleTextureBaseAPIDocumentation.lua" 'Name = "SetAtlas"'

@@ -16,8 +16,9 @@ local function Update()
     if ending and DeckFiveSecondRuleDB.enabled and PlayerFrame.unit == "player"
         and UnitPowerType("player") == Enum.PowerType.Mana then
         overlay:Show()
-        -- Fills by the time elapsed, so it is right however late it shows.
-        overlay:SetTimerDuration(duration)
+        -- Empties with the time left, so it is right however late it shows.
+        overlay:SetTimerDuration(duration, Enum.StatusBarInterpolation.Immediate,
+            Enum.StatusBarTimerDirection.RemainingTime)
     else
         overlay:Hide()
     end
@@ -51,7 +52,8 @@ local function Start()
     if not (PlayerFrame and PlayerFrame_GetManaBar and PlayerFrame_ToVehicleArt and PlayerFrame_ToPlayerArt
         and C_DurationUtil and C_DurationUtil.CreateDuration and C_Spell and C_Spell.GetSpellPowerCost
         and C_Timer and C_Timer.NewTimer and C_Texture and C_Texture.GetAtlasInfo
-        and C_Texture.GetAtlasInfo(ATLAS) and UnitPowerType) then
+        and C_Texture.GetAtlasInfo(ATLAS) and UnitPowerType
+        and Enum.StatusBarInterpolation and Enum.StatusBarTimerDirection) then
         return
     end
     local bar = PlayerFrame_GetManaBar()
@@ -105,10 +107,10 @@ local function RegisterSettings()
                 label = de and "Fünf-Sekunden-Regel am Manabalken anzeigen"
                     or "Show the five second rule on the mana bar",
                 tooltip = de and "Nach einem Zauber, der Mana kostet, pausiert die Manaregeneration durch "
-                    .. "Willenskraft fünf Sekunden lang. So lange läuft eine Markierung von links nach rechts "
+                    .. "Willenskraft fünf Sekunden lang. So lange läuft eine Markierung von rechts nach links "
                     .. "über den Manabalken deines Spielerfensters."
                     or "After a spell that costs mana, Spirit regenerates no mana for five seconds. For that "
-                    .. "long a marker moves from left to right across the mana bar of your player frame.",
+                    .. "long a marker moves from right to left across the mana bar of your player frame.",
                 default = true,
                 get = function() return DeckFiveSecondRuleDB.enabled end,
                 set = function(enabled)

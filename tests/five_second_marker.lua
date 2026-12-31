@@ -13,17 +13,17 @@ local overlay, marker = M.Overlay()
 assert(overlay.parent == M.bar and overlay.all == M.bar, "covers the mana bar")
 assert(not M.Marker(), "nothing before a spell")
 
--- Start, middle and end, from the left.
+-- Start, middle and end, from the right.
 M.Cast(M.Mana())
-assert(M.Marker() == 0)
+assert(M.Marker() == 1)
 M.Advance(2.5)
 assert(Near(M.Marker(), 0.5))
 M.Advance(2.4)
-assert(Near(M.Marker(), 0.98))
+assert(Near(M.Marker(), 0.02))
 M.Advance(0.1)
 assert(not M.Marker() and not overlay:IsShown(), "gone after five seconds")
 
--- The marker rides the filled part's right edge, so it goes left to right.
+-- The marker rides the right edge of a fill that empties, so it goes right to left.
 local fill = overlay:GetStatusBarTexture()
 assert(marker.points.TOP.to == fill and marker.points.TOP.point == "TOPRIGHT")
 assert(marker.points.BOTTOM.to == fill and marker.points.BOTTOM.point == "BOTTOMRIGHT")
@@ -58,6 +58,8 @@ local missing = {
     { remove = function() C_Texture.GetAtlasInfo = nil end },
     { noAtlas = true },
     { remove = function() UnitPowerType = nil end },
+    { remove = function() Enum.StatusBarInterpolation = nil end },
+    { remove = function() Enum.StatusBarTimerDirection = nil end },
 }
 for index, options in ipairs(missing) do
     local W = World(options)

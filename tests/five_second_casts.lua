@@ -6,13 +6,13 @@ local function World()
 end
 local function Near(a, b) return a and math.abs(a - b) < 1e-9 end
 
--- A mana cost starts it, and again from the left with the full five seconds:
+-- A mana cost starts it, and again from the right with the full five seconds:
 -- the first five seconds' end does not end the second.
 local M = World()
 M.Cast(M.Mana())
 M.Advance(3)
 M.Cast(M.Mana())
-assert(M.Marker() == 0)
+assert(M.Marker() == 1)
 M.Advance(2.5)
 assert(Near(M.Marker(), 0.5), "past the first one's end")
 M.Advance(2.4)
@@ -45,7 +45,7 @@ for index, act in ipairs(others) do
     M.Cast(M.Mana())
     M.Advance(2)
     act(M)
-    assert(Near(M.Marker(), 0.4), "unchanged, case " .. index)
+    assert(Near(M.Marker(), 0.6), "unchanged, case " .. index)
     M.Advance(3)
     assert(not M.Marker(), "ends in time, case " .. index)
 end
@@ -53,12 +53,12 @@ end
 -- One entry of several is enough.
 M = World()
 M.Cast({ { type = M.ENERGY, cost = 40 }, { type = M.MANA, cost = 55 } })
-assert(M.Marker() == 0)
+assert(M.Marker() == 1)
 
 -- A secret cost of mana counts, as in combat.
 M = World()
 M.Cast(M.Mana(M.Secret()))
-assert(M.Marker() == 0)
+assert(M.Marker() == 1)
 
 -- A secret spell, cost type or cost list starts nothing and raises nothing.
 M = World()

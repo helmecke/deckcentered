@@ -18,7 +18,7 @@ local switch = provider.controls[1]
 assert(switch.kind == "toggle" and switch.default == true and switch.get() == true)
 assert(switch.label == "Show the five second rule on the mana bar")
 M.Cast(M.Mana())
-assert(M.Marker() == 0)
+assert(M.Marker() == 1)
 
 -- At once in both directions, also while it moves; the combat case has a
 -- hidden mana cost.
@@ -29,7 +29,7 @@ for _, cost in ipairs({ 100, M.Secret() }) do
     assert(switch.get() == false and DeckFiveSecondRuleDB.enabled == false and not M.Marker())
     M.Advance(1)
     switch.set(true)
-    assert(Near(M.Marker(), 0.4), "the time ran on")
+    assert(Near(M.Marker(), 0.6), "the time ran on")
     switch.set(false)
     M.Cast(M.Mana(cost))
     assert(not M.Marker(), "later spells show none")

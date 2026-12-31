@@ -19,7 +19,7 @@ for _, costFirst in ipairs({ false, true }) do
     assert(not M.Marker())
     M.Advance(2)
     M.Power(M.MANA)
-    assert(Near(M.Marker(), 0.6), "three fifths")
+    assert(Near(M.Marker(), 0.4), "two fifths left")
     M.Advance(2)
     assert(not M.Marker())
 end
@@ -50,7 +50,7 @@ M.Cast(M.Mana())
 assert(not M.Marker(), "not while the frame shows the vehicle")
 M.Advance(2)
 M.Vehicle(false)
-assert(Near(M.Marker(), 0.4))
+assert(Near(M.Marker(), 0.6))
 M.Vehicle(true)
 M.Advance(4)
 M.Vehicle(false)
@@ -61,7 +61,7 @@ M = World()
 M.Cast(M.Mana())
 M.Advance(2)
 M.Fire("PLAYER_ENTERING_WORLD", false, false)
-assert(Near(M.Marker(), 0.4))
+assert(Near(M.Marker(), 0.6))
 
 -- A warrior or rogue sees nothing.
 for _, power in ipairs({ 1, 3 }) do

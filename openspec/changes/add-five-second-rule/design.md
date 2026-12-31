@@ -44,6 +44,7 @@ Made during intent grounding on 2026-12-30 and 2026-12-31.
 | U4 | It moves left to right. | Chosen over right to left. | |
 | U5 | It uses the current cast bar's marker. | Chosen over the original cast bar's glow. Settles what "vanilla" means here: today's interface. | |
 | U6 | The whole description was confirmed: a module of its own named "DeckCentered: Five Second Rule", restart on each mana spell but not on free casts, hidden in bear and cat form, no number, sound, extra bar or ticks, one switch, on by default for all characters. | Presented as a summary with these points. | |
+| U7 | It moves right to left, so the part of the bar ahead of it is the time left. | Decided on 2026-12-31 after the first version was copied to the game folder. | U4 |
 
 ### Decisions of the agent
 
@@ -51,7 +52,7 @@ Made during intent grounding on 2026-12-30 and 2026-12-31.
 
 **An own overlay, not the bar's `Spark`.** The game sets and hides its own `Spark` whenever the power type changes. The module instead creates a `StatusBar` as a child of the mana bar, covering it, with an invisible fill. The marker is anchored to the fill's moving edge. The child moves, scales, fades and hides with the player frame and takes no mouse input.
 
-**The client animates the marker.** `SetTimerDuration` with elapsed time fills the overlay over five seconds. An `OnUpdate` that sets the position was rejected because it runs Lua every frame for the same result. One timer hides the overlay at the end; a restart cancels it.
+**The client animates the marker.** `SetTimerDuration` with the remaining time empties the overlay over five seconds, and the marker rides the fill's right edge. An `OnUpdate` that sets the position was rejected because it runs Lua every frame for the same result. One timer hides the overlay at the end; a restart cancels it.
 
 **Start on `UNIT_SPELLCAST_SUCCEEDED` for the player.** The cast counts when one entry of its power cost has the type mana and a cost above zero. A secret cost of the type mana counts as a cost; a secret spell or type does not start the marker. Watching the mana bar for a drop was rejected because its value may be secret and other effects also drain mana.
 

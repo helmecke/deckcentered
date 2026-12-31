@@ -8,11 +8,11 @@ Show on the game's player frame how much of the five second pause in Spirit rege
 
 ### Requirement: Marker on the mana bar
 
-When the player completes a spell that costs mana, the addon SHALL move a marker along the mana bar of the game's player frame from its left end to its right end in five seconds, at a constant speed. The marker SHALL disappear when the five seconds end.
+When the player completes a spell that costs mana, the addon SHALL move a marker along the mana bar of the game's player frame from its right end to its left end in five seconds, at a constant speed. The marker SHALL disappear when the five seconds end.
 
 #### Scenario: Spend mana
 - **WHEN** the player completes a spell that costs mana
-- **THEN** the marker appears at the left end of the mana bar and moves right
+- **THEN** the marker appears at the right end of the mana bar and moves left
 
 #### Scenario: Halfway
 - **WHEN** two and a half seconds have passed since that spell and no other spell has cost mana
@@ -24,11 +24,11 @@ When the player completes a spell that costs mana, the addon SHALL move a marker
 
 ### Requirement: What starts the marker
 
-Each completed spell of the player that costs mana SHALL start the marker again from the left end. Spells without a mana cost, interrupted spells and spells of other units SHALL not affect it.
+Each completed spell of the player that costs mana SHALL start the marker again from the right end. Spells without a mana cost, interrupted spells and spells of other units SHALL not affect it.
 
 #### Scenario: Spend mana again
 - **WHEN** the marker is moving and the player completes another spell that costs mana
-- **THEN** the marker starts again from the left end with the full five seconds
+- **THEN** the marker starts again from the right end with the full five seconds
 
 #### Scenario: Spell without a mana cost
 - **WHEN** the marker is moving and the player completes a spell that costs no mana
@@ -49,7 +49,7 @@ The marker SHALL be visible only while the bar shows the player's own mana. The 
 #### Scenario: Druid changes form and back
 - **WHEN** a druid shifts into cat form, which costs mana, and leaves the form three seconds later without spending mana again
 - **THEN** no marker is shown in cat form
-- **AND** on leaving the form the marker appears at three fifths of the mana bar
+- **AND** on leaving the form the marker appears two fifths of the mana bar away from its left end
 
 #### Scenario: Return after the pause
 - **WHEN** a druid leaves the form more than five seconds after last spending mana

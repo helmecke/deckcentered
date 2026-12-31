@@ -6,7 +6,7 @@ Spending mana on a spell pauses Spirit regeneration for five seconds, and the ga
 
 ## What Changes
 
-- Add an optional module, DeckCentered: Five Second Rule. After a spell that costs mana, the marker of the game's current cast bar moves from left to right along the mana bar of the game's player frame for five seconds, then disappears.
+- Add an optional module, DeckCentered: Five Second Rule. After a spell that costs mana, the marker of the game's current cast bar moves from right to left along the mana bar of the game's player frame for five seconds, then disappears.
 - Start the marker again when another spell costs mana. Casts without a mana cost leave it alone.
 - Show the marker only while that bar shows the player's mana, so not in a druid's bear or cat form.
 - Enable it by default, with one account-wide switch in the DeckCentered settings.
