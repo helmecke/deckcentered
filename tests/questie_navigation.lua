@@ -1,0 +1,299 @@
+-- DeckCentered_Questie: moving, highlighting and selecting in My Journey.
+-- Simulation only: see tests/lib/questie_mock.lua.
+local Client = assert(loadfile("tests/lib/questie_client.lua"))()
+
+local C, M, J
+local function Fresh(tab, prepare)
+    C = Client()
+    M, J = C.M, C.J
+    C.Open(tab)
+    if prepare then prepare() end
+    M.Settle()
+    C.Has("open")
+end
+local function At() return C.ns.Highlighted() end
+local DIRECTIONS
+local function Tap(key)
+    M.Tap(key)
+    M.Frame()
+    assert(#M.errors == 0, M.errors[1])
+end
+-- The mouse takes the highlight to a frame and leaves the window again.
+local function Point(frame)
+    M.Mouse(frame)
+    M.Frame()
+    M.Mouse(nil)
+    M.Frame()
+    assert(At() == frame, "not taken along")
+end
+
+-- 3.1 Every control a click activates is reached, and nothing else.
+local function Index(frame)
+    for index, other in ipairs(M.frames) do
+        if other == frame then return index end
+    end
+end
+-- Read from the model, not from the module.
+local function Clickable()
+    local found = {}
+    for index, frame in ipairs(M.frames) do
+        local inside, under = frame, false
+        while inside do
+            under = under or inside == QuestieJourneyFrame
+            inside = inside.parent
+        end
+        if under and frame:IsVisible() and frame.click and not frame.disabled
+            and (frame.scripts.OnClick or frame.kind == "EditBox" or frame.SetupMenu)
+            and frame ~= QuestieJourneyFrame.resizeGrip and frame.parent ~= QuestieJourneyFrame.dragBar then
+            found[index] = true
+        end
+    end
+    return found
+end
+-- Follows every D-pad path from the first highlight, each in a client of its own.
+local function Explore(name, tab, prepare)
+    DIRECTIONS = DIRECTIONS or {}
+    local paths, seen, count = { {} }, {}, 0
+    Fresh(tab, prepare)
+    DIRECTIONS = { GAMEPAD_DPAD_TOP, GAMEPAD_DPAD_BOTTOM, GAMEPAD_DPAD_LEFT, GAMEPAD_DPAD_RIGHT }
+    local expected = Clickable()
+    seen[Index(At())] = true
+    local next = 1
+    while paths[next] do
+        local path = paths[next]
+        next = next + 1
+        for _, key in ipairs(DIRECTIONS) do
+            Fresh(tab, prepare)
+            for _, step in ipairs(path) do Tap(step) end
+            Tap(key)
+            local index = Index(At())
+            assert(expected[index], name .. ": highlighted something that is no control")
+            if not seen[index] then
+                seen[index] = true
+                local longer = { unpack(path) }
+                longer[#longer + 1] = key
+                paths[#paths + 1] = longer
+            end
+        end
+    end
+    for index in pairs(expected) do
+        local frame = M.frames[index]
+        assert(seen[index], ("%s: never reached %s at %s,%s %q"):format(name, frame.kind, tostring(frame.left),
+            tostring(frame.bottom), tostring(frame.label or frame.name)))
+        count = count + 1
+    end
+    return count
+end
+
+-- A short list, so that every row is on screen.
+local function Short(page, keep)
+    for index = #page.nodes, keep + 1, -1 do page.nodes[index] = nil end
+    page.tree:Refresh()
+end
+local function Selected()
+    Short(J.quests, 4)
+    J.quests.tree:Row(2):Click()
+    J.quests.tree:Row(3):Click()
+end
+assert(Explore("quests", nil, Selected) >= 15)
+assert(Explore("overview", nil, function() J.quests.Show("overview") J.quests.categories:SetRows({
+    { tiles = { function() end, function() end } }, { tiles = { function() end } } }) end) >= 8)
+assert(Explore("history", "history", function()
+    J.history.Add("one")
+    J.history.Add("two")
+    J.history.tree:Row(1):Click()
+end) >= 9)
+
+-- A control that vanishes gives way to another.
+Fresh()
+local close = J.quests.bar.buttons[2].close
+Point(close)
+Tap(GAMEPAD_FACE_BOTTOM)
+assert(not close:IsVisible() and At() and At() ~= close and At():IsVisible())
+Fresh()
+Point(J.quests.bar.buttons[2])
+J.quests.bar.buttons[2]:Hide()
+M.Frame()
+assert(At() and At():IsVisible())
+
+-- 3.2 Each of the 101 entries is reached in order, and is always in view.
+Fresh()
+local tree = J.quests.tree
+assert(At() == tree:Row(1), "starts on the list's first entry")
+for index = 2, 101 do
+    Tap(GAMEPAD_DPAD_BOTTOM)
+    assert(At() == tree:Row(index) and At():IsVisible(), "down to " .. index)
+    assert(At().node == J.quests.nodes[index])
+end
+Tap(GAMEPAD_DPAD_BOTTOM)
+assert(At() == tree:Row(101), "nothing below the last")
+for index = 100, 1, -1 do
+    Tap(GAMEPAD_DPAD_TOP)
+    assert(At() == tree:Row(index), "up to " .. index)
+end
+Tap(GAMEPAD_DPAD_TOP)
+assert(At() ~= tree:Row(1) and At():GetBottom() > tree:GetTop(), "above the list")
+-- Holding a direction keeps moving.
+Point(tree:Row(1))
+M.Press(GAMEPAD_DPAD_BOTTOM)
+for _ = 1, 60 do M.Frame(0.05) end
+M.Release(GAMEPAD_DPAD_BOTTOM)
+M.Frame()
+assert(At().node.quest > 10, "held: " .. tostring(At().node.quest))
+-- An entry scrolled out of view by the mouse wheel is still where moving goes on.
+Point(tree:Row(At():GetElementData()))
+local index = At():GetElementData()
+tree:SetScrollPercentage(0)
+M.Settle()
+Tap(GAMEPAD_DPAD_BOTTOM)
+assert(At() == tree:Row(index + 1), "after scrolling away")
+-- Back from the details to the entry last used, also when it is out of view.
+tree:Row(index + 1):Click()
+M.Settle()
+Tap(GAMEPAD_DPAD_RIGHT)
+assert(At():GetLeft() >= 500, "into the details")
+tree:SetScrollPercentage(0)
+M.Settle()
+Tap(GAMEPAD_DPAD_LEFT)
+assert(At() == tree:Row(index + 1), "back to the entry")
+
+-- Long details scroll as the highlight goes down, past rows of text.
+Fresh()
+local rows = {}
+for row = 1, 40 do rows[row] = {} end
+rows[2] = { text = "top", onClick = function() end }
+rows[30] = { text = "far", onClick = function() end }
+J.quests.details:SetRows(rows)
+M.Settle()
+local details = J.quests.details
+Point(details:Row(2).step)
+Tap(GAMEPAD_DPAD_BOTTOM)
+assert(details:Row(30) and At() == details:Row(30).step, "down to a link out of view")
+Tap(GAMEPAD_DPAD_TOP)
+assert(details:Row(2) and At() == details:Row(2).step, "and up again")
+-- With no link further down the details stay as they were.
+rows[30] = {}
+details:SetRows(rows)
+M.Settle()
+Point(details:Row(2).step)
+local position = details:GetScrollPercentage()
+Tap(GAMEPAD_DPAD_BOTTOM)
+assert(details:GetScrollPercentage() == position and At() == details:Row(2).step, "nothing below to scroll to")
+
+-- 3.3 One control looks hovered at a time, as under the mouse.
+local function Hovered()
+    local count = 0
+    for _, frame in ipairs(M.frames) do
+        if frame:IsVisible() and (frame.look == "hover" or frame.hovered and not frame.look or frame.locked) then
+            count = count + 1
+        end
+    end
+    return count
+end
+Fresh()
+tree = J.quests.tree
+assert(At().look == "hover" and At().locked and Hovered() == 1)
+Tap(GAMEPAD_DPAD_BOTTOM)
+assert(At().look == "hover" and tree:Row(1).look == nil and not tree:Row(1).locked and Hovered() == 1)
+Tap(GAMEPAD_FACE_BOTTOM)
+assert(At() == tree:Row(2) and At().look == "active", "the selected look wins")
+Tap(GAMEPAD_DPAD_BOTTOM)
+Tap(GAMEPAD_DPAD_BOTTOM)
+assert(tree:Row(2).look == "active" and tree:Row(4).look == "hover" and At() == tree:Row(4))
+-- A refresh takes the hover, which comes back.
+tree:ReinitializeFrames()
+assert(tree:Row(4).look == nil)
+M.Frame()
+assert(tree:Row(4).look == "hover" and Hovered() == 1)
+-- Rows reused for other entries do not keep it.
+tree:SetScrollPercentage(1)
+M.Settle()
+assert(Hovered() == 0, "the entry is out of view")
+tree:SetScrollPercentage(0)
+M.Settle()
+assert(At() == tree:Row(4) and At().look == "hover" and Hovered() == 1)
+-- A mouse movement takes the highlight along.
+M.Mouse(tree:Row(8))
+M.Frame()
+assert(At() == tree:Row(8) and tree:Row(8).look == "hover" and tree:Row(4).look == nil and Hovered() == 1)
+tree:ReinitializeFrames()
+M.Frame()
+assert(Hovered() == 1 and tree:Row(8).look == "hover")
+Tap(GAMEPAD_DPAD_BOTTOM)
+assert(At() == tree:Row(9), "on from where the mouse was")
+M.Mouse(nil)
+M.Frame()
+assert(At() == tree:Row(9) and Hovered() == 1)
+-- The tooltip is hidden after A, until the highlight moves.
+Point(J.quests.bar.buttons[2])
+assert(GameTooltip.shown and GameTooltip.text == "Westfall")
+Tap(GAMEPAD_FACE_BOTTOM)
+assert(not GameTooltip.shown and At() == J.quests.bar.buttons[2])
+tree:ReinitializeFrames()
+M.Settle()
+assert(not GameTooltip.shown, "also after a refresh")
+Tap(GAMEPAD_DPAD_LEFT)
+assert(GameTooltip.shown and GameTooltip.text == "here" and Hovered() == 1)
+-- Where the window loses the controller, nothing looks hovered; it comes back.
+M.foreign[GAMEPAD_FACE_BOTTOM] = "OTHER"
+M.Settle()
+C.Free("another has A")
+assert(not At() and Hovered() == 0 and not GameTooltip.shown)
+M.foreign[GAMEPAD_FACE_BOTTOM] = nil
+M.Settle()
+assert(At() == J.quests.bar.buttons[1] and Hovered() == 1)
+
+-- 3.4 Moving alone changes neither the details nor Questie's Back.
+Fresh()
+local quests = J.quests
+tree = quests.tree
+for _ = 1, 3 do Tap(GAMEPAD_DPAD_BOTTOM) end
+assert(quests.current == nil and #quests.back == 0)
+Tap(GAMEPAD_FACE_BOTTOM)
+assert(quests.current.node == quests.nodes[4] and #quests.back == 0 and At() == tree:Row(4))
+-- A link, and back over the Back arrow.
+Point(quests.details:Row(2).step)
+Tap(GAMEPAD_FACE_BOTTOM)
+assert(quests.current.name == "giver" and #quests.back == 1 and At() and At():IsVisible())
+Point(quests.backButton)
+Tap(GAMEPAD_FACE_BOTTOM)
+assert(quests.current.node == quests.nodes[4] and #quests.back == 0)
+assert(At() and At() ~= quests.backButton, "a disabled arrow gives way")
+-- A footer button.
+Point(quests.details.footer.buttons[2])
+Tap(GAMEPAD_FACE_BOTTOM)
+assert(J.clicks[#J.clicks] == "footer 2" and At() == quests.details.footer.buttons[2])
+-- A header collapses and expands and stays highlighted.
+Point(tree:Row(1))
+Tap(GAMEPAD_FACE_BOTTOM)
+assert(tree:GetDataProviderSize() == 1 and At() == tree:Row(1))
+Tap(GAMEPAD_FACE_BOTTOM)
+assert(tree:GetDataProviderSize() == 101 and At() == tree:Row(1))
+-- A row that opens another page.
+quests.nodes[2].source = "Duskwood"
+tree:Refresh()
+M.Settle()
+Point(tree:Row(2))
+Tap(GAMEPAD_FACE_BOTTOM)
+assert(quests.shown == "Duskwood" and #quests.tabs == 3 and At() and At():IsVisible())
+-- Closing a tab.
+Point(quests.bar.buttons[3].close)
+Tap(GAMEPAD_FACE_BOTTOM)
+assert(#quests.tabs == 2 and quests.shown == "here" and At():IsVisible())
+-- A side tab, and the window has the controller on the other page.
+Point(QuestieJourneyFrame_Tab_history_Button)
+Tap(GAMEPAD_FACE_BOTTOM)
+assert(J.selectedTab == "history" and At() == QuestieJourneyFrame_Tab_history_Button)
+C.Has("on History")
+-- A dropdown is not clicked: its menu is the game's.
+Point(J.history.picker)
+Tap(GAMEPAD_FACE_BOTTOM)
+-- A field gets the cursor.
+Point(QuestieJourneyFrame_Tab_quests_Button)
+Tap(GAMEPAD_FACE_BOTTOM)
+Point(quests.search)
+Tap(GAMEPAD_FACE_BOTTOM)
+assert(quests.search:HasFocus())
+assert(#M.game == 0 and #M.fell == 0 and #M.errors == 0)
+
+io.write("questie navigation: ok\n")
