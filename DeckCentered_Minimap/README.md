@@ -39,7 +39,7 @@ If the game lacks something the ring needs, no ring appears and the bar stays. I
 ## How to use the addon
 
 1. Copy the `DeckCentered` and `DeckCentered_Minimap` folders to `World of Warcraft/_forever_/Interface/AddOns/` and start the game. Everything is on by default.
-2. Type `/dc` and select the **DeckCentered: Minimap** subpage. Each switch applies to all your characters, at once and on its own:
+2. Type `/dc` and select the **Minimap** subpage. Each switch applies to all your characters, at once and on its own:
    - **Show experience ring around the minimap**
    - **Addon list for the controller**: the radial entry and its list
    - **Move addon icons from the minimap to the drawer**

@@ -49,7 +49,7 @@ M.Advance(3)
 M.Power(M.MANA)
 Check("left cat form", 0.4)
 
-local page = panel.Display(panel.Page("DeckCentered: Five Second Rule"))
+local page = panel.Display(panel.Page("Five Second Rule"))
 local checkbox = page["Show the five second rule on the mana bar"]
 assert(#page == 1 and checkbox.value == true)
 checkbox:Click()

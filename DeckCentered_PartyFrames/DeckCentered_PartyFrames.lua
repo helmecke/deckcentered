@@ -404,7 +404,7 @@ local function Register()
         end
     end
     DeckCentered:RegisterSettings({
-        version = 1, id = ID, name = "DeckCentered: Party Frames", settings = settings,
+        version = 1, id = ID, name = "Party Frames", settings = settings,
     })
 end
 

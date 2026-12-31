@@ -7,7 +7,7 @@ The game writes a macro's name across its icon. This module hides that text on t
 ## How to use the addon
 
 1. Copy the `DeckCentered` and `DeckCentered_ActionBar` folders to `World of Warcraft/_forever_/Interface/AddOns/` and start the game. It is on by default.
-2. To show the names again, type `/dc`, select the **DeckCentered: Action Bar** subpage and switch off **Hide macro names**. The choice applies at once and to all your characters.
+2. To show the names again, type `/dc`, select the **Action Bar** subpage and switch off **Hide macro names**. The choice applies at once and to all your characters.
 
 ## Questions
 

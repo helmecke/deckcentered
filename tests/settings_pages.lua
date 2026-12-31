@@ -67,6 +67,7 @@ intro:Init(main[1].initializer)
 assert(shown:find("DeckCentered", 1, true) and shown:find("subpage", 1, true))
 assert(io.open("DeckCentered/SettingsPages.xml"):read("*a")
     :find('name="DeckCenteredSettingsIntroTemplate" mixin="DeckCenteredSettingsIntroMixin"', 1, true))
+assert(M.addon.expanded == true)
 print("main page with the introduction only: ok")
 
 -- The Quick wheel's subpage: a switch per item page, on unless saved off.

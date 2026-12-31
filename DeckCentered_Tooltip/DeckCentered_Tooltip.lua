@@ -1,7 +1,7 @@
 local ADDON_NAME, ns = ...
 -- The provider ID predates the folder name.
 local ID = "DeckTooltip"
-local NAME = "DeckCentered: Tooltip"
+local NAME = "Tooltip"
 
 ns.placementDefaults = { anchor = "TOP", x = 0, y = 80 }
 

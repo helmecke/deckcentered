@@ -394,7 +394,7 @@ end
 
 -- The settings control of the module's switch.
 function M.Switch()
-    return assert(loadfile("tests/lib/settings_rows.lua"))()(M.core).Find(nil, "DeckCentered: Minimap")
+    return assert(loadfile("tests/lib/settings_rows.lua"))()(M.core).Find(nil, "Minimap")
 end
 
 return M

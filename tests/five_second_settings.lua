@@ -12,7 +12,7 @@ local M = World()
 assert(DeckFiveSecondRuleDB.enabled == true)
 assert(#M.core.providers == 1)
 local provider = M.core.providers[1]
-assert(provider.id == "DeckFiveSecondRule" and provider.name == "DeckCentered: Five Second Rule")
+assert(provider.id == "DeckFiveSecondRule" and provider.name == "Five Second Rule")
 assert(#provider.controls == 1)
 local switch = provider.controls[1]
 assert(switch.kind == "toggle" and switch.default == true and switch.get() == true)

@@ -201,7 +201,7 @@ again, or **B**, cancels, and another friendly spell switches to that one.
 
 Solo, in a raid, with a party member or their pet already targeted, or with an
 enemy targeted for a spell that can also harm, the press casts as usual. It is
-on by default for all characters; turn it off on the **DeckCentered: Party**
+on by default for all characters; turn it off on the **Party**
 subpage (`/dc`).
 
 Do not combine it with ControllerForever's **Open on a Friendly Spell** option:
@@ -221,7 +221,7 @@ resurrection or summon and whether an enemy is attacking the member. Icons show
 the group leader and each member's role, and the game's option **Replace Player
 Frame Portraits** turns the portraits into class icons. All of this
 is on by default for all characters; the switches, the layout and each layout's
-position are on the **DeckCentered: Party Frames** subpage.
+position are on the **Party Frames** subpage.
 
 Party targeting with the D-pad still reaches yourself and pets, though they get
 no frame. See [the module's README](DeckCentered_PartyFrames/README.md) for its
@@ -232,7 +232,7 @@ limits.
 Install `DeckCentered_Tooltip` as a separate
 `Interface/AddOns/DeckCentered_Tooltip` folder beside DeckCentered. Inspecting a
 unit or object in the world shows a card near the top of the screen. Its switch
-and position are on the **DeckCentered: Tooltip** subpage.
+and position are on the **Tooltip** subpage.
 
 ## Experience ring and addon list with DeckCentered: Minimap
 
@@ -246,7 +246,7 @@ With a controller, **Addons** below Clock on the gamepad radial opens a list of
 the addons in the game's addon drawer: the D-pad moves, **A** opens the addon as
 a left click does and **B** closes the list. Addon icons that the drawer can open
 leave the minimap. All of it is on by default for all characters; the
-**DeckCentered: Minimap** subpage (`/dc`) has a switch each for the ring, the
+**Minimap** subpage (`/dc`) has a switch each for the ring, the
 addon list and the icons.
 
 Do not combine it with ControllerForever's **XP Ring**: both draw in the same
@@ -261,7 +261,7 @@ a spell that costs mana, the cast bar's marker crosses the mana bar of the game'
 player frame in the five seconds during which Spirit regenerates no mana. It
 needs that frame: with another addon's player frame in its place there is no
 marker. It is on by default for all characters; turn it off on the
-**DeckCentered: Five Second Rule** subpage (`/dc`). See
+**Five Second Rule** subpage (`/dc`). See
 [the module's README](DeckCentered_FiveSecondRule/README.md).
 
 ## Hide macro names with DeckCentered: Action Bar
@@ -270,7 +270,7 @@ Install `DeckCentered_ActionBar` as a separate
 `Interface/AddOns/DeckCentered_ActionBar` folder beside DeckCentered. The names
 that the game writes across macro icons disappear from the gamepad action bars;
 the mouse and keyboard bars keep theirs. It is on by default for all characters;
-turn it off on the **DeckCentered: Action Bar** subpage (`/dc`). See
+turn it off on the **Action Bar** subpage (`/dc`). See
 [the module's README](DeckCentered_ActionBar/README.md).
 
 ## Updating from DeckParty or DeckTooltip

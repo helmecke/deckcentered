@@ -98,7 +98,7 @@ local function RegisterSettings()
     DeckCentered:RegisterSettings({
         version = 1,
         id = "DeckFiveSecondRule",
-        name = "DeckCentered: Five Second Rule",
+        name = "Five Second Rule",
         settings = {
             {
                 id = "enabled",

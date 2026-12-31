@@ -82,6 +82,7 @@ local function Category(name, parent)
     M.categories[#M.categories + 1] = category
     category.id = #M.categories
     function category:GetID() return self.id end
+    function category:SetExpanded(expanded) self.expanded = expanded end
     if parent then parent.subcategories[#parent.subcategories + 1] = category end
     return category
 end

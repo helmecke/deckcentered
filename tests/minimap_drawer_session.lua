@@ -125,7 +125,7 @@ assert(Pick() == 0 and M.radial:IsShown())
 Check("combat", true)
 M.radial:Hide()
 
-local page = panel.Display(panel.Page("DeckCentered: Minimap"))
+local page = panel.Display(panel.Page("Minimap"))
 local access = page["Addon list for the controller"]
 local icons = page["Move addon icons from the minimap to the drawer"]
 icons:Click()

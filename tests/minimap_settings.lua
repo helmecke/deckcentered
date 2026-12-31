@@ -11,7 +11,7 @@ local M = World()
 assert(DeckMinimapDB.enabled == true and M.Ring().frame:IsVisible() and not M.BarSeen(M.EXPERIENCE))
 assert(#M.core.providers == 1)
 local provider = M.core.providers[1]
-assert(provider.id == "DeckMinimap" and provider.name == "DeckCentered: Minimap" and #provider.controls == 3)
+assert(provider.id == "DeckMinimap" and provider.name == "Minimap" and #provider.controls == 3)
 local switch = M.Switch()
 assert(switch.kind == "toggle" and switch.default == true and switch.label == "Show experience ring around the minimap")
 

@@ -48,7 +48,7 @@ local function RegisterSettings()
     DeckCentered:RegisterSettings({
         version = 1,
         id = "DeckActionBar",
-        name = "DeckCentered: Action Bar",
+        name = "Action Bar",
         settings = {
             {
                 id = "hideMacroNames",
