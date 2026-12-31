@@ -1,5 +1,5 @@
--- DeckCentered_Questie: the buttons besides the D-pad and A, text fields and
--- notes. Simulation only: see tests/lib/questie_mock.lua.
+-- DeckCentered_Questie: the buttons besides the D-pad and A, text fields, notes
+-- and History's filter. Simulation only: see tests/lib/questie_mock.lua.
 local Client = assert(loadfile("tests/lib/questie_client.lua"))()
 
 local C, M, J
@@ -436,5 +436,57 @@ Tap(GAMEPAD_FACE_BOTTOM)
 assert(not J.question:IsShown() and history.tree:GetDataProviderSize() == 0, "Yes")
 assert(Open() and At() and At():IsVisible())
 C.Has("after the question")
+
+---------------------------------------------------------------------------
+-- 5.3 History's filter
+---------------------------------------------------------------------------
+local function ListShown() return M.Bound() == 4 end
+local CHOICES = { "Everything", "Quests", "Level ups", "Notes" }
+for index, choice in ipairs(CHOICES) do
+    Fresh("history")
+    history = J.history
+    history.filter = "none"
+    local own = history.picker.IsMenuOpen
+    Press(history.picker)
+    M.Settle()
+    assert(ListShown(), "the list has the controller")
+    for _ = 2, index do Tap(GAMEPAD_DPAD_BOTTOM) end
+    Tap(GAMEPAD_FACE_BOTTOM)
+    M.Settle()
+    assert(history.filter == choice, choice .. ": " .. history.filter)
+    assert(history.picker.IsMenuOpen == own and not history.picker:IsMenuOpen())
+    C.Has("after " .. choice)
+end
+Fresh("history")
+history = J.history
+Press(history.picker)
+M.Settle()
+Tap(GAMEPAD_FACE_RIGHT)
+M.Settle()
+assert(history.filter == "Everything" and Open())
+C.Has("after B")
+assert(At() == history.picker)
+-- After an error the dropdown answers as before.
+local own = history.picker.IsMenuOpen
+local generator = history.picker.menuGenerator
+history.picker.menuGenerator = function() error("Questie's own error") end
+assert(C.ns.Choices(history.picker) == nil)
+assert(history.picker.IsMenuOpen == own and #M.errors == 1)
+M.errors[1] = nil
+history.picker.menuGenerator = generator
+-- A filter that lists nothing is left out.
+C = Client()
+M, J = C.M, C.J
+J.Open("history")
+J.history.picker.menuGenerator = function() end
+M.Settle()
+for _, key in ipairs({ GAMEPAD_DPAD_TOP, GAMEPAD_DPAD_TOP, GAMEPAD_DPAD_LEFT, GAMEPAD_DPAD_LEFT }) do
+    Tap(key)
+    assert(At() ~= J.history.picker)
+end
+M.Mouse(J.history.picker)
+M.Frame()
+assert(At() ~= J.history.picker)
+C.Has("without the filter")
 
 print("questie buttons: ok")

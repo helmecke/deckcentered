@@ -94,7 +94,7 @@ end
 local function IsControl(frame)
     if not frame:IsMouseClickEnabled() then return false end
     if frame:IsObjectType("EditBox") then return true end
-    if ns.IsDropdown(frame) then return true end
+    if ns.IsDropdown(frame) then return ns.CanChoose(frame) end
     return frame:IsObjectType("Button") and frame:IsEnabled() and frame:GetScript("OnClick") ~= nil
 end
 

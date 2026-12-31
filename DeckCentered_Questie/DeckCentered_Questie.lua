@@ -322,6 +322,16 @@ local function Click(frame)
     GameTooltip:Hide()
 end
 
+local function Choose(picker)
+    local rows = {}
+    for _, choice in ipairs(ns.Choices(picker) or {}) do
+        rows[#rows + 1] = { text = choice.text, activate = function() choice.pick() end }
+    end
+    if #rows == 0 then return end
+    -- Once A is let go, so that its release does not reach the game.
+    input:After(function() DeckCentered:OpenList({ anchor = picker, rows = rows }) end)
+end
+
 local function Activate()
     if Field() then return end
     local control = Shown()
@@ -329,7 +339,9 @@ local function Activate()
     local frame = control.frame
     if frame:IsObjectType("EditBox") then
         frame:SetFocus()
-    elseif not ns.IsDropdown(frame) then
+    elseif ns.IsDropdown(frame) then
+        Choose(frame)
+    else
         Click(frame)
     end
     stale = true

@@ -308,6 +308,12 @@ C.Has("on History")
 -- A dropdown is not clicked: its menu is the game's.
 Point(J.history.picker)
 Tap(GAMEPAD_FACE_BOTTOM)
+M.Settle()
+-- Its choices are in the controller list, which B closes.
+assert(M.Bound() == 4, "the list has the controller")
+Tap(GAMEPAD_FACE_RIGHT)
+M.Settle()
+C.Has("after the list")
 -- A field gets the cursor.
 Point(QuestieJourneyFrame_Tab_quests_Button)
 Tap(GAMEPAD_FACE_BOTTOM)

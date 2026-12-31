@@ -33,7 +33,7 @@
 
 - [x] 5.1 Handle text fields; verify that A enters, B leaves without closing, the other buttons do nothing meanwhile, and search results can be reached afterwards.
 - [x] 5.2 Cover the note window and the question before deleting; verify adding a note, closing with the text kept, both answers, B as No, and the way back to My Journey.
-- [ ] 5.3 Show the filter's choices in the controller list; verify each choice, B, `IsMenuOpen` restored also after an error, the filter left out when its choices cannot be read, and the window having the controller again afterwards.
+- [x] 5.3 Show the filter's choices in the controller list; verify each choice, B, `IsMenuOpen` restored also after an error, the filter left out when its choices cannot be read, and the window having the controller again afterwards.
 
 ## 6. Documentation and integration
 

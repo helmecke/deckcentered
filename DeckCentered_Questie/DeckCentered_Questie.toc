@@ -9,6 +9,7 @@
 ## SavedVariables: DeckQuestieDB
 
 Controls.lua
+Filter.lua
 Hints.lua
 Map.lua
 DeckCentered_Questie.lua
