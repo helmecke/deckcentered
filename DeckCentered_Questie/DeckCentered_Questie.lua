@@ -342,9 +342,10 @@ end
 -- is another one now, the press only shows the highlight.
 local function Shown()
     local frame, shown = hovered, at
-    if Turn() or not frame or not shown then return Refresh(true) end
+    if Turn() or not frame then return Refresh(true) end
     local control = Current()
-    if not control or control.frame ~= frame or control.text ~= shown.text then
+    -- Without "shown" the highlight still waits for its list, and acts as any.
+    if not control or control.frame ~= frame or shown and control.text ~= shown.text then
         stale = true
         return
     end

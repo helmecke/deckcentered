@@ -351,6 +351,29 @@ M.Tap(GAMEPAD_DPAD_BOTTOM)
 M.Settle()
 assert(At() == J.quests.tree:Row(1), "into the list once it is there")
 
+-- With an empty list the highlight rests elsewhere, and A does there what a
+-- click does.
+Fresh("history")
+assert(At() == J.history.picker, "on the filter")
+Tap(GAMEPAD_FACE_BOTTOM)
+M.Settle()
+assert(M.Bound() == 4, "the choices are listed")
+Fresh()
+Tap(GAMEPAD_SHOULDER_RIGHT)
+M.Settle()
+assert(At() == J.history.picker)
+Tap(GAMEPAD_FACE_BOTTOM)
+M.Settle()
+assert(M.Bound() == 4, "the choices are listed after RB")
+local function NoQuests()
+    for index = #J.quests.nodes, 1, -1 do J.quests.nodes[index] = nil end
+    J.quests.tree:Refresh()
+end
+Fresh(nil, NoQuests)
+assert(At() == J.quests.search, "on the search field")
+Tap(GAMEPAD_FACE_BOTTOM)
+assert(J.quests.search:HasFocus(), "the cursor is in the field")
+
 -- 3.3 One control looks hovered at a time, as under the mouse.
 local function Hovered()
     local count = 0
