@@ -52,7 +52,7 @@ assert(#C.M.errors == 0)
 
 -- A part the module needs is missing: no button is taken, then or later, and
 -- nothing is raised.
-for _, part in ipairs({ "quests", "history", "settings", "list", "details" }) do
+for _, part in ipairs({ "quests", "history", "settings", "selected", "list", "details" }) do
     C = Client()
     C.Open(nil, part)
     C.Free("without " .. part)
@@ -65,6 +65,17 @@ for _, part in ipairs({ "quests", "history", "settings", "list", "details" }) do
     C.M.Tap(GAMEPAD_FACE_BOTTOM)
     assert(#C.M.game == 2, part .. ": the game keeps its buttons")
 end
+
+-- A part that goes missing while the window has the controller: one error, and
+-- the buttons are given back.
+C = Client()
+C.Open()
+C.Has("open")
+QuestieJourneyFrame_Tab_history_Button:GetParent().Selected = nil
+for _ = 1, 10 do C.M.Frame() end
+C.Free("a part gone")
+assert(#C.M.errors == 1, #C.M.errors .. " errors")
+C.M.errors[1] = nil
 
 -- A changed window that the check trips over raises nothing either.
 C = Client()

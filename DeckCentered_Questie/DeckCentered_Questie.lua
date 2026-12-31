@@ -558,7 +558,13 @@ local function FollowMouse()
     stale = true
 end
 
-driver:SetScript("OnUpdate", function()
+-- A window that changed under the module must not keep its buttons, nor raise
+-- the same error every frame.
+local function Guard(fn)
+    if not xpcall(fn, geterrorhandler()) then broken = true end
+end
+
+local function Follow()
     if Turn() or Page() ~= page then
         page = Page()
         Refresh(true)
@@ -568,18 +574,24 @@ driver:SetScript("OnUpdate", function()
     if stale or (hovered and not hovered:IsVisible()) then Refresh() end
     Prompts()
     Hints()
-end)
+end
+
+driver:SetScript("OnUpdate", function() Guard(Follow) end)
+
+local function Start()
+    cursorX, cursorY = GetCursorPosition()
+    quiet = false
+    driver:Show()
+    Turn()
+    page = Page()
+    Refresh(true)
+    Prompts()
+    Hints()
+end
 
 local function Changed(active)
     if active then
-        cursorX, cursorY = GetCursorPosition()
-        quiet = false
-        driver:Show()
-        Turn()
-        page = Page()
-        Refresh(true)
-        Prompts()
-        Hints()
+        Guard(Start)
     else
         driver:Hide()
         Unhover(true)
@@ -663,13 +675,15 @@ local function RegisterSettings()
     })
 end
 
--- The parts the module relies on: the side tabs, a list and its details.
+-- The parts the module relies on: the side tabs with the mark of the shown one,
+-- a list and its details.
 local function HasParts(frame)
     for _, tab in ipairs(TABS) do
         if not _G[WINDOW .. "_Tab_" .. tab .. "_Button"] then return false end
     end
+    local history = _G[WINDOW .. "_Tab_history_Button"]:GetParent()
     local _, boxes = ns.ReadControls(frame)
-    return #boxes >= 2
+    return history.Selected ~= nil and #boxes >= 2
 end
 
 -- Questie creates the window when it is first opened; nothing announces that.

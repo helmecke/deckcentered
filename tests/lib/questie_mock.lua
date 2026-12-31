@@ -662,14 +662,16 @@ return function(M)
             end
             for name, canvas in pairs(canvases) do canvas:SetShown(name == key) end
             for name, button in pairs(sides) do
-                if name ~= "settings" then button.parent.Selected:SetShown(name == key) end
+                if name ~= "settings" and button.parent.Selected then button.parent.Selected:SetShown(name == key) end
             end
         end
         local function SideTab(name, left, bottom, onClick)
             if without == name then return end
             local tab = Frame(window, left, bottom, 50, 55, "QuestieJourneyFrame_Tab_" .. name)
-            tab.Selected = tab:CreateTexture()
-            tab.Selected:Hide()
+            if without ~= "selected" then
+                tab.Selected = tab:CreateTexture()
+                tab.Selected:Hide()
+            end
             sides[name] = Hovering(Button(tab, left, bottom, 50, 50, onClick,
                 "QuestieJourneyFrame_Tab_" .. name .. "_Button"), name)
         end
