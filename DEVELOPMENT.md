@@ -602,9 +602,62 @@ only then calls `activate`; `enter` and `leave` follow the selection, with the
 row's frame. It returns `false, reason` without opening in combat, while another
 UI or a wheel has the input, without a controller, when one of its four keys is
 taken by another override, or when the client lacks a part of the look.
-`DeckCentered:CanUseList()` checks only that last condition. Opening a wheel
-closes the list, and so does everything that blocks it. Its sizes, atlases and
+`DeckCentered:CanUseList()` checks only that last condition. Opening a wheel or
+a [module's window](#a-windows-controller-input) closes the list, and so does
+everything that blocks it. Its sizes, atlases and
 sounds are traced by `tools/forever-source.ps1`.
+
+### A window's controller input
+
+[WindowInput.lua](DeckCentered/WindowInput.lua) is for DeckCentered modules
+only; it is not an interface for other authors and may change with the module
+that uses it. One session holds controller input for one window, with override
+bindings and without joining the game's focus handling.
+
+```lua
+local input = DeckCentered:NewWindowInput({
+    frame = window,
+    press = { [GAMEPAD_FACE_BOTTOM] = function() end, [GAMEPAD_DPAD_TOP] = function() end },
+    scroll = function(y, seconds) end,
+    enabled = function() return true end,
+    changed = function(active) end,
+    yieldTo = "^CLICK OtherAddonButton",
+})
+input:SetPrompts({ { key = GAMEPAD_FACE_BOTTOM, text = ACTION_LABEL_SELECT } })
+input:After(function() end)
+```
+
+The session follows `frame`: from the frame after it is shown, or after the
+call for a visible one, it takes the keys of `press`. Its footer of `prompts`
+hangs below the window, stays on the screen and leaves out a key without an
+icon; `changed` reports whether the session has the controller. Each handler runs
+when its button goes down, and the game gets neither press nor release. A held
+D-pad direction repeats after 0.4 seconds, then every tenth of a second.
+`scroll` gets the right stick's `y` (above 0 is up) each frame it points more
+than 0.2 up or down, and the camera stays still while the session has the
+controller.
+
+- A key held as the session would take it stays with the game until let go.
+- When the window hides, or `enabled` returns false, the hints go and the
+  handlers stop at once. The keys come back to the game once those held are let
+  go. `After` does the same for a window that stays open, then calls its
+  function and takes the keys again.
+- Combat, the radial, a wheel, the list, native focus, a game menu, a blocking
+  window, a hidden interface, the controller interface going off and a
+  disconnected or disabled controller take the keys at once and drop a pending
+  `After`. The release of a button still held then is not caught. The session
+  takes the keys again when none of these holds. Opening the window closes an
+  open list or wheel.
+- While another override wins one of the keys, the session takes none. So does
+  one matching `yieldTo`, which is how a module names another addon's buttons:
+  a binding set later would win over them without showing a conflict.
+- After an error in `press` or `scroll`, which goes to the game's error handler,
+  the window is left to the mouse until it is shown again.
+- With two such windows open, the one shown last has the controller.
+
+`tests/window_input.lua` covers this with stand-ins. That the keys arrive, the
+binding precedence behind `yieldTo`, and the stick capture over a long-open
+window are unverified in the client.
 
 ### Register a window in the Quick wheel
 

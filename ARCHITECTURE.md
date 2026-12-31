@@ -50,8 +50,14 @@ Temporary controller input outside the secure ring has two private modules.
 [BindingOwner](DeckCentered/BindingOwner.lua) is the only place that takes override
 bindings; it releases them safely around combat and on conflicts.
 [InputState](DeckCentered/InputState.lua) decides when input is blocked and lets the
-two wheel paths and the [list](DeckCentered/List.lua) cancel one another. The
-settings take no input of their own.
+two wheel paths, the [list](DeckCentered/List.lua) and
+[window sessions](DeckCentered/WindowInput.lua) cancel one another. A window
+session, for DeckCentered modules only, holds those keys for as long as a
+module's window is open and may have them, scrolls it with the right stick
+through the wheel's stick capture, and shares the list's
+[footer](DeckCentered/Footer.lua). Its
+[behavior](DEVELOPMENT.md#a-windows-controller-input) is described with the
+list's. The settings take no input of their own.
 
 ## Wheels in and out of combat
 
