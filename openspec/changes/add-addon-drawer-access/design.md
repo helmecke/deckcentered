@@ -27,6 +27,8 @@ The user tried the first version, commit `9fcf07e`, on 2026-12-30. The Addons en
 
 So addon code must not open a game menu or join the game's focus handling. Our old `SettingsInput.lua` already said so. It moved through a window of our own with temporary override bindings, which is the way taken now.
 
+The user tried the list, commit `a28e264`, on 2026-12-31 and reported that everything works. The trial asked for opening it from the radial, moving with the D-pad, opening an addon with A, closing with B and talking to a character afterwards.
+
 ## Goals / Non-Goals
 
 **Goals:**
