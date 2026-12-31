@@ -1,0 +1,47 @@
+DeckCentered: Questie lets you use Questie's My Journey window in World of Warcraft Forever with a controller: quests with their zones, search and details, and your history with its notes.
+
+## What it does
+
+While the game's controller interface is active, My Journey takes the controller as soon as it opens, however you opened it. You move a highlight with the D-pad that looks like Questie's own mouse hover, tooltip included. A footer below the window shows the buttons you can use where you are, and the buttons for the tabs and the search are shown beside them. With mouse and keyboard the window is as before.
+
+| Button | What it does |
+| --- | --- |
+| D-pad | Move the highlight. Holding a direction keeps moving, and a list scrolls along. |
+| **A** | Do what a left click does. Moving alone never changes the details. |
+| **B** | From the details to the list, and from anywhere else close the window. |
+| **X** | On a quest of the quest list: show it on the map. |
+| **Y** | Questie's Back arrow. |
+| **LB** / **RB** | Quests or History. |
+| **LT** / **RT** | The previous or next zone tab, and the overview behind the plus. |
+| Right stick | Scroll the details. The camera stays still. |
+| Select (**View** on the Steam Deck) | Put the cursor into the search field, or take it out. |
+
+Moving your character keeps working.
+
+**The map.** After **X** or **Show Map**, My Journey steps aside so that you can use the map. When you close the map, the window comes back where you left it, after the fight if you are in one. It does not come back if anything else closed it. A quest for which Questie offers no map is only selected.
+
+**Search and text fields.** **A** on a field puts the cursor into it; type with the Steam keyboard (**Steam** + **X** on the Steam Deck). **B** takes the cursor out without closing the window. While the cursor is in a field, the other buttons do nothing in the window, except Select in the search field.
+
+**Notes.** The note button on History opens Questie's note window. **B** closes it and keeps what you typed. Questie puts the cursor into the title when the window opens, so the first **B** only leaves the field. In the question before deleting a note, D-pad left and right choose, **A** answers and **B** answers No.
+
+**The filter.** **A** on History's filter lists its choices in DeckCentered's controller list.
+
+The window gives its buttons back when it closes, in combat, while the radial, a wheel, another window or a menu of the game has the controller, and while the controller is switched off or disconnected. It also takes none while Questie Gamepad's tracker or map journal holds one of them.
+
+## How to use the addon
+
+1. Copy the `DeckCentered` and `DeckCentered_Questie` folders to `World of Warcraft/_forever_/Interface/AddOns/`, with Questie installed, and start the game. It is on by default.
+2. Open My Journey as usual, such as from the addon list or with Questie's key binding.
+3. To switch the controller support off or on, type `/dc` and select the **Questie** subpage. The switch applies to all your characters, at once.
+
+## Limits
+
+- Moving and resizing the window, and Questie's settings page, stay with the mouse. The tab that leads to the settings is reached by highlighting it and pressing **A**.
+- The addon opens no on-screen keyboard.
+- Questie offers no interface for this, so the addon relies on how Questie 12.23.1 builds the window. A Questie update can take the controller support away until this addon is adjusted; the mouse keeps working. If a part is missing, the window takes no button.
+- Tooltips of some rows in the details open at the mouse pointer, as they do with the mouse.
+- Not tried in the game. Everything here is checked against the source of Forever and of Questie, and with simulated tests. Whether every button reaches the window, also while a text field has the cursor, where the button icons sit and whether LT and RT arrive when you use them as modifiers is unknown.
+
+### Questie names relied on
+
+In Questie 12.23.1: `QuestieJourneyFrame`, the side tabs' buttons `QuestieJourneyFrame_Tab_quests_Button`, `..._history_Button` and `..._settings_Button` and the tabs' `Selected`, the window's `dragBar` and `resizeGrip`, `QuestieJourneyNoteFrame` and its `CloseButton`; the list rows' `Label`, `Note`, `isSelected` and `fillTooltip`, the zone tabs' `tab.isSelected` and `Close`, the plus tab's `Plus`, a details row's `ShowMap`; and through `QuestieLoader`, `QuestiePopup.FindVisible` with the question `QUESTIE_DELETE_NOTE_CONFIRM` and its `Button1` and `Button2`, `JourneyWindow.ShowAgain` and `JourneyLinks.FillTooltip`.

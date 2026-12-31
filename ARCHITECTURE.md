@@ -20,8 +20,9 @@ need no code for its absence, and may use what it offers our own addons, such as
 [Action Bar](DeckCentered_ActionBar/README.md),
 [Five Second Rule](DeckCentered_FiveSecondRule/README.md),
 [Minimap](DeckCentered_Minimap/README.md),
-[Party](DeckCentered_Party/README.md) and
-[Party Frames](DeckCentered_PartyFrames/README.md) are the current modules. The addons in
+[Party](DeckCentered_Party/README.md),
+[Party Frames](DeckCentered_PartyFrames/README.md) and
+[Questie](DeckCentered_Questie/README.md) are the current modules. The addons in
 `examples/` demonstrate the contracts for other authors and work without the
 core.
 
@@ -248,6 +249,31 @@ addon's saved settings. Hooks on each button's `Show`, `Hide`, `SetShown` and
 back. Passes run a frame after the world is entered, a new icon, a change of the
 drawer's entries or `ADDON_LOADED`, and when the minimap gains a child. Nothing
 is hidden while the drawer does not show.
+
+## My Journey by controller
+
+[DeckCentered_Questie](DeckCentered_Questie/DeckCentered_Questie.lua) gives
+Questie's My Journey window one window session of the core. It acts only through
+the window's own controls, with their `OnClick`, `OnEnter` and `OnLeave`, so
+that the rules, sounds and saved data stay Questie's.
+[Controls](DeckCentered_Questie/Controls.lua) reads the visible controls anew on
+every press, because Questie refreshes the window and reuses its rows, and knows
+a list entry by what its row shows. The note window and the question before
+deleting a note open above My Journey and are read by the same session.
+
+History's filter is a menu of the game's, which addon code cannot open usefully,
+so [Filter](DeckCentered_Questie/Filter.lua) asks the dropdown's generator for
+its choices and the core's list shows them.
+[Map](DeckCentered_Questie/Map.lua) hides the window once a map opened after a
+press on it, and shows it again when the map closes. It only watches the map.
+[Hints](DeckCentered_Questie/Hints.lua) draws the button icons at the tabs and
+the search field itself, because the game's tab indicators would activate its
+own bindings.
+
+Nothing of this is a public interface of Questie's. The window is checked for
+its side tabs, list and details at its first opening and stays with the mouse if
+one is missing. The [module's README](DeckCentered_Questie/README.md) lists the
+names relied on.
 
 ## Five second rule
 

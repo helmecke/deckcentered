@@ -11,6 +11,7 @@ DeckCentered and appears under it in the AddOns list:
 - [DeckCentered: Minimap](DeckCentered_Minimap/README.md): experience as a ring around the minimap, and an addon list for controllers.
 - [DeckCentered: Party](DeckCentered_Party/README.md): cast friendly spells on party members.
 - [DeckCentered: Party Frames](DeckCentered_PartyFrames/README.md): classic party frames under the Gamepad UI.
+- [DeckCentered: Questie](DeckCentered_Questie/README.md): Questie's My Journey window by controller.
 - [DeckCentered: Tooltip](DeckCentered_Tooltip/README.md): a readable card for world tooltips.
 
 ## What it does
