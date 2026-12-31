@@ -329,4 +329,29 @@ Trace-Source "$api/SystemDocumentation.lua" 'LiteralName = "GLOBAL_MOUSE_DOWN"',
 Trace-Source "$api/AddOnsDocumentation.lua" 'Name = "GetNumAddOns"', 'Name = "GetAddOnMetadata"', 'Name = "GetAddOnInfo"'
 Trace-Source "$api/UITimerDocumentation.lua" 'Name = "NewTicker"'
 Trace-Source "$api/SimpleFrameAPIDocumentation.lua" 'Name = "GetNumChildren"', 'Name = "GetChildren"'
+# DeckCentered_FiveSecondRule: the player frame's mana bar and vehicle art.
+$playerFrame = "$unitFrame/Mainline/PlayerFrame"
+Trace-Source "$unitFrame/Blizzard_UnitFrame.toc" '[Family]\PlayerFrame.lua', '[Game]\PlayerFrame.lua', '[Family]\PlayerFrame.xml'
+Trace-Source "$playerFrame.xml" '<StatusBar parentKey="ManaBar"', '<Size x="124" y="10"/>'
+Trace-Source "$playerFrame.lua" 'function PlayerFrame_GetManaBar()', 'function PlayerFrame_UpdateArt(self)',
+    'PlayerFrame_ToVehicleArt(self);', 'PlayerFrame_ToPlayerArt(self);',
+    'function PlayerFrame_ToVehicleArt(self, vehicleType)', 'function PlayerFrame_ToPlayerArt(self)'
+Trace-Source "$unitFrame/Mainline/UnitFrame.lua" 'self.unit = unit;'
+# Its casts and their mana cost.
+Trace-Source "$api/UnitDocumentation.lua" 'LiteralName = "UNIT_SPELLCAST_SUCCEEDED"', 'LiteralName = "UNIT_DISPLAYPOWER"',
+    'Name = "UnitPowerType"'
+Trace-Source "$api/SystemDocumentation.lua" 'LiteralName = "PLAYER_ENTERING_WORLD"'
+Trace-Source "$api/SpellDocumentation.lua" 'Name = "GetSpellPowerCost"'
+Trace-Source "$api/SpellSharedDocumentation.lua" 'Name = "SpellPowerCostInfo"', 'Name = "type", Type = "PowerType"',
+    'Name = "cost", Type = "number"'
+Trace-Source "$api/PowerTypeConstantsDocumentation.lua" 'Name = "Mana", Type = "PowerType", EnumValue = 0'
+# The marker: the cast bar's picture on a bar the client animates.
+Trace-Source "$api/DurationUtilDocumentation.lua" 'Name = "CreateDuration"'
+Trace-Source "$api/LuaDurationObjectAPIDocumentation.lua" 'Name = "SetTimeFromStart"'
+Trace-Source "$api/SimpleStatusBarAPIDocumentation.lua" 'Name = "SetTimerDuration"', 'Default = "ElapsedTime"',
+    'Name = "SetStatusBarTexture"', 'Name = "GetStatusBarTexture"', 'Name = "SetStatusBarColor"'
+Trace-Source "$api/UITimerDocumentation.lua" 'Name = "NewTimer"'
+Trace-Source "$api/TextureUtilsDocumentation.lua" 'Name = "GetAtlasInfo"'
+Trace-Source "$api/SimpleTextureBaseAPIDocumentation.lua" 'Name = "SetAtlas"'
+Trace-Source 'AddOns/Blizzard_UIPanels_Game/Mainline/CastingBarFrame.xml' 'atlas="ui-castingbar-pip"', '<Size x="8" y="20"/>'
 Write-Output 'Static evidence only. Verify API contracts, runtime loading, input delivery and taint separately.'

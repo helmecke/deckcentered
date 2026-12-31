@@ -15,6 +15,6 @@
 
 ## 3. Integration verification
 
-- [ ] 3.1 Add the relied-on mana bar, cast, power cost, duration and status bar names and the atlas to `tools/forever-source.ps1`; verify it exits 0 against the installed build.
+- [x] 3.1 Add the relied-on mana bar, cast, power cost, duration and status bar names and the atlas to `tools/forever-source.ps1`; verify it exits 0 against the installed build.
 - [ ] 3.2 Run the module with DeckCentered's real settings registry in one Lua test, from login through a cast, a restart, a form change and the switch; verify the marker matches the spec at each step and the game's mana bar is unchanged.
 - [ ] 3.3 Run `powershell -NoProfile -File tools/check.ps1`; verify exit 0.
