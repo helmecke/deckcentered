@@ -6,7 +6,7 @@ Questie's My Journey window lists the quests of a zone with their details, but i
 
 ## What Changes
 
-- Add a module, **DeckCentered: Questie**, that lets the player use the whole My Journey window with the controller as soon as it opens: Quests with overview, zone tabs, search, list and details, and History with its notes.
+- Add a module, **DeckCentered: Questie**, that lets the player use the My Journey window with the controller as soon as it opens: Quests with overview, zone tabs, search, list and details, and History with its notes.
 - The D-pad moves a highlight that looks like Questie's own mouse hover. A selects or activates. Details change only when a quest is selected with A.
 - B goes from the details to the list and from the list closes the window. Y is Questie's Back. X in the quest list shows the highlighted quest on the map. Select goes to the search field. The right stick scrolls.
 - LB and RB switch between Quests and History, LT and RT between the zone tabs, with button hints at the tabs as in the game's Character window.
@@ -14,7 +14,7 @@ Questie's My Journey window lists the quests of a zone with their details, but i
 - Show the usable buttons in a footer below the window.
 - Add an account-wide switch, on by default.
 
-Out of scope: moving and resizing the window by controller, controller use inside Questie's settings page, opening an on-screen keyboard, new ways to open the window, other Questie windows such as the tracker, and changes to Questie's files or saved data beyond what its own buttons do.
+Out of scope: moving and resizing the window by controller, Questie's settings page and the tab that leads to it, opening an on-screen keyboard, new ways to open the window, other Questie windows such as the tracker, and changes to Questie's files or saved data beyond what its own buttons do.
 
 ## Capabilities
 

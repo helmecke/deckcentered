@@ -94,8 +94,6 @@ end
 for name, place in pairs({
     zone = function() return J.quests.bar.buttons[1] end,
     search = function() return J.quests.search end,
-    side = function() return QuestieJourneyFrame_Tab_history_Button end,
-    settings = function() return QuestieJourneyFrame_Tab_settings_Button end,
 }) do
     Fresh()
     Point(place())
@@ -366,7 +364,7 @@ Map(true)
 Press(J.quests.tree:Row(3))
 M.Settle()
 assert(Open())
--- Nor do combat and the settings tab bring the window back.
+-- Nor do combat and the close button bring the window back.
 Fresh()
 M.combat = true
 M.Fire("PLAYER_REGEN_DISABLED")
@@ -377,7 +375,7 @@ Map(true)
 Map(false)
 assert(not Open() and not J.shownAgain)
 Fresh()
-Press(QuestieJourneyFrame_Tab_settings_Button)
+Press(QuestieJourneyFrame.CloseButton)
 M.Settle()
 Map(true)
 Map(false)

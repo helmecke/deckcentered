@@ -16,7 +16,7 @@
 
 ## 3. Move, highlight and select
 
-- [x] 3.1 Collect the visible controls into regions and move between them; verify that every clickable control of the model is reached, that divider, grip and drag bar are not, and that a vanished control gives way to another.
+- [x] 3.1 Collect the visible controls into regions and move between them; verify that every clickable control of the model is reached, that divider, grip, drag bar and the tabs outside the window are not, and that a vanished control gives way to another.
 - [x] 3.2 Move through the list beyond the visible rows; verify that each of 100 rows is reached in order in both directions and that the highlighted row is always visible.
 - [x] 3.3 Highlight through the control's own hover; verify one hovered control at a time, the selected row's look, the hover after a refresh, a mouse movement in between, and the tooltip hidden after A.
 - [x] 3.4 Activate with A; verify quests, headers, rows that open another page, links, footer buttons and tab closing, and that moving alone changes neither details nor Questie's Back.

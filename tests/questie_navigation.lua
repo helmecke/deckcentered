@@ -44,7 +44,9 @@ local function Clickable()
         end
         if under and frame:IsVisible() and frame.click and not frame.disabled
             and (frame.scripts.OnClick or frame.kind == "EditBox" or frame.SetupMenu)
-            and frame ~= QuestieJourneyFrame.resizeGrip and frame.parent ~= QuestieJourneyFrame.dragBar then
+            and frame ~= QuestieJourneyFrame.resizeGrip and frame.parent ~= QuestieJourneyFrame.dragBar
+            -- The tabs outside the window's edges.
+            and not (frame.name and frame.name:find("^QuestieJourneyFrame_Tab_")) then
             found[index] = true
         end
     end
@@ -95,14 +97,14 @@ local function Selected()
     J.quests.tree:Row(2):Click()
     J.quests.tree:Row(3):Click()
 end
-assert(Explore("quests", nil, Selected) >= 15)
+assert(Explore("quests", nil, Selected) >= 12)
 assert(Explore("overview", nil, function() J.quests.Show("overview") J.quests.categories:SetRows({
-    { tiles = { function() end, function() end } }, { tiles = { function() end } } }) end) >= 8)
+    { tiles = { function() end, function() end } }, { tiles = { function() end } } }) end) >= 5)
 assert(Explore("history", "history", function()
     J.history.Add("one")
     J.history.Add("two")
     J.history.tree:Row(1):Click()
-end) >= 9)
+end) >= 6)
 
 -- A control that vanishes gives way to another.
 Fresh()
@@ -253,7 +255,7 @@ M.Settle()
 assert(At() == J.quests.tree:Row(1) and At().node.text == "zone1 header", "into the new list")
 OpenZone()
 local resting = At()
-M.Tap(GAMEPAD_DPAD_LEFT)
+M.Tap(GAMEPAD_DPAD_RIGHT)
 local chosen = At()
 assert(chosen ~= resting and J.quests.tree:GetDataProviderSize() == 0, "moved before the list")
 M.Settle()
@@ -271,9 +273,9 @@ for _, key in ipairs({ GAMEPAD_FACE_BOTTOM, GAMEPAD_FACE_RIGHT }) do
     assert(At() == J.quests.tree:Row(1), "in the list")
 end
 
--- The side tabs lie outside the window's right edge. Only a right press from
--- the details or the header goes there, never up, down or a press in the list,
--- and the highlight never starts or falls back on one of them.
+-- The side tabs and the tab to the settings lie outside the window. The D-pad
+-- never goes there, from anywhere, as in the game's Character window: every
+-- path above stayed inside, as none of the tabs counts as a control there.
 local function IsSide(frame)
     for _, name in ipairs({ "quests", "history", "settings" }) do
         if frame == _G["QuestieJourneyFrame_Tab_" .. name .. "_Button"] then return true end
@@ -293,35 +295,25 @@ Stays(GAMEPAD_DPAD_RIGHT, "right from the list without details")
 Point(J.quests.tree:Row(5))
 Stays(GAMEPAD_DPAD_RIGHT, "right from a quest without details")
 
--- From every control of every page, up and down stay clear of the side tabs.
-local function Vertical(name, tab, prepare)
-    Fresh(tab, prepare)
-    local found = Clickable()
-    for index in pairs(found) do
-        local frame = M.frames[index]
-        if not IsSide(frame) then
-            for _, key in ipairs({ GAMEPAD_DPAD_TOP, GAMEPAD_DPAD_BOTTOM }) do
-                Fresh(tab, prepare)
-                local again = M.frames[index]
-                M.Mouse(again)
-                M.Frame()
-                M.Mouse(nil)
-                M.Frame()
-                if At() == again then
-                    Tap(key)
-                    assert(not IsSide(At()), ("%s: %s from %s,%s to a side tab"):format(name, key,
-                        tostring(again.left), tostring(again.bottom)))
-                end
-            end
-        end
-    end
+-- What the player met: from the list into the details and on.
+Fresh(nil, Selected)
+Point(J.quests.tree:Row(2))
+for _, key in ipairs({ GAMEPAD_DPAD_RIGHT, GAMEPAD_DPAD_TOP, GAMEPAD_DPAD_RIGHT, GAMEPAD_DPAD_RIGHT,
+    GAMEPAD_DPAD_TOP, GAMEPAD_DPAD_RIGHT, GAMEPAD_DPAD_RIGHT }) do
+    Tap(key)
+    assert(not IsSide(At()), "on a side tab")
 end
-Vertical("nothing selected")
-Vertical("selected", nil, Selected)
-Vertical("history", "history", function()
-    J.history.Add("one")
-    J.history.tree:Row(1):Click()
-end)
+-- The right edge of the details.
+Point(J.quests.details:Row(3).map)
+Stays(GAMEPAD_DPAD_RIGHT, "right from the edge of the details")
+
+-- The mouse on a side tab does not take the highlight there.
+local before = At()
+M.Mouse(QuestieJourneyFrame_Tab_history_Button)
+M.Frame()
+M.Mouse(nil)
+M.Frame()
+assert(At() == before, "taken onto a side tab")
 
 -- The details go away under the highlight: it stays in the window.
 Fresh(nil, Selected)
@@ -350,12 +342,6 @@ Empty()
 M.Tap(GAMEPAD_DPAD_BOTTOM)
 M.Settle()
 assert(At() == J.quests.tree:Row(1), "into the list once it is there")
-
--- A right press from the edge of the details still reaches them.
-Fresh(nil, Selected)
-Point(J.quests.details:Row(3).map)
-Tap(GAMEPAD_DPAD_RIGHT)
-assert(IsSide(At()), "the side tabs")
 
 -- 3.3 One control looks hovered at a time, as under the mouse.
 local function Hovered()
@@ -464,9 +450,8 @@ Point(quests.bar.buttons[3].close)
 Tap(GAMEPAD_FACE_BOTTOM)
 assert(#quests.tabs == 2 and quests.shown == "here" and At():IsVisible())
 -- A side tab, and the window has the controller on the other page.
-Point(QuestieJourneyFrame_Tab_history_Button)
-Tap(GAMEPAD_FACE_BOTTOM)
-assert(J.selectedTab == "history" and At() == QuestieJourneyFrame_Tab_history_Button)
+Tap(GAMEPAD_SHOULDER_RIGHT)
+assert(J.selectedTab == "history" and At() and not IsSide(At()))
 C.Has("on History")
 -- A dropdown is not clicked: its menu is the game's.
 Point(J.history.picker)
@@ -478,8 +463,7 @@ Tap(GAMEPAD_FACE_RIGHT)
 M.Settle()
 C.Has("after the list")
 -- A field gets the cursor.
-Point(QuestieJourneyFrame_Tab_quests_Button)
-Tap(GAMEPAD_FACE_BOTTOM)
+Tap(GAMEPAD_SHOULDER_LEFT)
 Point(quests.search)
 Tap(GAMEPAD_FACE_BOTTOM)
 assert(quests.search:HasFocus())
@@ -689,12 +673,6 @@ for name, path in pairs({
 }) do
     Fresh()
     for _, key in ipairs(path) do Press(key, name) end
-end
-for _, tab in ipairs({ "quests", "history" }) do
-    Fresh()
-    Point(_G["QuestieJourneyFrame_Tab_" .. tab .. "_Button"])
-    Press(LEFT, "from the side tab " .. tab)
-    assert(At():GetLeft() > 500, "back into the window")
 end
 -- A long walk, the same every run, over a short list so that no press scrolls.
 for _, tab in ipairs({ "quests", "history" }) do

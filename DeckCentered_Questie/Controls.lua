@@ -33,6 +33,14 @@ function ns.Text(row)
     return table.concat(texts, "\n")
 end
 
+-- The side tabs and the tab to the settings, outside the window's edges. The
+-- D-pad does not reach them, as in the game's Character window: LB and RB
+-- switch the side tabs, and the settings are left to the mouse.
+local function IsOutside(frame)
+    local name = frame:GetName()
+    return name ~= nil and name:find("^QuestieJourneyFrame_Tab_") ~= nil
+end
+
 -- The rows of a list that have frames.
 local function Rows(box)
     local rows = {}
@@ -162,7 +170,8 @@ function ns.ReadControls(window)
     local function Walk(frame, box, row)
         for _, child in ipairs({ frame:GetChildren() }) do
             -- The drag bar and the grip move and size the window.
-            if child:IsVisible() and child ~= window.dragBar and child ~= window.resizeGrip then
+            if child:IsVisible() and child ~= window.dragBar and child ~= window.resizeGrip
+                and not IsOutside(child) then
                 if child.ScrollToElementDataIndex then
                     boxes[#boxes + 1] = child
                     counts[child] = {}
@@ -211,14 +220,8 @@ function ns.ReadControls(window)
             end
         end
     end
-    local middle = window:GetCenter()
     for _, control in ipairs(controls) do
-        local name = control.frame:GetName()
-        if name and name:find("^QuestieJourneyFrame_Tab_") then
-            -- The tab to the settings is on the other edge, and no neighbor of
-            -- the tabs on the right.
-            control.region = control.x < middle and "link" or "side"
-        elseif list and control.box == list then
+        if list and control.box == list then
             control.region = "list"
         elseif details and (control.box == details
             -- The buttons below the details.
@@ -229,10 +232,8 @@ function ns.ReadControls(window)
         else
             control.region = "header"
         end
-        -- Where the highlight is not put unasked: the tabs outside the window
-        -- and the close button, where an A would leave.
-        control.aside = control.region == "side" or control.region == "link"
-            or control.frame == window.CloseButton
+        -- Where the highlight is not put unasked: an A there would leave.
+        control.aside = control.frame == window.CloseButton
     end
     return controls, boxes, parts
 end

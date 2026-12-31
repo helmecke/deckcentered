@@ -185,7 +185,8 @@ local function First(controls)
         if not control.aside and (not rest or control.frame == parts.search
             or rest.frame ~= parts.search and control.left < rest.left) then rest = control end
     end
-    return first or rest or controls[1]
+    -- With neither there is no highlight, and A does nothing.
+    return first or rest
 end
 
 -- Shows the highlight on the window as it is now. The view follows the
@@ -283,15 +284,10 @@ local function Target(direction)
     -- The list and the details lie side by side: up and down never cross.
     local across = vertical and (from.region == "list" and "details" or from.region == "details" and "list")
     local function Outside(control)
-        if box and control.box == box or control.region == across then return false end
-        -- The tabs outside the window take a deliberate press towards them: the
-        -- side tabs one right from the details or what is above the panes, the
-        -- tab to the settings one left.
-        if control.region == "side" and from.region ~= "side" then
-            return direction == "right" and from.region ~= "list" and from.region ~= "link"
-        end
-        if control.region == "link" and from.region ~= "link" then return direction == "left" end
-        return true
+        -- Out of the details no press leaps to the close button in the corner,
+        -- where the next A would close the window.
+        if control.aside and from.region == "details" then return false end
+        return (not box or control.box ~= box) and control.region ~= across
     end
     local target = ns.Nearest(controls, from, direction, function(control)
         return control.region == from.region and Outside(control)

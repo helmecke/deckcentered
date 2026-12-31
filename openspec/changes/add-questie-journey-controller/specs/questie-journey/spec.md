@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Let controller players use Questie's whole My Journey window, so that browsing quests, their details and the player's history needs neither mouse nor touchpad.
+Let controller players use Questie's My Journey window, so that browsing quests, their details and the player's history needs neither mouse nor touchpad.
 
 ## ADDED Requirements
 
@@ -36,11 +36,15 @@ The window SHALL give all its buttons back when it closes, combat starts, the ra
 
 ### Requirement: Move the highlight
 
-The D-pad SHALL move the highlight to the next control in its direction. Every visible control of Quests, History and the note window that a mouse click activates SHALL be reachable, except those for moving and resizing. Holding a direction SHALL keep moving.
+The D-pad SHALL move the highlight to the next control in its direction. Every visible control of Quests, History and the note window that a mouse click activates SHALL be reachable, except those for moving and resizing and the tabs outside the window. The D-pad SHALL NOT reach the side tabs or the tab to Questie's settings, and the highlight SHALL NOT start or rest on them. Holding a direction SHALL keep moving.
 
 #### Scenario: From the list to the details
 - **WHEN** a quest in the list is highlighted and the player presses D-pad right
 - **THEN** the highlight moves to a control in the details
+
+#### Scenario: At the edge of the window
+- **WHEN** a control at the right edge of the details is highlighted and the player presses D-pad right
+- **THEN** no side tab is highlighted
 
 #### Scenario: Beyond the visible rows
 - **WHEN** the last visible row is highlighted and the player presses D-pad down
@@ -116,7 +120,7 @@ When the map opens from My Journey, the window SHALL hide so that the map can be
 
 ### Requirement: Switch the side tabs
 
-LB and RB SHALL switch between Quests and History. Their button hints SHALL be shown above the first and below the last of these tabs, as in the game's Character window, and greyed out where there is no further tab. The tab that opens Questie's settings SHALL be reachable only by highlighting it and pressing A.
+LB and RB SHALL switch between Quests and History. Their button hints SHALL be shown above the first and below the last of these tabs, as in the game's Character window, and greyed out where there is no further tab. The tab that opens Questie's settings SHALL stay with the mouse.
 
 #### Scenario: To History
 - **WHEN** Quests is shown and the player presses RB
