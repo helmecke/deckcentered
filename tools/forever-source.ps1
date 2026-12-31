@@ -390,4 +390,44 @@ Trace-Source 'AddOns/Blizzard_ActionBar/Mainline/ActionButtonTemplate.xml' 'name
 Trace-Source 'AddOns/Blizzard_ActionBar/Shared/ActionButton.lua' 'local actionName = self.Name;',
     'actionName:SetText(C_ActionBar.GetActionText(action));'
 Trace-Source "$api/SimpleRegionAPIDocumentation.lua" 'Name = "GetAlpha"', 'Name = "SetAlpha"'
+# DeckCentered/WindowInput.lua: what a window's keys did before, and the stick.
+Trace-Source 'AddOns/Blizzard_FrameXML/Mainline/CoinPickupFrame.lua' 'GetBindingAction(key)'
+Trace-Source "$api/InputDocumentation.lua" 'Name = "IsKeyDown"'
+Trace-Source "$api/GamePadDocumentation.lua" 'Name = "GetActiveDeviceID"', 'Name = "GetDeviceMappedState"',
+    'Name = "StickIndexToConfigName"'
+# DeckCentered_Questie: the controller keys beyond those above.
+Trace-Source 'AddOns/Blizzard_SharedXML/Shared/GamepadConstants.lua' 'GAMEPAD_DPAD_TOP = ', 'GAMEPAD_DPAD_BOTTOM = ',
+    'GAMEPAD_DPAD_LEFT = ', 'GAMEPAD_DPAD_RIGHT = ', 'GAMEPAD_FACE_BOTTOM = ', 'GAMEPAD_FACE_RIGHT = ',
+    'GAMEPAD_FACE_LEFT = ', 'GAMEPAD_FACE_TOP = ', 'GAMEPAD_SHOULDER_LEFT = ', 'GAMEPAD_SHOULDER_RIGHT = ',
+    'GAMEPAD_TRIGGER_LEFT = ', 'GAMEPAD_TRIGGER_RIGHT = ', 'GAMEPAD_MENU_LEFT = '
+# Its lists: rows, their entries and scrolling. A list's data is an index range,
+# which cannot look an entry up.
+$scroll = 'AddOns/Blizzard_SharedXML/Shared/Scroll'
+Trace-Source "$scroll/ScrollBox.lua" 'AlignBegin = 0,', 'AlignNearest = -1,', 'function ScrollBoxBaseMixin:GetScrollTarget()',
+    'function ScrollBoxBaseMixin:SetScrollPercentage(scrollPercentage, noInterpolation)',
+    'function ScrollBoxBaseMixin:HasScrollableExtent()', 'function ScrollBoxBaseMixin:GetDerivedScrollRange()',
+    'function ScrollBoxListMixin:GetDataProviderSize()', 'self:TriggerEvent(ScrollBoxListMixin.Event.OnInitializedFrame',
+    'function ScrollBoxListMixin:ScrollToElementDataIndex(dataIndex, alignment, offset, noInterpolation)'
+Trace-Source "$scroll/ScrollController.lua" 'function ScrollControllerMixin:GetScrollPercentage()'
+Trace-Source "$scroll/ScrollBoxListView.lua" 'frame.GetElementData = function(self)',
+    'frame.GetElementDataIndex = function(self)'
+Trace-Source 'AddOns/Blizzard_SharedXML/IndexRangeDataProvider.lua' 'function IndexRangeDataProviderMixin:GetSize()'
+Trace-Source "$scroll/ScrollTemplates.lua" 'function ScrollingEditBoxMixin:GetScrollBox()'
+# The search field's cross, the keyboard focus, the hover and the dropdown.
+Trace-Source 'AddOns/Blizzard_SharedXML/Shared/InputBox/InputBoxTemplates.xml' 'name="SearchBoxTemplate"',
+    'parentKey="clearButton"'
+Trace-Source 'AddOns/Blizzard_Game/Mainline/EventImplementation.lua' 'GetCurrentKeyBoardFocus()'
+Trace-Source "$api/SimpleScriptRegionAPIDocumentation.lua" 'Name = "IsMouseMotionFocus"'
+Trace-Source "$api/SimpleFrameAPIDocumentation.lua" 'Name = "LockHighlight"'
+Trace-Source "$api/InputDocumentation.lua" 'Name = "GetCursorPosition"'
+Trace-Source "$menu/DropdownButton.lua" 'function DropdownButtonMixin:SetupMenu(generator)', 'self.menuGenerator = generator;',
+    'function DropdownButtonMixin:IsMenuOpen()'
+Trace-Source "$menu/MenuUtil.lua" 'CreateButton = MenuUtil.CreateButton,', 'CreateDivider = MenuUtil.CreateDivider,'
+Trace-Source "$menu/Menu.lua" 'function BaseMenuDescriptionMixin:SetScrollMode(maxScrollExtent)'
+# Where its button icons go at the tabs, and the map it steps aside for.
+Trace-Source "$shared/Tab/TabIndicators.lua" 'self.LeftTabButton:SetPoint("BOTTOM", firstTab, "TOP", 0, 0);',
+    'self.RightTabButton:SetPoint("TOP", lastTab, "BOTTOM", 0, 0);'
+Trace-Source "$api/TextureUtilsDocumentation.lua" 'Name = "GetAtlasInfo"'
+Trace-Source "$api/RestrictedActionsDocumentation.lua" 'Name = "InCombatLockdown"'
+Trace-Source 'AddOns/Blizzard_WorldMap/Blizzard_WorldMap.xml' '<Frame name="WorldMapFrame"'
 Write-Output 'Static evidence only. Verify API contracts, runtime loading, input delivery and taint separately.'
