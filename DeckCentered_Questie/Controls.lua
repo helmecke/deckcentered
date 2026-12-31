@@ -16,6 +16,66 @@ function ns.Entry(row)
     return row:GetElementDataIndex()
 end
 
+-- What a row shows, by which its entry is known again after a refresh: a list
+-- row's name and the note beside it, else every text of the row.
+function ns.Text(row)
+    if row.Label then return row.Label:GetText(), row.Note:GetText() end
+    local texts = {}
+    local function Walk(frame)
+        for _, region in ipairs({ frame:GetRegions() }) do
+            if region:IsShown() and region:IsObjectType("FontString") then texts[#texts + 1] = region:GetText() or "" end
+        end
+        for _, child in ipairs({ frame:GetChildren() }) do
+            if child:IsShown() then Walk(child) end
+        end
+    end
+    Walk(row)
+    return table.concat(texts, "\n")
+end
+
+-- The rows of a list that have frames.
+local function Rows(box)
+    local rows = {}
+    for _, row in ipairs({ box:GetScrollTarget():GetChildren() }) do
+        if row:IsShown() and row.GetElementData then rows[#rows + 1] = row end
+    end
+    return rows
+end
+
+-- Among the rows on screen, the one that shows the remembered entry: the same
+-- name, then the same note, then the nearest to where it was.
+function ns.Shown(at)
+    local best, score
+    for _, row in ipairs(Rows(at.box)) do
+        local text, note = ns.Text(row)
+        if text == at.text then
+            local index = ns.Entry(row)
+            local distance = math.abs(index - at.index) + (note == at.note and 0 or 1e9)
+            if not score or distance < score then best, score = index, distance end
+        end
+    end
+    return best, score
+end
+
+-- The same in the whole list, a screen at a time. The view is put back.
+function ns.Search(at)
+    local box = at.box
+    local position, size = box:GetScrollPercentage(), box:GetDataProviderSize()
+    local best, score
+    local seen, index = 0, 1
+    while seen < size do
+        ns.Reveal(box, index)
+        local rows, highest = Rows(box), seen
+        for _, row in ipairs(rows) do highest = math.max(highest, ns.Entry(row)) end
+        local found, distance = ns.Shown(at)
+        if found and (not score or distance < score) then best, score = found, distance end
+        if highest == seen then break end
+        seen, index = highest, math.min(size, highest + #rows)
+    end
+    box:SetScrollPercentage(position, true)
+    return best
+end
+
 -- Scrolls an entry into view at once.
 function ns.Reveal(box, index)
     box:ScrollToElementDataIndex(index, ScrollBoxConstants.AlignNearest, 0, true)
@@ -58,6 +118,7 @@ function ns.ReadControls(window)
                             local index = ns.Entry(childRow)
                             counts[box][index] = (counts[box][index] or 0) + 1
                             control.box, control.index, control.number = box, index, counts[box][index]
+                            control.text, control.note = ns.Text(childRow)
                         end
                         controls[#controls + 1] = control
                     end
@@ -92,31 +153,41 @@ end
 -- What is needed to find a control again.
 function ns.Remember(control)
     return { region = control.region, box = control.box, index = control.index, number = control.number,
+        text = control.text, note = control.note, size = control.box and control.box:GetDataProviderSize(),
         x = control.x, y = control.y }
 end
 
--- The remembered control: a list entry by its index, another by its region and
--- place. Returns nothing for an entry that is only scrolled out of view.
-function ns.FindControl(controls, at)
-    if at.box and at.box:IsVisible() and at.index <= at.box:GetDataProviderSize() then
-        local first, shown
-        for _, control in ipairs(controls) do
-            if control.box == at.box and control.index == at.index then
-                if control.number == at.number then return control end
-                first = first or control
-            end
+-- The control of a list entry that has its row on screen.
+function ns.EntryControl(controls, box, index, number)
+    local first
+    for _, control in ipairs(controls) do
+        if control.box == box and control.index == index then
+            if control.number == number then return control end
+            first = first or control
         end
-        for _, row in ipairs({ at.box:GetScrollTarget():GetChildren() }) do
-            shown = shown or (row:IsShown() and row.GetElementData and ns.Entry(row) == at.index)
-        end
-        if first or not shown then return first end
     end
+    return first
+end
+
+-- The control nearest a place, one of the same region first.
+function ns.Near(controls, at)
     local best, score
     for _, control in ipairs(controls) do
-        -- The same region comes first.
         local distance = (control.x - at.x) ^ 2 + (control.y - at.y) ^ 2
             + (control.region == at.region and 0 or 1e9)
         if not score or distance < score then best, score = control, distance end
+    end
+    return best
+end
+
+-- The list control whose entry is nearest to the remembered index.
+function ns.NearEntry(controls, at)
+    local best, score
+    for _, control in ipairs(controls) do
+        if control.box == at.box then
+            local distance = math.abs(control.index - at.index)
+            if not score or distance < score then best, score = control, distance end
+        end
     end
     return best
 end

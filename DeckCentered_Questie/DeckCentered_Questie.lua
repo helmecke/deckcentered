@@ -14,8 +14,14 @@ local initialized = false
 local at, hovered, hoveredRow
 -- The control last used in each region.
 local last = {}
--- The lists whose row updates are watched.
-local watched = {}
+-- By list whose row updates are watched: what each entry showed last, and
+-- whether an entry showed something else since the last refresh.
+local seen, moved = {}, {}
+-- The controls read last.
+local read = {}
+-- A handler of Questie raised an error; the window is left to the mouse until
+-- it is shown again.
+local broken = false
 -- stale: the window may have changed; quiet: the tooltip stays hidden.
 local stale, quiet = false, false
 local cursorX, cursorY
@@ -25,23 +31,27 @@ driver:Hide()
 
 local function Script(frame, name)
     local script = frame:GetScript(name)
-    if script then
-        xpcall(function() script(frame, false) end, geterrorhandler())
+    if script and not xpcall(function() script(frame, false) end, geterrorhandler()) then
+        broken = true
     end
 end
 
-local function Unhover()
+-- keep: a frame under the mouse keeps its hover, which is then the mouse's.
+local function Unhover(keep)
     local frame = hovered
     hovered, hoveredRow = nil, nil
     if not frame then return end
     if frame:IsObjectType("Button") then frame:UnlockHighlight() end
-    -- Under the mouse it keeps its hover.
-    if not frame:IsMouseMotionFocus() then Script(frame, "OnLeave") end
+    if not (keep and frame:IsMouseMotionFocus()) then Script(frame, "OnLeave") end
 end
 
 -- The control looks as under the mouse: Questie's own hover.
 local function Hover(control)
     if hovered ~= control.frame then Unhover() end
+    -- A resting cursor must not leave a second control looking hovered.
+    for _, other in ipairs(read) do
+        if other.frame ~= control.frame and other.frame:IsMouseMotionFocus() then Script(other.frame, "OnLeave") end
+    end
     hovered = control.frame
     hoveredRow = control.box and hovered
     while hoveredRow and not hoveredRow.GetElementData do hoveredRow = hoveredRow:GetParent() end
@@ -61,21 +71,53 @@ local function Highlight(control)
     Hover(control)
 end
 
+local function Note(box, index, text)
+    -- Another text at an index: the entries moved, and what was seen is void.
+    if seen[box][index] and seen[box][index] ~= text then seen[box], moved[box] = {}, true end
+    seen[box][index] = text
+end
+
 -- An update of a row takes its hover away, and a reused row shows another entry.
-local function OnRow(_, row)
-    if row == hoveredRow and at and ns.Entry(row) ~= at.index then Unhover() end
+local function OnRow(box, row)
+    local index = ns.Entry(row)
+    Note(box, index, (ns.Text(row)))
+    if row == hoveredRow and at and index ~= at.index then Unhover() end
     stale = true
 end
 
 local function Read()
     local controls, boxes = ns.ReadControls(window)
     for _, box in ipairs(boxes) do
-        if not watched[box] then
-            watched[box] = true
-            box:RegisterCallback("OnInitializedFrame", OnRow, driver)
+        if not seen[box] then
+            seen[box] = {}
+            box:RegisterCallback("OnInitializedFrame", function(_, row) OnRow(box, row) end, driver)
         end
     end
-    return controls, boxes
+    for _, control in ipairs(controls) do
+        if control.box then Note(control.box, control.index, control.text) end
+    end
+    read = controls
+    return controls
+end
+
+-- The remembered control as the window is now, and all controls. A list entry
+-- is known by what it shows. "seek" scrolls to it; without, the view stays and
+-- the entry on screen nearest to its index stands in, so that the highlight is
+-- never out of sight.
+local function Locate(want, seek)
+    local controls = Read()
+    local box = want.box
+    if not (box and box:IsVisible() and box:GetDataProviderSize() > 0) then return ns.Near(controls, want), controls end
+    local control = ns.EntryControl(controls, box, want.index, want.number)
+    if control and control.text == want.text and control.note == want.note then return control, controls end
+    if seek then
+        -- Gone or renamed: the entry now at its index.
+        local index = ns.Shown(want) or ns.Search(want) or math.min(want.index, box:GetDataProviderSize())
+        ns.Reveal(box, index)
+        controls = Read()
+        control = ns.EntryControl(controls, box, index, want.number)
+    end
+    return control or ns.NearEntry(controls, want) or ns.Near(controls, want), controls
 end
 
 -- The list's first entry, or else any control.
@@ -87,12 +129,18 @@ local function First(controls)
     return first or controls[1]
 end
 
--- Shows the highlight on the window as it is now, without scrolling.
-local function Refresh()
+-- Shows the highlight on the window as it is now. The view follows the
+-- highlighted entry if "seek" or if the entries moved, but not a scroll.
+local function Refresh(seek)
     stale = false
-    local controls = Read()
     local control
-    if at then control = ns.FindControl(controls, at) else control = First(controls) end
+    if at then
+        local box = at.box
+        control = Locate(at, seek or box ~= nil and (moved[box] or box:GetDataProviderSize() ~= at.size))
+    else
+        control = First(Read())
+    end
+    moved = {}
     if not control then return Unhover() end
     Highlight(control)
 end
@@ -101,33 +149,32 @@ end
 local function Row(box, index)
     ns.Reveal(box, index)
     local row = {}
-    for _, control in ipairs((Read())) do
+    for _, control in ipairs(Read()) do
         if control.box == box and control.index == index then row[#row + 1] = control end
     end
     return row
 end
 
--- The control the highlight is on, scrolled into view.
+-- The control the highlight is on.
 local function Current()
-    if at and at.box and at.box:IsVisible() and at.index <= at.box:GetDataProviderSize() then
-        ns.Reveal(at.box, at.index)
-    end
+    if stale then Refresh() end
+    if at then return Locate(at, true) end
     local controls = Read()
-    local control
-    if at then control = ns.FindControl(controls, at) end
-    return control or First(controls), controls
+    return First(controls), controls
 end
 
--- The next entry of the list that has a control. Rows of text in the details
--- have none and are passed over.
+-- The next entry of the list that has a control, entered at its near end. Rows
+-- of text in the details have none and are passed over.
 local function NextEntry(from, step)
     local box = from.box
     local position = box:GetScrollPercentage()
     local index = from.index + step
     while index >= 1 and index <= box:GetDataProviderSize() do
-        local best
+        local best, score
         for _, control in ipairs(Row(box, index)) do
-            if not best or math.abs(control.x - from.x) < math.abs(best.x - from.x) then best = control end
+            -- Higher up first on the way down, then the closest to the side.
+            local distance = control.y * step * -1e4 + math.abs(control.x - from.x)
+            if not score or distance < score then best, score = control, distance end
         end
         if best then return best end
         index = index + step
@@ -139,20 +186,23 @@ local function Target(direction)
     local from, controls = Current()
     if not from then return end
     local box = from.box
+    local vertical = direction == "up" or direction == "down"
     if box then
-        if direction == "left" or direction == "right" then
-            local beside = ns.Nearest(controls, from, direction, function(control)
-                return control.box == box and control.index == from.index
-            end)
-            if beside then return beside end
-        else
+        -- Within the row first: tiles can be stacked, and what is only a
+        -- little higher or lower is beside, not below.
+        local beside = ns.Nearest(controls, from, direction, function(control)
+            if control.box ~= box or control.index ~= from.index then return false end
+            if direction == "down" then return control.top <= from.y end
+            return direction ~= "up" or control.bottom >= from.y
+        end)
+        if beside then return beside end
+        if vertical then
             local entry = NextEntry(from, direction == "down" and 1 or -1)
             if entry then return entry end
             from, controls = Current()
         end
     end
     -- The list and the details lie side by side: up and down never cross.
-    local vertical = direction == "up" or direction == "down"
     local across = vertical and (from.region == "list" and "details" or from.region == "details" and "list")
     local function Outside(control)
         return (not box or control.box ~= box) and control.region ~= across
@@ -165,10 +215,7 @@ local function Target(direction)
     -- Into another region, to the control used there last.
     local used = target and target.region ~= from.region and last[target.region]
     if used then
-        if used.box and used.box:IsVisible() and used.index <= used.box:GetDataProviderSize() then
-            ns.Reveal(used.box, used.index)
-        end
-        local again = ns.FindControl((Read()), used)
+        local again = Locate(used, true)
         if again and again.region == target.region then return again end
     end
     return target or from
@@ -181,14 +228,18 @@ local function Move(direction)
     -- Scrolling may have given the target's row to another entry.
     if target.box then
         ns.Reveal(target.box, target.index)
-        target = ns.FindControl((Read()), ns.Remember(target))
+        target = ns.EntryControl(Read(), target.box, target.index, target.number)
     end
     Highlight(target)
 end
 
 local function Activate()
+    -- Never act on what was not shown highlighted: if nothing was, or another
+    -- entry is after a refresh, this press only shows the highlight.
+    local shown = hovered and at
+    if not shown then return Refresh(true) end
     local control = Current()
-    if not control then return end
+    if not control or control.text ~= shown.text then return end
     Highlight(control)
     local frame = control.frame
     if frame:IsObjectType("EditBox") then
@@ -209,7 +260,7 @@ local function FollowMouse()
     local x, y = GetCursorPosition()
     if x == cursorX and y == cursorY then return end
     cursorX, cursorY = x, y
-    for _, control in ipairs((Read())) do
+    for _, control in ipairs(Read()) do
         if control.frame:IsMouseMotionFocus() then
             if hovered ~= control.frame then
                 quiet = false
@@ -233,10 +284,10 @@ local function Changed(active)
         cursorX, cursorY = GetCursorPosition()
         quiet = false
         driver:Show()
-        Refresh()
+        Refresh(true)
     else
         driver:Hide()
-        Unhover()
+        Unhover(true)
     end
 end
 
@@ -244,6 +295,8 @@ local function Attach()
     local function Press(direction)
         return function() Move(direction) end
     end
+    -- Before the session's own hook, which asks whether it is wanted.
+    window:HookScript("OnShow", function() broken = false end)
     input = DeckCentered:NewWindowInput({
         frame = window,
         press = {
@@ -253,7 +306,7 @@ local function Attach()
             [GAMEPAD_DPAD_RIGHT] = Press("right"),
             [GAMEPAD_FACE_BOTTOM] = Activate,
         },
-        enabled = function() return DeckQuestieDB.journeyController end,
+        enabled = function() return DeckQuestieDB.journeyController and not broken end,
         changed = Changed,
         -- Questie Gamepad's buttons while its tracker or map journal is active.
         yieldTo = "^CLICK QuestieForeverGamepad",
@@ -303,7 +356,8 @@ local function AwaitWindow()
         waiting:SetScript("OnUpdate", nil)
         window = frame
         -- A window built otherwise is left to the mouse for the session.
-        if HasParts(frame) then Attach() end
+        local ok, has = pcall(HasParts, frame)
+        if ok and has then Attach() end
     end)
 end
 

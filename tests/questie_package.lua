@@ -66,6 +66,16 @@ for _, part in ipairs({ "quests", "history", "settings", "list", "details" }) do
     assert(#C.M.game == 2, part .. ": the game keeps its buttons")
 end
 
+-- A changed window that the check trips over raises nothing either.
+C = Client()
+C.J.Open()
+QuestieJourneyFrame:Hide()
+C.J.quests.tree:Row(2).GetElementData = function() return {} end
+C.J.quests.tree:Row(2).GetElementDataIndex = nil
+C.Open()
+C.Free("unexpected rows")
+assert(#C.M.errors == 0, C.M.errors[1])
+
 -- On History the same parts are there.
 C = Client()
 C.Open("history")

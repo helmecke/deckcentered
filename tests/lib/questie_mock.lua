@@ -41,6 +41,14 @@ return function(M)
     end
     function Region:HasFocus() return M.focus == self end
     function Region:GetParent() return self.parent end
+    function Region:GetText() return self.text end
+    function Region:GetRegions()
+        local regions = {}
+        for _, child in ipairs(self.children) do
+            if child.kind == "FontString" or child.kind == "Texture" then regions[#regions + 1] = child end
+        end
+        return unpack(regions)
+    end
 
     -- The mouse.
     M.cursorX, M.cursorY = 0, 0
@@ -202,6 +210,8 @@ return function(M)
     -- the hover from the real mouse.
     local function ListRow(select)
         return function(row)
+            row.Label = { GetText = function() return row.node.text end }
+            row.Note = { GetText = function() return row.node.note end }
             local function Draw() row.look = row.selected and "active" or (row.hovered and "hover" or nil) end
             row.draw = Draw
             row:SetScript("OnClick", function() select(row.elementData) end)
@@ -218,6 +228,7 @@ return function(M)
 
     -- A details row holds at most one of each control and reuses them.
     local function DetailsRow(row)
+        row.caption = row:CreateFontString()
         row.step = Hovering(Button(row, 0, 0, 1, 1, function() row.data.onClick() end), "")
         row.map = Button(row, 0, 0, 1, 1, function() row.data.onShowMap() end)
         row.tiles = {}
@@ -227,6 +238,7 @@ return function(M)
     end
     local function UpdateDetails(row, data)
         row.data = data
+        row.caption:SetText(data.text)
         local left, bottom, width, height = row.left, row.bottom, row.width, row.height
         -- A row without a link does not take the mouse.
         row.step:EnableMouse(data.onClick ~= nil)
@@ -234,9 +246,14 @@ return function(M)
         row.step:SetRect(left, bottom, width - (data.onShowMap and 90 or 0), height)
         row.map:SetShown(data.onShowMap ~= nil)
         row.map:SetRect(left + width - 90, bottom, 90, height)
+        -- Two tiles beside each other, or in a narrow row one above the other.
         for side, tile in ipairs(row.tiles) do
             tile:SetShown(data.tiles ~= nil and data.tiles[side] ~= nil)
-            tile:SetRect(left + (side - 1) * width / 2, bottom, width / 2, height)
+            if data.stacked then
+                tile:SetRect(left, bottom + (2 - side) * height / 2, width, height / 2)
+            else
+                tile:SetRect(left + (side - 1) * width / 2, bottom, width / 2, height)
+            end
         end
     end
 

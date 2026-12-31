@@ -145,8 +145,11 @@ Point(tree:Row(At():GetElementData()))
 local index = At():GetElementData()
 tree:SetScrollPercentage(0)
 M.Settle()
+assert(At() and At() == tree:Row(At():GetElementData()) and At():IsVisible(), "a scroll keeps the highlight in view")
+assert(tree:GetScrollPercentage() == 0, "and the view where it is")
+index = At():GetElementData()
 Tap(GAMEPAD_DPAD_BOTTOM)
-assert(At() == tree:Row(index + 1), "after scrolling away")
+assert(At() == tree:Row(index + 1), "on from there")
 -- Back from the details to the entry last used, also when it is out of view.
 tree:Row(index + 1):Click()
 M.Settle()
@@ -190,6 +193,7 @@ local function Hovered()
     end
     return count
 end
+-- The model's rows look hovered by their own scripts.
 Fresh()
 tree = J.quests.tree
 assert(At().look == "hover" and At().locked and Hovered() == 1)
@@ -208,10 +212,10 @@ assert(tree:Row(4).look == "hover" and Hovered() == 1)
 -- Rows reused for other entries do not keep it.
 tree:SetScrollPercentage(1)
 M.Settle()
-assert(Hovered() == 0, "the entry is out of view")
+assert(Hovered() == 1 and At():IsVisible() and At().look == "hover", "one of those in view")
 tree:SetScrollPercentage(0)
 M.Settle()
-assert(At() == tree:Row(4) and At().look == "hover" and Hovered() == 1)
+Point(tree:Row(4))
 -- A mouse movement takes the highlight along.
 M.Mouse(tree:Row(8))
 M.Frame()
@@ -221,6 +225,11 @@ M.Frame()
 assert(Hovered() == 1 and tree:Row(8).look == "hover")
 Tap(GAMEPAD_DPAD_BOTTOM)
 assert(At() == tree:Row(9), "on from where the mouse was")
+-- The cursor still rests on row 8.
+assert(Hovered() == 1 and tree:Row(8).look == nil)
+tree:ReinitializeFrames()
+M.Frame()
+assert(Hovered() == 1 and tree:Row(8).look == nil, "also after a refresh under it")
 M.Mouse(nil)
 M.Frame()
 assert(At() == tree:Row(9) and Hovered() == 1)
@@ -295,5 +304,125 @@ Point(quests.search)
 Tap(GAMEPAD_FACE_BOTTOM)
 assert(quests.search:HasFocus())
 assert(#M.game == 0 and #M.fell == 0 and #M.errors == 0)
+
+-- Without the controller, what is under the mouse keeps its hover.
+Fresh()
+tree = J.quests.tree
+M.Mouse(tree:Row(8))
+M.Frame()
+M.foreign[GAMEPAD_FACE_BOTTOM] = "OTHER"
+M.Settle()
+C.Free("another has A")
+assert(tree:Row(8).look == "hover", "the mouse's own hover stays")
+M.foreign[GAMEPAD_FACE_BOTTOM] = nil
+
+-- A refresh that moves entries keeps the same entry highlighted.
+local function Moved(change)
+    Fresh()
+    quests, tree = J.quests, J.quests.tree
+    Point(tree:Row(4))
+    assert(At().node.text == "here 3")
+    change(quests.nodes)
+    tree:Refresh()
+    M.Frame()
+    M.Frame()
+    assert(At() and At().node.text == "here 3" and At().look == "hover" and Hovered() == 1)
+    Tap(GAMEPAD_FACE_BOTTOM)
+    assert(quests.current.node.text == "here 3")
+end
+Moved(function(nodes) table.insert(nodes, 2, { text = "new", quest = 0 }) end)
+-- As many entries as before, in another order.
+Moved(function(nodes) nodes[4], nodes[70] = nodes[70], nodes[4] end)
+Moved(function(nodes) table.insert(nodes, 2, table.remove(nodes)) end)
+-- An entry that is gone gives way to the one in its place.
+Fresh()
+quests, tree = J.quests, J.quests.tree
+Point(tree:Row(4))
+table.remove(quests.nodes, 4)
+tree:Refresh()
+M.Settle()
+assert(At() == tree:Row(4) and At().node.text == "here 4" and Hovered() == 1)
+
+-- The highlight is in view after the content was replaced and after the window
+-- is opened again with the list elsewhere, and A never acts on what was not
+-- shown highlighted.
+Fresh()
+quests, tree = J.quests, J.quests.tree
+tree:SetScrollPercentage(0.5)
+M.Settle()
+Point(tree:Row(51))
+local entry = At().node.text
+for position = 2, #quests.nodes do quests.nodes[position] = { text = "other " .. position, quest = position } end
+tree:Refresh()
+tree:SetScrollPercentage(0)
+M.Settle()
+assert(At() and At():IsVisible() and At().look == "hover" and Hovered() == 1, "after other content")
+Tap(GAMEPAD_FACE_BOTTOM)
+assert(quests.current.node == At().node)
+Fresh()
+quests, tree = J.quests, J.quests.tree
+tree:SetScrollPercentage(0.5)
+M.Settle()
+Point(tree:Row(51))
+entry = At().node.text
+QuestieJourneyFrame:Hide()
+M.Settle()
+tree:SetScrollPercentage(0)
+C.Open()
+assert(At() and At():IsVisible() and At().node.text == entry, "scrolled back to the entry")
+-- A in the very frame in which another entry came under the highlight.
+Fresh()
+quests, tree = J.quests, J.quests.tree
+Point(tree:Row(4))
+table.remove(quests.nodes, 4)
+tree:Refresh()
+M.Tap(GAMEPAD_FACE_BOTTOM)
+assert(quests.current == nil, "not the entry that was not shown")
+M.Settle()
+Tap(GAMEPAD_FACE_BOTTOM)
+assert(quests.current.node.text == "here 4")
+
+-- Stacked tiles of one row are each reached.
+local function Stacked()
+    J.quests.Show("overview")
+    local none = function() end
+    J.quests.categories:SetRows({ { stacked = true, tiles = { none, none } }, { stacked = true, tiles = { none, none } } })
+end
+Explore("stacked", nil, Stacked)
+Fresh(nil, Stacked)
+local categories = J.quests.categories
+local function Tile(row, side) return categories:Row(row).tiles[side] end
+Point(Tile(1, 1))
+for _, step in ipairs({ { 1, 2 }, { 2, 1 }, { 2, 2 } }) do
+    Tap(GAMEPAD_DPAD_BOTTOM)
+    assert(At() == Tile(step[1], step[2]), "down")
+end
+for _, step in ipairs({ { 2, 1 }, { 1, 2 }, { 1, 1 } }) do
+    Tap(GAMEPAD_DPAD_TOP)
+    assert(At() == Tile(step[1], step[2]), "up")
+end
+
+-- An error in Questie's hover or click releases the buttons until the window is
+-- shown again.
+for _, script in ipairs({ "OnEnter", "OnClick" }) do
+    Fresh()
+    tree = J.quests.tree
+    local row = tree:Row(2)
+    local good = row.scripts[script]
+    row.scripts[script] = function() error("Questie " .. script) end
+    M.Tap(GAMEPAD_DPAD_BOTTOM)
+    M.Frame()
+    if script == "OnClick" then M.Tap(GAMEPAD_FACE_BOTTOM) end
+    for _ = 1, 3 do M.Frame() end
+    assert(#M.errors > 0 and M.errors[1]:find("Questie " .. script, 1, true))
+    C.Free(script .. " raised")
+    row.scripts[script] = good
+    QuestieJourneyFrame:Hide()
+    for _ = 1, 3 do M.Frame() end
+    M.errors[1] = nil
+    for position = #M.errors, 1, -1 do M.errors[position] = nil end
+    C.Open()
+    C.Has("shown again after " .. script)
+end
 
 io.write("questie navigation: ok\n")
