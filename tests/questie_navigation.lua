@@ -160,6 +160,17 @@ M.Settle()
 Tap(GAMEPAD_DPAD_LEFT)
 assert(At() == tree:Row(index + 1), "back to the entry")
 
+-- Right from any row of the list leads into the details, also from the top row,
+-- which is closer to the zone tabs.
+for row = 1, 3 do
+    Fresh()
+    J.quests.tree:Row(2):Click()
+    M.Settle()
+    Point(J.quests.tree:Row(row))
+    Tap(GAMEPAD_DPAD_RIGHT)
+    assert(At():GetLeft() >= 500 and At():GetTop() < J.quests.tree:GetTop() + 1, "into the details from " .. row)
+end
+
 -- Long details scroll as the highlight goes down, past rows of text.
 Fresh()
 local rows = {}

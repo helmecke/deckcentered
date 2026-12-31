@@ -214,7 +214,11 @@ local function Target(direction)
         return control.region == from.region and Outside(control)
     end)
     if target then return target end
-    target = ns.Nearest(controls, from, direction, Outside)
+    -- From one pane to the one beside it, also where a tab above is closer.
+    local pane = direction == "right" and from.region == "list" and "details"
+        or direction == "left" and from.region == "details" and "list"
+    target = pane and ns.Nearest(controls, from, direction, function(control) return control.region == pane end)
+        or ns.Nearest(controls, from, direction, Outside)
     -- Into another region, to the control used there last if it lies that way.
     local used = target and target.region ~= from.region and last[target.region]
     if used then
