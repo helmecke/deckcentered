@@ -59,6 +59,15 @@ local function Unhover(keep)
     if not (keep and frame:IsMouseMotionFocus()) then Script(frame, "OnLeave") end
 end
 
+-- The tab outside the window that the mouse is on: no control, so the highlight
+-- stays where it is.
+local function MouseTab()
+    for _, tab in ipairs(TABS) do
+        local button = _G[WINDOW .. "_Tab_" .. tab .. "_Button"]
+        if button and button:IsMouseMotionFocus() then return button end
+    end
+end
+
 -- The control looks as under the mouse: Questie's own hover.
 local function Hover(control)
     if hovered ~= control.frame then Unhover() end
@@ -71,7 +80,13 @@ local function Hover(control)
     while hoveredRow and not hoveredRow.GetElementData do hoveredRow = hoveredRow:GetParent() end
     if hovered:IsObjectType("Button") then hovered:LockHighlight() end
     Script(hovered, "OnEnter")
-    if quiet then GameTooltip:Hide() end
+    -- There is one tooltip, and under the mouse it is the tab's.
+    local tab = MouseTab()
+    if tab then
+        Script(tab, "OnEnter")
+    elseif quiet then
+        GameTooltip:Hide()
+    end
 end
 
 -- The frame that looks hovered.

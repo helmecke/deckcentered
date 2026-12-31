@@ -404,6 +404,20 @@ M.Frame()
 M.Frame()
 assert(At() == J.quests.search, "not on Back")
 
+-- The mouse on a tab outside the window keeps that tab's tooltip, also while
+-- the highlighted control has one.
+for _, tab in ipairs({ "settings", "history" }) do
+    Fresh()
+    Point(J.quests.bar.buttons[1])
+    local own = _G["QuestieJourneyFrame_Tab_" .. tab .. "_Button"]
+    M.Mouse(own)
+    M.Settle()
+    assert(GameTooltip.shown and GameTooltip.text == tab, "the tab's tooltip: " .. tostring(GameTooltip.text))
+    assert(At() == J.quests.bar.buttons[1] and own.hovered)
+    M.Mouse(nil)
+    M.Settle()
+end
+
 -- 3.3 One control looks hovered at a time, as under the mouse.
 local function Hovered()
     local count = 0
