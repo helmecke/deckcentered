@@ -553,21 +553,23 @@ local function Hints()
     if kind == "journey" then
         local search = parts.search ---@type any
         if search and search:IsVisible() then
-            -- Inside the field, left of the cross that empties it.
-            local cross = search.clearButton:IsShown()
-            places[#places + 1] = { GAMEPAD_MENU_LEFT, "RIGHT", cross and search.clearButton or search,
-                cross and "LEFT" or "RIGHT", -2 }
+            -- The talents have it left of their field. Here the portrait leaves
+            -- no room there, and beside the field would be what is typed or LT:
+            -- above its left end, under the title bar.
+            places[#places + 1] = { GAMEPAD_MENU_LEFT, "BOTTOMLEFT", search, "TOPLEFT", 0, 2 }
         end
         if not field then
             local first = _G[WINDOW .. "_Tab_quests_Button"]:GetParent()
             local second = _G[WINDOW .. "_Tab_history_Button"]:GetParent()
             local history = Page() == "history"
-            places[#places + 1] = { GAMEPAD_SHOULDER_LEFT, "BOTTOM", first, "TOP", grey = not history }
-            places[#places + 1] = { GAMEPAD_SHOULDER_RIGHT, "TOP", second, "BOTTOM", grey = history }
+            places[#places + 1] = { GAMEPAD_SHOULDER_LEFT, "BOTTOM", first, "TOP", 0, 2, grey = not history }
+            places[#places + 1] = { GAMEPAD_SHOULDER_RIGHT, "TOP", second, "BOTTOM", 0, -2, grey = history }
             local tabs, current = ZoneTabs()
             if tabs[1] and tabs[1]:IsVisible() then
-                places[#places + 1] = { GAMEPAD_TRIGGER_LEFT, "RIGHT", tabs[1], "LEFT", grey = current == 1 }
-                places[#places + 1] = { GAMEPAD_TRIGGER_RIGHT, "LEFT", tabs[#tabs], "RIGHT", grey = current == #tabs }
+                -- A little low, as the talents' tab icons sit.
+                places[#places + 1] = { GAMEPAD_TRIGGER_LEFT, "RIGHT", tabs[1], "LEFT", -1, -3, grey = current == 1 }
+                places[#places + 1] = { GAMEPAD_TRIGGER_RIGHT, "LEFT", tabs[#tabs], "RIGHT", 1, -3,
+                    grey = current == #tabs }
             end
         end
     end

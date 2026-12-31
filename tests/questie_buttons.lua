@@ -429,7 +429,7 @@ assert(quests.search:HasFocus() and quests.current == current, "from the details
 -- With results.
 quests.Type("wolf")
 M.Settle()
-assert(Hint(GAMEPAD_MENU_LEFT).point[2] == quests.search.clearButton, "left of the cross")
+assert(Hint(GAMEPAD_MENU_LEFT).point[2] == quests.search, "stays clear of what is typed")
 Tap(GAMEPAD_MENU_LEFT)
 assert(not quests.search:HasFocus())
 Tap(GAMEPAD_MENU_LEFT)
@@ -653,5 +653,68 @@ M.Mouse(J.history.picker)
 M.Frame()
 assert(At() ~= J.history.picker)
 C.Has("without the filter")
+
+---------------------------------------------------------------------------
+-- The button icons cover nothing, at the default and the smallest window
+---------------------------------------------------------------------------
+-- A rectangle { left, bottom, right, top } and a named point of it.
+local function Rect(frame) return { frame:GetLeft(), frame:GetBottom(), frame:GetRight(), frame:GetTop() } end
+local function Of(rect, point)
+    local x = point:find("LEFT") and rect[1] or point:find("RIGHT") and rect[3] or (rect[1] + rect[3]) / 2
+    local y = point:find("BOTTOM") and rect[2] or point:find("TOP") and rect[4] or (rect[2] + rect[4]) / 2
+    return x, y
+end
+-- Where an icon's one anchor puts it.
+local function Placed(hint)
+    local point, to, relative, x, y = unpack(hint.point)
+    local ax, ay = Of(Rect(to), relative)
+    local ox, oy = Of({ 0, 0, hint.width, hint.height }, point)
+    local left, bottom = ax + x - ox, ay + y - oy
+    return { left, bottom, left + hint.width, bottom + hint.height }
+end
+local function Apart(a, b) return a[3] < b[1] or b[3] < a[1] or a[4] < b[2] or b[4] < a[2] end
+
+local KEYS = { GAMEPAD_MENU_LEFT, GAMEPAD_SHOULDER_LEFT, GAMEPAD_SHOULDER_RIGHT, GAMEPAD_TRIGGER_LEFT,
+    GAMEPAD_TRIGGER_RIGHT }
+for _, size in ipairs({ { 1000, 665 }, { 550, 400 } }) do
+    for _, count in ipairs({ 1, 2, 5 }) do
+        for _, large in ipairs({ false, true }) do
+            C = Client()
+            M, J = C.M, C.J
+            J.width, J.height = unpack(size)
+            if large then
+                -- The art with a margin, as the game draws some sets.
+                local own = C_Texture.GetAtlasInfo
+                C_Texture.GetAtlasInfo = function(atlas)
+                    if atlas:find("%-PAD") then return { width = 76, height = 75 } end
+                    return own(atlas)
+                end
+            end
+            C.Open()
+            J.quests.tabs = {}
+            for index = 1, count do J.quests.tabs[index] = index == 1 and "here" or "zone" .. index end
+            J.quests.Show("here")
+            M.Settle()
+            local W, H = unpack(size)
+            local step = ("%dx%d, %d tabs"):format(W, H, count)
+            -- The portrait, the title bar, the search field with the art left
+            -- of it, the zone tabs and their plus, and the side tabs.
+            local things = { portrait = { -5, H - 55, 57, H + 7 }, title = { 58, H - 21, W - 24, H - 1 },
+                search = { 61, H - 66, 186, H - 44 }, plus = Rect(J.quests.bar.plus),
+                quests = Rect(QuestieJourneyFrame_Tab_quests), history = Rect(QuestieJourneyFrame_Tab_history) }
+            for index = 1, count do things["zone " .. index] = Rect(J.quests.bar.buttons[index]) end
+            for _, key in ipairs(KEYS) do
+                local hint = assert(Hint(key), step .. ": no hint for " .. key)
+                local rect = Placed(hint)
+                assert(hint.width == 16 and hint.height == 16, step .. ": size of " .. key)
+                assert(hint.icon.width == (large and 23 or 16), step .. ": art of " .. key)
+                for name, thing in pairs(things) do
+                    assert(Apart(rect, thing), ("%s: %s covers %s"):format(step, key, name))
+                end
+                things[key] = rect
+            end
+        end
+    end
+end
 
 print("questie buttons: ok")
