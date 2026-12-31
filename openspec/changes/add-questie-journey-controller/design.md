@@ -1,0 +1,103 @@
+# Design
+
+## Context
+
+See [proposal.md](proposal.md) for the motivation. The facts below come from reading Questie 12.23.0, Questie Gamepad 0.5.16 and the Forever UI source 1.60.1 (71619). Nothing has been tried in the client.
+
+**Questie's window**
+
+- `QuestieJourneyFrame` is global and created when first opened. Its pages, tabs and trees are locals of Questie's files; `QuestieLoader:ImportModule` is global but internal, and returns an empty module for an unknown name.
+- Nearly every control is an ordinary `Button` with an `OnClick`. The side tabs' buttons are global: `QuestieJourneyFrame_Tab_quests_Button`, `..._history_Button` and `..._settings_Button`. The settings tab is on the left edge and closes the window.
+- The list and the details are `WowScrollBoxList`s. Only rows on screen have frames, and frames are reused. A list row's element data is its index.
+- A list row draws hover from `OnEnter` and `OnLeave` (`Options_List_Hover`) and the selected entry with `Options_List_Active`, which wins when both apply. Updating a row resets its hover to the real mouse. Other controls use a `HIGHLIGHT` layer, `OnEnter`, or both.
+- Every quest selected in the list is remembered for Back. Some rows open another page instead.
+- Show Map exists only in the details, as the field `ShowMap` of a row. It calls `C_Map.OpenWorldMap`, which is refused in combat. The window stays open, in the `FULLSCREEN_DIALOG` strata above the map.
+- Questie hides the window when combat starts and shows it again afterwards if it was open.
+- History's filter is a `WowStyle1DropdownTemplate`. Its generator lists the choices only while the menu opens or is open.
+- The question before deleting a note is a frame of Questie's own with `Button1` and `Button2`, found through `QuestiePopup.FindVisible`. It already answers No to B.
+
+**The game and this project**
+
+- Character, Inspect and Legacy windows show LB above the first side tab and RB below the last, from `GamepadTabIndicatorsTemplate` with `isVertical`. That template activates bindings of the game's own system. L2 and R2 normally switch between focused windows.
+- A game menu opened from our code took no input and was followed by a blocked action (archived change `add-addon-drawer-access`). Our windows never join the game's focus handling.
+- `BindingOwner.lua` is the only place that takes override bindings. `InputState.lua` says what blocks input. `List.lua` shows the working pattern: bind held keys only once released, give keys back only once let go.
+- Questie Gamepad binds buttons for its tracker and map journal while they are active. It is GPL-3.0 and only evidence here.
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- Act only through Questie's own controls, so that its rules, sounds and saved data stay its own.
+- Find controls by what they are at the moment of the press, so that refreshes and reused rows cannot send a press to the wrong quest.
+- Fail to "mouse only", never to a stuck controller.
+
+**Non-Goals:**
+
+- No general controller support for any addon's window, and no interface for other authors.
+- No use of Questie's page and tree tables, which are not reachable.
+
+## Decisions
+
+### Decisions of the user
+
+Made during intent grounding on 2026-12-31.
+
+| # | Decision | Condition or reason | Supersedes |
+| --- | --- | --- | --- |
+| U1 | Make Questie's My Journey window usable by controller. | First request. | |
+| U2 | Cover the whole window, including History, notes, side tabs and the link to the settings. | Moving and resizing stay with the mouse. | |
+| U3 | Build it as a new DeckCentered module. | Chosen over a contribution to Questie. The user was told that a Questie update can break it. | |
+| U4 | Details change as the highlight moves. | Chosen over the recommended A. | |
+| U5 | The window takes the controller as soon as it opens. | Chosen over a separate button press. | |
+| U6 | B goes from the details to the list, then closes. Questie's Back is on Y. | Chosen over walking back through Questie's history and over always closing. | |
+| U7 | L1/R1 for the zones and L2/R2 for the side tabs, with the note "LB RB side tabs copy blizzard legends". | Pick and note disagreed, so it was asked again. | |
+| U8 | X in the quest list is Show Map. | Chosen over Hide from map and Search. | |
+| U9 | LB/RB switch the side tabs and LT/RT the zone tabs, with legends as in the Character window. | Answer to the repeated question. | U7 |
+| U10 | After Show Map the window hides and returns when the map closes. | Chosen over closing it and over leaving it in front. | |
+| U11 | Details do not move with the list; A selects. | Correction after the summary. | U4 |
+| U12 | The whole plan was confirmed and this change requested. | Presented as a summary with U1 to U11. | |
+| U13 | The highlight uses Questie's own mouse hover. | The user pointed out that hover and selection already look different. | A marking of our own |
+
+### Decisions of the agent
+
+**A package `DeckCentered_Questie`.** It requires the core and names Questie as an optional dependency, so it loads without it. The preference is `journeyController` in `DeckQuestieDB`, true unless saved as false. The name leaves room for other Questie windows. Making it part of the Minimap module, which opens the window, would tie two unrelated switches together.
+
+**The core holds the input, the module knows the window.** A new core file, `WindowInput.lua`, gives modules one session per window: which keys, what each press does, the footer's prompts, right stick scrolling and when to let go. It uses `BindingOwner`, `InputState`, the wheel's stick capture and `WheelGlyph`, and registers as a surface so that wheel, list and window cancel one another. The footer is taken out of `List.lua` and shared. Like the list it is for DeckCentered modules only. Letting the module take bindings itself would break the rule of one binding owner.
+
+**Read the controls fresh on every press.** The module walks the visible frames below the shown page and collects enabled buttons and edit boxes, leaving out the divider, the resize grip and the drag bar. It groups them into regions: header, toolbar, list, details, side tabs. Within a region the D-pad goes to the nearest control in its direction, and between regions to the one last used there. No frame is kept across presses. A list entry is remembered by its index, other controls by region and place.
+
+**Activate with `Click()`.** That runs Questie's own `OnClick`. Calling its modules would skip its sounds and depend on more internals. Edit boxes get `SetFocus()`.
+
+**Hover through Questie's own scripts.** The highlight runs the control's `OnEnter` and, on leaving, `OnLeave`, and locks a button's `HIGHLIGHT` layer. After a row is updated the hover is applied again. A real mouse movement over the window takes the highlight along, so two rows never look hovered. After A the tooltip is hidden, because it opens over the details. On the selected quest Questie shows only the selected look, as with the mouse.
+
+**Scrolling.** Moving past the last visible row uses the scroll box's `ScrollToElementDataIndex`. The right stick changes the scroll box's scroll percentage. Holding a D-pad direction repeats after a short delay, because zone lists have around a hundred quests.
+
+**X selects first.** Show Map exists only in the details, so X clicks the row if needed and then the first visible `ShowMap` of the details.
+
+**Return from the map.** The window is hidden with its frame's `Hide` once the map is shown after a press on one of its controls. When the map is hidden again, outside combat, the window is shown through `JourneyWindow.ShowAgain` if that exists, else with `Show`. The pending return is dropped when the player opens My Journey, reloads or turns the switch off. The map is only watched, never hooked or written to.
+
+**Tab hints of our own.** Two small frames with the game's button icons, placed as `GamepadTabIndicatorsTemplate` places them. The template itself would activate the game's bindings. LB and RB switch only Quests and History, because the settings tab closes the window.
+
+**History's filter in the controller list.** The module calls the dropdown's `menuGenerator` with a recorder that collects the choices. Questie's generator only lists them while `IsMenuOpen` is true, so that method answers true on this one dropdown for the length of the call and is restored right after, also after an error. The choices open in `DeckCentered:OpenList`. If this fails, the filter is left out of the highlight. Opening the game's menu is ruled out by the earlier trial.
+
+**Check before use.** On first opening, the module checks for the side tab buttons, one list and one details area. If one is missing it stays off for the session. Errors in Questie's handlers go to the game's error handler and release the buttons.
+
+## Risks / Trade-offs
+
+- [Questie changes its window] → Few names are relied on, each is checked, and the failure is "mouse only". The relied-on names are listed in the module's README with the Questie version.
+- [LT or RT is set up as a modifier, so that no key press arrives] → Unverified. The zone tabs also stay reachable with the D-pad and A.
+- [The controller buttons do not act while a text field has the cursor] → Unverified. Leaving the field with the Steam keyboard's Enter or Escape remains, as with the mouse today.
+- [The game takes the focus for the map late or not at all] → The window releases its buttons before it hides, so the map gets them in any case.
+- [`Click()` from an addon taints something Questie does later] → Questie runs as addon code already, and the actions used are open to addons outside combat.
+- [L2 and R2 mean something else here than in the game's windows] → Accepted with U9; the hints at the tabs show it.
+- [On the selected quest, highlighted and not highlighted look the same] → Accepted with U13; no other control looks hovered then.
+- [Rebuilding the control list on every press costs time] → Only visible frames of one page are read, and only on a press or refresh.
+
+## Migration Plan
+
+The module is a new package. Removing its folder or turning its switch off restores the present behavior.
+
+## Assumptions
+
+- The player opens the Steam keyboard. No function that lets an addon open one was found in the Forever source.
+- The existing ways to open My Journey, the addon list and Questie's key binding, are enough.

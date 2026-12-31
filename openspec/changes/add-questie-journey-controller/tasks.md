@@ -1,0 +1,42 @@
+# Tasks
+
+## 1. Window input in the core
+
+- [ ] 1.1 Move the button hints of `DeckCentered/List.lua` into a shared footer that takes any prompts; verify that `tests/controller_list.lua` passes unchanged.
+- [ ] 1.2 Add `DeckCentered/WindowInput.lua`: a session with keys, press handlers, prompts and release, on top of `BindingOwner` and `InputState`; verify in a Lua test a key held while opening, a used key given back only once let go, a key owned by another override, and taking the keys again once they are free.
+- [ ] 1.3 Give way to combat, the radial, a wheel, the list, native focus, a game menu, a blocking window, the controller interface going off and a disconnect; verify each case in the test and that no binding is left.
+- [ ] 1.4 Add held D-pad repeat and right stick scrolling with a still camera; verify start, repeat and stop of both, and that the stick capture ends with the session.
+- [ ] 1.5 Describe the session in `DEVELOPMENT.md` and `ARCHITECTURE.md` as for DeckCentered modules only; verify every statement against the test.
+
+## 2. Package
+
+- [ ] 2.1 Add `DeckCentered_Questie` with TOC, switch, settings text in English and German, and an entry in `tools/packages.ps1`; verify default on, account-wide storage, an effect without a reload in both directions, and that nothing happens without Questie.
+- [ ] 2.2 Build a test model of the My Journey window with side tabs, zone tabs, a reused-row list, details, History, note window and question, following the facts in `design.md` and copying no Questie code; verify that it reproduces the reset of hover on an update and the filter's guarded generator.
+- [ ] 2.3 Check for the needed parts on first opening; verify for each missing part that no button is taken and no error is raised.
+
+## 3. Move, highlight and select
+
+- [ ] 3.1 Collect the visible controls into regions and move between them; verify that every clickable control of the model is reached, that divider, grip and drag bar are not, and that a vanished control gives way to another.
+- [ ] 3.2 Move through the list beyond the visible rows; verify that each of 100 rows is reached in order in both directions and that the highlighted row is always visible.
+- [ ] 3.3 Highlight through the control's own hover; verify one hovered control at a time, the selected row's look, the hover after a refresh, a mouse movement in between, and the tooltip hidden after A.
+- [ ] 3.4 Activate with A; verify quests, headers, rows that open another page, links, footer buttons and tab closing, and that moving alone changes neither details nor Questie's Back.
+
+## 4. Buttons
+
+- [ ] 4.1 Add B and Y; verify details to list to closed, closing from every other region, and Y with and without something to go back to.
+- [ ] 4.2 Add LB/RB and LT/RT with their hints; verify both ends, a single tab, the overview, History without LT/RT, and that the settings tab is never reached by LB or RB.
+- [ ] 4.3 Add X and the return from the map; verify an unselected quest, one without a map, the map opened from a link's button, closing the map in combat, and that the window stays closed after every other way of closing.
+- [ ] 4.4 Set the footer's prompts by place; verify them for list, details, overview, text field, note window and question.
+
+## 5. Text, notes and filter
+
+- [ ] 5.1 Handle text fields; verify that A enters, B leaves without closing, the other buttons do nothing meanwhile, and search results can be reached afterwards.
+- [ ] 5.2 Cover the note window and the question before deleting; verify adding a note, closing with the text kept, both answers, B as No, and the way back to My Journey.
+- [ ] 5.3 Show the filter's choices in the controller list; verify each choice, B, `IsMenuOpen` restored also after an error, the filter left out when its choices cannot be read, and the window having the controller again afterwards.
+
+## 6. Documentation and integration
+
+- [ ] 6.1 Write the module's `README.md` with the buttons, the limits and the Questie names and version relied on, and update the root `README.md` and `ARCHITECTURE.md`; verify each statement against the spec's scenarios.
+- [ ] 6.2 Add the game names relied on to `tools/forever-source.ps1`; verify it exits 0 against the installed build.
+- [ ] 6.3 Run the module with the core in one Lua test, from opening through browsing, map, History, notes, combat and the switch; verify after each step who has the buttons and that none is left bound at the end.
+- [ ] 6.4 Run `powershell -NoProfile -File tools/check.ps1`; verify exit 0.
