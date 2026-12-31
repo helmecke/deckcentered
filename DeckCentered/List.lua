@@ -285,7 +285,11 @@ local function CreateControls()
 
     watcher = CreateFrame("Frame")
     watcher:Hide()
-    watcher:SetScript("OnUpdate", function()
+    local elapsed = 0
+    watcher:SetScript("OnUpdate", function(_, delta)
+        elapsed = elapsed + delta
+        if elapsed < 0.016 then return end
+        elapsed = 0
         if session then Update() end
     end)
     for _, event in ipairs({ "PLAYER_REGEN_DISABLED", "PLAYER_ENTERING_WORLD", "PLAYER_LOGOUT",
