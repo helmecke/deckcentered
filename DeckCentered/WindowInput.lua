@@ -76,6 +76,8 @@ function DeckCentered:NewWindowInput(spec)
         if value and not footer then
             footer = ns.NewFooter(UIParent, frame)
             footer:SetFrameStrata("FULLSCREEN_DIALOG")
+            -- Above the own frames of a window in the same strata, such as My Journey.
+            footer:SetFrameLevel(600)
         end
         if value then ns.SetPrompts(footer, prompts) end
         footer:SetShown(value)
