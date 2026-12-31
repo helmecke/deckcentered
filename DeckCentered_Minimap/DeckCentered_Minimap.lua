@@ -94,7 +94,7 @@ local function RegisterSettings()
     DeckCentered:RegisterSettings({
         version = 1,
         id = "DeckMinimap",
-        name = "DeckCentered: Minimap",
+        name = "Minimap",
         settings = {
             {
                 id = "enabled",

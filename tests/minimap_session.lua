@@ -55,7 +55,7 @@ M.UpdateBars()
 Check("reputation tracked", true)
 assert(M.BarSeen(M.REPUTATION) and M.containers[1].BarFrameTexture.alpha == 1)
 
-local page = panel.Display(panel.Page("DeckCentered: Minimap"))
+local page = panel.Display(panel.Page("Minimap"))
 local checkbox = page["Show experience ring around the minimap"]
 assert(#page == 3 and checkbox.value == true)
 checkbox:Click()

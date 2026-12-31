@@ -156,6 +156,8 @@ function ns.CreateSettingsPages()
     local category = Settings.RegisterVerticalLayoutCategory("DeckCentered")
     Settings.RegisterInitializer(category,
         Settings.CreateElementInitializer("DeckCenteredSettingsIntroTemplate", { text = L.introduction }))
+    -- Its subpages show without a click.
+    category:SetExpanded(true)
     Settings.RegisterAddOnCategory(category)
     main = category
     for _, provider in ipairs(ns.providers) do Add(provider) end

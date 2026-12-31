@@ -13,7 +13,7 @@ The marker stays within the height of the mana bar, takes no mouse or controller
 ## How to use the addon
 
 1. Copy the `DeckCentered` and `DeckCentered_FiveSecondRule` folders to `World of Warcraft/_forever_/Interface/AddOns/` and start the game. It is on by default.
-2. To turn it off, type `/dc`, select the **DeckCentered: Five Second Rule** subpage and switch off **Show the five second rule on the mana bar**. The choice applies at once, also in combat, and to all your characters.
+2. To turn it off, type `/dc`, select the **Five Second Rule** subpage and switch off **Show the five second rule on the mana bar**. The choice applies at once, also in combat, and to all your characters.
 
 ## Limits
 

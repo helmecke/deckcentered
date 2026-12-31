@@ -241,7 +241,7 @@ local function Rows()
     return assert(loadfile("tests/lib/settings_rows.lua"))()(ns)
 end
 local function Row()
-    return Rows().Find(nil, "DeckCentered: Party")
+    return Rows().Find(nil, "Party")
 end
 
 -- 3.1 and 3.4: active by default, one switch, stored account-wide.

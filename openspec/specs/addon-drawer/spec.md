@@ -197,7 +197,7 @@ The addon SHALL NOT change the saved settings of other addons. When icons are no
 
 ### Requirement: Drawer switches
 
-The DeckCentered: Minimap subpage SHALL offer one switch for the controller access, meaning the radial entry and its list, and one for hiding icons. Both SHALL be on by default, independent of each other and of the experience ring, apply without a reload and persist account-wide.
+The Minimap subpage SHALL offer one switch for the controller access, meaning the radial entry and its list, and one for hiding icons. Both SHALL be on by default, independent of each other and of the experience ring, apply without a reload and persist account-wide.
 
 #### Scenario: First use
 - **WHEN** the addon runs with these switches for the first time
