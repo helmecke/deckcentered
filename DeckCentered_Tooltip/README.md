@@ -2,7 +2,7 @@ DeckCentered: Tooltip moves World of Warcraft Forever world inspection tooltips 
 
 ## What it does
 
-Inspect a world unit or object with the mouse or controller as usual. The module shows its name and details, with a diamond portrait and level for units when available. The card goes away when inspection ends, even if a target is still selected. When the card cannot show the details or interaction prompt, the game shows its regular tooltip.
+Inspect a world unit or object with the mouse or controller as usual. The module shows its name and details, with a diamond portrait and level for units when available. When inspection ends, the card fades out while the game's tooltip stays hidden, even if a target is still selected. Where the game removes its tooltip without a fade, the card disappears at once. When the card cannot show the details or interaction prompt, the game shows its regular tooltip.
 
 ## How to use the addon
 
