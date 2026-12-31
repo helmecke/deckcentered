@@ -8,11 +8,9 @@ local _, ns = ...
 -- A menu button: 20 high with a 16 icon; its text reaches 15 less far left
 -- than the icon, which the game's measuring adds to the row.
 local ROW, ICON, ICON_OVERHANG, MIN_ROW = 20, 16, 15, 50
--- The menu footer (InputPromptLegendMixin): prompts of a 24 icon and a label.
-local HINT_HEIGHT, HINT_PADDING, HINT_GAP, HINT_ICON, HINT_SPACE = 44, 10, 15, 24, 4
 -- The SmartNavigation frame, whose right edge is at the row's left.
 local POINTER = 32
-local ATLASES = { "gamepad-largecursor-white", "gamepad-footer-slot-bg", "gamepad-footer-slot-frameneutral" }
+local ATLASES = { "gamepad-largecursor-white", unpack(ns.FOOTER_ATLASES) }
 local ALL = { true, true, true, true }
 
 ---@type any
@@ -204,46 +202,6 @@ local function CreatePointer(parent)
     return pointer
 end
 
-local function CreateFooter(parent)
-    local footer = CreateFrame("Frame", nil, parent)
-    footer:SetHeight(HINT_HEIGHT)
-    footer:SetPoint("TOPLEFT", parent, "BOTTOMLEFT", 0, 0)
-    footer:SetClampedToScreen(true)
-    for layer, atlas in pairs({ BACKGROUND = ATLASES[2], BORDER = ATLASES[3] }) do
-        local art = footer:CreateTexture(nil, layer)
-        art:SetAllPoints()
-        art:SetAtlas(atlas)
-    end
-    footer.prompts = {}
-    for index, prompt in ipairs({
-        { key = GAMEPAD_FACE_BOTTOM, text = ACTION_LABEL_SELECT },
-        { key = GAMEPAD_FACE_RIGHT, text = FRAME_ACTION_CLOSE },
-    }) do
-        prompt.icon = footer:CreateTexture(nil, "ARTWORK")
-        prompt.label = footer:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-        prompt.label:SetText(prompt.text)
-        footer.prompts[index] = prompt
-    end
-    return footer
-end
-
--- The hints show the buttons of the controller in use.
-local function LayoutFooter()
-    local footer, x = list.footer, HINT_PADDING
-    for _, prompt in ipairs(footer.prompts) do
-        -- WheelGlyph sizes for a 26 prompt; the footer's is 24.
-        local glyph = ns.WheelGlyph(prompt.key)
-        prompt.icon:SetAtlas(glyph.atlas)
-        prompt.icon:SetSize(glyph.size - 2, glyph.size - 2)
-        prompt.icon:ClearAllPoints()
-        prompt.icon:SetPoint("CENTER", footer, "LEFT", x + HINT_ICON / 2, 0)
-        prompt.label:ClearAllPoints()
-        prompt.label:SetPoint("LEFT", footer, "LEFT", x + HINT_ICON + HINT_SPACE, 0)
-        x = x + HINT_ICON + HINT_SPACE + math.ceil(prompt.label:GetStringWidth()) + HINT_GAP
-    end
-    footer:SetWidth(x - HINT_GAP + HINT_PADDING)
-end
-
 local function Create()
     local style = MenuVariants.GetDefaultMenuMixin()
     local frame = CreateFrame("Frame", nil, UIParent)
@@ -257,11 +215,11 @@ local function Create()
     frame:EnableMouse(true)
     frame:EnableMouseWheel(true)
     frame:SetClampedToScreen(true)
-    frame:SetClampRectInsets(-POINTER, 0, 0, -HINT_HEIGHT)
+    frame:SetClampRectInsets(-POINTER, 0, 0, -ns.FOOTER_HEIGHT)
     frame.measure = frame:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
     frame.measure:Hide()
     frame.pointer = CreatePointer(frame)
-    frame.footer = CreateFooter(frame)
+    frame.footer = ns.NewFooter(frame)
     frame:SetScript("OnMouseWheel", function(_, delta)
         if session then Select(math.max(1, math.min(#session.rows, session.selected - delta))) end
     end)
@@ -359,7 +317,7 @@ function DeckCentered:OpenList(spec)
     end
     width = width + list.padding.width
     local inset = list.inset
-    local fit = math.floor((UIParent:GetHeight() - inset.top - inset.bottom - HINT_HEIGHT) / ROW)
+    local fit = math.floor((UIParent:GetHeight() - inset.top - inset.bottom - ns.FOOTER_HEIGHT) / ROW)
     local visible = math.max(1, math.min(#data, fit))
 
     session = { rows = data, selected = 1, first = 1, visible = visible, open = true }
@@ -377,7 +335,10 @@ function DeckCentered:OpenList(spec)
     list:SetSize(width + inset.left + inset.right, visible * ROW + inset.top + inset.bottom)
     list:ClearAllPoints()
     list:SetPoint("TOPRIGHT", spec.anchor, "BOTTOMLEFT", 0, 0)
-    LayoutFooter()
+    ns.SetPrompts(list.footer, {
+        { key = GAMEPAD_FACE_BOTTOM, text = ACTION_LABEL_SELECT },
+        { key = GAMEPAD_FACE_RIGHT, text = FRAME_ACTION_CLOSE },
+    })
     Render()
     list:Show()
     PlaySound(MenuVariants.GetDropdownOpenSoundKit())

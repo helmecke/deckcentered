@@ -325,7 +325,7 @@ local function World(spec)
     options.loading = true
     -- The registry, and the core's parts that the list is made of.
     options.core = spec.core or function(ns)
-        for _, file in ipairs({ "SettingsRegistry", "InputState", "BindingOwner", "Wheel", "List" }) do
+        for _, file in ipairs({ "SettingsRegistry", "InputState", "BindingOwner", "Wheel", "Footer", "List" }) do
             assert(loadfile("DeckCentered/" .. file .. ".lua"))("DeckCentered", ns)
         end
         if without.list then DeckCentered.CanUseList = nil end

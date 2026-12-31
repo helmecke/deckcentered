@@ -17,6 +17,7 @@ Wheel.lua
 SecureWheel.lua
 QuickWheelItems.lua
 QuickWheel.lua
+Footer.lua
 List.lua
 SettingsPages.lua
 SettingsPages.xml
