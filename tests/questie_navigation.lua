@@ -271,6 +271,92 @@ for _, key in ipairs({ GAMEPAD_FACE_BOTTOM, GAMEPAD_FACE_RIGHT }) do
     assert(At() == J.quests.tree:Row(1), "in the list")
 end
 
+-- The side tabs lie outside the window's right edge. Only a right press from
+-- the details or the header goes there, never up, down or a press in the list,
+-- and the highlight never starts or falls back on one of them.
+local function IsSide(frame)
+    for _, name in ipairs({ "quests", "history", "settings" }) do
+        if frame == _G["QuestieJourneyFrame_Tab_" .. name .. "_Button"] then return true end
+    end
+    return false
+end
+local function Stays(key, step)
+    local from = At()
+    Tap(key)
+    assert(At() == from, step .. ": moved to " .. tostring(At().label or At().name) .. " at " .. At():GetLeft())
+end
+
+-- Nothing is selected yet, so the details show nothing to go to.
+Fresh()
+assert(At() == J.quests.tree:Row(1))
+Stays(GAMEPAD_DPAD_RIGHT, "right from the list without details")
+Point(J.quests.tree:Row(5))
+Stays(GAMEPAD_DPAD_RIGHT, "right from a quest without details")
+
+-- From every control of every page, up and down stay clear of the side tabs.
+local function Vertical(name, tab, prepare)
+    Fresh(tab, prepare)
+    local found = Clickable()
+    for index in pairs(found) do
+        local frame = M.frames[index]
+        if not IsSide(frame) then
+            for _, key in ipairs({ GAMEPAD_DPAD_TOP, GAMEPAD_DPAD_BOTTOM }) do
+                Fresh(tab, prepare)
+                local again = M.frames[index]
+                M.Mouse(again)
+                M.Frame()
+                M.Mouse(nil)
+                M.Frame()
+                if At() == again then
+                    Tap(key)
+                    assert(not IsSide(At()), ("%s: %s from %s,%s to a side tab"):format(name, key,
+                        tostring(again.left), tostring(again.bottom)))
+                end
+            end
+        end
+    end
+end
+Vertical("nothing selected")
+Vertical("selected", nil, Selected)
+Vertical("history", "history", function()
+    J.history.Add("one")
+    J.history.tree:Row(1):Click()
+end)
+
+-- The details go away under the highlight: it stays in the window.
+Fresh(nil, Selected)
+Point(J.quests.details:Row(2).step)
+J.quests.details:SetRows({})
+M.Settle()
+assert(At() and not IsSide(At()) and At() ~= QuestieJourneyFrame.CloseButton, "fallen back on a side tab")
+
+-- A list still being filled: no side tab, and right does not end on one.
+local function Empty()
+    C = Client()
+    M, J = C.M, C.J
+    J.slow = 12
+    J.Open()
+    for _ = 1, 3 do M.Frame() end
+    assert(J.quests.tree:GetDataProviderSize() == 0)
+    assert(At() and not IsSide(At()) and At() ~= QuestieJourneyFrame.CloseButton, "starts on a side tab")
+end
+Empty()
+M.Tap(GAMEPAD_DPAD_RIGHT)
+assert(not IsSide(At()), "right while empty")
+M.Settle()
+assert(not IsSide(At()), "stranded on a side tab")
+-- A press with nowhere to go leaves the highlight waiting for the list.
+Empty()
+M.Tap(GAMEPAD_DPAD_BOTTOM)
+M.Settle()
+assert(At() == J.quests.tree:Row(1), "into the list once it is there")
+
+-- A right press from the edge of the details still reaches them.
+Fresh(nil, Selected)
+Point(J.quests.details:Row(3).map)
+Tap(GAMEPAD_DPAD_RIGHT)
+assert(IsSide(At()), "the side tabs")
+
 -- 3.3 One control looks hovered at a time, as under the mouse.
 local function Hovered()
     local count = 0

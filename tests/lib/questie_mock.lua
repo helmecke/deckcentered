@@ -2,8 +2,10 @@
 -- client. It follows the facts in the change's design.md and what Questie
 -- 12.23.0 builds, with code of its own: side tabs, zone tabs, a list whose rows
 -- are reused and lose their hover on an update, details, History with its
--- filter, the note window and the question before deleting. Places are those of
--- the real window, roughly; y grows upwards. Simulation only.
+-- filter, the note window and the question before deleting. Places follow the
+-- anchors of Questie 12.23.1 (QuestieOptionsWindow, QuestsTab, JourneyTabBar,
+-- JourneyPanes, JourneyScrollBox) for a window of J.width by J.height, with the
+-- window's lower left corner at 0,0; y grows upwards. Simulation only.
 return function(M)
     local Region = getmetatable(M.CreateFrame("Frame"))
 
@@ -82,7 +84,12 @@ return function(M)
         _G["QuestieJourney" .. (name == "" and "Frame" or name)] = nil
     end
 
-    local J = { clicks = {}, maps = {} }
+    -- The default size; the smallest a player can drag it to is 550 by 400.
+    local J = { clicks = {}, maps = {}, width = 1000, height = 665 }
+    -- The canvas of a tab: 10 in from the window's sides, 74 below its top.
+    local function Canvas() return 10, 10, J.width - 20, J.height - 84 end
+    -- Of the two panes, the list's width.
+    local function Half() return (J.width - 22) / 2 end
     M.journey = J
 
     -- The world map. "refused" in combat; "late" one frame after the call.
@@ -327,7 +334,7 @@ return function(M)
             end
         end
         local box
-        box = ScrollBox(parent, 14, 22, 462, 529, 20, "list", ListRow(function(index)
+        box = ScrollBox(parent, 14, 26, Half() - 26, J.height - 144, 20, "list", ListRow(function(index)
             local node = rows[index]
             if node.header then
                 node.open = not node.open
@@ -360,12 +367,13 @@ return function(M)
     end
 
     local function Details(parent)
-        local frame = Frame(parent, 500, 22, 468, 529)
-        local box = ScrollBox(frame, 500, 52, 456, 499, 48, "details", DetailsRow, UpdateDetails)
-        local footer = Frame(frame, 500, 22, 468, 30)
+        local left, height = 12 + Half(), J.height - 114 - 22
+        local frame = Frame(parent, left, 22, Half(), height)
+        local box = ScrollBox(frame, left + 4, 56, Half() - 26, height - 38, 48, "details", DetailsRow, UpdateDetails)
+        local footer = Frame(frame, left, 22, Half(), 30)
         footer.buttons = {}
         for index = 1, 2 do
-            footer.buttons[index] = Hovering(Button(footer, 500 + index * 130, 24, 120, 22, function()
+            footer.buttons[index] = Hovering(Button(footer, left + (index - 1) * 130 + 8, 28, 120, 22, function()
                 Log("footer " .. index)
             end), "footer " .. index)
         end
@@ -376,13 +384,16 @@ return function(M)
     -- Zone tabs: one for where the player is, more that can be closed, and the
     -- plus, which shows the overview.
     local function TabBar(parent, page)
-        local bar = Frame(parent, 170, 592, 800, 1)
+        local x, y, room = 204, J.height - 73, J.width - 230
+        local bar = Frame(parent, x, y, room, 1)
         bar.buttons = {}
-        local plusTab = Frame(bar, 170, 592, 44, 37)
+        local plusTab = Frame(bar, x, y, 44, 37)
         plusTab.click = false
-        bar.plus = Hovering(Button(plusTab, 170, 592, 44, 37, function() page.Show("overview") end), "plus")
+        bar.plus = Hovering(Button(plusTab, x, y, 44, 37, function() page.Show("overview") end), "plus")
         plusTab.Plus = bar.plus
         function bar.Update()
+            -- Long names are cut when the tabs do not fit.
+            local wide = math.min(120, math.floor((room - 44) / #page.tabs) - 2)
             for index, name in ipairs(page.tabs) do
                 local button = bar.buttons[index]
                 if not button then
@@ -394,17 +405,17 @@ return function(M)
                     button.Close = button.close
                     bar.buttons[index] = button
                 end
-                local left = 170 + (index - 1) * 122
+                local left = x + (index - 1) * (wide + 2)
                 button.name, button.label = name, name
                 button.tab = { isSelected = page.shown == name }
-                button:SetRect(left, 592, 120, 34)
+                button:SetRect(left, y, wide, page.shown == name and 37 or 34)
                 button:Show()
-                button.close:SetRect(left + 96, 604, 15, 15)
+                button.close:SetRect(left + wide - 24, y + 12, 15, 15)
                 button.close:SetShown(index > 1)
             end
             for index = #page.tabs + 1, #bar.buttons do bar.buttons[index]:Hide() end
-            plusTab:SetRect(170 + #page.tabs * 122, 592, 44, 37)
-            bar.plus:SetRect(170 + #page.tabs * 122, 592, 44, 37)
+            plusTab:SetRect(x + #page.tabs * (wide + 2), y, 44, 37)
+            bar.plus:SetRect(x + #page.tabs * (wide + 2), y, 44, 37)
         end
         return bar
     end
@@ -431,8 +442,9 @@ return function(M)
         local page = { tabs = { "here", "Westfall" }, shown = "here", back = {},
             nodes = QuestNodes("here", 100), zones = { here = false } }
         J.quests = page
-        page.search = EditBox(canvas, 20, 600, 120, 22)
-        page.search.clearButton = Button(page.search, 122, 603, 17, 17, function() page.search.text = "" end)
+        page.search = EditBox(canvas, 66, J.height - 66, 120, 22)
+        page.search.clearButton = Button(page.search, 166, J.height - 63.5, 17, 17,
+            function() page.search.text = "" end)
         page.search.clearButton:Hide()
         -- Model only: what typing does. Results take the list's place.
         function page.Type(text)
@@ -442,15 +454,16 @@ return function(M)
             page.tree:Refresh()
         end
         page.bar = TabBar(canvas, page)
-        page.backButton = Hovering(Button(canvas, 10, 563, 24, 24, function()
+        page.backButton = Hovering(Button(canvas, 8, J.height - 106, 24, 24, function()
             page.Select(table.remove(page.back))
         end), "back")
-        page.forwardButton = Button(canvas, 34, 563, 24, 24, function() Log("forward") end)
-        local divider = Button(canvas, 483, 22, 10, 529, nil)
+        page.forwardButton = Button(canvas, 30, J.height - 106, 24, 24, function() Log("forward") end)
+        local divider = Button(canvas, 6 + Half(), 22, 10, J.height - 136, nil)
         divider:SetScript("OnMouseDown", function() Log("divider") end)
-        page.listFrame = Frame(canvas, 14, 22, 474, 529)
+        page.listFrame = Frame(canvas, 10, 22, Half(), J.height - 136)
         page.tree = Tree(page.listFrame, page)
-        page.categories = ScrollBox(canvas, 14, 22, 462, 529, 48, "details", DetailsRow, UpdateDetails)
+        page.categories = ScrollBox(canvas, 14, 26, Half() - 26, J.height - 144, 48, "details", DetailsRow,
+            UpdateDetails)
         page.details = Details(canvas)
 
         function page.Update()
@@ -527,7 +540,7 @@ return function(M)
     local function Picker(canvas, choices, onPick)
         -- The game's intrinsic dropdown is a Button with a mixin.
         local picker = CreateFrame("Button", nil, canvas)
-        picker:SetRect(12, 564, 180, 22)
+        picker:SetRect(12, J.height - 106, 180, 22)
         picker.click = true
         picker.menuGenerator = function(_, root)
             if picker.isOpening or picker:IsMenuOpen() then
@@ -594,12 +607,12 @@ return function(M)
             page.picker.text = choice
             page.Update()
         end)
-        page.noteButton = Button(canvas, 752, 563, 220, 26, function()
+        page.noteButton = Button(canvas, J.width - 234, J.height - 103, 220, 26, function()
             J.note = J.note or NoteWindow()
             J.note:SetShown(not J.note:IsShown())
             if J.note:IsShown() then J.note.titleBox:SetFocus() end
         end)
-        page.listFrame = Frame(canvas, 14, 22, 474, 529)
+        page.listFrame = Frame(canvas, 10, 22, Half(), J.height - 136)
         page.tree = Tree(page.listFrame, page)
         page.details = Details(canvas)
         page.all = {}
@@ -656,19 +669,20 @@ return function(M)
             window:Show()
             return window
         end
-        window = Frame(UIParent, 0, 0, 1000, 665, "QuestieJourneyFrame")
+        local W, H = J.width, J.height
+        window = Frame(UIParent, 0, 0, W, H, "QuestieJourneyFrame")
         window:Hide()
         J.window = window
-        window.CloseButton = Button(window, 972, 640, 24, 24, function() window:Hide() end)
-        window.dragBar = Frame(window, 55, 637, 915, 28)
-        window.dragBar.button = Button(window.dragBar, 400, 640, 20, 20, function() Log("drag bar") end)
-        window.resizeGrip = Button(window, 982, 3, 16, 16, function() Log("grip") end)
-        window.canvasContainer = Frame(window, 10, 10, 980, 625)
+        window.CloseButton = Button(window, W - 24, H - 23, 24, 24, function() window:Hide() end)
+        window.dragBar = Frame(window, 55, H - 28, W - 85, 28)
+        window.dragBar.button = Button(window.dragBar, 400, H - 25, 20, 20, function() Log("drag bar") end)
+        window.resizeGrip = Button(window, W - 19, 3, 16, 16, function() Log("grip") end)
+        window.canvasContainer = Frame(window, 10, 10, W - 20, H - 40)
         local canvases, sides = {}, {}
         function J.Select(key)
             J.selectedTab = key
             if not canvases[key] then
-                canvases[key] = Frame(window.canvasContainer, 10, 10, 980, 581)
+                canvases[key] = Frame(window.canvasContainer, Canvas())
                 local page = key == "history" and HistoryPage(canvases[key]) or QuestsPage(canvases[key])
                 if without == "list" then page.listFrame:Hide() end
                 if without == "details" then page.details:Hide() end
@@ -678,20 +692,21 @@ return function(M)
                 if name ~= "settings" and button.parent.Selected then button.parent.Selected:SetShown(name == key) end
             end
         end
-        local function SideTab(name, left, bottom, onClick)
+        local function SideTab(name, left, top, onClick)
             if without == name then return end
-            local tab = Frame(window, left, bottom, 50, 55, "QuestieJourneyFrame_Tab_" .. name)
+            local bottom = H - top - 60
+            local tab = Frame(window, left, bottom, 55, 60, "QuestieJourneyFrame_Tab_" .. name)
             if without ~= "selected" then
                 tab.Selected = tab:CreateTexture()
                 tab.Selected:Hide()
             end
-            sides[name] = Hovering(Button(tab, left, bottom, 50, 50, onClick,
+            sides[name] = Hovering(Button(tab, left + (name == "settings" and 4.5 or 0.5), bottom + 4, 50, 50, onClick,
                 "QuestieJourneyFrame_Tab_" .. name .. "_Button"), name)
         end
         J.sides = sides
-        SideTab("quests", 1000, 560, function() J.Select("quests") end)
-        SideTab("history", 1000, 505, function() J.Select("history") end)
-        SideTab("settings", -50, 505, function()
+        SideTab("quests", W - 1, 35, function() J.Select("quests") end)
+        SideTab("history", W - 1, 95, function() J.Select("history") end)
+        SideTab("settings", -54, 95, function()
             window:Hide()
             Log("settings")
         end)

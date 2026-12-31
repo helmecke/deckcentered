@@ -229,6 +229,10 @@ function ns.ReadControls(window)
         else
             control.region = "header"
         end
+        -- Where the highlight is not put unasked: the tabs outside the window
+        -- and the close button, where an A would leave.
+        control.aside = control.region == "side" or control.region == "link"
+            or control.frame == window.CloseButton
     end
     return controls, boxes, parts
 end
@@ -237,7 +241,7 @@ end
 function ns.Remember(control)
     return { region = control.region, box = control.box, index = control.index, number = control.number,
         text = control.text, note = control.note, size = control.box and control.box:GetDataProviderSize(),
-        x = control.x, y = control.y }
+        x = control.x, y = control.y, aside = control.aside }
 end
 
 -- The control of a list entry that has its row on screen.
@@ -265,12 +269,13 @@ function ns.Nested(control, others)
     return false
 end
 
--- The control nearest a place, one of the same region first.
+-- The control nearest a place, one of the same region first. One set aside only
+-- where the place was such a control, or nothing else is there.
 function ns.Near(controls, at)
     local best, score
     for _, control in ipairs(controls) do
         local distance = (control.x - at.x) ^ 2 + (control.y - at.y) ^ 2
-            + (control.region == at.region and 0 or 1e9)
+            + (control.region == at.region and 0 or 1e9) + (control.aside and not at.aside and 1e12 or 0)
         if not score or distance < score then best, score = control, distance end
     end
     return best

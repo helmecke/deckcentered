@@ -168,11 +168,9 @@ local function Page()
 end
 
 -- Where the highlight starts: on No of the question, on the note's title, else
--- on the list's first entry. Without one it rests on the shown page's side tab,
--- where A does no harm; never on the close button, which is the window's first
--- control.
+-- on the list's first entry. Without one it rests on the search field, else on
+-- the leftmost control that is not set aside: A on either does no harm.
 local function First(controls)
-    local tab = kind == "journey" and _G[WINDOW .. "_Tab_" .. Page() .. "_Button"]
     local first, rest
     for _, control in ipairs(controls) do
         local better
@@ -184,7 +182,8 @@ local function First(controls)
             better = control.region == "list" and (not first or control.y > first.y)
         end
         if better then first = control end
-        if control.frame == tab then rest = control end
+        if not control.aside and (not rest or control.frame == parts.search
+            or rest.frame ~= parts.search and control.left < rest.left) then rest = control end
     end
     return first or rest or controls[1]
 end
@@ -284,7 +283,15 @@ local function Target(direction)
     -- The list and the details lie side by side: up and down never cross.
     local across = vertical and (from.region == "list" and "details" or from.region == "details" and "list")
     local function Outside(control)
-        return (not box or control.box ~= box) and control.region ~= across
+        if box and control.box == box or control.region == across then return false end
+        -- The tabs outside the window take a deliberate press towards them: the
+        -- side tabs one right from the details or what is above the panes, the
+        -- tab to the settings one left.
+        if control.region == "side" and from.region ~= "side" then
+            return direction == "right" and from.region ~= "list" and from.region ~= "link"
+        end
+        if control.region == "link" and from.region ~= "link" then return direction == "left" end
+        return true
     end
     local target = ns.Nearest(controls, from, direction, function(control)
         return control.region == from.region and Outside(control)
@@ -294,7 +301,10 @@ local function Target(direction)
     local pane = direction == "right" and from.region == "list" and "details"
         or direction == "left" and from.region == "details" and "list"
     target = pane and ns.Nearest(controls, from, direction, function(control) return control.region == pane end)
-        or ns.Nearest(controls, from, direction, Outside)
+    -- Right of the list there is only the details, or nothing to go to.
+    if not target and not (from.region == "list" and direction == "right") then
+        target = ns.Nearest(controls, from, direction, Outside)
+    end
     -- Into another region, to the control used there last if it lies that way.
     local used = target and target.region ~= from.region and last[target.region]
     if used then
@@ -309,7 +319,9 @@ local function Move(direction)
     if Turn() then Refresh(true) end
     quiet = false
     local target = Target(direction)
-    if not target then return end
+    -- A press with nowhere to go leaves a highlight that still waits for its
+    -- list waiting.
+    if not target or not at and target.frame == hovered then return end
     -- Scrolling may have given the target's row to another entry.
     if target.box then
         ns.Reveal(target.box, target.index)
@@ -570,7 +582,8 @@ local function FollowMouse()
     cursorX, cursorY = x, y
     for _, control in ipairs(Read()) do
         if control.frame:IsMouseMotionFocus() then
-            if hovered ~= control.frame then
+            -- Also onto the control where the highlight still waits for its list.
+            if hovered ~= control.frame or not at then
                 quiet = false
                 Highlight(control)
             end

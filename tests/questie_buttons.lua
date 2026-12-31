@@ -86,7 +86,7 @@ for _, control in ipairs({ function() return J.quests.details:Row(2).step end,
     Select()
     Point(control())
     Tap(GAMEPAD_FACE_RIGHT)
-    assert(Open() and At():GetRight() <= 476, "to the list")
+    assert(Open() and At():GetRight() <= 499, "to the list")
     Tap(GAMEPAD_FACE_RIGHT)
     Closed("B twice from the details")
 end
