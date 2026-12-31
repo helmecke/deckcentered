@@ -24,6 +24,8 @@ local initialized = false
 -- The highlighted control, as ns.Remember keeps it, its frame while it looks
 -- hovered, and the row of that frame in a list.
 local at, hovered, hoveredRow
+-- The list entry to go back to once its list, being filled anew, has rows.
+local awaited
 -- The control last used in each region.
 local last = {}
 -- By list whose row updates are watched: what each entry showed last, and
@@ -78,6 +80,7 @@ function ns.Highlighted()
 end
 
 local function Highlight(control)
+    awaited = nil
     at = ns.Remember(control)
     last[control.region] = at
     Hover(control)
@@ -131,7 +134,7 @@ local function Turn()
     Unhover()
     surface, kind = frame, name
     -- A dialog starts afresh; My Journey is as it was left.
-    at, last = nil, {}
+    at, last, awaited = nil, {}, nil
     if frame == window and memory then at, last = memory.at, memory.last end
     stale, quiet = true, false
     return true
@@ -157,10 +160,19 @@ local function Locate(want, seek)
     return control or ns.NearEntry(controls, want) or ns.Near(controls, want), controls
 end
 
+-- "quests" or "history", as the side tabs mark it.
+local function Page()
+    local history = _G[WINDOW .. "_Tab_history_Button"]
+    return history:GetParent().Selected:IsShown() and "history" or "quests"
+end
+
 -- Where the highlight starts: on No of the question, on the note's title, else
--- on the list's first entry or any control.
+-- on the list's first entry. Without one it rests on the shown page's side tab,
+-- where A does no harm; never on the close button, which is the window's first
+-- control.
 local function First(controls)
-    local first
+    local tab = kind == "journey" and _G[WINDOW .. "_Tab_" .. Page() .. "_Button"]
+    local first, rest
     for _, control in ipairs(controls) do
         local better
         if kind == "question" then
@@ -171,8 +183,9 @@ local function First(controls)
             better = control.region == "list" and (not first or control.y > first.y)
         end
         if better then first = control end
+        if control.frame == tab then rest = control end
     end
-    return first or controls[1]
+    return first or rest or controls[1]
 end
 
 -- Shows the highlight on the window as it is now. The view follows the
@@ -180,15 +193,25 @@ end
 local function Refresh(seek)
     Turn()
     stale = false
-    local control
+    -- Questie fills a list from a later frame, at first and anew.
+    if at and at.box and at.box:IsVisible() and at.box:GetDataProviderSize() == 0 then
+        awaited, at = at, nil
+    end
+    local control, provisional
     if at then
         local box = at.box
         control = Locate(at, seek or box ~= nil and (moved[box] or box:GetDataProviderSize() ~= at.size))
+    elseif awaited and awaited.box:GetDataProviderSize() > 0 then
+        control = Locate(awaited, true)
     else
         control = First(Read())
+        provisional = kind == "journey" and control and control.region ~= "list"
     end
     moved = {}
     if not control then return Unhover() end
+    -- Not remembered: the choice is made again when rows appear, unless the
+    -- player moves first.
+    if provisional then return Hover(control) end
     Highlight(control)
 end
 
@@ -349,12 +372,6 @@ local function Activate()
     stale = true
 end
 
--- "quests" or "history", as the side tabs mark it.
-local function Page()
-    local history = _G[WINDOW .. "_Tab_history_Button"]
-    return history:GetParent().Selected:IsShown() and "history" or "quests"
-end
-
 -- Highlights the control, as a move does.
 local function Go(control)
     quiet = false
@@ -423,7 +440,7 @@ end
 
 -- What was highlighted belongs to the page or tab that is left.
 local function Forget()
-    at, last = nil, {}
+    at, last, awaited = nil, {}, nil
 end
 
 -- LB and RB. The tab to the settings closes the window and is not among them.

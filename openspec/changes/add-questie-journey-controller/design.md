@@ -92,6 +92,8 @@ Made during intent grounding on 2026-12-31.
 
 **Check before use.** On first opening, the module checks for the side tab buttons, the mark of the shown tab, one list and one details area. If one is missing it stays off for the session. Errors in Questie's handlers go to the game's error handler and release the buttons until the window is shown again. The module sees those of `OnEnter` and `OnLeave`, which it calls itself. An error inside `Click()` releases them only if the client passes it to the caller, which the Lua stand-in does and which is unverified in the client. An error during the check for the parts counts as a missing part. An error while the module follows the window, which it does every frame, releases the buttons the same way, so that a part that changes later does not leave them taken.
 
+**Lists filled late.** Questie fills the quest lists from a thread, so the window can have the controller before there is an entry. The highlight then rests on the shown page's side tab, where A does nothing, and is chosen again once rows appear unless the player has moved; a list filled anew likewise gets its entry back. It never starts on the close button, where the first A would close the window.
+
 ## Risks / Trade-offs
 
 - [Questie changes its window] → Few names are relied on, each is checked, and the failure is "mouse only". The relied-on names are listed in the module's README with the Questie version.

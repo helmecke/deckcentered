@@ -476,6 +476,18 @@ return function(M)
             page.Select({ node = node })
         end
         function page.onSource(source) page.Show(source) end
+        -- Questie fills a list from a thread, a frame or more after showing it.
+        -- "J.slow" is how many; without it the rows are there at once.
+        local function Fill()
+            local left = J.slow
+            if not left then return page.tree:Refresh() end
+            page.tree:SetRows(0)
+            local function Wait()
+                left = left - 1
+                if left > 0 then C_Timer.After(0, Wait) else page.tree:Refresh() end
+            end
+            C_Timer.After(0, Wait)
+        end
         function page.Show(name)
             local overview = name == "overview"
             page.shown = name
@@ -498,7 +510,7 @@ return function(M)
                 if not listed then page.tabs[#page.tabs + 1] = name end
                 page.zones[name] = page.zones[name] or (name == "here" and page.nodes) or QuestNodes(name, 5)
                 page.nodes = page.zones[name]
-                page.tree:Refresh()
+                Fill()
                 page.details:SetRows({})
                 page.details.footer:Hide()
                 page.current = nil

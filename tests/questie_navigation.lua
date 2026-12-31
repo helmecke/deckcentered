@@ -194,6 +194,48 @@ local position = details:GetScrollPercentage()
 Tap(GAMEPAD_DPAD_BOTTOM)
 assert(details:GetScrollPercentage() == position and At() == details:Row(2).step, "nothing below to scroll to")
 
+-- A list that is filled frames after the window opened: the highlight waits for
+-- it, and never starts on the close button.
+local function Late(frames)
+    C = Client()
+    M, J = C.M, C.J
+    J.slow = 8
+    J.Open()
+    for _ = 1, frames or 3 do M.Frame() end
+    C.Has("open, the list still empty")
+    assert(J.quests.tree:GetDataProviderSize() == 0)
+    assert(At() and At() ~= QuestieJourneyFrame.CloseButton, "not on the close button")
+end
+Late()
+M.Tap(GAMEPAD_FACE_BOTTOM)
+M.Settle()
+assert(QuestieJourneyFrame:IsShown(), "an early A closes nothing")
+Late()
+M.Settle()
+assert(At() == J.quests.tree:Row(1), "on the first entry once it is there")
+-- The player moved first: the highlight stays where it was taken.
+Late()
+Tap(GAMEPAD_DPAD_RIGHT)
+local taken = At()
+M.Settle()
+assert(At() == taken, "left where the player took it")
+-- Another zone, filled late.
+Fresh()
+J.slow = 8
+Tap(GAMEPAD_TRIGGER_RIGHT)
+M.Settle()
+assert(J.quests.shown == "Westfall" and At() == J.quests.tree:Row(1) and At().node.text == "Westfall header")
+-- The same list, filled anew while it has the highlight: the same entry.
+Fresh()
+Point(J.quests.tree:Row(4))
+J.slow = 8
+J.quests.Show("here")
+M.Frame()
+M.Frame()
+assert(J.quests.tree:GetDataProviderSize() == 0 and At() ~= QuestieJourneyFrame.CloseButton)
+M.Settle()
+assert(At() == J.quests.tree:Row(4) and At().node.text == "here 3", "the entry it was on")
+
 -- 3.3 One control looks hovered at a time, as under the mouse.
 local function Hovered()
     local count = 0

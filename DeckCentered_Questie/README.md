@@ -38,7 +38,7 @@ The window gives its buttons back when it closes, in combat, while the radial, a
 
 - Moving and resizing the window, and Questie's settings page, stay with the mouse. The tab that leads to the settings is reached by highlighting it and pressing **A**.
 - The addon opens no on-screen keyboard.
-- Questie offers no interface for this, so the addon relies on how Questie 12.23.1 builds the window. A Questie update can take the controller support away until this addon is adjusted; the mouse keeps working. If a part is missing, the window takes no button.
+- Questie offers no interface for this, so the addon relies on how Questie 12.23.1 builds the window. A Questie update can take the controller support away until this addon is adjusted; the mouse keeps working. If the side tabs, the mark of the shown tab, the list or the details are missing, the window takes no button; another change can cost single functions.
 - Tooltips of some rows in the details open at the mouse pointer, as they do with the mouse.
 - Not tried in the game. Everything here is checked against the source of Forever and of Questie, and with simulated tests. Whether every button reaches the window, also while a text field has the cursor, where the button icons sit and whether LT and RT arrive when you use them as modifiers is unknown.
 
