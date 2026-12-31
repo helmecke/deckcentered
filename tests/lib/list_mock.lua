@@ -44,34 +44,58 @@ return function(M)
     UIParent:SetSize(1280, 768)
 
     -- Keys: the game's own actions, another addon's overrides and ours.
+    -- The overrides of each key, the latest last: it wins. M.foreign models one
+    -- that wins even over a later one.
     local held, override, took = {}, {}, {}
     M.held, M.foreign, M.game, M.fell = held, {}, {}, {}
     GAMEPAD_DPAD_TOP, GAMEPAD_DPAD_BOTTOM = "PADDUP", "PADDDOWN"
     GAMEPAD_FACE_BOTTOM, GAMEPAD_FACE_RIGHT = "PAD1", "PAD2"
     GAMEPAD_SHOULDER_LEFT, GAMEPAD_SHOULDER_RIGHT = "PADLSHOULDER", "PADRSHOULDER"
-    local drivers, owners = {}, {}
+    local drivers = {}
+    local function Set(owner, key, action)
+        local stack = override[key] or {}
+        override[key] = stack
+        for index = #stack, 1, -1 do
+            if stack[index].owner == owner then table.remove(stack, index) end
+        end
+        if action then stack[#stack + 1] = { owner = owner, action = action } end
+    end
+    local function Ours(key)
+        for _, entry in ipairs(override[key] or {}) do
+            if drivers[entry.owner] then return true end
+        end
+        return false
+    end
+    local function Top(key)
+        local stack = override[key]
+        return stack and stack[#stack] and stack[#stack].action
+    end
+    -- Another addon, or the game, binds a key; nil takes its binding away.
+    M.binds = 0
+    function M.Override(key, action) Set("other", key, action) end
     function RegisterAttributeDriver(owner, attribute, values)
         assert(attribute == "state-combat" and values == "[combat] combat; normal")
         drivers[owner] = true
     end
     function SetOverrideBindingClick(owner, priority, key, name, button)
         assert(not M.combat and drivers[owner] and priority == true)
-        override[key], owners[key] = "CLICK " .. name .. ":" .. button, owner
+        M.binds = M.binds + 1
+        Set(owner, key, "CLICK " .. name .. ":" .. button)
     end
     function ClearOverrideBindings(owner)
         assert(not M.combat and drivers[owner])
-        for key in pairs(override) do
-            if owners[key] == owner then override[key] = nil end
-        end
+        for key in pairs(override) do Set(owner, key) end
     end
     function GetBindingAction(key, checkOverride)
-        if checkOverride then return M.foreign[key] or override[key] or "GAME_" .. key end
+        if checkOverride then return M.foreign[key] or Top(key) or "GAME_" .. key end
         return "GAME_" .. key
     end
     function IsKeyDown(key) return held[key] == true end
     function M.Bound()
         local count = 0
-        for _ in pairs(override) do count = count + 1 end
+        for key in pairs(override) do
+            if Ours(key) then count = count + 1 end
+        end
         return count
     end
 
@@ -90,7 +114,7 @@ return function(M)
     end
     function M.Release(key)
         held[key] = nil
-        if took[key] and not override[key] then M.fell[#M.fell + 1] = key end
+        if took[key] and not Ours(key) then M.fell[#M.fell + 1] = key end
         took[key] = nil
     end
     function M.Tap(key)
@@ -106,7 +130,9 @@ return function(M)
     function M.Combat(on)
         if on then
             M.combat = false
-            for key in pairs(override) do override[key] = nil end
+            for key in pairs(override) do
+                for owner in pairs(drivers) do Set(owner, key) end
+            end
         end
         combat(on)
     end

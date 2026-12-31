@@ -131,24 +131,55 @@ Has("given up by the other")
 
 -- The same for an addon whose binding ours would win over: its actions are
 -- named, and no key is bound while one of them has one.
-local OTHERS = "^CLICK OtherAddonKey"
-Fresh({ yieldTo = OTHERS })
-local read, theirs = nil, "CLICK OtherAddonKey2:LeftButton"
-local function Beaten()
-    read = GetBindingAction
-    function GetBindingAction(key, checkOverride)
-        local action = read(key, checkOverride)
-        if key == A and theirs and not action:find("^CLICK DeckCentered") then return theirs end
-        return action
-    end
+local THEIRS = "CLICK OtherAddonKey2:LeftButton"
+local function Frames(count)
+    for _ = 1, count do M.Frame() end
 end
-Beaten()
+Fresh({ yieldTo = "^CLICK OtherAddonKey" })
+M.Override(A, THEIRS)
 Open()
 M.Frame()
 Free("another addon's")
-theirs = nil
+assert(M.binds == 0)
+M.Override(A, nil)
 M.Frame()
 Has("it let go")
+
+-- A binding set over ours later, named or not, is left alone while it lasts.
+Fresh()
+Open()
+M.Override(A, THEIRS)
+local binds = M.binds
+Frames(60)
+Free("set over ours")
+assert(M.binds == binds, "not set again")
+assert(GetBindingAction(A, true) == THEIRS)
+M.Combat(true)
+M.Combat(false)
+Frames(2)
+Free("still after a fight")
+M.Override(A, nil)
+M.Frame()
+Has("taken away again")
+-- The game setting its own binding again, as after a binding group, is not
+-- another's: the key is taken back.
+M.Override(A, "GAME_" .. A)
+Frames(2)
+Has("the game's own again")
+-- Another of the game's bindings is left alone until it goes.
+M.Override(A, "CLICK InputFunctionBindingButton_PAD1:LeftButton")
+Frames(3)
+Free("a binding group of the game")
+M.Override(A, "GAME_" .. A)
+M.Frame()
+Has("the group gone")
+-- Showing the window again is a fresh attempt.
+M.Override(A, THEIRS)
+Frames(2)
+Free("set over ours again")
+window:Hide()
+Open()
+Has("shown again")
 
 -- After: inert at once, the keys back once let go, then the call, then the keys
 -- again.
@@ -319,6 +350,80 @@ other:Hide()
 M.Frame()
 M.Frame()
 Has("the first again")
+
+-- A second window opened by a press: the first is inert at once and hands its
+-- keys over only once they are let go, so no release reaches the game. The one
+-- shown last keeps the controller, also after both lost it.
+local second, secondActive, hits
+local function Second(extra)
+    hits, secondActive = 0, nil
+    second = CreateFrame("Frame", nil, UIParent)
+    second:Hide()
+    local spec = { frame = second, press = { [A] = function() hits = hits + 1 end,
+        [B] = function() second:Hide() end },
+        changed = function(active) secondActive = active end }
+    for key, value in pairs(extra or {}) do spec[key] = value end
+    DeckCentered:NewWindowInput(spec)
+end
+local function SecondHas(step)
+    assert(secondActive and M.Bound() == 2 and not Footer():IsVisible(), step)
+end
+Fresh({ press = { [A] = function() second:Show() end, [B] = function() end,
+    [UP] = function() log[#log + 1] = UP end } })
+Second()
+window:Show()
+M.Frame()
+M.Press(A)
+assert(second.shown)
+Frames(3)
+assert(M.Bound() == 3 and not secondActive and not Footer():IsVisible(), "waiting for the release")
+M.Press(UP)
+M.Release(UP)
+assert(#log == 0)
+M.Release(A)
+Frames(2)
+SecondHas("handed over")
+assert(hits == 0 and #M.fell == 0 and #M.game == 0)
+M.Combat(true)
+M.Combat(false)
+Frames(2)
+SecondHas("after a fight")
+M.Press(B)
+Frames(3)
+assert(not second.shown and M.Bound() == 2)
+M.Release(B)
+Frames(2)
+assert(M.Bound() == 3 and changes[#changes] == true and #M.fell == 0, "back to the first")
+
+-- A window switched off or failed does not take the controller from another.
+Fresh()
+Second({ enabled = function() return false end })
+Open()
+second:Show()
+Frames(3)
+Has("the second is off")
+assert(not secondActive)
+Fresh()
+Second({ press = { [A] = function() error("broken second") end } })
+Open()
+second:Show()
+Frames(3)
+assert(secondActive and M.Bound() == 1)
+M.Tap(A)
+Frames(3)
+Has("the second failed")
+
+-- World entry, logout, a changed controller and the start of combat take the
+-- keys at once; they come back with the next frame.
+Fresh()
+Open()
+for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "PLAYER_LOGOUT", "GAME_PAD_CONFIGS_CHANGED",
+    "GAME_PAD_DISCONNECTED", "PLAYER_REGEN_DISABLED" }) do
+    M.Fire(event)
+    Free(event)
+    M.Frame()
+    Has(event .. " over")
+end
 
 -- Without a controller interface it waits, shows nothing and takes nothing.
 Fresh()

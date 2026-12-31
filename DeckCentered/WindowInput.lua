@@ -10,7 +10,7 @@ local REPEAT_DELAY, REPEAT_EVERY = 0.4, 0.1
 local DEAD_ZONE = 0.2
 
 -- The one session whose keys are bound, and that of the window shown last,
--- which goes first while it is visible.
+-- which goes first while it can have the controller.
 local holder, front
 local sessions = 0
 
@@ -46,6 +46,8 @@ end)
 --            keys has such an action, no key is taken. A binding set later
 --            wins over theirs, so it would not show as a conflict; the game's
 --            own keys are priority overrides too and cannot be told apart.
+-- A binding set over one of the session's keys afterwards needs no name: it is
+-- left alone for as long as it lasts.
 function DeckCentered:NewWindowInput(spec)
     local frame = spec.frame
     sessions = sessions + 1
@@ -57,6 +59,9 @@ function DeckCentered:NewWindowInput(spec)
     -- The held D-pad direction and the time until it repeats.
     local repeating, wait
     local capture
+    -- By key: what it did before the session bound it, what it does with our
+    -- binding, and another's action that was set over ours.
+    local before, ours, rival = {}, {}, {}
     local watcher = CreateFrame("Frame")
     watcher:Hide()
 
@@ -91,12 +96,17 @@ function DeckCentered:NewWindowInput(spec)
         Release()
     end
 
-    local function Off()
+    function session.Off()
         return failed or (spec.enabled ~= nil and not spec.enabled())
     end
 
+    -- A window shown later can have the controller.
+    local function Behind()
+        return front ~= session and front.frame:IsVisible() and not front.Off()
+    end
+
     local function Leaving()
-        return after ~= nil or Off() or not frame:IsVisible()
+        return after ~= nil or session.Off() or not frame:IsVisible() or Behind()
     end
 
     -- Calls what the module gave. An error releases the keys.
@@ -128,11 +138,19 @@ function DeckCentered:NewWindowInput(spec)
     end
 
     local function HeldElsewhere()
-        if not spec.yieldTo then return false end
-        for _, key in ipairs(keys) do
-            if GetBindingAction(key, true):find(spec.yieldTo) then return true end
+        local held = false
+        for index, key in ipairs(keys) do
+            local action = GetBindingAction(key, true)
+            if not binder.IsBound(index) then
+                if action ~= rival[index] then rival[index], before[index] = nil, action end
+            -- The game sets its own binding again when it drops one of its
+            -- binding groups; that is what was there before, and is taken back.
+            elseif action ~= ours[index] and action ~= before[index] then
+                rival[index] = action
+            end
+            if rival[index] or (spec.yieldTo and action:find(spec.yieldTo)) then held = true end
         end
-        return false
+        return held
     end
 
     local function Update(seconds)
@@ -155,9 +173,12 @@ function DeckCentered:NewWindowInput(spec)
             if failed or not frame:IsVisible() then watcher:Hide() end
             return
         end
-        if (holder and holder ~= session) or (front ~= session and front.frame:IsVisible()) then return end
+        if holder and holder ~= session then return end
         -- A held key is bound once it is let go.
         if HeldElsewhere() or not binder.Bind(wanted, true) then return Release() end
+        for index, key in ipairs(keys) do
+            if binder.IsBound(index) then ours[index] = GetBindingAction(key, true) end
+        end
         holder = session
         SetActive(true)
         Repeat(seconds)
@@ -174,11 +195,12 @@ function DeckCentered:NewWindowInput(spec)
     }
 
     local function Shown()
-        failed = false
+        -- A fresh attempt. The window shown before this one hands its keys over
+        -- once they are let go.
+        failed, rival = false, {}
         watcher:Show()
         front = session
-        if holder and holder ~= session then holder.Drop() end
-        if not Off() and not ns.ControllerBlocked() then ns.ClaimInput("window") end
+        if not session.Off() and not ns.ControllerBlocked() then ns.ClaimInput("window") end
     end
 
     -- The footer's hints, as in ns.SetPrompts.

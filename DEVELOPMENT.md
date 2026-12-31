@@ -648,12 +648,19 @@ controller.
   `After`. The release of a button still held then is not caught. The session
   takes the keys again when none of these holds. Opening the window closes an
   open list or wheel.
-- While another override wins one of the keys, the session takes none. So does
-  one matching `yieldTo`, which is how a module names another addon's buttons:
-  a binding set later would win over them without showing a conflict.
+- A binding set over one of the keys while the session has them is left alone:
+  the session takes none until that key's action changes again, or until the
+  window is shown again. Only the action the key had before is taken back at
+  once, because the game sets its own binding again when it drops a binding
+  group.
+- A binding that was there first is not told apart from the game's own, and the
+  later one is expected to win. `yieldTo` names another addon's actions: while
+  one of the keys has such an action, the session takes none.
 - After an error in `press` or `scroll`, which goes to the game's error handler,
   the window is left to the mouse until it is shown again.
-- With two such windows open, the one shown last has the controller.
+- With two such windows open, the one shown last has the controller, unless it
+  is switched off or has failed. The other stops at once and hands its keys over
+  once those held are let go.
 
 `tests/window_input.lua` covers this with stand-ins. That the keys arrive, the
 binding precedence behind `yieldTo`, and the stick capture over a long-open
