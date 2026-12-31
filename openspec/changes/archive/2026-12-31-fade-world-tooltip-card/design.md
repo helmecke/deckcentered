@@ -32,6 +32,8 @@ See proposal.md for motivation. In the Forever 71619 source (`wow-ui-source` 2b3
 | --- | --- | --- |
 | User | Reported that the card does not fade and the game's tooltip shows for the fade time. | Sets the outcome: a fading card and no native tooltip during it. |
 | User | Asked for the recommended approach to be captured as `fade-world-tooltip-card`. | Follows the explored proposal below. Covers planning artifacts only, not implementation. |
+| User | Approved the implementation, in the current checkout instead of a worktree. | Extends the planning-only approval above. Deploying and pushing were not included. |
+| User | Asked to sync the spec and archive the change. | The recommended in-game look at the engine's fade had not been reported at that point. |
 
 ### Hook `FadeOut` and remember the dismissed card for one frame
 
