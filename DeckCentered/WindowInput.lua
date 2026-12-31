@@ -21,7 +21,8 @@ end
 
 local function RightStick()
     local state = C_GamePad.GetDeviceMappedState(C_GamePad.GetActiveDeviceID())
-    for index = 1, state and state.stickCount or 0 do
+    if not state then return end
+    for index = 1, state.stickCount do
         if C_GamePad.StickIndexToConfigName(index - 1) == "Camera" then return state.sticks[index] end
     end
 end
