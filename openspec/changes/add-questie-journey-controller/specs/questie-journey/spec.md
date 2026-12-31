@@ -142,9 +142,21 @@ The right stick SHALL scroll the details while the highlight is in them or in th
 - **WHEN** a quest in the list is highlighted and its selected details do not fit
 - **THEN** the right stick scrolls the details and the highlight stays in the list
 
+### Requirement: Select goes to the search
+
+Select SHALL put the cursor into Questie's search field from everywhere in My Journey, and SHALL show Quests first if History is shown. Pressing it again SHALL take the cursor out. Its button hint SHALL be shown at the search field, as in the game's spellbook. In the note window and the question before deleting it SHALL do nothing.
+
+#### Scenario: From the details
+- **WHEN** a link in the details is highlighted and the player presses Select
+- **THEN** the cursor is in the search field and the details are unchanged
+
+#### Scenario: From History
+- **WHEN** History is shown and the player presses Select
+- **THEN** Quests is shown and the cursor is in the search field
+
 ### Requirement: Type into a field
 
-A on a search or note field SHALL put the cursor into it, and B SHALL take it out without closing the window. While the cursor is in a field, the other buttons SHALL do nothing in the window.
+A on a search or note field SHALL put the cursor into it, and B SHALL take it out without closing the window. While the cursor is in a field, the other buttons SHALL do nothing in the window, except Select in the search field.
 
 #### Scenario: Search
 - **WHEN** the player presses A on the search field, types with the Steam keyboard and presses B

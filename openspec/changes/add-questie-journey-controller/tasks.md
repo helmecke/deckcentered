@@ -27,6 +27,7 @@
 - [ ] 4.2 Add LB/RB and LT/RT with their hints; verify both ends, a single tab, the overview, History without LT/RT, and that the settings tab is never reached by LB or RB.
 - [ ] 4.3 Add X and the return from the map; verify an unselected quest, one without a map, the map opened from a link's button, closing the map in combat, and that the window stays closed after every other way of closing.
 - [ ] 4.4 Set the footer's prompts by place; verify them for list, details, overview, text field, note window and question.
+- [ ] 4.5 Add Select for the search with its hint at the field; verify it from the list, the details and History, pressed again, with search results shown, and doing nothing in the note window and the question.
 
 ## 5. Text, notes and filter
 

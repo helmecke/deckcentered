@@ -19,6 +19,7 @@ See [proposal.md](proposal.md) for the motivation. The facts below come from rea
 **The game and this project**
 
 - Character, Inspect and Legacy windows show LB above the first side tab and RB below the last, from `GamepadTabIndicatorsTemplate` with `isVertical`. That template activates bindings of the game's own system. L2 and R2 normally switch between focused windows.
+- The spellbook, the talents and the Legacy window put the cursor into their search box with Select (`GAMEPAD_MENU_LEFT`, View on the Steam Deck) and show its icon there. The talents also leave the box with it. Outside windows the game uses Select to focus its UI.
 - A game menu opened from our code took no input and was followed by a blocked action (archived change `add-addon-drawer-access`). Our windows never join the game's focus handling.
 - `BindingOwner.lua` is the only place that takes override bindings. `InputState.lua` says what blocks input. `List.lua` shows the working pattern: bind held keys only once released, give keys back only once let go.
 - Questie Gamepad binds buttons for its tracker and map journal while they are active. It is GPL-3.0 and only evidence here.
@@ -57,6 +58,7 @@ Made during intent grounding on 2026-12-31.
 | U11 | Details do not move with the list; A selects. | Correction after the summary. | U4 |
 | U12 | The whole plan was confirmed and this change requested. | Presented as a summary with U1 to U11. | |
 | U13 | The highlight uses Questie's own mouse hover. | The user pointed out that hover and selection already look different. | A marking of our own |
+| U14 | The controller's Select button goes to the search. | Request after the change was written. | |
 
 ### Decisions of the agent
 
@@ -69,6 +71,8 @@ Made during intent grounding on 2026-12-31.
 **Activate with `Click()`.** That runs Questie's own `OnClick`. Calling its modules would skip its sounds and depend on more internals. Edit boxes get `SetFocus()`.
 
 **Hover through Questie's own scripts.** The highlight runs the control's `OnEnter` and, on leaving, `OnLeave`, and locks a button's `HIGHLIGHT` layer. After a row is updated the hover is applied again. A real mouse movement over the window takes the highlight along, so two rows never look hovered. After A the tooltip is hidden, because it opens over the details. On the selected quest Questie shows only the selected look, as with the mouse.
+
+**Select as in the game's windows.** It puts the cursor into the field instead of only highlighting it, and leaves it when pressed again. From History it first clicks the Quests side tab, because the search exists only there. The hint is an icon of our own at the field.
 
 **Scrolling.** Moving past the last visible row uses the scroll box's `ScrollToElementDataIndex`. The right stick changes the scroll box's scroll percentage. Holding a D-pad direction repeats after a short delay, because zone lists have around a hundred quests.
 
@@ -86,7 +90,7 @@ Made during intent grounding on 2026-12-31.
 
 - [Questie changes its window] → Few names are relied on, each is checked, and the failure is "mouse only". The relied-on names are listed in the module's README with the Questie version.
 - [LT or RT is set up as a modifier, so that no key press arrives] → Unverified. The zone tabs also stay reachable with the D-pad and A.
-- [The controller buttons do not act while a text field has the cursor] → Unverified. Leaving the field with the Steam keyboard's Enter or Escape remains, as with the mouse today.
+- [The controller buttons do not act while a text field has the cursor] → Unverified. Leaving the field with the Steam keyboard's Escape remains, as with the mouse today.
 - [The game takes the focus for the map late or not at all] → The window releases its buttons before it hides, so the map gets them in any case.
 - [`Click()` from an addon taints something Questie does later] → Questie runs as addon code already, and the actions used are open to addons outside combat.
 - [L2 and R2 mean something else here than in the game's windows] → Accepted with U9; the hints at the tabs show it.
