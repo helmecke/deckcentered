@@ -215,11 +215,12 @@ local function Target(direction)
     end)
     if target then return target end
     target = ns.Nearest(controls, from, direction, Outside)
-    -- Into another region, to the control used there last.
+    -- Into another region, to the control used there last if it lies that way.
     local used = target and target.region ~= from.region and last[target.region]
     if used then
         local again = Locate(used, true)
-        if again and again.region == target.region then return again end
+        if again and again.region == target.region
+            and ns.Nearest({ again }, from, direction, Outside) then return again end
     end
     return target or from
 end

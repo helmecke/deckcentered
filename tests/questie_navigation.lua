@@ -490,6 +490,50 @@ M.Tap(GAMEPAD_FACE_BOTTOM)
 M.Settle()
 assert(clicked == 0 and At() == J.quests.details:Row(1).step, "not the row in its place")
 
+-- A press never takes the highlight the opposite way, also not to the control
+-- last used in another region.
+local function Press(key, where)
+    local x, y = At():GetCenter()
+    Tap(key)
+    local newX, newY = At():GetCenter()
+    local ahead = ({ [GAMEPAD_DPAD_LEFT] = x - newX, [GAMEPAD_DPAD_RIGHT] = newX - x,
+        [GAMEPAD_DPAD_TOP] = newY - y, [GAMEPAD_DPAD_BOTTOM] = y - newY })[key]
+    local stayed = x == newX and y == newY
+    assert(stayed or ahead > 0, ("%s: %s from %s,%s went to %s,%s"):format(where, key, x, y, newX, newY))
+end
+local UP, DOWN, LEFT, RIGHT = GAMEPAD_DPAD_TOP, GAMEPAD_DPAD_BOTTOM, GAMEPAD_DPAD_LEFT, GAMEPAD_DPAD_RIGHT
+for name, path in pairs({
+    ["from the list"] = { DOWN, LEFT, RIGHT, DOWN, LEFT },
+    ["from the search"] = { LEFT, LEFT, UP, UP, LEFT },
+    ["from the header"] = { UP, UP, DOWN, DOWN, LEFT },
+}) do
+    Fresh()
+    for _, key in ipairs(path) do Press(key, name) end
+end
+for _, tab in ipairs({ "quests", "history" }) do
+    Fresh()
+    Point(_G["QuestieJourneyFrame_Tab_" .. tab .. "_Button"])
+    Press(LEFT, "from the side tab " .. tab)
+    assert(At():GetLeft() > 500, "back into the window")
+end
+-- A long walk, the same every run, over a short list so that no press scrolls.
+for _, tab in ipairs({ "quests", "history" }) do
+    Fresh(tab, function()
+        if tab == "quests" then
+            Selected()
+        else
+            J.history.Add("one")
+            J.history.Add("two")
+            J.history.tree:Row(1):Click()
+        end
+    end)
+    local seed = 1
+    for step = 1, 3000 do
+        seed = (seed * 75 + 74) % 65537
+        Press(({ UP, DOWN, LEFT, RIGHT })[math.floor(seed / 16384) % 4 + 1], tab .. " walk " .. step)
+    end
+end
+
 -- An error in Questie's hover or click releases the buttons until the window is
 -- shown again.
 for _, script in ipairs({ "OnEnter", "OnClick" }) do

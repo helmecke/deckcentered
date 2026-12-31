@@ -133,10 +133,13 @@ function ns.ReadControls(window)
 
     table.sort(boxes, function(a, b) return a:GetLeft() < b:GetLeft() end)
     local list, details = boxes[1], boxes[2]
+    local middle = window:GetCenter()
     for _, control in ipairs(controls) do
         local name = control.frame:GetName()
         if name and name:find("^QuestieJourneyFrame_Tab_") then
-            control.region = "side"
+            -- The tab to the settings is on the other edge, and no neighbor of
+            -- the tabs on the right.
+            control.region = control.x < middle and "link" or "side"
         elseif list and control.box == list then
             control.region = "list"
         elseif details and (control.box == details
