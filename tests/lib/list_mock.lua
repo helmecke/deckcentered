@@ -35,6 +35,7 @@ return function(M)
     local create = CreateFrame
     CreateFrame = function(kind, name, parent, template)
         local frame = create(kind, name, parent, template)
+        frame.level = parent and parent.level + 1 or 0
         if name then
             frame.name = name
             _G[name] = frame

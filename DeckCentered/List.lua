@@ -212,6 +212,9 @@ local function Create()
     style.Generate(frame)
     frame.inset, frame.padding = style.GetInset(frame), style.GetChildExtentPadding(frame)
     frame:SetFrameStrata("FULLSCREEN_DIALOG")
+    -- Above the own frames of a window in the same strata, such as My Journey.
+    -- Set before the children, which are placed above it.
+    frame:SetFrameLevel(600)
     frame:EnableMouse(true)
     frame:EnableMouseWheel(true)
     frame:SetClampedToScreen(true)
@@ -219,6 +222,9 @@ local function Create()
     frame.measure = frame:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
     frame.measure:Hide()
     frame.pointer = CreatePointer(frame)
+    -- Its strata is the tooltip's: kept low there, so that a row's tooltip
+    -- stays above it.
+    frame.pointer:SetFrameLevel(2)
     frame.footer = ns.NewFooter(frame)
     frame:SetScript("OnMouseWheel", function(_, delta)
         if session then Select(math.max(1, math.min(#session.rows, session.selected - delta))) end

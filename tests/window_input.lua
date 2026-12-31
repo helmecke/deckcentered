@@ -54,6 +54,8 @@ Has("open")
 local footer = Footer()
 assert(footer.parent == UIParent and footer.point[1] == "TOPLEFT" and footer.point[3] == "BOTTOMLEFT")
 assert(footer.strata == "FULLSCREEN_DIALOG" and footer.clamped, "stays on the screen")
+-- My Journey's frames reach level 510 in the same strata.
+assert(footer.level > 510, "above the window's own frames")
 assert(footer.prompts[1].icon.atlas == "xbox-PAD1" and footer.prompts[1].label.text == "Select")
 assert(footer.prompts[2].icon.atlas == "xbox-PAD2" and footer.prompts[2].label.text == "Close")
 
@@ -290,6 +292,12 @@ local anchor = CreateFrame("Button", nil, UIParent)
 assert(DeckCentered:OpenList({ anchor = anchor, rows = ListRow() }))
 M.Frame()
 assert(M.List() and M.Bound() == 4 and not Footer():IsVisible())
+-- The list too, with its rows and footer above it so that the mouse reaches
+-- them. Its pointer, in the tooltip strata, stays low there.
+local list, listRows = M.List()
+assert(list.strata == "FULLSCREEN_DIALOG" and list.level > 510, "the list above the window")
+assert(listRows[1].level > list.level and list.footer.level > list.level, "rows and footer above the list")
+assert(list.pointer.strata == "TOOLTIP" and list.pointer.level < 10, "the pointer under a tooltip")
 M.Press(B)
 M.Frame()
 assert(M.Bound() == 4 and window.shown, "the list's B")
