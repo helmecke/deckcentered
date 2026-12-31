@@ -49,18 +49,20 @@ return function(M)
     GAMEPAD_DPAD_TOP, GAMEPAD_DPAD_BOTTOM = "PADDUP", "PADDDOWN"
     GAMEPAD_FACE_BOTTOM, GAMEPAD_FACE_RIGHT = "PAD1", "PAD2"
     GAMEPAD_SHOULDER_LEFT, GAMEPAD_SHOULDER_RIGHT = "PADLSHOULDER", "PADRSHOULDER"
-    local driver
+    local drivers, owners = {}, {}
     function RegisterAttributeDriver(owner, attribute, values)
         assert(attribute == "state-combat" and values == "[combat] combat; normal")
-        driver = owner
+        drivers[owner] = true
     end
     function SetOverrideBindingClick(owner, priority, key, name, button)
-        assert(not M.combat and owner == driver and priority == true)
-        override[key] = "CLICK " .. name .. ":" .. button
+        assert(not M.combat and drivers[owner] and priority == true)
+        override[key], owners[key] = "CLICK " .. name .. ":" .. button, owner
     end
     function ClearOverrideBindings(owner)
-        assert(not M.combat and owner == driver)
-        for key in pairs(override) do override[key] = nil end
+        assert(not M.combat and drivers[owner])
+        for key in pairs(override) do
+            if owners[key] == owner then override[key] = nil end
+        end
     end
     function GetBindingAction(key, checkOverride)
         if checkOverride then return M.foreign[key] or override[key] or "GAME_" .. key end

@@ -197,4 +197,135 @@ window:Hide()
 Open()
 assert(M.Bound() == 2)
 
+-- The window gives way: it gives every key back, takes none while the reason
+-- lasts and takes them again afterwards.
+local function ListRow() return { { text = "Row", activate = function() end } } end
+local cases = {
+    { "combat", function() M.Combat(true) end, function() M.Combat(false) end, true },
+    { "radial", function() M.radial:Show() M.Trigger("Gamepad.ShowMainMenu") end, function() M.radial:Hide() end, true },
+    { "native focus", function() M.focused = true M.Trigger("Gamepad.RefreshFrameFocus") end,
+        function() M.focused = false end, true },
+    { "native focus without an event", function() M.focused = true end, function() M.focused = false end },
+    { "game menu", function() M.menuOpen = true M.Trigger("MenuProxy.OnShow") end,
+        function() M.menuOpen = false end, true },
+    { "blocking window", function() StaticPopup1:Show() end, function() StaticPopup1:Hide() end },
+    { "controller interface off", function() M.gamepad = false end, function() M.gamepad = true end },
+    { "controller disabled", function() M.pad = false end, function() M.pad = true end },
+    { "disconnect", function() M.devices = {} M.Fire("GAME_PAD_DISCONNECTED") end,
+        function() M.devices = { 1 } end, true },
+    { "interface hidden", function() UIParent:Hide() end, function() UIParent:Show() end },
+    { "wheel", function() ns.WheelIsOpen = function() return true end ns.ClaimInput("wheel") end,
+        function() ns.WheelIsOpen = function() return false end end, true },
+    { "combat-safe wheel",
+        function() ns.SecureWheelShown = function() return true end ns.ClaimInput("securewheel") end,
+        function() ns.SecureWheelShown = nil end, true },
+}
+Fresh()
+Open()
+for _, case in ipairs(cases) do
+    local name, block, unblock, atOnce = case[1], case[2], case[3], case[4]
+    M.Press(A)
+    block()
+    if atOnce then Free(name .. " at once") end
+    M.Frame()
+    Free(name)
+    M.Release(A)
+    M.Frame()
+    Free(name .. " still")
+    log = {}
+    M.Tap(UP)
+    assert(#log == 0, name)
+    unblock()
+    M.Frame()
+    Has(name .. " over")
+    -- Given back while A was held: its release is the other UI's.
+    M.fell = {}
+end
+
+-- A press that arrives after another UI took over, before the next frame.
+log = {}
+M.focused = true
+M.Press(A)
+M.Release(A)
+assert(#log == 0)
+Free("late press")
+M.fell = {}
+M.focused = false
+M.Frame()
+
+-- The list: the window gives it the keys and takes them back after it, also
+-- when the list is opened through After.
+local anchor = CreateFrame("Button", nil, UIParent)
+assert(DeckCentered:OpenList({ anchor = anchor, rows = ListRow() }))
+M.Frame()
+assert(M.List() and M.Bound() == 4 and not Footer():IsVisible())
+M.Press(B)
+M.Frame()
+assert(M.Bound() == 4 and window.shown, "the list's B")
+M.Release(B)
+M.Frame()
+M.Frame()
+Has("after the list")
+M.Press(A)
+input:After(function() assert(DeckCentered:OpenList({ anchor = anchor, rows = ListRow() })) end)
+M.Release(A)
+M.Frame()
+assert(M.List() and M.Bound() == 4)
+M.Tap(B)
+M.Frame()
+Has("after the list of its own")
+assert(#M.fell == 0, table.concat(M.fell, ","))
+
+-- Blocked while waiting to hand on: the call is dropped.
+local dropped = true
+M.Press(A)
+input:After(function() dropped = false end)
+M.Combat(true)
+M.Release(A)
+M.Frame()
+M.Combat(false)
+M.Frame()
+assert(dropped)
+Has("after the fight")
+
+-- Closed in combat, the window leaves the keys free; reopened after it, taken.
+M.Combat(true)
+window:Hide()
+M.Frame()
+M.Combat(false)
+M.Frame()
+Free("closed in combat")
+Open()
+Has("opened again")
+
+-- Opening it closes a list and leaves no second holder.
+window:Hide()
+M.Frame()
+assert(DeckCentered:OpenList({ anchor = anchor, rows = ListRow() }))
+M.Frame()
+Open()
+assert(not M.List())
+Has("over the list")
+local other = CreateFrame("Frame", nil, UIParent)
+other:Hide()
+local second
+DeckCentered:NewWindowInput({ frame = other, press = { [A] = function() end },
+    changed = function(active) second = active end })
+other:Show()
+M.Frame()
+M.Frame()
+assert(second and M.Bound() == 1 and not Footer():IsVisible(), "the window opened last")
+other:Hide()
+M.Frame()
+M.Frame()
+Has("the first again")
+
+-- Without a controller interface it waits, shows nothing and takes nothing.
+Fresh()
+M.gamepad = false
+Open()
+M.Frame()
+assert(M.Bound() == 0 and not Footer() and #changes == 0)
+assert(#errors == 0)
+
 io.write("window input: ok\n")

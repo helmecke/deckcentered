@@ -4,8 +4,9 @@
 -- window is visible and nothing else has the input.
 local _, ns = ...
 
--- The one session whose keys are bound.
-local holder
+-- The one session whose keys are bound, and that of the window shown last,
+-- which goes first while it is visible.
+local holder, front
 local sessions = 0
 
 local function Blocked()
@@ -29,7 +30,7 @@ end)
 function DeckCentered:NewWindowInput(spec)
     local frame = spec.frame
     sessions = sessions + 1
-    local session, keys, controls, wanted, prompts = {}, {}, {}, {}, {}
+    local session, keys, controls, wanted, prompts = { frame = frame }, {}, {}, {}, {}
     local binder, footer, after
     -- failed: a handler raised an error; the window is left to the mouse until
     -- it is shown again.
@@ -109,7 +110,7 @@ function DeckCentered:NewWindowInput(spec)
             if failed or not frame:IsVisible() then watcher:Hide() end
             return
         end
-        if holder and holder ~= session then return end
+        if (holder and holder ~= session) or (front ~= session and front.frame:IsVisible()) then return end
         -- A held key is bound once it is let go.
         if HeldElsewhere() or not binder.Bind(wanted, true) then return Release() end
         holder = session
@@ -119,6 +120,7 @@ function DeckCentered:NewWindowInput(spec)
     local function Shown()
         failed = false
         watcher:Show()
+        front = session
         if holder and holder ~= session then holder.Drop() end
         if not ns.ControllerBlocked() then ns.ClaimInput("window") end
     end
@@ -152,6 +154,20 @@ function DeckCentered:NewWindowInput(spec)
         elapsed = 0
         Update()
     end)
+    -- Combat locks the bindings before the next frame could see it; the rest
+    -- must not wait either.
+    for _, event in ipairs({ "PLAYER_REGEN_DISABLED", "PLAYER_ENTERING_WORLD", "PLAYER_LOGOUT",
+        "GAME_PAD_DISCONNECTED", "GAME_PAD_CONFIGS_CHANGED" }) do
+        watcher:RegisterEvent(event)
+    end
+    watcher:SetScript("OnEvent", session.Drop)
+    EventRegistry:RegisterCallback("Gamepad.ShowMainMenu", session.Drop, watcher)
+    EventRegistry:RegisterCallback("MenuProxy.OnShow", session.Drop, watcher)
+    EventRegistry:RegisterCallback("Gamepad.RefreshFrameFocus", function()
+        if Blocked() then session.Drop() end
+    end, watcher)
+    ns.HookBlockers("OnShow", session.Drop)
+
     frame:HookScript("OnShow", Shown)
     frame:HookScript("OnHide", function() SetActive(false) end)
     if frame:IsVisible() then Shown() end
