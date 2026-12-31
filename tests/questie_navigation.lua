@@ -374,6 +374,36 @@ assert(At() == J.quests.search, "on the search field")
 Tap(GAMEPAD_FACE_BOTTOM)
 assert(J.quests.search:HasFocus(), "the cursor is in the field")
 
+-- The close button is not where the highlight goes unasked. Up from the
+-- details, whose one button is at the top right, does not leap to it.
+local function Close() return QuestieJourneyFrame.CloseButton end
+Fresh()
+J.quests.details:SetRows({ { onShowMap = function() end } })
+M.Settle()
+Point(J.quests.details:Row(1).map)
+Tap(GAMEPAD_DPAD_TOP)
+assert(At() ~= Close(), "up from the details to the close button")
+-- A highlight that vanishes with its page does not fall back there, though it
+-- is the only other control beside the search field.
+Fresh()
+Point(J.quests.search)
+J.Select("history")
+M.Settle()
+assert(At() and At() ~= Close(), "fallen back on the close button")
+-- With an empty list and Back to go to, it waits on the search field.
+Fresh()
+Point(J.quests.tree:Row(2))
+Tap(GAMEPAD_FACE_BOTTOM)
+Point(J.quests.details:Row(2).step)
+Tap(GAMEPAD_FACE_BOTTOM)
+assert(J.quests.backButton:IsEnabled())
+for index = #J.quests.nodes, 1, -1 do J.quests.nodes[index] = nil end
+J.slow = 30
+J.quests.Show("here")
+M.Frame()
+M.Frame()
+assert(At() == J.quests.search, "not on Back")
+
 -- 3.3 One control looks hovered at a time, as under the mouse.
 local function Hovered()
     local count = 0

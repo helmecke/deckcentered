@@ -182,8 +182,9 @@ local function First(controls)
             better = control.region == "list" and (not first or control.y > first.y)
         end
         if better then first = control end
-        if not control.aside and (not rest or control.frame == parts.search
-            or rest.frame ~= parts.search and control.left < rest.left) then rest = control end
+        -- The close button, furthest right, is never the one if there is another.
+        if not rest or control.frame == parts.search
+            or rest.frame ~= parts.search and control.left < rest.left then rest = control end
     end
     -- With neither there is no highlight, and A does nothing.
     return first or rest
