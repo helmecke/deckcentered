@@ -1,12 +1,22 @@
 -- Controller support for Questie's My Journey window. The module acts only
--- through the window's own controls; Controls.lua reads them.
+-- through the window's own controls; Controls.lua reads them. The note window
+-- and the question before deleting a note are used the same way while shown.
 local ADDON_NAME, ns = ...
 
 local WINDOW = "QuestieJourneyFrame"
 -- The side tabs' buttons, by which the window is recognized.
 local TABS = { "quests", "history", "settings" }
 
-local window, input
+local window, input, expectMap
+-- What the controller is in: My Journey, the note window or the question, and
+-- which of "journey", "note" and "question" that is.
+local surface, kind
+-- My Journey's highlight while another of them has the controller.
+local memory
+-- The zone tabs, search field and Back as read last.
+local parts = { tabs = {} }
+-- The page and the footer's prompts as shown last.
+local page, shownPrompts
 local initialized = false
 
 -- The highlighted control, as ns.Remember keeps it, its frame while it looks
@@ -86,7 +96,7 @@ local function OnRow(box, row)
 end
 
 local function Read()
-    local controls, boxes = ns.ReadControls(window)
+    local controls, boxes, found = ns.ReadControls(surface)
     for _, box in ipairs(boxes) do
         if not seen[box] then
             seen[box] = {}
@@ -96,8 +106,33 @@ local function Read()
     for _, control in ipairs(controls) do
         if control.box then Note(control.box, control.index, control.text) end
     end
-    read = controls
+    read, parts = controls, found
     return controls
+end
+
+-- The question before deleting a note, while it is up, else the note window,
+-- else My Journey.
+local function Surface()
+    local popup = _G.QuestieLoader:ImportModule("QuestiePopup")
+    local question = popup.FindVisible and popup.FindVisible("QUESTIE_DELETE_NOTE_CONFIRM")
+    if question and question:IsVisible() then return question, "question" end
+    local note = _G.QuestieJourneyNoteFrame
+    if note and note:IsVisible() then return note, "note" end
+    return window, "journey"
+end
+
+-- Follows the surface. Returns true if it is another one now.
+local function Turn()
+    local frame, name = Surface()
+    if frame == surface then return false end
+    if surface == window then memory = { at = at, last = last } end
+    Unhover()
+    surface, kind = frame, name
+    -- A dialog starts afresh; My Journey is as it was left.
+    at, last = nil, {}
+    if frame == window and memory then at, last = memory.at, memory.last end
+    stale, quiet = true, false
+    return true
 end
 
 -- The remembered control as the window is now, and all controls. A list entry
@@ -120,11 +155,20 @@ local function Locate(want, seek)
     return control or ns.NearEntry(controls, want) or ns.Near(controls, want), controls
 end
 
--- The list's first entry, or else any control.
+-- Where the highlight starts: on No of the question, on the note's title, else
+-- on the list's first entry or any control.
 local function First(controls)
     local first
     for _, control in ipairs(controls) do
-        if control.region == "list" and (not first or control.y > first.y) then first = control end
+        local better
+        if kind == "question" then
+            better = not first or control.x > first.x
+        elseif kind == "note" then
+            better = control.frame:IsObjectType("EditBox") and (not first or control.y > first.y)
+        else
+            better = control.region == "list" and (not first or control.y > first.y)
+        end
+        if better then first = control end
     end
     return first or controls[1]
 end
@@ -132,6 +176,7 @@ end
 -- Shows the highlight on the window as it is now. The view follows the
 -- highlighted entry if "seek" or if the entries moved, but not a scroll.
 local function Refresh(seek)
+    Turn()
     stale = false
     local control
     if at then
@@ -230,6 +275,7 @@ local function Target(direction)
 end
 
 local function Move(direction)
+    if Turn() then Refresh(true) end
     quiet = false
     local target = Target(direction)
     if not target then return end
@@ -241,28 +287,242 @@ local function Move(direction)
     Highlight(target)
 end
 
-local function Activate()
-    -- Never act on what was not shown highlighted: if nothing was, or the
-    -- control or its entry is another one now, this press only shows the
-    -- highlight.
+-- The text field of My Journey or the note window that has the cursor.
+local function Field()
+    local focus = GetCurrentKeyBoardFocus()
+    local frame = focus
+    while frame do
+        if frame == window or frame == _G.QuestieJourneyNoteFrame then return focus end
+        frame = frame:GetParent()
+    end
+end
+
+-- The control that was shown highlighted, for a press that acts on it. Never
+-- act on anything else: if nothing was highlighted, or the control or its entry
+-- is another one now, the press only shows the highlight.
+local function Shown()
     local frame, shown = hovered, at
-    if not frame then return Refresh(true) end
+    if Turn() or not frame or not shown then return Refresh(true) end
     local control = Current()
     if not control or control.frame ~= frame or control.text ~= shown.text then
         stale = true
         return
     end
     Highlight(control)
+    return control
+end
+
+-- Questie's own OnClick, with its rules and sounds. The details can open over
+-- the tooltip, so that stays hidden until the next move. A map that the click
+-- opens takes the window's place.
+local function Click(frame)
+    quiet = true
+    expectMap(ns.IsShowMap(frame))
+    frame:Click()
+    GameTooltip:Hide()
+end
+
+local function Activate()
+    if Field() then return end
+    local control = Shown()
+    if not control then return end
+    local frame = control.frame
     if frame:IsObjectType("EditBox") then
         frame:SetFocus()
     elseif not ns.IsDropdown(frame) then
-        -- Questie's own OnClick, with its rules and sounds. The details can
-        -- open over its tooltip, so that stays hidden until the next move.
-        quiet = true
-        frame:Click()
-        GameTooltip:Hide()
+        Click(frame)
     end
     stale = true
+end
+
+-- "quests" or "history", as the side tabs mark it.
+local function Page()
+    local history = _G[WINDOW .. "_Tab_history_Button"]
+    return history:GetParent().Selected:IsShown() and "history" or "quests"
+end
+
+-- Highlights the control, as a move does.
+local function Go(control)
+    quiet = false
+    Highlight(control)
+end
+
+-- B: out of a text field, No to the question, out of the note window, from the
+-- details to the list, and else the window closes.
+local function Leave()
+    local field = Field()
+    if field then
+        field:ClearFocus()
+        stale = true
+        return
+    end
+    Turn()
+    if kind == "question" then
+        surface.Button2:Click()
+    elseif kind == "note" then
+        surface.CloseButton:Click()
+    else
+        if at and at.region == "details" then
+            local target = last.list and Locate(last.list, true)
+            if not (target and target.region == "list") then target = First(Read()) end
+            if target and target.region == "list" then return Go(target) end
+        end
+        window:Hide()
+    end
+    stale = true
+end
+
+-- For the buttons that only My Journey has, outside a text field.
+local function InJourney(fn)
+    return function()
+        if Field() then return end
+        Turn()
+        if kind ~= "journey" then return end
+        fn()
+        stale = true
+    end
+end
+
+-- Y: Questie's own Back arrow.
+local function Back()
+    Read()
+    if parts.back and parts.back:IsEnabled() then
+        quiet = false
+        parts.back:Click()
+    end
+end
+
+-- X: selects the highlighted quest and clicks its Show Map, if it has one.
+local function ShowOnMap()
+    if Page() ~= "quests" then return end
+    local control = Shown()
+    if not control or not ns.IsQuestEntry(control) then return end
+    if not control.frame.isSelected then Click(control.frame) end
+    local show
+    for _, other in ipairs(Read()) do
+        if other.region == "details" and ns.IsShowMap(other.frame) and (not show or other.y > show.y) then
+            show = other
+        end
+    end
+    if show then Click(show.frame) end
+end
+
+-- What was highlighted belongs to the page or tab that is left.
+local function Forget()
+    at, last = nil, {}
+end
+
+-- LB and RB. The tab to the settings closes the window and is not among them.
+local function SideTab(name)
+    if Page() == name then return end
+    _G[WINDOW .. "_Tab_" .. name .. "_Button"]:Click()
+    Forget()
+end
+
+-- The zone tabs and the plus behind them, and the number of the shown one. The
+-- overview has no tab of its own: the plus stands for it.
+local function ZoneTabs()
+    local tabs, current = {}, nil
+    for index, button in ipairs(parts.tabs) do
+        tabs[index] = button
+        if button.tab.isSelected then current = index end
+    end
+    if parts.plus and parts.plus:IsVisible() then tabs[#tabs + 1] = parts.plus end
+    return tabs, current or #tabs
+end
+
+-- LT and RT.
+local function ZoneTab(step)
+    Read()
+    local tabs, current = ZoneTabs()
+    local tab = tabs[current + step]
+    if not tab then return end
+    tab:Click()
+    Forget()
+end
+
+-- Select: the cursor into the search field, or out of it.
+local function Search()
+    local field = Field()
+    if field then
+        if field.clearButton then
+            field:ClearFocus()
+            stale = true
+        end
+        return
+    end
+    Turn()
+    if kind ~= "journey" then return end
+    if Page() ~= "quests" then
+        SideTab("quests")
+    end
+    for _, control in ipairs(Read()) do
+        if control.frame == parts.search then
+            Go(control)
+            control.frame:SetFocus()
+        end
+    end
+end
+
+-- The footer shows what can be used where the highlight is.
+local function Prompts()
+    local de = GetLocale() == "deDE"
+    local function Prompt(key, english, german) return { key = key, text = de and german or english } end
+    local list = {}
+    if Field() then
+        list[1] = Prompt(GAMEPAD_FACE_RIGHT, "Leave field", "Feld verlassen")
+    elseif kind == "question" then
+        list[1] = Prompt(GAMEPAD_FACE_BOTTOM, "Answer", "Antworten")
+        list[2] = Prompt(GAMEPAD_FACE_RIGHT, "No", "Nein")
+    else
+        list[1] = Prompt(GAMEPAD_FACE_BOTTOM, "Select", "Auswählen")
+        if kind == "journey" then
+            if hovered and at and Page() == "quests" and ns.IsQuestEntry({ frame = hovered, region = at.region }) then
+                list[#list + 1] = Prompt(GAMEPAD_FACE_LEFT, "Show on map", "Auf Karte zeigen")
+            end
+            if parts.back and parts.back:IsVisible() and parts.back:IsEnabled() then
+                list[#list + 1] = Prompt(GAMEPAD_FACE_TOP, "Previous", "Vorheriges")
+            end
+        end
+        if kind == "journey" and at and at.region == "details" then
+            list[#list + 1] = Prompt(GAMEPAD_FACE_RIGHT, "Back", "Zurück")
+        else
+            list[#list + 1] = Prompt(GAMEPAD_FACE_RIGHT, "Close", "Schließen")
+        end
+    end
+    local signature = ""
+    for _, prompt in ipairs(list) do signature = signature .. prompt.key .. prompt.text end
+    if signature ~= shownPrompts then
+        shownPrompts = signature
+        input:SetPrompts(list)
+    end
+end
+
+local function Hints()
+    local places = {}
+    local field = Field()
+    if kind == "journey" then
+        local search = parts.search ---@type any
+        if search and search:IsVisible() then
+            -- Inside the field, left of the cross that empties it.
+            local cross = search.clearButton:IsShown()
+            places[#places + 1] = { GAMEPAD_MENU_LEFT, "RIGHT", cross and search.clearButton or search,
+                cross and "LEFT" or "RIGHT", -2 }
+        end
+        if not field then
+            local first = _G[WINDOW .. "_Tab_quests_Button"]:GetParent()
+            local second = _G[WINDOW .. "_Tab_history_Button"]:GetParent()
+            local history = Page() == "history"
+            places[#places + 1] = { GAMEPAD_SHOULDER_LEFT, "BOTTOM", first, "TOP", grey = not history }
+            places[#places + 1] = { GAMEPAD_SHOULDER_RIGHT, "TOP", second, "BOTTOM", grey = history }
+            local tabs, current = ZoneTabs()
+            if tabs[1] and tabs[1]:IsVisible() then
+                places[#places + 1] = { GAMEPAD_TRIGGER_LEFT, "RIGHT", tabs[1], "LEFT", grey = current == 1 }
+                places[#places + 1] = { GAMEPAD_TRIGGER_RIGHT, "LEFT", tabs[#tabs], "RIGHT", grey = current == #tabs }
+            end
+        end
+    end
+    ns.ShowHints(places)
 end
 
 -- A mouse moved onto a control takes the highlight along, so that no two look
@@ -285,9 +545,15 @@ local function FollowMouse()
 end
 
 driver:SetScript("OnUpdate", function()
+    if Turn() or Page() ~= page then
+        page = Page()
+        Refresh(true)
+    end
     FollowMouse()
     -- What was highlighted may be gone, such as a closed tab.
     if stale or (hovered and not hovered:IsVisible()) then Refresh() end
+    Prompts()
+    Hints()
 end)
 
 local function Changed(active)
@@ -295,17 +561,26 @@ local function Changed(active)
         cursorX, cursorY = GetCursorPosition()
         quiet = false
         driver:Show()
+        Turn()
+        page = Page()
         Refresh(true)
+        Prompts()
+        Hints()
     else
         driver:Hide()
         Unhover(true)
+        ns.ShowHints({})
     end
 end
 
 local function Attach()
     local function Press(direction)
-        return function() Move(direction) end
+        return function()
+            if not Field() then Move(direction) end
+        end
     end
+    surface, kind = window, "journey"
+    expectMap = ns.NewMapReturn(window, function() return DeckQuestieDB.journeyController end)
     -- Before the session's own hook, which asks whether it is wanted.
     window:HookScript("OnShow", function() broken = false end)
     input = DeckCentered:NewWindowInput({
@@ -316,6 +591,14 @@ local function Attach()
             [GAMEPAD_DPAD_LEFT] = Press("left"),
             [GAMEPAD_DPAD_RIGHT] = Press("right"),
             [GAMEPAD_FACE_BOTTOM] = Activate,
+            [GAMEPAD_FACE_RIGHT] = Leave,
+            [GAMEPAD_FACE_LEFT] = InJourney(ShowOnMap),
+            [GAMEPAD_FACE_TOP] = InJourney(Back),
+            [GAMEPAD_SHOULDER_LEFT] = InJourney(function() SideTab("quests") end),
+            [GAMEPAD_SHOULDER_RIGHT] = InJourney(function() SideTab("history") end),
+            [GAMEPAD_TRIGGER_LEFT] = InJourney(function() ZoneTab(-1) end),
+            [GAMEPAD_TRIGGER_RIGHT] = InJourney(function() ZoneTab(1) end),
+            [GAMEPAD_MENU_LEFT] = Search,
         },
         enabled = function() return DeckQuestieDB.journeyController and not broken end,
         changed = Changed,
@@ -337,10 +620,11 @@ local function RegisterSettings()
                 category = "display",
                 label = de and "Questies Fenster Meine Reise mit dem Controller bedienen"
                     or "Use Questie's My Journey window by controller",
-                tooltip = de and "Solange Meine Reise offen ist, wählt das Steuerkreuz und A wirkt wie ein "
-                    .. "Linksklick. Ausgeschaltet bleibt das Fenster bei der Maus."
-                    or "While My Journey is open, the D-pad moves and A works as a left click does. Switched "
-                    .. "off, the window is left to the mouse.",
+                tooltip = de and "Solange Meine Reise offen ist, wird das Fenster mit dem Controller bedient. "
+                    .. "Die Tasten stehen unter dem Fenster, an den Reitern und am Suchfeld. Ausgeschaltet "
+                    .. "bleibt das Fenster bei der Maus."
+                    or "While My Journey is open, it is used by controller. The buttons are shown below the "
+                    .. "window, at its tabs and at the search field. Switched off, it is left to the mouse.",
                 default = true,
                 get = function() return DeckQuestieDB.journeyController end,
                 set = function(enabled) DeckQuestieDB.journeyController = enabled end,

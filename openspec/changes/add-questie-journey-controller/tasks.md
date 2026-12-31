@@ -23,16 +23,16 @@
 
 ## 4. Buttons
 
-- [ ] 4.1 Add B and Y; verify details to list to closed, closing from every other region, and Y with and without something to go back to.
-- [ ] 4.2 Add LB/RB and LT/RT with their hints; verify both ends, a single tab, the overview, History without LT/RT, and that the settings tab is never reached by LB or RB.
-- [ ] 4.3 Add X and the return from the map; verify an unselected quest, one without a map, the map opened from a link's button, closing the map in combat, and that the window stays closed after every other way of closing.
-- [ ] 4.4 Set the footer's prompts by place; verify them for list, details, overview, text field, note window and question.
-- [ ] 4.5 Add Select for the search with its hint at the field; verify it from the list, the details and History, pressed again, with search results shown, and doing nothing in the note window and the question.
+- [x] 4.1 Add B and Y; verify details to list to closed, closing from every other region, and Y with and without something to go back to.
+- [x] 4.2 Add LB/RB and LT/RT with their hints; verify both ends, a single tab, the overview, History without LT/RT, and that the settings tab is never reached by LB or RB.
+- [x] 4.3 Add X and the return from the map; verify an unselected quest, one without a map, the map opened from a link's button, closing the map in combat, and that the window stays closed after every other way of closing.
+- [x] 4.4 Set the footer's prompts by place; verify them for list, details, overview, text field, note window and question.
+- [x] 4.5 Add Select for the search with its hint at the field; verify it from the list, the details and History, pressed again, with search results shown, and doing nothing in the note window and the question.
 
 ## 5. Text, notes and filter
 
-- [ ] 5.1 Handle text fields; verify that A enters, B leaves without closing, the other buttons do nothing meanwhile, and search results can be reached afterwards.
-- [ ] 5.2 Cover the note window and the question before deleting; verify adding a note, closing with the text kept, both answers, B as No, and the way back to My Journey.
+- [x] 5.1 Handle text fields; verify that A enters, B leaves without closing, the other buttons do nothing meanwhile, and search results can be reached afterwards.
+- [x] 5.2 Cover the note window and the question before deleting; verify adding a note, closing with the text kept, both answers, B as No, and the way back to My Journey.
 - [ ] 5.3 Show the filter's choices in the controller list; verify each choice, B, `IsMenuOpen` restored also after an error, the filter left out when its choices cannot be read, and the window having the controller again afterwards.
 
 ## 6. Documentation and integration

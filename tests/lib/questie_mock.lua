@@ -71,6 +71,10 @@ return function(M)
 
     ScrollBoxConstants = { AlignNearest = "nearest", AlignBegin = "begin" }
     GAMEPAD_DPAD_LEFT, GAMEPAD_DPAD_RIGHT = "PADDLEFT", "PADDRIGHT"
+    GAMEPAD_FACE_LEFT, GAMEPAD_FACE_TOP, GAMEPAD_MENU_LEFT = "PAD3", "PAD4", "PADBACK"
+    GAMEPAD_SHOULDER_LEFT, GAMEPAD_SHOULDER_RIGHT = "PADLSHOULDER", "PADRSHOULDER"
+    GAMEPAD_TRIGGER_LEFT, GAMEPAD_TRIGGER_RIGHT = "PADLTRIGGER", "PADRTRIGGER"
+    function GetCurrentKeyBoardFocus() return M.focus end
 
     -- Named frames of an earlier client are gone.
     for _, name in ipairs({ "", "NoteFrame", "Frame_Tab_quests_Button", "Frame_Tab_history_Button",
@@ -78,8 +82,18 @@ return function(M)
         _G["QuestieJourney" .. (name == "" and "Frame" or name)] = nil
     end
 
-    local J = { clicks = {} }
+    local J = { clicks = {}, maps = {} }
     M.journey = J
+
+    -- The world map. "refused" in combat; "late" one frame after the call.
+    WorldMapFrame = CreateFrame("Frame", nil, UIParent)
+    WorldMapFrame:Hide()
+    function J.map(node)
+        if M.combat then return end
+        J.maps[#J.maps + 1] = node
+        if J.late then J.late = false C_Timer.After(0, function() WorldMapFrame:Show() end)
+        else WorldMapFrame:Show() end
+    end
     local function Log(text) J.clicks[#J.clicks + 1] = text end
 
     local function Frame(parent, left, bottom, width, height, name)
@@ -232,6 +246,7 @@ return function(M)
     -- the hover from the real mouse.
     local function ListRow(select)
         return function(row)
+            row.Toggle = row:CreateTexture()
             row.Label = { GetText = function() return row.node.text end }
             row.Note = { GetText = function() return row.node.note end }
             local function Draw() row.look = row.selected and "active" or (row.hovered and "hover" or nil) end
@@ -253,6 +268,7 @@ return function(M)
         row.caption = row:CreateFontString()
         row.step = Hovering(Button(row, 0, 0, 1, 1, function() row.data.onClick() end), "")
         row.map = Button(row, 0, 0, 1, 1, function() row.data.onShowMap() end)
+        row.ShowMap = row.map
         row.tiles = {}
         for side = 1, 2 do
             row.tiles[side] = Button(row, 0, 0, 1, 1, function() row.data.tiles[side]() end)
@@ -320,6 +336,8 @@ return function(M)
             local node = rows[index]
             row.node, row.text = node, node.text
             row.selected = node == page.selected
+            row.isSelected = row.selected
+            row.Toggle:SetShown(node.header and true or false)
             row.hovered = row:IsMouseMotionFocus()
             row.draw()
         end)
@@ -352,6 +370,7 @@ return function(M)
         local plusTab = Frame(bar, 170, 592, 44, 37)
         plusTab.click = false
         bar.plus = Hovering(Button(plusTab, 170, 592, 44, 37, function() page.Show("overview") end), "plus")
+        plusTab.Plus = bar.plus
         function bar.Update()
             for index, name in ipairs(page.tabs) do
                 local button = bar.buttons[index]
@@ -361,10 +380,12 @@ return function(M)
                         table.remove(page.tabs, index)
                         if page.shown == bar.buttons[index].name then page.Show(page.tabs[1]) else bar.Update() end
                     end), "close")
+                    button.Close = button.close
                     bar.buttons[index] = button
                 end
                 local left = 170 + (index - 1) * 122
                 button.name, button.label = name, name
+                button.tab = { isSelected = page.shown == name }
                 button:SetRect(left, 592, 120, 34)
                 button:Show()
                 button.close:SetRect(left + 96, 604, 15, 15)
@@ -399,6 +420,15 @@ return function(M)
             nodes = QuestNodes("here", 100), zones = { here = false } }
         J.quests = page
         page.search = EditBox(canvas, 20, 600, 120, 22)
+        page.search.clearButton = Button(page.search, 122, 603, 17, 17, function() page.search.text = "" end)
+        page.search.clearButton:Hide()
+        -- Model only: what typing does. Results take the list's place.
+        function page.Type(text)
+            page.search.text = text
+            page.search.clearButton:Show()
+            page.nodes = QuestNodes(text, 3)
+            page.tree:Refresh()
+        end
         page.bar = TabBar(canvas, page)
         page.backButton = Hovering(Button(canvas, 10, 563, 24, 24, function()
             page.Select(table.remove(page.back))
@@ -425,6 +455,8 @@ return function(M)
         -- A link: what was shown can be gone back to.
         function page.Open(name)
             page.back[#page.back + 1] = page.current
+            page.selected = nil
+            page.tree:ReinitializeFrames()
             page.Select({ name = name, rows = { { text = name .. " link", onClick = function() Log(name) end } } })
         end
         function page.onSelect(node)
@@ -435,6 +467,7 @@ return function(M)
         function page.Show(name)
             local overview = name == "overview"
             page.shown = name
+            page.bar.Update()
             page.listFrame:SetShown(not overview)
             page.categories:SetShown(overview)
             if overview then
@@ -497,6 +530,7 @@ return function(M)
         -- A scroll box that is no list, around the message.
         scroll.SetScrollPercentage = function() end
         note.messageBox = EditBox(scroll, 324, 270, 350, 230)
+        note.dragBar = Frame(note, 340, 616, 340, 28)
         note.add = Button(note.canvasContainer, 492, 214, 200, 30, function()
             if note.titleBox:GetText() == "" or note.messageBox:GetText() == "" then return end
             J.history.Add(note.titleBox:GetText())
@@ -509,6 +543,8 @@ return function(M)
         return note
     end
 
+    -- The question handles a B of its own as well; the module's B reaches the
+    -- same button.
     local function Question(onAccept)
         local popup = Frame(UIParent, 340, 400, 320, 120)
         popup:Hide()
@@ -566,6 +602,18 @@ return function(M)
         return page
     end
 
+    -- The modules of Questie that the addon may ask for.
+    J.modules = {
+        QuestiePopup = { FindVisible = function(key)
+            assert(key == "QUESTIE_DELETE_NOTE_CONFIRM", key)
+            return J.question and J.question:IsShown() and J.question or nil
+        end },
+        JourneyWindow = { ShowAgain = function()
+            J.shownAgain = (J.shownAgain or 0) + 1
+            QuestieJourneyFrame:Show()
+        end },
+    }
+
     -- Creates the window as Questie does at its first opening, on the tab, or
     -- shows it again. "without" leaves a part out: a side tab's name, "list" or
     -- "details".
@@ -594,20 +642,25 @@ return function(M)
                 if without == "details" then page.details:Hide() end
             end
             for name, canvas in pairs(canvases) do canvas:SetShown(name == key) end
+            for name, button in pairs(sides) do
+                if name ~= "settings" then button.parent.Selected:SetShown(name == key) end
+            end
         end
         local function SideTab(name, left, bottom, onClick)
             if without == name then return end
             local tab = Frame(window, left, bottom, 50, 55, "QuestieJourneyFrame_Tab_" .. name)
+            tab.Selected = tab:CreateTexture()
+            tab.Selected:Hide()
             sides[name] = Hovering(Button(tab, left, bottom, 50, 50, onClick,
                 "QuestieJourneyFrame_Tab_" .. name .. "_Button"), name)
         end
+        J.sides = sides
         SideTab("quests", 1000, 560, function() J.Select("quests") end)
         SideTab("history", 1000, 505, function() J.Select("history") end)
         SideTab("settings", -50, 505, function()
             window:Hide()
             Log("settings")
         end)
-        J.sides = sides
         window:Show()
         J.Select(tab or "quests")
         return window

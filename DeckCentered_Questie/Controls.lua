@@ -93,15 +93,35 @@ end
 -- The divider and the scroll bars act on mouse down, not on a click.
 local function IsControl(frame)
     if not frame:IsMouseClickEnabled() then return false end
-    if frame:IsObjectType("EditBox") or ns.IsDropdown(frame) then return true end
+    if frame:IsObjectType("EditBox") then return true end
+    if ns.IsDropdown(frame) then return true end
     return frame:IsObjectType("Button") and frame:IsEnabled() and frame:GetScript("OnClick") ~= nil
+end
+
+-- Show Map is the field of that name of a details row or one of its parts.
+function ns.IsShowMap(frame)
+    local parent = frame:GetParent()
+    for _ = 1, 3 do
+        if not parent then return false end
+        if parent.ShowMap == frame then return true end
+        parent = parent:GetParent()
+    end
+    return false
+end
+
+-- A quest in the list: a row with a name that is no header.
+function ns.IsQuestEntry(control)
+    local row = control.frame
+    return control.region == "list" and row.Label ~= nil and not (row.Toggle and row.Toggle:IsShown())
 end
 
 -- Every control has its frame, rectangle and region. One in a list also has
 -- the list, the index of its entry and its number within the row. The second
--- value holds the lists from left to right.
+-- value holds the lists from left to right, the third the parts that buttons
+-- act on: the zone tabs and their plus, the search field and Back.
 function ns.ReadControls(window)
     local controls, boxes, counts = {}, {}, {}
+    local parts, buttons = { tabs = {} }, {}
     local function Walk(frame, box, row)
         for _, child in ipairs({ frame:GetChildren() }) do
             -- The drag bar and the grip move and size the window.
@@ -112,6 +132,14 @@ function ns.ReadControls(window)
                     Walk(child, child)
                 else
                     local childRow = row or (box and child.GetElementData and child) or nil
+                    if child:IsObjectType("Button") then
+                        buttons[#buttons + 1] = child
+                        -- A zone tab has a tab of Questie's and its own cross.
+                        if child.tab and child.Close then parts.tabs[#parts.tabs + 1] = child end
+                        if frame.Plus == child then parts.plus = child end
+                    elseif child:IsObjectType("EditBox") and child.clearButton then
+                        parts.search = child
+                    end
                     if child:GetLeft() and IsControl(child) then
                         local control = { frame = child, left = child:GetLeft(), right = child:GetRight(),
                             bottom = child:GetBottom(), top = child:GetTop() }
@@ -133,6 +161,18 @@ function ns.ReadControls(window)
 
     table.sort(boxes, function(a, b) return a:GetLeft() < b:GetLeft() end)
     local list, details = boxes[1], boxes[2]
+    table.sort(parts.tabs, function(a, b) return a:GetLeft() < b:GetLeft() end)
+    -- Back is the leftmost button between the search field and the list, also
+    -- while it is disabled.
+    if parts.search and list then
+        for _, button in ipairs(buttons) do
+            local _, y = button:GetCenter()
+            if y and y < parts.search:GetBottom() and y > list:GetTop()
+                and (not parts.back or button:GetLeft() < parts.back:GetLeft()) then
+                parts.back = button
+            end
+        end
+    end
     local middle = window:GetCenter()
     for _, control in ipairs(controls) do
         local name = control.frame:GetName()
@@ -152,7 +192,7 @@ function ns.ReadControls(window)
             control.region = "header"
         end
     end
-    return controls, boxes
+    return controls, boxes, parts
 end
 
 -- What is needed to find a control again.

@@ -11,7 +11,10 @@ return function(spec)
     local C = { M = M, J = assert(loadfile("tests/lib/questie_mock.lua"))()(M) }
     assert(loadfile("DeckCentered/WindowInput.lua"))("DeckCentered", M.core)
 
-    QuestieLoader = not spec.noQuestie and {} or nil
+    local J = C.J
+    QuestieLoader = not spec.noQuestie and {
+        ImportModule = function(_, name) return J.modules[name] or {} end,
+    } or nil
     DeckQuestieDB = spec.saved
     local ns = {}
     C.ns = ns
@@ -28,10 +31,11 @@ return function(spec)
         C.J.Open(tab, without)
         M.Settle()
     end
-    -- The D-pad's four directions and A are the window's, or none is.
+    -- The D-pad's four directions and the nine other keys are the window's, or
+    -- none is.
     function C.Has(step)
         assert(#M.errors == 0, M.errors[1])
-        assert(M.Bound() == 5, step .. ": not taken, " .. M.Bound())
+        assert(M.Bound() == 13, step .. ": not taken, " .. M.Bound())
     end
     function C.Free(step)
         assert(M.Bound() == 0, step .. ": not given back")

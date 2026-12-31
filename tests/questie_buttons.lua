@@ -1,0 +1,440 @@
+-- DeckCentered_Questie: the buttons besides the D-pad and A, text fields and
+-- notes. Simulation only: see tests/lib/questie_mock.lua.
+local Client = assert(loadfile("tests/lib/questie_client.lua"))()
+
+local C, M, J
+local function Fresh(tab, spec)
+    C = Client(spec)
+    M, J = C.M, C.J
+    C.Open(tab)
+    M.Settle()
+    C.Has("open")
+end
+local function At() return C.ns.Highlighted() end
+local function Tap(key)
+    M.Tap(key)
+    M.Frame()
+    M.Frame()
+    assert(#M.errors == 0, M.errors[1])
+end
+local function Point(frame)
+    M.Mouse(frame)
+    M.Frame()
+    M.Mouse(nil)
+    M.Frame()
+    assert(At() == frame, "not taken along")
+end
+local function Press(frame)
+    Point(frame)
+    Tap(GAMEPAD_FACE_BOTTOM)
+end
+local function Open() return QuestieJourneyFrame:IsShown() end
+local function Closed(step)
+    M.Settle()
+    assert(not Open(), step .. ": still open")
+    C.Free(step)
+end
+
+-- The footer's labels, as shown below the window.
+local function Footer()
+    local texts = {}
+    for _, frame in ipairs(M.frames) do
+        if frame.prompts and frame:IsVisible() then
+            for _, slot in ipairs(frame.prompts) do
+                if slot.label:IsShown() then texts[#texts + 1] = slot.label.text end
+            end
+        end
+    end
+    return table.concat(texts, ", ")
+end
+-- The shown button icon of a key, at the tabs or the search field.
+local function Hint(key)
+    for _, frame in ipairs(M.frames) do
+        if frame.icon and frame.strata == "FULLSCREEN_DIALOG" and frame:IsVisible()
+            and frame.icon.atlas == M.iconSet .. "-" .. key then
+            return frame
+        end
+    end
+end
+local function Grey(key) return assert(Hint(key), "no hint for " .. key).icon.desaturated end
+
+-- A quest is selected and the link to the giver followed or not.
+local function Select()
+    Press(J.quests.tree:Row(2))
+end
+local function Link()
+    Select()
+    return J.quests.details:Row(2).step
+end
+
+---------------------------------------------------------------------------
+-- 4.1 B and Y
+---------------------------------------------------------------------------
+Fresh()
+local link = Link()
+Point(J.quests.tree:Row(3))
+Tap(GAMEPAD_DPAD_RIGHT)
+assert(At():GetLeft() >= 500, "into the details " .. At():GetLeft() .. "," .. At():GetBottom())
+Tap(GAMEPAD_FACE_RIGHT)
+assert(Open() and At() == J.quests.tree:Row(3), "back to the entry used last")
+Tap(GAMEPAD_FACE_RIGHT)
+Closed("B on the list")
+-- From a link and a footer button, without the list used before.
+for _, control in ipairs({ function() return J.quests.details:Row(2).step end,
+    function() return J.quests.details.footer.buttons[1] end }) do
+    Fresh()
+    Select()
+    Point(control())
+    Tap(GAMEPAD_FACE_RIGHT)
+    assert(Open() and At():GetRight() <= 476, "to the list")
+    Tap(GAMEPAD_FACE_RIGHT)
+    Closed("B twice from the details")
+end
+-- Every other place closes at once.
+for name, place in pairs({
+    zone = function() return J.quests.bar.buttons[1] end,
+    search = function() return J.quests.search end,
+    side = function() return QuestieJourneyFrame_Tab_history_Button end,
+    settings = function() return QuestieJourneyFrame_Tab_settings_Button end,
+}) do
+    Fresh()
+    Point(place())
+    Tap(GAMEPAD_FACE_RIGHT)
+    Closed("B from " .. name)
+end
+Fresh("history")
+Point(J.history.noteButton)
+Tap(GAMEPAD_FACE_RIGHT)
+Closed("B from the toolbar")
+
+Fresh()
+local quests = J.quests
+Tap(GAMEPAD_FACE_TOP)
+assert(Open() and quests.current == nil and not Footer():find("Previous"), "nothing to go back to")
+link = Link()
+local first = quests.current.node
+Press(link)
+assert(quests.current.name == "giver" and Footer():find("Previous"))
+Tap(GAMEPAD_FACE_TOP)
+assert(quests.current.node == first and #quests.back == 0, "the quest before")
+Tap(GAMEPAD_FACE_TOP)
+assert(quests.current.node == first and Open())
+C.Has("after Y")
+
+---------------------------------------------------------------------------
+-- 4.2 LB, RB, LT and RT
+---------------------------------------------------------------------------
+Fresh()
+quests = J.quests
+assert(Grey(GAMEPAD_SHOULDER_LEFT) and not Grey(GAMEPAD_SHOULDER_RIGHT))
+assert(Grey(GAMEPAD_TRIGGER_LEFT) and not Grey(GAMEPAD_TRIGGER_RIGHT))
+assert(Hint(GAMEPAD_SHOULDER_LEFT).point[2] == QuestieJourneyFrame_Tab_quests, "above the first side tab")
+assert(Hint(GAMEPAD_SHOULDER_RIGHT).point[2] == QuestieJourneyFrame_Tab_history, "below the last")
+assert(Hint(GAMEPAD_TRIGGER_LEFT).point[2] == quests.bar.buttons[1])
+assert(Hint(GAMEPAD_TRIGGER_RIGHT).point[2] == quests.bar.plus, "behind the plus")
+Tap(GAMEPAD_SHOULDER_LEFT)
+Tap(GAMEPAD_TRIGGER_LEFT)
+assert(J.selectedTab == "quests" and quests.shown == "here", "nothing before the first")
+Tap(GAMEPAD_TRIGGER_RIGHT)
+assert(quests.shown == "Westfall" and At() and At():IsVisible() and At().node.text == "Westfall header")
+assert(not Grey(GAMEPAD_TRIGGER_LEFT) and not Grey(GAMEPAD_TRIGGER_RIGHT))
+Tap(GAMEPAD_TRIGGER_RIGHT)
+assert(quests.shown == "overview" and At() and At():IsVisible(), "the plus")
+assert(not Grey(GAMEPAD_TRIGGER_LEFT) and Grey(GAMEPAD_TRIGGER_RIGHT))
+Tap(GAMEPAD_TRIGGER_RIGHT)
+assert(quests.shown == "overview", "nothing behind the last")
+Tap(GAMEPAD_TRIGGER_LEFT)
+assert(quests.shown == "Westfall")
+Tap(GAMEPAD_SHOULDER_RIGHT)
+assert(J.selectedTab == "history" and not Grey(GAMEPAD_SHOULDER_LEFT) and Grey(GAMEPAD_SHOULDER_RIGHT))
+assert(not Hint(GAMEPAD_TRIGGER_LEFT) and not Hint(GAMEPAD_TRIGGER_RIGHT), "no zone tabs on History")
+Tap(GAMEPAD_TRIGGER_LEFT)
+Tap(GAMEPAD_TRIGGER_RIGHT)
+assert(J.selectedTab == "history" and quests.shown == "Westfall")
+Tap(GAMEPAD_SHOULDER_RIGHT)
+assert(J.selectedTab == "history" and Open(), "never to the settings")
+Tap(GAMEPAD_SHOULDER_LEFT)
+assert(J.selectedTab == "quests" and At():IsVisible())
+assert(#J.clicks == 0)
+C.Has("after the tabs")
+-- A single tab and the overview behind it.
+Fresh()
+quests = J.quests
+Press(quests.bar.buttons[2].close)
+assert(#quests.tabs == 1)
+Tap(GAMEPAD_TRIGGER_RIGHT)
+assert(quests.shown == "overview" and Grey(GAMEPAD_TRIGGER_RIGHT) and not Grey(GAMEPAD_TRIGGER_LEFT))
+Tap(GAMEPAD_TRIGGER_LEFT)
+assert(quests.shown == "here" and Grey(GAMEPAD_TRIGGER_LEFT))
+QuestieJourneyFrame:Hide()
+M.Settle()
+assert(not Hint(GAMEPAD_SHOULDER_LEFT) and not Hint(GAMEPAD_TRIGGER_LEFT) and Footer() == "", "hints gone")
+
+---------------------------------------------------------------------------
+-- 4.3 X and the return from the map
+---------------------------------------------------------------------------
+local function Map(shown)
+    if shown then WorldMapFrame:Show() else WorldMapFrame:Hide() end
+    M.Settle()
+end
+Fresh()
+quests = J.quests
+Point(quests.tree:Row(3))
+Tap(GAMEPAD_FACE_LEFT)
+assert(quests.current.node == quests.nodes[3] and J.maps[1] == quests.nodes[3], "selected and shown")
+Closed("behind the map")
+assert(WorldMapFrame:IsShown() and Footer() == "")
+Map(false)
+assert(Open() and J.shownAgain == 1 and At() == quests.tree:Row(3) and quests.tree:Row(3).selected)
+C.Has("back from the map")
+-- A selected quest is not clicked again.
+local back = #quests.back
+Tap(GAMEPAD_FACE_LEFT)
+assert(#J.maps == 2 and #quests.back == back)
+Closed("the map again")
+Map(false)
+assert(Open())
+-- After a link the details show something else, so X selects the quest again.
+Press(quests.details:Row(2).step)
+assert(quests.current.name == "giver" and not quests.tree:Row(3).selected)
+Point(quests.tree:Row(3))
+Tap(GAMEPAD_FACE_LEFT)
+assert(quests.current.node == quests.nodes[3] and #J.maps == 3)
+Closed("the map after a link")
+Map(false)
+J.maps = { J.maps[1], J.maps[2] }
+-- Without a map the quest is only selected.
+quests.nodes[5].noMap = true
+Point(quests.tree:Row(5))
+Tap(GAMEPAD_FACE_LEFT)
+M.Settle()
+assert(quests.current.node == quests.nodes[5] and #J.maps == 2 and Open())
+-- A header and a link have no X.
+Point(quests.tree:Row(1))
+Tap(GAMEPAD_FACE_LEFT)
+assert(quests.tree:GetDataProviderSize() == 101 and #J.maps == 2)
+Point(quests.details:Row(2).step)
+Tap(GAMEPAD_FACE_LEFT)
+assert(#J.maps == 2 and quests.current.name == nil)
+-- The map that opens a frame later, from the details' own button.
+Point(quests.tree:Row(2))
+Tap(GAMEPAD_FACE_BOTTOM)
+J.late = true
+Press(quests.details:Row(3).map)
+Closed("Show Map with A")
+assert(#J.maps == 3)
+-- Closed in combat: back after the fight.
+M.combat = true
+Map(false)
+assert(not Open(), "not in combat")
+M.combat = false
+M.Settle()
+assert(Open() and quests.current.node == quests.nodes[2])
+C.Has("after combat")
+
+-- Nothing else that closed it brings it back.
+for name, close in pairs({
+    B = function() Tap(GAMEPAD_FACE_RIGHT) end,
+    cross = function() QuestieJourneyFrame.CloseButton:Click() end,
+}) do
+    Fresh()
+    close()
+    M.Settle()
+    Map(true)
+    Map(false)
+    assert(not Open(), name)
+end
+-- A map that was refused is not waited for.
+Fresh()
+quests = J.quests
+Point(quests.tree:Row(3))
+local map = J.map
+J.map = function() end
+Tap(GAMEPAD_FACE_LEFT)
+for _ = 1, 30 do M.Frame(0.1) end
+J.map = map
+assert(Open())
+QuestieJourneyFrame:Hide()
+Map(true)
+Map(false)
+assert(not Open())
+-- Opened again by the player while the map is up, then closed.
+Fresh()
+Point(J.quests.tree:Row(3))
+Tap(GAMEPAD_FACE_LEFT)
+M.Settle()
+C.Open()
+QuestieJourneyFrame:Hide()
+M.Settle()
+Map(false)
+assert(not Open() and not J.shownAgain)
+-- The switch.
+Fresh()
+Point(J.quests.tree:Row(3))
+Tap(GAMEPAD_FACE_LEFT)
+M.Settle()
+DeckQuestieDB.journeyController = false
+M.Settle()
+Map(false)
+assert(not Open() and not J.shownAgain)
+-- A map that was open already is used by Show Map too.
+Fresh()
+Map(true)
+Point(J.quests.tree:Row(3))
+Tap(GAMEPAD_FACE_LEFT)
+Closed("map open before")
+
+---------------------------------------------------------------------------
+-- 4.4 The footer's prompts
+---------------------------------------------------------------------------
+Fresh()
+quests = J.quests
+Point(quests.tree:Row(2))
+assert(Footer() == "Select, Show on map, Close", Footer())
+Point(quests.tree:Row(1))
+assert(Footer() == "Select, Close", Footer())
+Point(quests.tree:Row(2))
+Tap(GAMEPAD_FACE_BOTTOM)
+Tap(GAMEPAD_DPAD_RIGHT)
+assert(Footer() == "Select, Back", Footer())
+Press(quests.details:Row(2).step)
+Point(quests.details:Row(1).step)
+assert(Footer() == "Select, Previous, Back", Footer())
+Tap(GAMEPAD_TRIGGER_RIGHT)
+Tap(GAMEPAD_TRIGGER_RIGHT)
+assert(quests.shown == "overview" and not Footer():find("map") and Footer():find("Close"), Footer())
+Press(quests.search)
+assert(Footer() == "Leave field", Footer())
+Fresh(nil, { locale = "deDE" })
+Point(J.quests.tree:Row(2))
+assert(Footer() == "Auswählen, Auf Karte zeigen, Schließen", Footer())
+
+---------------------------------------------------------------------------
+-- 4.5 Select and the search
+---------------------------------------------------------------------------
+Fresh()
+quests = J.quests
+local hint = assert(Hint(GAMEPAD_MENU_LEFT))
+assert(hint.point[2] == quests.search)
+Tap(GAMEPAD_MENU_LEFT)
+assert(quests.search:HasFocus() and At() == quests.search, "from the list")
+assert(Hint(GAMEPAD_MENU_LEFT), "still at the field")
+assert(not Hint(GAMEPAD_SHOULDER_LEFT) and not Hint(GAMEPAD_TRIGGER_RIGHT), "those do nothing now")
+Tap(GAMEPAD_MENU_LEFT)
+assert(not quests.search:HasFocus() and Open())
+link = Link()
+local current = quests.current
+Point(link)
+Tap(GAMEPAD_MENU_LEFT)
+assert(quests.search:HasFocus() and quests.current == current, "from the details")
+-- With results.
+quests.Type("wolf")
+M.Settle()
+assert(Hint(GAMEPAD_MENU_LEFT).point[2] == quests.search.clearButton, "left of the cross")
+Tap(GAMEPAD_MENU_LEFT)
+assert(not quests.search:HasFocus())
+Tap(GAMEPAD_MENU_LEFT)
+assert(quests.search:HasFocus() and quests.search:GetText() == "wolf")
+Fresh("history")
+Tap(GAMEPAD_MENU_LEFT)
+assert(J.selectedTab == "quests" and J.quests.search:HasFocus() and At() == J.quests.search, "from History")
+
+---------------------------------------------------------------------------
+-- 5.1 Text fields
+---------------------------------------------------------------------------
+Fresh()
+quests = J.quests
+Press(quests.search)
+assert(quests.search:HasFocus())
+local shown, tabs, current = quests.shown, #quests.tabs, quests.current
+for _, key in ipairs({ GAMEPAD_DPAD_TOP, GAMEPAD_DPAD_BOTTOM, GAMEPAD_DPAD_LEFT, GAMEPAD_DPAD_RIGHT,
+    GAMEPAD_FACE_BOTTOM, GAMEPAD_FACE_LEFT, GAMEPAD_FACE_TOP, GAMEPAD_SHOULDER_LEFT,
+    GAMEPAD_SHOULDER_RIGHT, GAMEPAD_TRIGGER_LEFT, GAMEPAD_TRIGGER_RIGHT }) do
+    Tap(key)
+    assert(quests.search:HasFocus() and At() == quests.search and J.selectedTab == "quests", key)
+    assert(quests.shown == shown and #quests.tabs == tabs and quests.current == current, key)
+end
+C.Has("in the field")
+quests.Type("wolf")
+M.Settle()
+Tap(GAMEPAD_FACE_RIGHT)
+assert(not quests.search:HasFocus() and Open(), "out, not closed")
+Tap(GAMEPAD_DPAD_BOTTOM)
+Tap(GAMEPAD_DPAD_BOTTOM)
+assert(At().node.text:find("^wolf"), "a result")
+Tap(GAMEPAD_FACE_BOTTOM)
+assert(quests.current.node == At().node)
+
+---------------------------------------------------------------------------
+-- 5.2 The note window and the question before deleting
+---------------------------------------------------------------------------
+Fresh("history")
+local history = J.history
+Press(history.noteButton)
+local note = J.note
+assert(note:IsShown() and note.titleBox:HasFocus() and Footer() == "Leave field")
+C.Has("note window")
+note.titleBox.text = "Boar"
+Tap(GAMEPAD_FACE_RIGHT)
+assert(note:IsShown() and not note.titleBox:HasFocus())
+assert(At() == note.titleBox and Footer() == "Select, Close", Footer())
+assert(not Hint(GAMEPAD_SHOULDER_LEFT) and not Hint(GAMEPAD_MENU_LEFT))
+-- My Journey's buttons do nothing here.
+for _, key in ipairs({ GAMEPAD_MENU_LEFT, GAMEPAD_SHOULDER_LEFT, GAMEPAD_TRIGGER_RIGHT, GAMEPAD_FACE_LEFT,
+    GAMEPAD_FACE_TOP }) do
+    Tap(key)
+    assert(note:IsShown() and J.selectedTab == "history" and At() == note.titleBox, key)
+end
+-- Every control of the window is reached, and nothing of My Journey.
+Tap(GAMEPAD_DPAD_BOTTOM)
+assert(At() == note.messageBox, "down to the message")
+Tap(GAMEPAD_FACE_BOTTOM)
+assert(note.messageBox:HasFocus())
+Tap(GAMEPAD_FACE_RIGHT)
+note.messageBox.text = "A big one."
+Tap(GAMEPAD_DPAD_BOTTOM)
+assert(At() == note.add, "down to the button")
+Point(note.titleBox)
+Tap(GAMEPAD_DPAD_RIGHT)
+Tap(GAMEPAD_DPAD_TOP)
+assert(At() == note.CloseButton or At() == note.titleBox)
+Tap(GAMEPAD_FACE_RIGHT)
+assert(not note:IsShown() and Open() and At() == history.noteButton, "back where it was")
+assert(Footer():find("Close"))
+Tap(GAMEPAD_FACE_BOTTOM)
+assert(note.titleBox:GetText() == "Boar" and note.messageBox:GetText() == "A big one.", "kept")
+Tap(GAMEPAD_FACE_RIGHT)
+Point(note.add)
+Tap(GAMEPAD_FACE_BOTTOM)
+assert(not note:IsShown() and history.tree:GetDataProviderSize() == 1 and At() == history.noteButton)
+C.Has("note added")
+
+local function Question()
+    Press(history.tree:Row(1))
+    Press(history.details:Row(2).step)
+    assert(J.question:IsShown() and At() == J.question.Button2, "starts on No")
+    assert(Footer() == "Answer, No", Footer())
+    assert(not Hint(GAMEPAD_SHOULDER_LEFT))
+    return history.details:Row(2).step
+end
+local delete = Question()
+Tap(GAMEPAD_MENU_LEFT)
+Tap(GAMEPAD_TRIGGER_RIGHT)
+assert(J.question:IsShown() and J.selectedTab == "history")
+Tap(GAMEPAD_FACE_RIGHT)
+assert(not J.question:IsShown() and history.tree:GetDataProviderSize() == 1 and At() == delete, "kept")
+Tap(GAMEPAD_FACE_BOTTOM)
+Tap(GAMEPAD_FACE_BOTTOM)
+assert(not J.question:IsShown() and history.tree:GetDataProviderSize() == 1, "No with A")
+Tap(GAMEPAD_FACE_BOTTOM)
+Tap(GAMEPAD_DPAD_LEFT)
+assert(At() == J.question.Button1)
+Tap(GAMEPAD_DPAD_RIGHT)
+assert(At() == J.question.Button2)
+Tap(GAMEPAD_DPAD_LEFT)
+Tap(GAMEPAD_FACE_BOTTOM)
+assert(not J.question:IsShown() and history.tree:GetDataProviderSize() == 0, "Yes")
+assert(Open() and At() and At():IsVisible())
+C.Has("after the question")
+
+print("questie buttons: ok")
