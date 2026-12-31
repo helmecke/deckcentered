@@ -402,6 +402,94 @@ for _, step in ipairs({ { 2, 1 }, { 1, 2 }, { 1, 1 } }) do
     assert(At() == Tile(step[1], step[2]), "up")
 end
 
+-- Rows with a small button inside the one that fills them: down and up go from
+-- link to link, left and right to the button.
+local function Nested()
+    local none = function() end
+    local rows = {}
+    for index = 1, 4 do
+        rows[index] = { text = "npc " .. index, onClick = none, onShowMap = none, nested = true }
+    end
+    J.quests.details:SetRows(rows)
+end
+Explore("nested", nil, Nested)
+Fresh(nil, Nested)
+local npc = J.quests.details
+Point(npc:Row(1).step)
+for index = 2, 4 do
+    Tap(GAMEPAD_DPAD_BOTTOM)
+    assert(At() == npc:Row(index).step, "down to link " .. index)
+end
+for index = 3, 1, -1 do
+    Tap(GAMEPAD_DPAD_TOP)
+    assert(At() == npc:Row(index).step, "up to link " .. index)
+end
+Tap(GAMEPAD_DPAD_RIGHT)
+assert(At() == npc:Row(1).map, "to its button")
+Tap(GAMEPAD_DPAD_BOTTOM)
+assert(At() == npc:Row(2).step, "on to the next link")
+Tap(GAMEPAD_DPAD_RIGHT)
+Tap(GAMEPAD_DPAD_LEFT)
+assert(At() == npc:Row(2).step, "and back")
+
+-- An entry that moved out of view is found between rows of other heights.
+local function Tall(far)
+    local rows = {}
+    for index = 1, 30 do
+        rows[index] = { text = "row " .. index, onClick = function() end, height = index > 10 and 160 or 50 }
+    end
+    rows[far].text = "far"
+    return rows
+end
+for _, place in ipairs({ 11, 12, 14, 16 }) do
+    Fresh()
+    local details = J.quests.details
+    details:SetRows(Tall(25))
+    details:ScrollToElementDataIndex(25, ScrollBoxConstants.AlignNearest, 0, true)
+    M.Settle()
+    Point(details:Row(25).step)
+    details:SetRows(Tall(place))
+    M.Settle()
+    assert(details:Row(place) and At() == details:Row(place).step, "found at " .. place)
+end
+
+-- A clicks nothing but the control that was shown highlighted.
+local function Footer()
+    Fresh()
+    J.quests.tree:Row(2):Click()
+    M.Settle()
+    return J.quests.details.footer.buttons
+end
+local buttons = Footer()
+Point(buttons[2])
+buttons[2]:Hide()
+M.Tap(GAMEPAD_FACE_BOTTOM)
+assert(#J.clicks == 0, "not the neighbor of a hidden button")
+M.Settle()
+assert(At() == buttons[1])
+Tap(GAMEPAD_FACE_BOTTOM)
+assert(J.clicks[#J.clicks] == "footer 1")
+buttons = Footer()
+Point(buttons[2])
+buttons[2]:SetEnabled(false)
+Tap(GAMEPAD_FACE_BOTTOM)
+assert(#J.clicks == 0 and At() == buttons[1], "not the neighbor of a disabled button")
+Tap(GAMEPAD_FACE_BOTTOM)
+assert(J.clicks[#J.clicks] == "footer 1")
+-- The small button goes, the row stays.
+Fresh()
+local clicked = 0
+local function Giver(map)
+    return { { text = "giver", onClick = function() clicked = clicked + 1 end, onShowMap = map, nested = true } }
+end
+J.quests.details:SetRows(Giver(function() end))
+M.Settle()
+Point(J.quests.details:Row(1).map)
+J.quests.details:SetRows(Giver())
+M.Tap(GAMEPAD_FACE_BOTTOM)
+M.Settle()
+assert(clicked == 0 and At() == J.quests.details:Row(1).step, "not the row in its place")
+
 -- An error in Questie's hover or click releases the buttons until the window is
 -- shown again.
 for _, script in ipairs({ "OnEnter", "OnClick" }) do

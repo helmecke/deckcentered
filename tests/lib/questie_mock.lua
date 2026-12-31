@@ -69,7 +69,7 @@ return function(M)
     function GameTooltip:Hide() self.shown = false end
     function GameTooltip:IsOwned(owner) return self.owner == owner end
 
-    ScrollBoxConstants = { AlignNearest = "nearest" }
+    ScrollBoxConstants = { AlignNearest = "nearest", AlignBegin = "begin" }
     GAMEPAD_DPAD_LEFT, GAMEPAD_DPAD_RIGHT = "PADDLEFT", "PADDRIGHT"
 
     -- Named frames of an earlier client are gone.
@@ -115,15 +115,34 @@ return function(M)
         return button
     end
 
-    -- A scroll box with rows of one height. Only the rows on screen have
-    -- frames, and the frames are reused. A list's element data is its index, a
+    -- A scroll box. A details row can have a height of its own. Only the rows on
+    -- screen have frames, and the frames are reused. A list's element data is its index, a
     -- details box's the row's own table.
     local function ScrollBox(parent, left, bottom, width, height, rowHeight, kind, create, update)
         local box = Frame(parent, left, bottom, width, height)
         local target = Frame(box, left, bottom, width, height)
         local pool, offset, data, size, callbacks = {}, 0, {}, 0, {}
-        local shown = math.floor(height / rowHeight)
-        local function Range() return math.max(0, size - shown) end
+        local function Height(index)
+            return kind ~= "list" and data[index] and data[index].height or rowHeight
+        end
+        -- The last row that fits below "first", and the first above "last".
+        local function Last(first)
+            local used, last = 0, first - 1
+            while last < size and used + Height(last + 1) <= height do
+                last = last + 1
+                used = used + Height(last)
+            end
+            return last
+        end
+        local function First(last)
+            local used, first = 0, last + 1
+            while first > 1 and used + Height(first - 1) <= height do
+                first = first - 1
+                used = used + Height(first)
+            end
+            return first
+        end
+        local function Range() return size > 0 and First(size) - 1 or 0 end
         local function Element(index)
             if kind == "list" then return index end
             return data[index]
@@ -134,16 +153,19 @@ return function(M)
         end
         local function Layout()
             offset = math.max(0, math.min(offset, Range()))
-            for slot = 1, math.max(shown, #pool) do
+            local count, top = Last(offset + 1) - offset, bottom + height
+            for slot = 1, math.max(count, #pool) do
                 local index = offset + slot
-                if slot <= shown and index <= size then
+                if slot <= count then
                     local row = pool[slot]
                     if not row then
                         row = CreateFrame(kind == "list" and "Button" or "Frame", nil, target)
                         pool[slot] = row
-                        row:SetRect(left, bottom + height - slot * rowHeight, width, rowHeight)
+                        row:SetRect(left, top - Height(index), width, Height(index))
                         create(row)
                     end
+                    top = top - Height(index)
+                    row:SetRect(left, top, width, Height(index))
                     row.elementData = Element(index)
                     -- The accessors of a row. A list's provider counts its
                     -- entries and cannot look one up.
@@ -174,9 +196,9 @@ return function(M)
         function box:GetDataProviderSize() return size end
         function box:GetScrollTarget() return target end
         function box:ScrollToElementDataIndex(index, alignment, _, noInterpolation)
-            assert(alignment == ScrollBoxConstants.AlignNearest and noInterpolation, "at once")
-            if index <= offset then offset = index - 1
-            elseif index > offset + shown then offset = index - shown
+            assert(noInterpolation, "at once")
+            if alignment == ScrollBoxConstants.AlignBegin or index <= offset then offset = index - 1
+            elseif index > Last(offset + 1) then offset = First(index) - 1
             else return end
             Layout()
         end
@@ -243,9 +265,16 @@ return function(M)
         -- A row without a link does not take the mouse.
         row.step:EnableMouse(data.onClick ~= nil)
         row.step.label = data.text
-        row.step:SetRect(left, bottom, width - (data.onShowMap and 90 or 0), height)
         row.map:SetShown(data.onShowMap ~= nil)
-        row.map:SetRect(left + width - 90, bottom, 90, height)
+        if data.nested then
+            -- As in Questie's rows about a quest giver: a small button at the
+            -- top right, inside the one that fills the row.
+            row.step:SetRect(left, bottom, width, height)
+            row.map:SetRect(left + width - 90, bottom + height / 2, 90, height / 2)
+        else
+            row.step:SetRect(left, bottom, width - (data.onShowMap and 90 or 0), height)
+            row.map:SetRect(left + width - 90, bottom, 90, height)
+        end
         -- Two tiles beside each other, or in a narrow row one above the other.
         for side, tile in ipairs(row.tiles) do
             tile:SetShown(data.tiles ~= nil and data.tiles[side] ~= nil)

@@ -171,10 +171,12 @@ local function NextEntry(from, step)
     local index = from.index + step
     while index >= 1 and index <= box:GetDataProviderSize() do
         local best, score
-        for _, control in ipairs(Row(box, index)) do
-            -- Higher up first on the way down, then the closest to the side.
+        local row = Row(box, index)
+        for _, control in ipairs(row) do
+            -- Higher up first on the way down, then the closest to the side. A
+            -- button inside another is reached from that one, to the side.
             local distance = control.y * step * -1e4 + math.abs(control.x - from.x)
-            if not score or distance < score then best, score = control, distance end
+            if not ns.Nested(control, row) and (not score or distance < score) then best, score = control, distance end
         end
         if best then return best end
         index = index + step
@@ -192,8 +194,9 @@ local function Target(direction)
         -- little higher or lower is beside, not below.
         local beside = ns.Nearest(controls, from, direction, function(control)
             if control.box ~= box or control.index ~= from.index then return false end
-            if direction == "down" then return control.top <= from.y end
-            return direction ~= "up" or control.bottom >= from.y
+            -- Stacked, not one inside the other.
+            if direction == "down" then return control.top <= from.bottom + 1 end
+            return direction ~= "up" or control.bottom >= from.top - 1
         end)
         if beside then return beside end
         if vertical then
@@ -234,14 +237,17 @@ local function Move(direction)
 end
 
 local function Activate()
-    -- Never act on what was not shown highlighted: if nothing was, or another
-    -- entry is after a refresh, this press only shows the highlight.
-    local shown = hovered and at
-    if not shown then return Refresh(true) end
+    -- Never act on what was not shown highlighted: if nothing was, or the
+    -- control or its entry is another one now, this press only shows the
+    -- highlight.
+    local frame, shown = hovered, at
+    if not frame then return Refresh(true) end
     local control = Current()
-    if not control or control.text ~= shown.text then return end
+    if not control or control.frame ~= frame or control.text ~= shown.text then
+        stale = true
+        return
+    end
     Highlight(control)
-    local frame = control.frame
     if frame:IsObjectType("EditBox") then
         frame:SetFocus()
     elseif not ns.IsDropdown(frame) then

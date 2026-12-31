@@ -62,15 +62,17 @@ function ns.Search(at)
     local box = at.box
     local position, size = box:GetScrollPercentage(), box:GetDataProviderSize()
     local best, score
-    local seen, index = 0, 1
+    local seen = 0
     while seen < size do
-        ns.Reveal(box, index)
-        local rows, highest = Rows(box), seen
-        for _, row in ipairs(rows) do highest = math.max(highest, ns.Entry(row)) end
+        -- The first unread entry at the top: rows differ in height, so how many
+        -- the next screen holds is not known.
+        box:ScrollToElementDataIndex(seen + 1, ScrollBoxConstants.AlignBegin, 0, true)
+        local highest = seen
+        for _, row in ipairs(Rows(box)) do highest = math.max(highest, ns.Entry(row)) end
         local found, distance = ns.Shown(at)
         if found and (not score or distance < score) then best, score = found, distance end
         if highest == seen then break end
-        seen, index = highest, math.min(size, highest + #rows)
+        seen = highest
     end
     box:SetScrollPercentage(position, true)
     return best
@@ -167,6 +169,19 @@ function ns.EntryControl(controls, box, index, number)
         end
     end
     return first
+end
+
+-- Whether the control lies inside a larger one of these, as Show Map does in a
+-- row that is a link as a whole.
+function ns.Nested(control, others)
+    local area = (control.right - control.left) * (control.top - control.bottom)
+    for _, other in ipairs(others) do
+        if other.left <= control.left and other.right >= control.right and other.bottom <= control.bottom
+            and other.top >= control.top and (other.right - other.left) * (other.top - other.bottom) > area then
+            return true
+        end
+    end
+    return false
 end
 
 -- The control nearest a place, one of the same region first.
