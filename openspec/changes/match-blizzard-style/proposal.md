@@ -12,10 +12,10 @@ The user's goal is that all addons match Blizzard's visual style, such as the wi
 - Button hints and unit states use the game's own words: Select, Back, Close, No, Dead, Offline. In English and German they read as before; other languages get the game's words. Previous, Show on map, Answer and Leave field stay DeckCentered's. Where the client lacks a word, the controller list and My Journey show their own instead of not opening or raising an error.
 - Pointing at a DeckCentered party frame shows the game's tooltip for that member, without a buff list beside it. Where the game restricts what it tells about the member, the tooltip is left out rather than risk an error in combat.
 - The icon of the Addons radial entry shrinks from 48 to 38, the size of the radial's other icons.
-- The world tooltip card takes the look the user chose from three designs, "Controller plate": the button hints' plate, a round ringed portrait with the level at its foot, the name on the target frame's strip in the unit's reaction color, a gold line and larger details. Objects have no portrait and no strip. What the card shows, when it gives way and where it sits stay.
+- DeckCentered: Tooltip stops drawing a card. The game's own tooltip of world units and objects, unchanged in look and fade, appears at the place set on the module's subpage, which keeps its switch and placement and their saved values. All other tooltips stay where the game puts them.
 - Move the shared rules to one home each: taking and giving back the controller, switches, missing parts, and staying on the screen. Module specs keep their particulars and refer to them. No behavior changes by the moving.
 
-Out of scope: other differences from the game than those above, and any change to what the world tooltip card shows.
+Out of scope: other differences from the game than those above, and any change to the look of the game's tooltip.
 
 ## Capabilities
 
@@ -34,7 +34,8 @@ Out of scope: other differences from the game than those above, and any change t
 - `controller-hints`: the footer's words refer to `native-look`.
 - `questie-journey`: controller handling and switch refer to the shared rules.
 - `action-bar`, `minimap-experience`, `five-second-rule`, `party-casting`, `quick-wheel`: switches refer to the shared rule.
-- `world-tooltips`: the card's look; switch and placement refer to the shared rules.
+- `world-tooltips`: the game's own tooltip, moved, in place of the card; switch and placement refer to the shared rules.
+- `settings-navigation`: restoring the Tooltip subpage names no card.
 
 ## Impact
 

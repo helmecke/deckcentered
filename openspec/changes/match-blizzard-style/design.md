@@ -18,7 +18,7 @@ See [proposal.md](proposal.md) for the motivation. The facts below come from thi
 
 **Goals:** use the game's own art, sounds, strings and functions; state each shared rule once.
 
-**Non-Goals:** no settings of their own for glow or art; no change to what the world tooltip card shows, to wheel layout or to anything the Classic or Enhanced preset chooses.
+**Non-Goals:** no settings of their own for glow or art; no change to the look of the game's tooltip, to wheel layout or to anything the Classic or Enhanced preset chooses.
 
 ## Decisions
 
@@ -30,6 +30,7 @@ See [proposal.md](proposal.md) for the motivation. The facts below come from thi
 | U2 | Rules that make sense for all move to generally applicable specs. | "check other specs which would make sense to move to generally applicable" | |
 | U3 | The shared rules and all six differences of the audit are approved. | Presented after the read-only audit at 7dd158a. | |
 | U4 | The world tooltip card takes design A, "Controller plate", with a round portrait: "I like A and C but with round portrait". After seeing C with a round portrait beside A, the user chose A. Later, on the level's color: "Yes, match the unit tooltip level colors to Blizzard." | Chosen from three pictured designs; the round portrait replaces the diamond. | The open question on the tooltips' look |
+| U5 | DeckCentered draws no tooltip card; DeckCentered: Tooltip only sets where the game's own tooltip appears: "Maybe we use the current unit tooltip style and just allow for it to be placed somewhere else", then "The game's own tooltip". | Units and objects in the world, with today's position settings. Portrait and name strip go. | U4 |
 
 ### Decisions of the lead
 
@@ -70,12 +71,18 @@ The choices the plan had left open, decided by the lead who assigned the change.
 
 **Radial icon.** The overlay becomes 38 square; label place, dimming and aim stay.
 
-**The card (U4).** `Card.lua` keeps its interface, a panel and a function that lays a snapshot out, so another look can replace it alone; the snapshot only also says whether its subject is a unit. The art is `gamepad-footer-slot-bg` and `gamepad-footer-slot-framefocused`, whose atlases carry their own slice margins; `UI-HUD-UnitFrame-SmallCircle` for the portrait's ring and the level's; `UI-HUD-UnitFrame-Target-PortraitOn-Type` for the name's strip, laid twice as it is faint alone; and `UI-World-Quest-golden-line`. Sizes are the picture's: names at 16, details at 14, a ring of 68 with a 48 portrait, a level ring of 26, 340 wide at most, and at least 230 with a portrait and 190 without where the screen has the room. Missing art leaves out or flattens its part.
+**Moving the game's tooltip (U5).** Forever's `SetWorldCursor` anchors `GameTooltip` by the game's setting, at the default place of Edit Mode, the cursor or the object, and then calls `ProcessInfo` with the getter `GetWorldCursor`; no other tooltip has that getter, so world tooltips are told apart by it and by the data type, loot lying in the world being an item's tooltip. A post-hook on `ProcessInfo` remembers the game's anchoring and anchors a point of the screen instead, before a frame is drawn; the rebuild after new data passes the same hook. A post-hook on `SetOwner` ends the move, and clears the screen point where the caller is to set its own. On mouse-off the game anchors at its default place again and then fades, so a post-hook on `FadeOut` moves the tooltip once more, only in the frame in which `UIParent` took it back. Replacing `GameTooltip_SetDefaultAnchor` would move every tooltip, moving Edit Mode's container too, and hooking either would miss the cursor and object anchors.
 
-**Reaction and level colors.** As `TargetFrameMixin:CheckFaction`: grey for a unit another tapped, else `UnitSelectionColor`. The level as `TargetFrameMixin:CheckLevel`: for a unit `UnitCanAttack` allows, `GetDifficultyColor` of `C_PlayerInfo.GetContentDifficultyCreatureForPlayer`, else gold; U4's picture showed a colored level on a friendly player, which the user's later answer replaces. That frame's gold for wild battle pets is left out, as Forever has no battle pets; the level's number stays the tooltip's `UnitLevel`. A secret or missing answer, or an error, leaves the strip untinted and the level gold. An object keeps its name's tooltip color.
+**Keeping it on screen.** The tooltip is never read for its size, which may be secret, and never resized: `SharedTooltipTemplate` clamps it to the screen, which the module sets again as it moves it. The health bar hangs 9 units below the tooltip, outside what is clamped, so a bottom anchor keeps at least that distance.
+
+**Switching off.** The saved switch keeps its name and value and now means that DeckCentered places the tooltip. Switched off while a world tooltip shows, the remembered anchoring is set again.
+
+**The card's code.** `Card.lua`, the reading, fade and fallback code and the ImprovedForever notice of the module are removed, as no adapted code is left in it.
 
 ## Risks / Trade-offs
 
+- [That `SetOwner` clears an earlier anchor, and that the client does not move a tooltip anchored at an object again after `ProcessInfo`, are the engine's, not in the source] → Only the client shows it. The module clears its own point where a caller sets one of its own.
+- [Addon code anchors the game's tooltip, which may hold secret values; stand-ins cannot show a refusal or taint] → The anchoring is caught; a refusal leaves the game's place.
 - [`pcall` catches an error of the call, not one in a script of the game's tooltip that the call sets off, and Lua stand-ins cannot show which values the client restricts] → Only the client shows it. If an error still appears in combat, the next step is to leave the tooltip out in all combat.
 - [The list's glow art is named a prototype and may look weak, or lie wrongly behind the list] → Only the client shows it; a missing atlas means no glow.
 - [The sounds may be too quiet, or two play at once when one wheel replaces another] → Only the client shows it.
@@ -84,6 +91,7 @@ The choices the plan had left open, decided by the lead who assigned the change.
 
 ## Assumptions
 
+- The client's `GameTooltip` has `GetAnchorType` and `SetAnchorType`, as the source's callers use them.
 - The client has the named atlases, sound kits and strings that the UI source and the string table name.
 - The client slices the plate's atlases by their own margins, as it does for the footer.
 - Forever's party frames are the Mainline ones that `Blizzard_UnitFrame.toc` loads for it.

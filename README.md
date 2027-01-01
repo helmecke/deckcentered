@@ -12,7 +12,7 @@ DeckCentered and appears under it in the AddOns list:
 - [DeckCentered: Party](DeckCentered_Party/README.md): cast friendly spells on party members.
 - [DeckCentered: Party Frames](DeckCentered_PartyFrames/README.md): classic party frames under the Gamepad UI.
 - [DeckCentered: Questie](DeckCentered_Questie/README.md): Questie's My Journey window by controller.
-- [DeckCentered: Tooltip](DeckCentered_Tooltip/README.md): a readable card for world tooltips.
+- [DeckCentered: Tooltip](DeckCentered_Tooltip/README.md): choose where world tooltips appear.
 
 ## What it does
 
@@ -230,12 +230,13 @@ Party targeting with the D-pad still reaches yourself and pets, though they get
 no frame. See [the module's README](DeckCentered_PartyFrames/README.md) for its
 limits.
 
-## Read world tooltips with DeckCentered: Tooltip
+## Place world tooltips with DeckCentered: Tooltip
 
 Install `DeckCentered_Tooltip` as a separate
-`Interface/AddOns/DeckCentered_Tooltip` folder beside DeckCentered. Inspecting a
-unit or object in the world shows a card near the top of the screen. Its switch
-and position are on the **Tooltip** subpage.
+`Interface/AddOns/DeckCentered_Tooltip` folder beside DeckCentered. The game's
+own tooltip of a unit or object in the world then appears near the top of the
+screen, or wherever you set it. Its switch and position are on the **Tooltip**
+subpage. See [the module's README](DeckCentered_Tooltip/README.md).
 
 ## Experience ring and addon list with DeckCentered: Minimap
 
@@ -315,4 +316,4 @@ and [Architecture](ARCHITECTURE.md) for design decisions.
 
 ## License
 
-[MIT](LICENSE). Parts of the wheel and tooltip code derive from ImprovedForever; see [its notice](DeckCentered/IMPROVEDFOREVER-MIT.txt).
+[MIT](LICENSE). Parts of the wheel code derive from ImprovedForever; see [its notice](DeckCentered/IMPROVEDFOREVER-MIT.txt).

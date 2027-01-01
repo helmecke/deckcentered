@@ -39,9 +39,12 @@
 - [x] 7.2 Check every module against the moved rules (switch default, account-wide, no reload, missing parts, on screen); verify each by naming the test that covers it, and add the test where none does.
 - [x] 7.3 Run `powershell -NoProfile -File tools/check.ps1` and `openspec validate match-blizzard-style --strict`; verify both exit 0.
 
-## 8. World tooltip card
+## 8. World tooltip card (withdrawn)
 
-- [x] 8.1 Draw the card as design A: plate, round ringed portrait with the level's ring, gold line, name at 16 and details at 14, no diamond; verify in `tests/world_tooltips.lua` the art by name, units and objects, each missing atlas, and that the fallback, fade, placement and screen fit behave as before.
-- [x] 8.2 Put a unit's name white on the reaction strip and the level in the difficulty colors; verify friendly, hostile and tapped units, and that secret or missing answers leave the strip untinted and the level gold without an error.
-- [x] 8.3 Update the module's README and `tools/forever-source.ps1`; verify the script exits 0.
-- [x] 8.4 Color the level as the target frame does: by difficulty only for a unit the player can attack, else gold; verify attackable, friendly and neutral units, a friendly player, and that secret or missing answers leave it gold without an error.
+The card was built and then withdrawn by design decision U5; group 9 replaces it.
+
+## 9. Place the game's world tooltip
+
+- [x] 9.1 Anchor the game's own tooltip of world units and objects at the module's saved place; verify in `tests/world_tooltips.lua` all anchor types, other tooltips, changing content, dismissal, live settings, switch off, reset, small screens, and secret or missing values and functions.
+- [x] 9.2 Remove the card, its art, reading, fade and fallback code, the module's ImprovedForever notice and the card's names in `tools/forever-source.ps1`; verify the script and `tools/check.ps1` exit 0.
+- [x] 9.3 Update the world-tooltips and settings-navigation deltas, the module's README, `README.md`, `ARCHITECTURE.md` and the main spec's Purpose; verify `openspec validate --strict` and a trial archive on a copy.

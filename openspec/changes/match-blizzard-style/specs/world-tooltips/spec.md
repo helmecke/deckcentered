@@ -2,60 +2,78 @@
 
 ## ADDED Requirements
 
-### Requirement: Reaction and difficulty colors
+### Requirement: The game's own tooltip
 
-A unit's name SHALL be white on the strip of the game's target frame, tinted by the unit's reaction as that frame tints it. As on that frame, the level of a unit the player can attack SHALL show in the game's difficulty color, any other in gold. Where the game does not tell the addon the reaction, the strip SHALL stay untinted; where it does not tell whether the player can attack or how hard the unit is, the level SHALL stay gold.
+The addon SHALL leave the tooltip of a world unit or object as the game shows it, its text, lines, size and fade, and change only where it appears. It SHALL appear there from its first frame, keep that place when its content changes and while it fades, and be on the screen at every anchor (`screen-placement`).
 
-#### Scenario: A hostile creature
-- **WHEN** the player inspects a hostile creature far above their level
-- **THEN** its name is on a red strip and its level in the color of a much stronger enemy
+#### Scenario: Content changes
+- **WHEN** the game adds or changes lines of the shown world tooltip
+- **THEN** it grows or shrinks at the chosen anchor and does not move to the game's place
 
-#### Scenario: A unit the player cannot attack
-- **WHEN** the player inspects a friendly character or another friendly player
-- **THEN** its level is gold, as on the target frame
+#### Scenario: Look away from a subject
+- **WHEN** inspection ends and the game fades its world tooltip
+- **THEN** it fades as the game's does, at the chosen place
 
-#### Scenario: Another player tapped the creature
-- **WHEN** the inspected creature is one the player gets no credit for
-- **THEN** the strip is grey, as the target frame's
+#### Scenario: The client keeps something back
+- **WHEN** the game keeps from addons what kind of tooltip it shows, or lacks a part needed to move it
+- **THEN** the tooltip stays where the game puts it and no error occurs
 
-#### Scenario: The reaction is restricted
-- **WHEN** the game keeps the unit's reaction or difficulty from addons
-- **THEN** the card shows with a white name, only what is kept back falls back, to an untinted strip for the reaction and a gold level for the difficulty, and no error occurs
+### Requirement: Account-wide switch
+
+The player SHALL be able to switch the placing off (`addon-family`) without removing the package or changing other addons' settings. While it is off, the game places its world tooltip, as set in its Edit Mode.
+
+#### Scenario: Switch off while a world tooltip shows
+- **WHEN** the player turns the switch off while a world tooltip shows
+- **THEN** it returns to the game's place, and the switch stays off after a reload
 
 ## MODIFIED Requirements
 
-### Requirement: Readable inspection card
+### Requirement: Follow native world inspection
 
-The replacement SHALL show the subject name prominently above readable native tooltip details, on the plate of the button hints, with a gold line between. Units SHALL have a round ringed portrait with the level ringed at its foot when the data is available, never guessed; objects no portrait or strip. The card SHALL show no health and SHALL stay readable without any of its art.
+The addon SHALL place the game's tooltip of world units and objects, following the game's mouse and controller inspection, wherever the game would have put it. Every other tooltip, that of loot lying in the world among them, SHALL stay where the game puts it.
 
-#### Scenario: Inspect a unit with a known level
-- **WHEN** the inspected unit has a readable name, tooltip details, portrait, and level
-- **THEN** the card shows the name, details, round portrait and level without repeating a level already represented in the card
+#### Scenario: Inspect a world subject
+- **WHEN** mouse hover or controller inspection produces the game's tooltip for a world unit or object
+- **THEN** it appears at the chosen place without changing the player's target or input bindings
 
-#### Scenario: Inspect a world object
-- **WHEN** the game shows a world-object tooltip with readable content
-- **THEN** the card shows the object's name and details above and below the gold line, without a portrait, level or strip
+#### Scenario: Inspection ends with a target still selected
+- **WHEN** the world tooltip is dismissed while a target is still selected
+- **THEN** it goes as the game's does and the selected target does not keep it
 
-#### Scenario: Art is missing
-- **WHEN** the client lacks one of the card's pictures
-- **THEN** the card shows readably without it
-
-### Requirement: Account-wide opt-out
-
-The player SHALL be able to switch the replacement off (`addon-family`) without removing the package or changing other addons' settings.
-
-#### Scenario: Disable the replacement while visible
-- **WHEN** the player turns off the replacement while inspecting a world subject
-- **THEN** the card clears, native presentation resumes, and the opt-out survives reload
+#### Scenario: World inspection gives way to a UI tooltip
+- **WHEN** the shared tooltip is used for a unit frame, party frame, item, spell, menu or other part of the interface
+- **THEN** that tooltip appears where the game puts it
 
 ### Requirement: Top-center placement
 
-The addon SHALL default to a top-center anchor with an inset below the default top HUD. It SHALL honor account-wide placement overrides and fit the card to the usable display area (`screen-placement`).
+The addon SHALL default to a top-center anchor with an inset below the default top HUD. It SHALL honor account-wide overrides of anchor and insets and apply a change at once, without changing a saved position to fit the screen.
 
 #### Scenario: First use
-- **WHEN** the addon runs with DeckCentered, no saved settings and no ImprovedForever
-- **THEN** the replacement is enabled and appears at the top-center default during eligible world inspection
+- **WHEN** the addon runs with DeckCentered and no saved settings
+- **THEN** placing is on and world tooltips appear at the top-center default
 
 #### Scenario: Display changes with a saved inset
 - **WHEN** a resolution or UI scale change reduces the space available at the saved position
-- **THEN** the addon fits the card and effective inset to the available area while retaining the saved setting
+- **THEN** the tooltip stays on the screen and the saved setting is kept
+
+## REMOVED Requirements
+
+### Requirement: Account-wide opt-out
+
+**Reason**: There is no replacement to switch off; `Account-wide switch` takes its place.
+**Migration**: None. The saved switch keeps its value.
+
+### Requirement: Readable inspection card
+
+**Reason**: The user chose the game's own tooltip over a card of DeckCentered's; there is no card, portrait or name strip.
+**Migration**: None. The saved switch and placement keep their values.
+
+### Requirement: Preserve the native fallback
+
+**Reason**: The game's tooltip is never hidden or replaced, so there is nothing to fall back from.
+**Migration**: None.
+
+### Requirement: Fade out with the native tooltip
+
+**Reason**: Only the game's tooltip fades; `The game's own tooltip` says where.
+**Migration**: None.

@@ -190,6 +190,18 @@ identity is restricted, an error of the builder is caught and hides the tooltip,
 and the button's `UpdateTooltip`, which the game calls to refresh, stays this
 guarded function.
 
+## World tooltips
+
+[DeckCentered_Tooltip](DeckCentered_Tooltip/WorldTooltip.lua) changes only the
+anchors of the game's `GameTooltip`. World units and objects are the tooltips
+whose getter is `GetWorldCursor`; the game anchors them and then calls
+`ProcessInfo`, so a post-hook there moves them before a frame is drawn. A screen
+point as anchor keeps the place while the content changes, and the game's
+clamping keeps the tooltip on the screen. `SetOwner` ends the move, so other
+tooltips are anchored as without the module, and a post-hook on `FadeOut` keeps
+a dismissed world tooltip from fading at the game's place. No function is
+replaced and nothing of Edit Mode is written.
+
 ## Minimap experience ring
 
 [DeckCentered_Minimap](DeckCentered_Minimap/DeckCentered_Minimap.lua) reads

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Make world inspection tooltips easier to read on a Steam Deck without changing how the player inspects units and objects.
+Let a Steam Deck player have the game's world inspection tooltip where it reads well, without changing it or how units and objects are inspected.
 
 ## Requirements
 
