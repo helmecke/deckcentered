@@ -19,7 +19,16 @@ local function New(parent, template)
     if parent then parent.parts[#parent.parts + 1] = f end
     return f
 end
-for _, method in ipairs({ "SetFrameStrata", "SetAllPoints", "SetColorTexture", "SetRotation", "AddMaskTexture",
+-- Atlases the client lacks.
+local missing = {}
+C_Texture = { GetAtlasInfo = function(atlas) if not missing[atlas] then return {} end end }
+function Frame:SetColorTexture(...) self.solid = { ... } end
+function Frame:AddMaskTexture(mask) self.mask = mask end
+function Frame:SetVertexColor(r, g, b)
+    assert(type(r) == "number" and type(g) == "number" and type(b) == "number", "vertex color")
+    self.vertex = { r, g, b }
+end
+for _, method in ipairs({ "SetFrameStrata", "SetAllPoints", "SetRotation",
     "SetJustifyH", "SetWordWrap", "SetNonSpaceWrap", "SetShadowColor", "SetShadowOffset", "SetTexCoord",
     "SetDrawLayer", "RegisterEvent" }) do
     Frame[method] = function() end
@@ -164,6 +173,7 @@ local function Boot(saved, reject, noFadeOut)
         for i, line in ipairs(info.tooltipData.lines) do
             local left, right = New(), New()
             left:SetText(line.text)
+            if line.color then left:SetTextColor(unpack(line.color)) end
             right:SetText(line.right)
             _G["GameTooltipTextLeft" .. i], _G["GameTooltipTextRight" .. i] = left, right
             self.count = i
@@ -437,4 +447,71 @@ Inspect(Unit())
 assert(panel.point[1] == "TOPRIGHT" and panel.point[4] == -70)
 placement.set(nil)
 assert(not DeckTooltipDB.placement and panel.point[1] == "TOP" and panel.point[5] == -80)
+-- The card's look: design A, "Controller plate", with a round portrait.
+local PLATE, BORDER = "gamepad-footer-slot-bg", "gamepad-footer-slot-framefocused"
+local RING, LINE = "UI-HUD-UnitFrame-SmallCircle", "UI-World-Quest-golden-line"
+local STRIP = "UI-HUD-UnitFrame-Target-PortraitOn-Type"
+local function All(region, match, found)
+    found = found or {}
+    if region.shown and match(region) then found[#found + 1] = region end
+    for _, part in ipairs(region.parts) do All(part, match, found) end
+    return found
+end
+local function Art(panel, atlas) return All(panel, function(r) return r.atlas == atlas end) end
+local function Solid(panel) return All(panel, function(r) return r.solid end) end
+local function Text(panel, value) return Find(panel, "text", value) end
+local function Color(r) return table.concat(r.color or {}, ",") end
+local WHITE, GOLD = "1,1,1", "1,0.82,0"
+
+event, panel = Boot()
+Inspect(Unit())
+Presented(panel)
+assert(#Art(panel, PLATE) == 1 and #Art(panel, BORDER) == 1 and #Art(panel, LINE) == 1, "plate and line")
+assert(#Solid(panel) == 0, "a flat backdrop over the art")
+local rings = Art(panel, RING)
+table.sort(rings, function(a, b) return a.width > b.width end)
+assert(#rings == 2 and rings[1].width == 68 and rings[2].width == 26, "the portrait's ring and the level's")
+local portrait = assert(Find(panel, "texture", "target"))
+assert(portrait.width == 48 and portrait.mask and portrait.mask.atlas == "CircleMask", "round portrait")
+assert(#All(panel, function(r) return r.atlas and (r.atlas:find("squareslot") or r.atlas:find("diamond")) end) == 0)
+assert(Text(panel, "Bear").template == "GameFontNormalLarge")
+assert(Text(panel, "Bête").template == "GameFontHighlightMedium", "details at 14")
+assert(Text(panel, "5").template == "GameFontNormal")
+assert(Text(panel, "Bear").point[4] == 86 and panel.width == 230)
+
+-- Objects have no portrait and no strip, only the gold line, and keep their
+-- name's color.
+local vein = Object("Copper Vein")
+vein.lines[1].color = { 1, 0.82, 0 }
+Inspect(vein)
+Presented(panel)
+assert(#Art(panel, RING) == 0 and #Art(panel, STRIP) == 0 and #Art(panel, LINE) == 1)
+assert(Color(Text(panel, "Copper Vein")) == GOLD, "object name")
+assert(Text(panel, "Copper Vein").point[4] == 22 and panel.width == 190)
+
+-- A level without a portrait keeps the level's ring only.
+local portraits = SetPortraitTexture
+SetPortraitTexture = function() end
+Inspect(Unit())
+Presented(panel)
+assert(Text(panel, "5").shown and #Art(panel, RING) == 1 and Art(panel, RING)[1].width == 26)
+assert(not Find(panel, "texture", "target") and Text(panel, "Bear").point[4] == 86)
+SetPortraitTexture = portraits
+
+-- Each picture the client lacks is left out or flattened, and the card reads.
+for _, lack in ipairs({ { PLATE }, { BORDER }, { RING }, { LINE }, { STRIP }, { "CircleMask" },
+    { PLATE, BORDER, RING, LINE, STRIP, "CircleMask" } }) do
+    missing = {}
+    for _, atlas in ipairs(lack) do missing[atlas] = true end
+    event, panel = Boot()
+    Inspect(Unit())
+    Presented(panel)
+    for _, atlas in ipairs(lack) do assert(#Art(panel, atlas) == 0, atlas) end
+    assert(Text(panel, "Bear").shown and Text(panel, "5").shown)
+    -- Without the plate or the line a flat color takes its place.
+    assert(#Solid(panel) == (missing[PLATE] and 1 or 0) + (missing[LINE] and 1 or 0), lack[1])
+    assert(Find(panel, "texture", "target"), lack[1])
+end
+missing = {}
+
 print("world tooltip card, native fallback and settings: ok")
