@@ -1,12 +1,11 @@
 ## Interface: 16001
 ## Title: DeckCentered: Tooltip
-## Notes: Moves world inspection tooltips to a readable card near the top of the screen.
+## Notes: Places the game's tooltip of world units and objects where you choose.
 ## IconTexture: Interface\Icons\inv_misc_spyglass_03
 ## Group: DeckCentered
 ## Version: 1.0.0
 ## Dependencies: DeckCentered
 ## SavedVariables: DeckTooltipDB
 
-Card.lua
 WorldTooltip.lua
 DeckCentered_Tooltip.lua

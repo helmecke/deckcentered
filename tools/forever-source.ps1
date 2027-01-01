@@ -110,7 +110,16 @@ Trace-Source "$tooltipData/Tooltip/TooltipDataHandler.lua" 'function TooltipData
     'function TooltipDataHandlerMixin:ClearHandlerInfo()', 'function TooltipDataHandlerMixin:GetPrimaryTooltipInfo()'
 Trace-Source "$tooltip/Mainline/GameTooltip.lua" 'GameTooltipDataMixin = CreateFromMixins(TooltipDataHandlerMixin);',
     'C_TooltipInfo.GetWorldCursor()', 'getterName = "GetWorldCursor",', 'self:ProcessInfo(tooltipInfo);', 'self:ClearHandlerInfo();', 'self:FadeOut();', 'function GameTooltip_OnHide(self)'
-Trace-Source "$tooltip/Mainline/GameTooltip.xml" 'mixin="GameTooltipDataMixin"'
+Trace-Source "$tooltip/Mainline/GameTooltip.xml" 'mixin="GameTooltipDataMixin" inherits="SharedTooltipTemplate"',
+    '<StatusBar parentKey="StatusBar"', '<Size x="0" y="8"/>'
+# How the world tooltip is anchored, and what keeps it on the screen.
+Trace-Source "$tooltip/Mainline/GameTooltip.lua" 'anchorType == Enum.WorldCursorAnchorType.Default',
+    'anchorType == Enum.WorldCursorAnchorType.Cursor', 'anchorType == Enum.WorldCursorAnchorType.Nameplate'
+Trace-Source 'AddOns/Blizzard_SharedXML/SharedTooltipTemplates.lua' 'function GameTooltip_SetDefaultAnchor(tooltip, parent)',
+    'tooltip:SetOwner(parent, "ANCHOR_NONE");'
+Trace-Source 'AddOns/Blizzard_SharedXML/SharedTooltipTemplates.xml' 'name="SharedTooltipTemplate" inherits="SharedTooltipArtTemplate" clampedToScreen="true"'
+Trace-Source "$tooltipData/Tooltip/TooltipComparisonManager.lua" 'sideAnchorFrame.GetAnchorType',
+    'sideAnchorFrame:SetAnchorType(anchorType, slideAmount, 0);'
 Trace-Source "$settings/Blizzard_Settings_Shared.toc" 'Blizzard_Keybindings.lua'
 Trace-Source "$settings/Blizzard_Keybindings.lua" 'GetBindingKey(action, nil, bindingContext)'
 Trace-Source "$nav/Blizzard_GamepadSmartNavigation.toc" '## AllowLoad: Both', 'Utility.lua', 'SmartNavigation.lua', 'SmartNavigation.xml'
@@ -476,21 +485,4 @@ Trace-Source "$unitFrame/Mainline/UnitFrame.lua" 'function UnitFrame_OnEnter (se
     'function UnitFrame_UpdateTooltip (self)', 'self.UpdateTooltip = UnitFrame_UpdateTooltip;', 'UNIT_POPUP_RIGHT_CLICK'
 Trace-Source "$api/SecretPredicateAPIDocumentation.lua" 'Name = "ShouldUnitIdentityBeSecret"'
 Trace-Source "$api/UnitDocumentation.lua" 'Name = "UnitName"'
-# DeckCentered_Tooltip/Card.lua: the plate, rings, strip, line, detail font and
-# the reaction and difficulty colors.
-Trace-Source 'AddOns/Blizzard_GamepadSharedUtility/InputPrompts/InputLegendPromptGroup.lua' '"gamepad-footer-slot-bg"',
-    '"gamepad-footer-slot-framefocused"'
-Trace-Source "$unitFrame/Camelot/TargetFrameTemplates.xml" 'atlas="UI-HUD-UnitFrame-SmallCircle"'
-Trace-Source "$unitFrame/Mainline/TargetFrame.xml" 'atlas="UI-HUD-UnitFrame-Target-PortraitOn-Type"'
-Trace-Source "$unitFrame/Mainline/TargetFrame.lua" 'function TargetFrameMixin:CheckFaction()',
-    'UnitIsTapDenied(self.unit)', 'SetVertexColor(UnitSelectionColor(self.unit));'
-Trace-Source "$pad/UI/PersistentInputLegend/GamepadPersistentInputLegend.xml" 'atlas="UI-World-Quest-golden-line"'
-Trace-Source 'AddOns/Blizzard_Fonts_Shared/Shared/FontStyles.xml' 'name="GameFontHighlightMedium"'
-Trace-Source "$unitFrame/Mainline/TargetFrame.lua" 'function TargetFrameMixin:CheckLevel()', 'UnitCanAttack("player", self.unit)',
-    'C_PlayerInfo.GetContentDifficultyCreatureForPlayer(self.unit)', 'GetDifficultyColor(difficulty)'
-Trace-Source 'AddOns/Blizzard_FrameXMLUtil/Mainline/DifficultyUtil.lua' 'function GetDifficultyColor(difficulty)'
-Trace-Source "$api/PlayerInfoDocumentation.lua" 'Name = "GetContentDifficultyCreatureForPlayer"'
-Trace-Source "$api/UnitDocumentation.lua" 'Name = "UnitCanAttack"'
-Trace-Source "$api/UnitDocumentation.lua" 'Name = "UnitSelectionColor"', 'Name = "UnitIsTapDenied"',
-    'Name = "UnitPlayerControlled"'
 Write-Output 'Static evidence only. Verify API contracts, runtime loading, input delivery and taint separately.'
