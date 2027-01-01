@@ -158,6 +158,14 @@ local function Turn()
     return true
 end
 
+-- Whether B leads from the details to the list, and so is "Back" and not
+-- "Close": with an empty list there is nothing to go back to.
+local function CanGoBack()
+    local list = parts.list
+    return kind == "journey" and at ~= nil and at.region == "details"
+        and list ~= nil and list:IsVisible() and list:GetDataProviderSize() > 0
+end
+
 -- The remembered control as the window is now, and all controls. A list entry
 -- is known by what it shows. "seek" scrolls to it; without, the view stays and
 -- the entry on screen nearest to its index stands in, so that the highlight is
@@ -427,7 +435,7 @@ local function Leave()
     elseif kind == "note" then
         surface.CloseButton:Click()
     else
-        if at and at.region == "details" then
+        if CanGoBack() then
             local target = last.list and Locate(last.list, true)
             if not (target and target.region == "list") then target = First(Read()) end
             if target and target.region == "list" then return Go(target) end
@@ -554,9 +562,7 @@ local function Prompts()
             end
         end
         list[#list + 1] = navigate
-        -- With an empty list there is nothing to go back to: B closes.
-        if kind == "journey" and at and at.region == "details"
-            and parts.list and parts.list:GetDataProviderSize() > 0 then
+        if CanGoBack() then
             list[#list + 1] = Prompt(GAMEPAD_FACE_RIGHT, "Back", "Zurück")
         else
             list[#list + 1] = Prompt(GAMEPAD_FACE_RIGHT, "Close", "Schließen")

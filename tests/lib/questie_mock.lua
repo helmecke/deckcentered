@@ -481,10 +481,12 @@ return function(M)
         end)
         page.search:SetPoint("LEFT", canvas, "TOPLEFT", 56, 19)
         -- Model only: what typing does. Results take the list's place.
-        function page.Type(text)
+        -- "count" is how many quests match; without it, three.
+        function page.Type(text, count)
             page.search.text = text
             page.search.clearButton:Show()
-            page.nodes = QuestNodes(text, 3)
+            -- Without a match there is not even a header.
+            page.nodes = count == 0 and {} or QuestNodes(text, count or 3)
             page.tree:Refresh()
         end
         page.bar = TabBar(canvas, page)
@@ -519,6 +521,8 @@ return function(M)
             page.Select({ name = name, rows = { { text = name .. " link", onClick = function() Log(name) end } } })
         end
         function page.onSelect(node)
+            -- Questie builds the details anew, also for the selected quest.
+            J.shown = (J.shown or 0) + 1
             if page.current and page.current.node ~= node then page.back[#page.back + 1] = page.current end
             page.Select({ node = node })
         end

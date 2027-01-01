@@ -28,7 +28,7 @@ A window SHALL show a button's hint only while the window has the controller and
 
 ### Requirement: A footer action can be missing on one entry
 
-A footer MAY name an action on every entry of a kind, also on one that lacks it. Pressing it there SHALL NOT do another action in its place.
+A footer MAY name an action on every entry of a kind, also on one that lacks it. Pressing it there SHALL do no other action than the first half of the named one, such as X selecting the quest it would show on the map.
 
 #### Scenario: Entry without the action
 - **WHEN** a selected quest without a map is highlighted in My Journey and the player presses X

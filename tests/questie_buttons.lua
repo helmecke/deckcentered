@@ -214,9 +214,9 @@ Map(false)
 assert(Open() and J.shownAgain == 1 and At() == quests.tree:Row(3) and quests.tree:Row(3).selected)
 C.Has("back from the map")
 -- A selected quest is not clicked again.
-local back = #quests.back
+local back, shown = #quests.back, J.shown
 Tap(GAMEPAD_FACE_LEFT)
-assert(#J.maps == 2 and #quests.back == back)
+assert(#J.maps == 2 and #quests.back == back and J.shown == shown)
 Closed("the map again")
 Map(false)
 assert(Open())
@@ -236,12 +236,12 @@ Tap(GAMEPAD_FACE_LEFT)
 M.Settle()
 assert(quests.current.node == quests.nodes[5] and #J.maps == 2 and Open())
 -- Selected now, the footer still offers X, and X does nothing.
-local back, clicks = #quests.back, #J.clicks
+local back, clicks, shown = #quests.back, #J.clicks, J.shown
 assert(Footer():find("Show on map"), Footer())
 Tap(GAMEPAD_FACE_LEFT)
 M.Settle()
 assert(At() == quests.tree:Row(5) and quests.current.node == quests.nodes[5])
-assert(#J.maps == 2 and Open() and #quests.back == back and #J.clicks == clicks)
+assert(#J.maps == 2 and Open() and #quests.back == back and #J.clicks == clicks and J.shown == shown)
 -- A header and a link have no X.
 Point(quests.tree:Row(1))
 Tap(GAMEPAD_FACE_LEFT)
@@ -440,8 +440,8 @@ quests = J.quests
 Press(quests.tree:Row(2))
 Point(quests.details:Row(2).step)
 assert(Footer() == "Select, Navigate, Back", Footer())
-quests.nodes = {}
-quests.tree:Refresh()
+-- A search that matches nothing.
+quests.Type("nothing", 0)
 M.Settle()
 assert(quests.tree:GetDataProviderSize() == 0 and At() == quests.details:Row(2).step)
 assert(Footer() == "Select, Navigate, Close", Footer())
