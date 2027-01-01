@@ -1376,4 +1376,101 @@ end
 M = World({ before = function() Enum.LFGRole = nil end })
 Party(M, 1, { leader = true, role = 2 })
 assert(Shown(1, "leader") == LEADER and not Shown(1, "role"))
+-- The game's unit tooltip under the pointer. The stand-ins do what Forever's
+-- UnitFrame functions do to the frame and the tooltip; "fail" makes the game's
+-- function raise, also after it took the tooltip.
+local restricted, opened, fail = {}, {}, nil
+local function Tooltips()
+    restricted, opened, fail = {}, {}, nil
+    GameTooltip = { shown = false, faded = 0 }
+    function GameTooltip:IsOwned(owner) return self.owner == owner end
+    function GameTooltip:Hide() self.shown = false end
+    function GameTooltip:FadeOut() self.faded = self.faded + 1 end
+    function UnitFrame_UpdateTooltip(self)
+        if fail == "early" then error("no tooltip") end
+        GameTooltip.owner, GameTooltip.shown = self, true
+        if fail then error("half a tooltip") end
+        opened[#opened + 1] = self.unit
+        self.UpdateTooltip = UnitFrame_UpdateTooltip
+    end
+    function UnitFrame_OnEnter(self) UnitFrame_UpdateTooltip(self) end
+    function UnitFrame_OnLeave(self)
+        self.UpdateTooltip = nil
+        GameTooltip:FadeOut()
+    end
+    PartyMemberBuffTooltip = setmetatable({}, { __index = function() error("the buff list was opened") end })
+    C_Secrets = { ShouldUnitIdentityBeSecret = function(unit) return restricted[unit] == true end }
+end
+local function Enter(i) Frame(i):GetScript("OnEnter")(Frame(i)) end
+local function Leave(i) Frame(i):GetScript("OnLeave")(Frame(i)) end
+
+M = World({ before = Tooltips })
+Party(M, 2)
+Enter(1)
+assert(GameTooltip.shown and GameTooltip.owner == Frame(1) and table.concat(opened) == "party1")
+local guard = Frame(1).UpdateTooltip
+assert(guard and guard ~= UnitFrame_UpdateTooltip, "the next refresh passes the guard")
+guard(Frame(1))
+assert(#opened == 2 and Frame(1).UpdateTooltip == guard)
+Leave(1)
+assert(GameTooltip.faded == 1 and not Frame(1).UpdateTooltip)
+assert(Frame(1):GetAttribute("*type1") == "target" and Frame(1):GetAttribute("*type2") == "togglemenu"
+    and Frame(1).clicks[1] == "AnyUp", "clicks changed")
+
+-- Restricted members get none: a secret name, or a restricted identity.
+for _, case in ipairs({
+    function() M.units.party1.name = M.Secret("Ann") end,
+    function() restricted.party1 = true end,
+}) do
+    M = World({ before = Tooltips })
+    Party(M, 2)
+    case()
+    Enter(1)
+    assert(not GameTooltip.shown and #opened == 0 and not Frame(1).UpdateTooltip)
+    Leave(1)
+end
+
+-- A restriction while the tooltip shows takes it away at the next refresh, and
+-- only this frame's.
+M = World({ before = Tooltips })
+Party(M, 2)
+Enter(1)
+restricted.party1 = true
+Frame(1).UpdateTooltip(Frame(1))
+assert(not GameTooltip.shown and #opened == 1)
+local other = {}
+GameTooltip.owner, GameTooltip.shown = other, true
+Enter(1)
+assert(GameTooltip.shown and GameTooltip.owner == other, "another tooltip was hidden")
+
+-- An error of the game's function is caught, and what it left is hidden.
+M = World({ before = Tooltips })
+Party(M, 2)
+fail = "late"
+Enter(1)
+assert(not GameTooltip.shown and #M.errors == 0)
+GameTooltip.owner, GameTooltip.shown, fail = other, true, "early"
+Enter(1)
+assert(GameTooltip.shown, "another tooltip was hidden")
+fail = nil
+Enter(1)
+guard = Frame(1).UpdateTooltip
+fail = "late"
+guard(Frame(1))
+assert(not GameTooltip.shown and Frame(1).UpdateTooltip == guard)
+
+-- Without the client's restriction query a secret name still counts.
+M = World({ before = function() Tooltips() C_Secrets = nil end })
+Party(M, 1)
+Enter(1)
+assert(GameTooltip.shown)
+
+-- A missing function leaves the frames without a tooltip, and without an error.
+for _, name in ipairs({ "UnitFrame_OnEnter", "UnitFrame_OnLeave", "GameTooltip" }) do
+    M = World({ before = function() Tooltips() _G[name] = nil end })
+    Party(M, 1)
+    assert(not Frame(1):GetScript("OnEnter") and not Frame(1):GetScript("OnLeave") and #M.errors == 0, name)
+end
+GameTooltip, UnitFrame_OnEnter, UnitFrame_OnLeave, UnitFrame_UpdateTooltip = nil, nil, nil, nil
+PartyMemberBuffTooltip, C_Secrets = nil, nil
 print("party frames: settings, contents, secret values and layout: ok")

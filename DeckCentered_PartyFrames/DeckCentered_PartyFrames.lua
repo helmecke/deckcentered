@@ -163,6 +163,23 @@ local function Mask(owner, atlas, relative, x, y)
     return mask
 end
 
+-- The game's unit tooltip, as on Blizzard's party frames, without their buff
+-- list. Addon code shows it, and an error there would reach the player, so a
+-- member the game restricts gets none.
+local function Restricted(unit)
+    if issecretvalue((UnitName(unit))) then return true end
+    local query = C_Secrets and C_Secrets.ShouldUnitIdentityBeSecret
+    return query ~= nil and query(unit)
+end
+
+local function Tooltip(button)
+    local shown = not Restricted(button.unit) and pcall(UnitFrame_OnEnter, button)
+    if not shown and GameTooltip:IsOwned(button) then GameTooltip:Hide() end
+    -- The game's function names itself for the refresh, which would then run
+    -- without this guard.
+    if button.UpdateTooltip then button.UpdateTooltip = Tooltip end
+end
+
 -- Sizes and offsets from Forever's PartyFrameTemplates.xml and
 -- Camelot/PartyMemberFrame.lua.
 local function CreateButton(index)
@@ -174,6 +191,10 @@ local function CreateButton(index)
     button:SetAttribute("*type1", "target")
     button:SetAttribute("*type2", "togglemenu")
     button:RegisterForClicks("AnyUp")
+    if GameTooltip and UnitFrame_OnEnter and UnitFrame_OnLeave then
+        button:SetScript("OnEnter", Tooltip)
+        button:SetScript("OnLeave", UnitFrame_OnLeave)
+    end
 
     button.portrait = button:CreateTexture(nil, "BACKGROUND")
     button.portrait:SetSize(37, 37)

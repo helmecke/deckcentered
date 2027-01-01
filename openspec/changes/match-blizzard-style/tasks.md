@@ -25,8 +25,8 @@
 
 ## 5. Party frame tooltip
 
-- [ ] 5.1 Show and fade the game's unit tooltip with the pointer; verify in `tests/party_frames.lua` that the frame is handed to the game's functions, no buff list is opened, clicks are unchanged and a missing function raises no error.
-- [ ] 5.2 Guard the tooltip against restricted values; verify in `tests/party_frames.lua` that a secret name or a restricted identity shows none, that a refresh meeting one hides the frame's tooltip and no other, that an error of the game's function is caught and hides it, and that `UpdateTooltip` stays the guarded function.
+- [x] 5.1 Show and fade the game's unit tooltip with the pointer; verify in `tests/party_frames.lua` that the frame is handed to the game's functions, no buff list is opened, clicks are unchanged and a missing function raises no error.
+- [x] 5.2 Guard the tooltip against restricted values; verify in `tests/party_frames.lua` that a secret name or a restricted identity shows none, that a refresh meeting one hides the frame's tooltip and no other, that an error of the game's function is caught and hides it, and that `UpdateTooltip` stays the guarded function.
 
 ## 6. Radial entry
 
