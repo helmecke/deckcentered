@@ -343,8 +343,9 @@ local LAUNCH = [[
         if not start or page >= first and page <= last then
             ring:Hide()
         else
-            ring:SetAttribute("page", first)
+            -- The old aim first: the page is drawn as soon as it is written.
             ring:RunAttribute("arm")
+            ring:SetAttribute("page", first)
         end
         return
     end
@@ -420,9 +421,10 @@ local CAST = [[
     local stick = ring:GetAttribute("stick")
     if not (stick and state and state.sticks and state.sticks[stick]) then return end
     if ring:IsShown() and ring:GetAttribute("active") == wheel then
+        -- The old aim first: the shares are drawn as soon as the spell is written.
+        ring:RunAttribute("arm")
         ring:SetAttribute("reach", reach)
         ring:SetAttribute("spell", spell)
-        ring:RunAttribute("arm")
         return "opened"
     end
     -- Alone, there is nobody to share it with.
@@ -531,8 +533,9 @@ SecureButton("DeckCenteredWheelPage", [[
     ring:RunAttribute("take")
     local pages = ring:GetAttribute("w" .. ring:GetAttribute("active") .. "-pages")
     local step = button == "previous" and -1 or 1
-    ring:SetAttribute("page", (ring:GetAttribute("page") - 1 + step) % pages + 1)
+    -- The old aim first: the page is drawn as soon as it is written.
     ring:RunAttribute("arm")
+    ring:SetAttribute("page", (ring:GetAttribute("page") - 1 + step) % pages + 1)
 ]], "AnyDown")
 
 -- The previous value is saved before a change, so a reload or a crash with a

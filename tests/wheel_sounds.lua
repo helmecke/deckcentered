@@ -37,6 +37,18 @@ Heard("", "registered")
 
 -- Slot 1 is up, slot 2 up and right, slot 5 down.
 local AIMS = { [1] = { 0, 1, "PADRSTICKUP" }, [2] = { 0.7, 0.75, "PADRSTICKUP" }, [5] = { 0, -1, "PADRSTICKDOWN" } }
+-- The marks on screen.
+local function Marks()
+    local found = 0
+    for _, frame in ipairs(mock.frames) do
+        for _, region in ipairs(frame.regions) do
+            if frame:IsVisible() and region.shown and rawget(region, "atlas") == "gamepad-radial-menu-selected" then
+                found = found + 1
+            end
+        end
+    end
+    return found
+end
 local held
 local function Rest()
     mock.stick = { x = 0, y = 0 }
@@ -94,12 +106,18 @@ for _, combat in ipairs({ false, true }) do
     -- The same slot of another page is another place.
     Aim(1)
     Heard("aim", step .. " aim on the second page")
-    -- The stick still held, the mark comes to the new page's slot.
+    -- With the stick still held, the aim starts over: no mark, no aim sound.
     mock.Tap("PADLSHOULDER")
     mock.Update()
-    Heard("page aim", step .. " page turned while aiming")
+    Heard("page", step .. " page turned while aiming")
+    assert(Marks() == 0, step .. ": a mark after the page turn")
+    -- The stick has to center before it aims again; that picks nothing.
+    Rest()
+    mock.Update()
+    Heard("", step .. " centered after the page turn")
     Aim(1)
-    Heard("", step .. " resting on the first page")
+    Heard("aim", step .. " aim on the first page")
+    assert(Marks() == 1)
     -- One wheel replaces the other.
     H.Open("Other")
     Heard("close open", step .. " another wheel")
@@ -107,12 +125,23 @@ for _, combat in ipairs({ false, true }) do
     Heard("close", step .. " cancel")
     mock.Update()
     Heard("", step .. " closed")
+    -- Closed while aimed, the same wheel aimed at the same slot sounds again.
+    for _ = 1, 2 do
+        H.Open("Other")
+        Aim(1)
+        Close()
+        Heard("open aim close", step .. " reopened")
+    end
 
     -- A page macro turns the Quick wheel's page.
     mock.Macro("DeckCenteredQuickWheel")
     Heard("open", step .. " Quick wheel")
+    -- Aimed at the first page's unset slot, where the next page has a window.
+    Aim(1)
+    Heard("", step .. " unset item slot")
     mock.Macro("DeckCenteredQuickWheelAddonWindows")
-    Heard("page", step .. " page macro")
+    Heard("page", step .. " page macro while aiming")
+    assert(Marks() == 0, step .. ": a mark after the page macro")
     mock.Macro("DeckCenteredQuickWheelAddonWindows")
     Heard("close", step .. " page macro closes")
     mock.Macro("DeckCenteredQuickWheelAddonWindows")
@@ -148,7 +177,15 @@ Heard("", "hidden for good")
 local addon = CreateFrame("Button", "Addon", UIParent, "SecureHandlerClickTemplate")
 addon:RegisterForClicks("AnyDown")
 SecureHandlerSetFrameRef(addon, "wheel", DeckCenteredWheel_Party)
-addon:SetAttribute("_onclick", [[ self:GetFrameRef("wheel"):RunAttribute("cast", 2061) ]])
+addon:SetAttribute("_onclick", [[
+    self:GetFrameRef("wheel"):RunAttribute("cast", self:GetAttribute("spell"), self:GetAttribute("reach"))
+]])
+local function Cast(spell, reach)
+    mock.Engine(addon.SetAttribute, addon, "spell", spell)
+    mock.Engine(addon.SetAttribute, addon, "reach", reach)
+    mock.Click("Addon", "LeftButton", true)
+    mock.Update()
+end
 mock.group, mock.units = "party", { player = true, party1 = true, party2 = true }
 H.names = { player = "Me", party1 = "Ann", party2 = "Bob" }
 -- Three shares: the player up, then clockwise.
@@ -160,8 +197,7 @@ for _, combat in ipairs({ false, true }) do
     local step = combat and "party in combat" or "party"
     mock.SetCombat(combat)
     mock.range.party2 = false
-    mock.Click("Addon", "LeftButton", true)
-    mock.Update()
+    Cast(2061)
     Heard("open", step .. " open")
     Share(0, "PADRSTICKUP")
     Heard("aim", step .. " own share")
@@ -176,6 +212,17 @@ for _, combat in ipairs({ false, true }) do
     Heard("", step .. " redraw")
     Close()
     Heard("close", step .. " cancel")
+
+    mock.dead.party1 = true
+    Cast(2061)
+    Share(120, "PADRSTICKRIGHT")
+    Heard("open", step .. " a dead member is out of reach")
+    Cast(2006, "dead")
+    Heard("", step .. " another spell")
+    assert(Marks() == 0, step .. ": a mark after the spell switch")
+    Close()
+    Heard("close", step .. " cancel after the switch")
+    mock.dead.party1 = nil
 end
 mock.SetCombat(false)
 mock.range.party2, mock.group, mock.units = nil, nil, { player = true }

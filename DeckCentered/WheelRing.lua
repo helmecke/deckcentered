@@ -771,10 +771,7 @@ function ns.CreateWheelRing()
     -- that a redraw does not sound again.
     local marked, drawnData, drawnPage
     ring:SetScript("OnShow", function() Sound("OPEN") end)
-    ring:SetScript("OnHide", function()
-        marked = nil
-        Sound("CLOSE")
-    end)
+    ring:SetScript("OnHide", function() Sound("CLOSE") end)
 
     local wheel = ring:CreateTexture(nil, "OVERLAY", nil, -3)
     wheel:SetPoint("CENTER")
