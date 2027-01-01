@@ -1159,6 +1159,18 @@ M.Event("PARTY_MEMBER_ENABLE", "party1")
 assert(M.Activate(M.Row("Party frame buffs and debuffs")))
 assert(Count() == 2 and #M.containers == 0 and #M.errors == 0)
 
+-- The game's words for a dead and an offline member, where it has them.
+M = World()
+Party(M, 2)
+DEAD, PLAYER_OFFLINE = "Mort", "Hors ligne"
+M.units.party1.dead = true
+M.Event("UNIT_HEALTH", "party1")
+assert(Frame(1).status.text == "Mort", Frame(1).status.text)
+M.units.party1.dead, M.units.party1.offline = false, true
+M.Event("UNIT_CONNECTION", "party1", false)
+assert(Frame(1).status.text == "Hors ligne", Frame(1).status.text)
+DEAD, PLAYER_OFFLINE = nil, nil
+
 M = World({ before = function() function GetLocale() return "deDE" end end })
 assert(M.Row("Party frame layout") == nil and #M.ns.providers[1].controls == 12)
 assert(M.Row("Anordnung der Gruppenfenster").options[2].label == "Spalte")

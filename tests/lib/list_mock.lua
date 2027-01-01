@@ -216,7 +216,8 @@ return function(M)
         GetButtonSoundKit = function() return "pick" end,
     }
     GameFontHighlight, GameFontNormal = {}, {}
-    ACTION_LABEL_SELECT, FRAME_ACTION_CLOSE = "Select", "Close"
+    local de = GetLocale() == "deDE"
+    ACTION_LABEL_SELECT, FRAME_ACTION_CLOSE = de and "Auswählen" or "Select", de and "Schließen" or "Close"
     GAMEPAD_SMARTNAV_CURSOR_COLOR = { GetRGBA = function() return 1, 0.9, 0, 1 end }
     strcmputf8i = function(a, b)
         a, b = a:lower(), b:lower()

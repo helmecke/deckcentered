@@ -541,18 +541,21 @@ end
 local function Prompts()
     local de = GetLocale() == "deDE"
     local function Prompt(key, english, german) return { key = key, text = de and german or english } end
+    -- The game's own word, where it has one.
+    local function Game(key, word, english, german)
+        return { key = key, text = word or de and german or english }
+    end
     local list = {}
-    -- The game's own words, as its talents show them, between the face buttons
-    -- and B.
-    local navigate = { key = GAMEPAD_DPAD, text = _G.FRAME_ACTION_NAVIGATE }
+    -- As its talents show it, between the face buttons and B.
+    local navigate = Game(GAMEPAD_DPAD, _G.FRAME_ACTION_NAVIGATE, "Navigate", "Navigieren")
     if Field() then
         list[1] = Prompt(GAMEPAD_FACE_RIGHT, "Leave field", "Feld verlassen")
     elseif kind == "question" then
         list[1] = Prompt(GAMEPAD_FACE_BOTTOM, "Answer", "Antworten")
         list[2] = navigate
-        list[3] = Prompt(GAMEPAD_FACE_RIGHT, "No", "Nein")
+        list[3] = Game(GAMEPAD_FACE_RIGHT, _G.NO, "No", "Nein")
     else
-        list[1] = Prompt(GAMEPAD_FACE_BOTTOM, "Select", "Auswählen")
+        list[1] = Game(GAMEPAD_FACE_BOTTOM, _G.ACTION_LABEL_SELECT, "Select", "Auswählen")
         if kind == "journey" then
             if hovered and at and Page() == "quests" and ns.IsQuestEntry({ frame = hovered, region = at.region }) then
                 list[#list + 1] = Prompt(GAMEPAD_FACE_LEFT, "Show on map", "Karte")
@@ -563,9 +566,9 @@ local function Prompts()
         end
         list[#list + 1] = navigate
         if CanGoBack() then
-            list[#list + 1] = Prompt(GAMEPAD_FACE_RIGHT, "Back", "Zurück")
+            list[#list + 1] = Game(GAMEPAD_FACE_RIGHT, _G.FRAME_ACTION_BACK, "Back", "Zurück")
         else
-            list[#list + 1] = Prompt(GAMEPAD_FACE_RIGHT, "Close", "Schließen")
+            list[#list + 1] = Game(GAMEPAD_FACE_RIGHT, _G.FRAME_ACTION_CLOSE, "Close", "Schließen")
         end
     end
     local signature = ""

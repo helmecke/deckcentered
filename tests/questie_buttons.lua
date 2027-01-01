@@ -928,4 +928,52 @@ for _, locale in ipairs({ "enUS", "deDE" }) do
     end
 end
 
+---------------------------------------------------------------------------
+-- The game's own words, where it has them
+---------------------------------------------------------------------------
+C = Client()
+M, J = C.M, C.J
+ACTION_LABEL_SELECT, FRAME_ACTION_BACK, FRAME_ACTION_CLOSE, NO = "Choisir", "Retour", "Fermer", "Non"
+C.Open()
+M.Settle()
+Point(J.quests.tree:Row(2))
+assert(Footer() == "Choisir, Show on map, Navigate, Fermer", Footer())
+Tap(GAMEPAD_FACE_BOTTOM)
+Tap(GAMEPAD_DPAD_RIGHT)
+assert(Footer() == "Choisir, Navigate, Retour", Footer())
+-- DeckCentered's own words stay.
+Press(J.quests.details:Row(2).step)
+Point(J.quests.details:Row(1).step)
+assert(Footer() == "Choisir, Previous, Navigate, Retour", Footer())
+Point(J.quests.tree:Row(2))
+assert(Footer():find("Show on map"), Footer())
+Press(J.quests.search)
+assert(Footer() == "Leave field", Footer())
+C = Client()
+M, J = C.M, C.J
+C.Open("history")
+M.Settle()
+-- A note to delete.
+Press(J.history.noteButton)
+J.note.titleBox.text, J.note.messageBox.text = "Boar", "A big one."
+Tap(GAMEPAD_FACE_RIGHT)
+Press(J.note.add)
+Press(J.history.tree:Row(1))
+Press(J.history.details:Row(2).step)
+assert(J.question:IsShown() and Footer() == "Answer, Navigate, Non", Footer())
+ACTION_LABEL_SELECT, FRAME_ACTION_BACK, FRAME_ACTION_CLOSE, NO = nil, nil, nil, nil
+
+---------------------------------------------------------------------------
+-- A client without the word for Navigate
+---------------------------------------------------------------------------
+for locale, word in pairs({ enUS = "Navigate", deDE = "Navigieren" }) do
+    C = Client({ locale = locale })
+    M, J = C.M, C.J
+    FRAME_ACTION_NAVIGATE = nil
+    C.Open()
+    M.Settle()
+    assert(Footer():find(word, 1, true), locale .. ": " .. Footer())
+    assert(#M.errors == 0, M.errors[1])
+end
+
 print("questie buttons: ok")

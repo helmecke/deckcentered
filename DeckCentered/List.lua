@@ -27,7 +27,6 @@ local function Missing()
     if not (menu and menu.GetDefaultMenuMixin and menu.GetButtonSoundKit and menu.GetDropdownOpenSoundKit
         and menu.GetDropdownCloseSoundKit and PlaySound) then return "menu style" end
     if not (GameFontHighlight and GameFontNormal) then return "fonts" end
-    if not (ACTION_LABEL_SELECT and FRAME_ACTION_CLOSE) then return "button labels" end
     if not GAMEPAD_SMARTNAV_CURSOR_COLOR then return "pointer color" end
     for _, atlas in ipairs(ATLASES) do
         if not (C_Texture and C_Texture.GetAtlasInfo(atlas)) then return atlas end
@@ -346,8 +345,8 @@ function DeckCentered:OpenList(spec)
     list:ClearAllPoints()
     list:SetPoint("TOPRIGHT", spec.anchor, "BOTTOMLEFT", 0, 0)
     ns.SetPrompts(list.footer, {
-        { key = GAMEPAD_FACE_BOTTOM, text = ACTION_LABEL_SELECT },
-        { key = GAMEPAD_FACE_RIGHT, text = FRAME_ACTION_CLOSE },
+        { key = GAMEPAD_FACE_BOTTOM, text = ACTION_LABEL_SELECT or ns.labels.select },
+        { key = GAMEPAD_FACE_RIGHT, text = FRAME_ACTION_CLOSE or ns.labels.close },
     })
     Render()
     list:Show()

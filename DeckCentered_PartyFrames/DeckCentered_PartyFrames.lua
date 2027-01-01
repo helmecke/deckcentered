@@ -137,7 +137,8 @@ local function Refresh(button)
     end
 
     button.portrait:SetDesaturated(dead or offline)
-    button.status:SetText(offline and text.offline or dead and text.dead or "")
+    -- The game's words, where it has them.
+    button.status:SetText(offline and (PLAYER_OFFLINE or text.offline) or dead and (DEAD or text.dead) or "")
     UpdateTarget(button)
     ns.Status.Refresh(button)
     ns.Roles.Refresh(button)

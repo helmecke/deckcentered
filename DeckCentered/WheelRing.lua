@@ -152,7 +152,7 @@ local CUT_OUTER = 258     -- past the rim, so a sector's chord never cuts it
 local FILL_INNER, FILL_OUTER, FILL_GAP = 78.5, 224, 9.25
 local SHARE_CENTER = 150  -- portrait and name, mid depth
 local SHARE_ROW = 2       -- height of one strip of the plain ring's band
-local DEAD = { 1, 0.3, 0.3 }
+local DEAD_COLOR = { 1, 0.3, 0.3 }
 local LEVELS = 25         -- fill steps of a share's health, 4% each
 local FILL_ALPHA = 0.75   -- lets the ring art show through
 local GREEN = { r = 0.1, g = 0.8, b = 0.2 }  -- when the class is withheld
@@ -562,8 +562,9 @@ local function CreateShares(ring)
         member.picture, member.bars = Fill(member.fill)
         member.dead = top:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         member.dead:SetPoint("CENTER", member.icon)
-        member.dead:SetText(ns.labels.wheelDead)
-        member.dead:SetTextColor(unpack(DEAD))
+        -- The game's word.
+        member.dead:SetText(DEAD or ns.labels.wheelDead)
+        member.dead:SetTextColor(unpack(DEAD_COLOR))
         members[index] = member
         return member
     end

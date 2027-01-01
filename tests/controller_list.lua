@@ -309,6 +309,26 @@ MenuVariants.GetDefaultMenuMixin = function() return { Generate = function(self)
 local opened, why = Open()
 assert(opened == false and why and not M.List() and M.Bound() == 0)
 
+-- The game's words for the hints, and the list's own where it has none: a
+-- missing word does not keep the list from opening.
+local function Words()
+    local footer = M.List().footer
+    return footer.prompts[1].label.text .. ", " .. footer.prompts[2].label.text
+end
+for _, case in ipairs({
+    { "enUS", "Choisir", "Fermer", "Choisir, Fermer" },
+    { "enUS", nil, nil, "Select, Close" },
+    { "deDE", nil, nil, "Auswählen, Schließen" },
+    { "deDE", "Choisir", nil, "Choisir, Schließen" },
+}) do
+    M = World({ locale = case[1] })
+    anchor = M.CreateFrame("Button", UIParent)
+    ACTION_LABEL_SELECT, FRAME_ACTION_CLOSE = case[2], case[3]
+    assert(DeckCentered:CanUseList() and Open(), "refused without a word")
+    assert(Words() == case[4], Words())
+    assert(#M.errors == 0, M.errors[1])
+end
+
 -- Without the game's glow template or its art the list works without a glow.
 for _, lack in ipairs({
     function() M.noGlowTemplate = true end,

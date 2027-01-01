@@ -41,6 +41,9 @@ ns.labels = {
     wheelAddonWindows = de and "Addon-Fenster" or "Addon windows",
     wheelEmpty = de and "Keine Einträge" or "No entries",
     wheelDead = de and "Tot" or "Dead",
+    -- The controller list's hints, where the game has no word.
+    select = de and "Auswählen" or "Select",
+    close = de and "Schließen" or "Close",
     wheelNothing = de and "Nichts anzuzeigen" or "Nothing to show",
     wheelNoWindows = de and "DeckCentered: Es sind keine Addon-Fenster registriert."
         or "DeckCentered: No addon windows are registered.",
