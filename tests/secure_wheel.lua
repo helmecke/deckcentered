@@ -327,4 +327,6 @@ for _, open in ipairs({ function() mock.Tap("F2") end, function() mock.Macro(mac
     Closed()
 end
 
+-- No wheel opened here has a glow, as the game's radial.
+for _, frame in ipairs(mock.frames) do assert(not frame.template:find("Glow"), "a glow on a wheel") end
 io.write("secure wheel: ok\n")

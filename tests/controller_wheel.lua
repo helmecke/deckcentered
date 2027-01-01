@@ -273,6 +273,12 @@ assert(ns.WheelIsOpen() and Text("Numbered choices  1/2") and Text("Choice 8") a
 CheckSlotArt(8, false)
 CheckTop(true)
 assert(Text("LB") and Text("RB"))
+-- A wheel has no glow, as the game's radial.
+for _, frame in ipairs(frames) do
+    -- Unknown keys of a frame answer with a function in this model.
+    local template = rawget(frame, "template")
+    assert(not (template and template:find("Glow")), "a glow on the wheel")
+end
 local ring = Ring()
 local anchor = ring.parent
 local function Placed(x, y, scale)

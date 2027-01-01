@@ -32,11 +32,15 @@ The glow SHALL follow a moved or resized window, take no mouse input and cover n
 
 ### Requirement: Only windows and dialogs glow
 
-The glow SHALL have the game's art for a portrait window or for a dialog; a window framed otherwise SHALL show none. Wheels SHALL show none, as the game's radial. The controller list is not covered: it shows none, although the game's menus glow. Where the client lacks the glow's template or art, the window SHALL work without a glow and raise no error.
+A window of the game's layout `PortraitFrameTemplate` or `Dialog` SHALL glow with that layout's art, and a window naming no layout counts as a dialog. The game's other layouts SHALL show none, its other portrait and dialog ones among them. Wheels SHALL show none, as the game's radial. The controller list is not covered: it shows none, although the game's menus glow. Where the client lacks the glow's template or art, the window SHALL work without a glow and raise no error.
 
 #### Scenario: Another frame
-- **WHEN** a window framed neither as a portrait window nor as a dialog takes the controller
+- **WHEN** a window of another layout takes the controller
 - **THEN** it shows no glow
+
+#### Scenario: No layout
+- **WHEN** a window that names no layout takes the controller
+- **THEN** it glows as a dialog
 
 #### Scenario: A list or a wheel
 - **WHEN** the controller list or a wheel opens

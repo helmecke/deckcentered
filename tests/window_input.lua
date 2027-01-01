@@ -693,6 +693,12 @@ M.Frame()
 assert(#errors == 1)
 Unmarked("error")
 
+-- A window that names no layout counts as a dialog.
+Fresh()
+assert(window.layoutType == nil)
+Open()
+assert(Marked(window, "no layout").GlowTexture.atlas == "gamepad-uiframediamondmetal-focus-large")
+
 -- A window framed neither as a portrait window nor as a dialog has no glow.
 Portrait()
 window.layoutType = "InsetFrameTemplate"
