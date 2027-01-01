@@ -30,6 +30,7 @@ Nothing above was observed in the client by us.
 | --- | --- | --- | --- |
 | U1 | The party wheel must work on paddles. | Answer on 2027-01-01; repeated as "a must" when asked whether to build it. | |
 | U2 | Try a ready-made paddle addon before building one. | Answer on 2027-01-01. The trial in a dungeon felt good for Renew and Shield. GamepadExtraButtons is the addon found installed. | |
+| U3 | Accept and archive the change. | The player installed it, reported on 2027-01-01 that it feels good, and then approved archiving. The special cases named in the module's README were not reported on. | |
 
 ### Decisions of the agent
 
