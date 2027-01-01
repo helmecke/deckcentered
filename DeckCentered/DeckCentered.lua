@@ -9,7 +9,8 @@ SlashCmdList.DECKCENTERED = function(message)
     ns.OpenSettings()
 end
 
--- The Quick wheel's own subpage: a switch per item page, on unless saved off.
+-- The Quick wheel's own subpage: a switch per item page and one for the sounds
+-- of every wheel, on unless saved off.
 local function RegisterQuickWheel()
     local saved = type(DeckCenteredDB.quickWheel) == "table" and DeckCenteredDB.quickWheel or {}
     DeckCenteredDB.quickWheel = saved
@@ -27,6 +28,7 @@ local function RegisterQuickWheel()
         Switch("consumables", L.wheelConsumables, L.wheelConsumablesSwitch),
         Switch("quest", L.wheelQuestItems, L.wheelQuestItemsSwitch),
         Switch("equipment", L.wheelEquipment, L.wheelEquipmentSwitch),
+        Switch("sounds", L.wheelSounds, L.wheelSoundsSwitch),
     } })
     -- The wheel was published before the saved switches loaded.
     ns.PublishQuickWheel()

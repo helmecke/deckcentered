@@ -64,6 +64,14 @@ local function CreatePrompt(ring)
     return { frame = frame, set = Set }
 end
 
+-- One of the game radial's sounds, unless the player switched them off. Both
+-- are asked each time: the switch also works in combat.
+local function Sound(name)
+    local kit = SOUNDKIT and SOUNDKIT["GAMEPAD_RADIAL_MENU_" .. name]
+    local saved = DeckCenteredDB and DeckCenteredDB.quickWheel
+    if kit and not (type(saved) == "table" and saved.sounds == false) then PlaySound(kit) end
+end
+
 local function HasAtlas(atlas)
     return C_Texture.GetAtlasInfo(atlas) ~= nil
 end
@@ -758,6 +766,14 @@ function ns.CreateWheelRing()
     ring:SetPoint("CENTER", anchor, "CENTER")
     ring:SetFrameStrata("DIALOG")
     ring:Hide()
+    -- The place last marked and the page last drawn, kept across redraws so
+    -- that a redraw does not sound again.
+    local marked, drawnData, drawnPage
+    ring:SetScript("OnShow", function() Sound("OPEN") end)
+    ring:SetScript("OnHide", function()
+        marked = nil
+        Sound("CLOSE")
+    end)
 
     local wheel = ring:CreateTexture(nil, "OVERLAY", nil, -3)
     wheel:SetPoint("CENTER")
@@ -905,7 +921,7 @@ function ns.CreateWheelRing()
         end
     end
 
-    local function Highlight(entries, pick, emptyText)
+    local function Draw(entries, pick, emptyText)
         -- A page of fixed slots may have gaps, so "#" cannot tell.
         empty:SetText(next(entries) == nil and emptyText or "")
         if sharing then
@@ -925,9 +941,18 @@ function ns.CreateWheelRing()
         Recolor()
     end
 
+    -- The aim reached a slot or share, or none.
+    local function Highlight(entries, pick, emptyText)
+        Draw(entries, pick, emptyText)
+        if pick == marked then return end
+        marked = pick
+        if pick and ring:IsVisible() then Sound("HIGHLIGHT") end
+    end
+
     -- One page of even shares: no slots or text above, the spell in the hub.
     local function Party(entries, spell)
         shares = shares or CreateShares(ring)
+        if not sharing then marked, drawnData = nil, nil end
         sharing = true
         if details then details.hide() end
         wheel:Hide()
@@ -945,7 +970,7 @@ function ns.CreateWheelRing()
         spellName:SetText(name or "")
         LayHub(texture ~= nil, name ~= nil)
         shares.show(entries)
-        Highlight(entries, nil)
+        Draw(entries, nil)
     end
 
     local function Render(data, position, previous, following)
@@ -953,6 +978,11 @@ function ns.CreateWheelRing()
             sharing = false
             shares.hide()
             wheel:Show()
+        end
+        -- Another page has other places. A shown wheel turned to it.
+        if data ~= drawnData or position ~= drawnPage then
+            if data == drawnData and ring:IsVisible() then Sound("TAB_OVER") end
+            marked, drawnData, drawnPage = nil, data, position
         end
         local page = data.pages[position]
         ShowTop(#data.pages > 1)
@@ -1000,7 +1030,7 @@ function ns.CreateWheelRing()
         end
         pageLeft.set(previous)
         pageRight.set(following)
-        Highlight(page.entries, nil, page.emptyText)
+        Draw(page.entries, nil, page.emptyText)
         if HasItem(page.entries) then
             details = details or CreateDetails(ring, slots, Recolor)
             details.show(page.entries)

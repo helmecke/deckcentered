@@ -40,6 +40,15 @@ function CreateFrame(_, name, parent, template)
     function frame:RegisterEvent(event) self.events[event] = true end
     function frame:UnregisterEvent(event) self.events[event] = nil end
     function frame:SetScript(script, handler) self.scripts[script] = handler end
+    function frame:HookScript(script, hook)
+        self.hooked = rawget(self, "hooked") or {}
+        self.hooked[script] = hook
+        local handler = self.scripts[script]
+        self.scripts[script] = function(...)
+            if handler then handler(...) end
+            hook(...)
+        end
+    end
     function frame:SetAttribute(_, script) self.stateDriver = script end
     function frame:Show() self.shown = true end
     function frame:Hide()
@@ -154,7 +163,8 @@ local function LoadHost()
 end
 local function Ring()
     for _, frame in ipairs(frames) do
-        if frame.scripts.OnHide == ns.CancelWheel and frame ~= stickObserver then return frame end
+        local hooked = rawget(frame, "hooked")
+        if hooked and hooked.OnHide == ns.CancelWheel then return frame end
     end
     error("Expected wheel frame")
 end

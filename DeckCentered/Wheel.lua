@@ -323,7 +323,8 @@ local function CreateControls()
         controls[index] = { key = control.key, click = function() Press(control.step) end }
     end
     binder = ns.NewBindingOwner("DeckCenteredWheelControl", controls)
-    ring.frame:SetScript("OnHide", ns.CancelWheel)
+    -- Hooked: the ring's own handler plays its sound.
+    ring.frame:HookScript("OnHide", ns.CancelWheel)
     local elapsed = 0
     ordinary = { readable = CanReadController, cancel = ns.CancelWheel, update = function(delta)
         elapsed = elapsed + delta

@@ -70,13 +70,15 @@ assert(io.open("DeckCentered/SettingsPages.xml"):read("*a")
 assert(M.addon.expanded == true)
 print("main page with the introduction only: ok")
 
--- The Quick wheel's subpage: a switch per item page, on unless saved off.
+-- The Quick wheel's subpage: a switch per item page and one for the wheels'
+-- sounds, on unless saved off.
 local function Wheel(mock, name)
     local view = mock.Display(mock.Page(name or "Quick wheel"))
-    assert(#view == 3)
-    return view, view[1], view[2], view[3]
+    assert(#view == 4)
+    return view, view[1], view[2], view[3], view[4]
 end
-local wheel, items, quests, gear = Wheel(M)
+local wheel, items, quests, gear, sounds = Wheel(M)
+assert(sounds.name == "Wheel sounds" and sounds.initializer.template == "checkbox" and sounds.value == true)
 assert(items.name == "Consumables" and quests.name == "Quest items" and gear.name == "Equipment")
 assert(gear.value == true)
 assert(items.initializer.template == "checkbox" and items.value == true and quests.value == true)
@@ -96,6 +98,12 @@ M.Timers()
 assert(DeckCenteredDB.quickWheel.consumables == true and DeckCenteredDB.quickWheel.quest == true
     and items.value == true and quests.value == true and M.Published() == 7)
 assert(DeckCenteredDB.quickWheel.equipment == true and gear.value == true)
+sounds:Click()
+M.Timers()
+assert(DeckCenteredDB.quickWheel.sounds == false and sounds.value == false and items.value == true)
+M.Defaults(M.Page("Quick wheel"))
+M.Timers()
+assert(DeckCenteredDB.quickWheel.sounds == true and sounds.value == true)
 M = World({ db = { quickWheel = { quest = false } } })
 wheel, items, quests = Wheel(M)
 assert(items.value == true and quests.value == false, "saved switches")
@@ -103,8 +111,8 @@ M = World({ db = { quickWheel = "broken" } })
 wheel, items, quests = Wheel(M)
 assert(items.value == true and quests.value == true and type(DeckCenteredDB.quickWheel) == "table")
 M = World({ locale = "deDE" })
-wheel, items, quests = Wheel(M, "Schnellrad")
-assert(items.name == "Verbrauchsgüter" and quests.name == "Questgegenstände")
+wheel, items, quests, gear, sounds = Wheel(M, "Schnellrad")
+assert(items.name == "Verbrauchsgüter" and quests.name == "Questgegenstände" and sounds.name == "Radklänge")
 print("the Quick wheel's subpage: ok")
 
 -- Queued and late providers, control kinds, order and variable names.

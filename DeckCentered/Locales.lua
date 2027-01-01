@@ -32,6 +32,10 @@ ns.labels = {
         or "Shows the consumables page on the Quick wheel.",
     wheelQuestItemsSwitch = de and "Zeigt die Seiten mit Questgegenständen auf dem Schnellrad."
         or "Shows the quest item pages on the Quick wheel.",
+    wheelSounds = de and "Radklänge" or "Wheel sounds",
+    wheelSoundsSwitch = de and "Spielt beim Öffnen, Schließen, Blättern und Zielen jedes DeckCentered-Rads "
+        .. "die Klänge des Radialmenüs."
+        or "Plays the radial menu's sounds when any DeckCentered wheel opens, closes, turns a page or aims.",
     wheelNoConsumables = de and "Keine Verbrauchsgüter" or "No consumables",
     wheelNoQuestItems = de and "Keine benutzbaren Questgegenstände" or "No usable quest items",
     wheelAddonWindows = de and "Addon-Fenster" or "Addon windows",

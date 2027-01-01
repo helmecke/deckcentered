@@ -633,7 +633,8 @@ local function Render()
     end
     local data = wheel.data
     local page = data.pages[ring:GetAttribute("page")]
-    highlighted, party = nil, data.party
+    -- False, not nil: Aim tells the drawing also when nothing is aimed at.
+    highlighted, party = false, data.party
     if party then
         emptyText = nil
         offered = {}

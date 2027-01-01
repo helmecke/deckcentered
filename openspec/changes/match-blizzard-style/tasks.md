@@ -6,10 +6,10 @@
 
 ## 2. Wheel sounds
 
-- [ ] 2.1 Play the radial's opening and closing sounds from `WheelRing.lua`; verify in the wheel tests, ordinary and combat-safe, one of each per appearance and disappearance, none for a rejected launch, and no error without the sound kits.
-- [ ] 2.2 Play the page sound; verify shoulders and page macros in and out of combat, and none at opening.
-- [ ] 2.3 Play the highlight sound when the mark reaches another place; verify slots and party shares, and none for a resting aim, an unset slot, an unreachable share or a redraw after a roster or binding change.
-- [ ] 2.4 Offer the "Wheel sounds" switch on the Quick wheel's subpage, in English and German; verify that it is on by default and saved account-wide, that off silences every wheel in and out of combat at once, and that the other switches and the wheels are unchanged.
+- [x] 2.1 Play the radial's opening and closing sounds from `WheelRing.lua`; verify in the wheel tests, ordinary and combat-safe, one of each per appearance and disappearance, none for a rejected launch, and no error without the sound kits.
+- [x] 2.2 Play the page sound; verify shoulders and page macros in and out of combat, and none at opening.
+- [x] 2.3 Play the highlight sound when the mark reaches another place; verify slots and party shares, and none for a resting aim, an unset slot, an unreachable share or a redraw after a roster or binding change.
+- [x] 2.4 Offer the "Wheel sounds" switch on the Quick wheel's subpage, in English and German; verify that it is on by default and saved account-wide, that off silences every wheel in and out of combat at once, and that the other switches and the wheels are unchanged.
 
 ## 3. Disabled wheel slots
 
