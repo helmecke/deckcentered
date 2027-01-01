@@ -333,5 +333,10 @@ for _, kits in ipairs({ {}, false }) do
     Heard("", "no sound kits")
 end
 
+-- No wheel glows, as the game's radial does not.
+for _, frame in ipairs(mock.frames) do
+    assert(not frame.template:find("FrameGlow"), "a wheel glows")
+end
+
 assert(#H.errors == 0, H.errors[1])
 print("wheel sounds: ok")

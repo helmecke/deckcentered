@@ -561,14 +561,20 @@ Inspect(Object("Chest"))
 assert(#Art(panel, STRIP) == 0)
 
 -- Secret answers leave the strip untinted and the level gold.
+-- A real secret passes type(), so a number and a readable color are secret too.
+local number, color = 0.125, { r = 1, g = 0.5, b = 0.25 }
+local plain = issecretvalue
+function issecretvalue(value) return plain(value) or value == number or value == color end
 for step, changes in pairs({
     controlled = { controlled = secret }, denied = { denied = secret },
     reaction = { reaction = { secret, secret, secret, 1 } }, difficulty = { difficulty = secret },
     component = { difficulty = { r = secret, g = 1, b = 1 } },
+    ["a number"] = { reaction = { number, number, number, 1 } },
+    ["a color"] = { difficulty = color },
     ["no reaction"] = { reaction = {} },
 }) do
     Answers(changes)
-    local tinted = step == "difficulty" or step == "component"
+    local tinted = step == "difficulty" or step == "component" or step == "a color"
     Shows(tinted and "0.8,0.3,0.22" or "1,1,1", tinted and GOLD or HARD, "secret " .. step)
 end
 -- So do functions the client lacks or that raise an error.

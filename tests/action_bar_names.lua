@@ -85,6 +85,11 @@ Names(0.8)
 Load(Bars(), "broken")
 Names(0)
 
+-- Saved off, it is off at the next login, also another character's.
+setting = Load(Bars(), { hideMacroNames = false })
+assert(setting.get() == false)
+Names(0.8)
+
 -- Missing parts raise nothing, and what is there still works.
 for _, frame in ipairs({ false, {}, { PageUnit = {} }, { PageUnit = { TopCenteredAnchor = {} } } }) do
     setting = Load(frame or nil)

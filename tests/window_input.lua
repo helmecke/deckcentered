@@ -311,6 +311,8 @@ local list, listRows = M.List()
 assert(list.strata == "FULLSCREEN_DIALOG" and list.level > 510, "the list above the window")
 assert(listRows[1].level > list.level and list.footer.level > list.level, "rows and footer above the list")
 assert(list.pointer.strata == "TOOLTIP" and list.pointer.level < 10, "the pointer under a tooltip")
+-- The list glows as a game menu does, and the window behind it does not.
+assert(#M.Glows() == 1 and M.Glows()[1].parent.point[2] == list, "only the list glows")
 M.Press(B)
 M.Frame()
 assert(M.Bound() == 4 and window.shown, "the list's B")

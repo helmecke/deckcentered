@@ -36,7 +36,7 @@
 ## 7. Documentation and integration
 
 - [ ] 7.1 Update `DEVELOPMENT.md`, `ARCHITECTURE.md`, the module READMEs and `.opencode/skills/wow-controller-style` where they describe the list, wheels, words, party frames or the shared rules; verify each statement against the specs of this change. Widen the Purpose of the `screen-placement` and `addon-family` specs to the rules they now hold.
-- [ ] 7.2 Check every module against the moved rules (switch default, account-wide, no reload, missing parts, on screen); verify each by naming the test that covers it, and add the test where none does.
+- [x] 7.2 Check every module against the moved rules (switch default, account-wide, no reload, missing parts, on screen); verify each by naming the test that covers it, and add the test where none does.
 - [ ] 7.3 Run `powershell -NoProfile -File tools/check.ps1` and `openspec validate match-blizzard-style --strict`; verify both exit 0.
 
 ## 8. World tooltip card
