@@ -454,4 +454,26 @@ Trace-Source 'AddOns/Blizzard_PlayerSpells/Camelot/ClassTalents/Blizzard_ClassTa
 Trace-Source "$api/TextureUtilsDocumentation.lua" 'Name = "GetAtlasInfo"'
 Trace-Source "$api/RestrictedActionsDocumentation.lua" 'Name = "InCombatLockdown"'
 Trace-Source 'AddOns/Blizzard_WorldMap/Blizzard_WorldMap.xml' '<Frame name="WorldMapFrame"'
+# The game's menu glow, radial sounds and disabled art, on DeckCentered's list,
+# wheels (WheelRing.lua) and radial entry (DeckCentered_Minimap/RadialEntry.lua).
+Trace-Source "$base/FocusEffects.lua" 'MenuProxyTemplate = { atlas = "gamepad-menuproxy-focus-prototype"'
+Trace-Source 'AddOns/Blizzard_SharedXML/Mainline/SoundKitConstants.lua' 'GAMEPAD_RADIAL_MENU_OPEN =',
+    'GAMEPAD_RADIAL_MENU_CLOSE =', 'GAMEPAD_RADIAL_MENU_TAB_OVER =', 'GAMEPAD_RADIAL_MENU_HIGHLIGHT ='
+Trace-Source "$radial.lua" 'PlaySound(SOUNDKIT.GAMEPAD_RADIAL_MENU_OPEN);', 'PlaySound(SOUNDKIT.GAMEPAD_RADIAL_MENU_CLOSE);',
+    'SOUNDKIT.GAMEPAD_RADIAL_MENU_TAB_OVER', 'SOUNDKIT.GAMEPAD_RADIAL_MENU_HIGHLIGHT',
+    'SegmentHighlight:SetDesaturated(', 'function GamepadRadialMixin:PositionDisabledHighlight(segment)',
+    'segment.SegmentDisabled:SetPoint("CENTER", self.Background, xPos, yPos);',
+    'function GamepadRadialSegmentMixin:GetSegmentRotationAndOffset()', 'local width, height = 38, 38;'
+Trace-Source "$radial.xml" 'parentKey="SegmentDisabled" atlas="gamepad-radial-menu-disabled" useAtlasSize="true"'
+# The game's words, by a caller of each.
+Trace-Source 'AddOns/Blizzard_Channels/Mainline/ChannelFrame.lua' 'nil, ACTION_LABEL_SELECT)', 'nil, FRAME_ACTION_BACK)',
+    'nil, FRAME_ACTION_CLOSE)'
+Trace-Source 'AddOns/Blizzard_PlayerSpells/Blizzard_PlayerSpellsFrame.lua' 'FRAME_ACTION_NAVIGATE'
+Trace-Source 'AddOns/Blizzard_Collections/Mainline/Blizzard_MountCollection.lua' 'button2 = NO,'
+Trace-Source "$unitFrame/Shared/CompactUnitFrame.lua" 'frame.statusText:SetText(DEAD);', 'frame.statusText:SetText(PLAYER_OFFLINE);'
+# DeckCentered_PartyFrames: the game's unit tooltip and its guard.
+Trace-Source "$unitFrame/Mainline/UnitFrame.lua" 'function UnitFrame_OnEnter (self)', 'function UnitFrame_OnLeave (self)',
+    'function UnitFrame_UpdateTooltip (self)', 'self.UpdateTooltip = UnitFrame_UpdateTooltip;', 'UNIT_POPUP_RIGHT_CLICK'
+Trace-Source "$api/SecretPredicateAPIDocumentation.lua" 'Name = "ShouldUnitIdentityBeSecret"'
+Trace-Source "$api/UnitDocumentation.lua" 'Name = "UnitName"'
 Write-Output 'Static evidence only. Verify API contracts, runtime loading, input delivery and taint separately.'
