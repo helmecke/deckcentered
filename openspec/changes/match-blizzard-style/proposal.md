@@ -16,8 +16,6 @@ The user's goal is that all addons match Blizzard's visual style, such as the wi
 
 Out of scope: the look of the world tooltips, which is being designed separately and stays **open**, and other differences from the game than the six above.
 
-This change builds on `add-questie-journey-controller`, which is not merged. It modifies capabilities which that change creates, so that change has to be archived first.
-
 ## Capabilities
 
 ### New Capabilities

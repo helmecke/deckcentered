@@ -53,17 +53,13 @@ A window of the game's layout `PortraitFrameTemplate` or `Dialog` SHALL glow wit
 - **WHEN** a window that names no layout takes the controller
 - **THEN** it glows as a dialog
 
-#### Scenario: A list
-- **WHEN** the controller list opens, such as the addon list or History's filter
-- **THEN** it glows as a game menu does, and the window behind it does not
+#### Scenario: A list or a wheel
+- **WHEN** the controller list or a wheel opens, over a window or not
+- **THEN** the list glows as a game menu does, a wheel shows no glow and the window behind either has none
 
 #### Scenario: The list closes
 - **WHEN** the list closes or gives way
 - **THEN** its glow goes with it
-
-#### Scenario: A wheel
-- **WHEN** a wheel opens
-- **THEN** it shows no glow
 
 #### Scenario: The client cannot draw it
 - **WHEN** the game's glow template or its art is missing

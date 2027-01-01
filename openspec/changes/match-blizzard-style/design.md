@@ -2,7 +2,7 @@
 
 ## Context
 
-See [proposal.md](proposal.md) for the motivation. The facts below come from this branch's code, the Forever UI source 1.60.1 (71619) and that build's `GlobalStrings` table. Nothing was tried in the client.
+See [proposal.md](proposal.md) for the motivation. The facts below come from this branch's code, the Forever UI source 1.60.1 (71619) and that build's `GlobalStrings` table. None of the six differences was tried in the client. The player has confirmed My Journey there, its window glow among it (`DeckCentered_Questie/README.md`).
 
 - `Glow.lua` knows the layouts `PortraitFrameTemplate` and `Dialog`. The game's menus have the layout `MenuProxyTemplate` and a `FrameGlow` of their own (`Blizzard_Menu/Camelot/Menu.xml`), for which `FocusEffects.lua` takes `gamepad-menuproxy-focus-prototype`.
 - The radial plays `GAMEPAD_RADIAL_MENU_OPEN`, `_CLOSE`, `_TAB_OVER` and `_HIGHLIGHT` (`GamepadRadial.lua`). It highlights every place the stick points at, also disabled and empty ones, desaturated there.
@@ -37,8 +37,6 @@ See [proposal.md](proposal.md) for the motivation. The facts below come from thi
 - Disabled art: the Addons entry in combat lacks it too.
 
 **Where the rules live.** `controller-input` is new. Switches and missing parts go to `addon-family`, staying on screen to `screen-placement`, words and glow to `native-look`. A module's requirement keeps its particulars and scenarios and names the capability. Where a module says what exactly stays when a part is missing, such as the party frames' fallbacks, it stays as it is. Particular stay-on-screen behavior, such as the wheel's inward shift and the row's room for icons, stays too. Wheels are outside `controller-input`: their combat and closing rules differ.
-
-**Order of archiving.** `native-look`, `controller-hints` and `questie-journey` exist only in `add-questie-journey-controller`. Archive that change first; this one's modifications cannot be applied before.
 
 **List glow.** `Glow.lua` learns `MenuProxyTemplate`; the list frame names that layout and gets a glow of its own from `ns.NewGlow()`, shown on opening and hidden wherever the list is hidden. The cap of level 599 puts it behind the list's background, which the game's art, reaching outward, allows.
 
