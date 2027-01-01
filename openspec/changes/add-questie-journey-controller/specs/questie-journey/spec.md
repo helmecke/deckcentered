@@ -200,11 +200,15 @@ While the game's controller interface is active and the module is switched on, t
 
 ### Requirement: The footer follows the place
 
-Outside a text field, the note window and the question before deleting a note, the footer SHALL offer X for the map on a quest of the list, Y while Questie can go back, and B as the way back in the details and as closing elsewhere. It SHALL NOT be wider than My Journey at its narrowest.
+Outside a text field, the note window and the question before deleting a note, the footer SHALL offer X for the map on every quest of the list, also one without a map, Y while Questie can go back, and B as the way back in the details and as closing elsewhere. It SHALL NOT be wider than My Journey at its narrowest.
 
 #### Scenario: The place changes
 - **WHEN** the highlight moves from the quest list to the details
 - **THEN** the footer no longer shows X for the map and shows B as the way back
+
+#### Scenario: Selected quest without a map
+- **WHEN** a selected quest for which Questie offers no map is highlighted and the player presses X
+- **THEN** the footer offers X and nothing happens
 
 #### Scenario: Narrowest window
 - **WHEN** My Journey is at its narrowest and the footer shows the most buttons, in English or German

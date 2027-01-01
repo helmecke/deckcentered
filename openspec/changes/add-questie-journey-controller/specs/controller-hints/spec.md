@@ -26,6 +26,14 @@ A window SHALL show a button's hint only while the window has the controller and
 - **WHEN** a controller with other button icons is connected while the window is open
 - **THEN** the hints at controls show its icons, and the footer does once the window has taken the controller again
 
+### Requirement: A footer action can be missing on one entry
+
+A footer MAY name an action on every entry of a kind, also on one that lacks it. Pressing it there SHALL NOT do another action in its place.
+
+#### Scenario: Entry without the action
+- **WHEN** a selected quest without a map is highlighted in My Journey and the player presses X
+- **THEN** the footer offers the map and nothing happens
+
 ### Requirement: Hints have the game's own sizes
 
 A hint's icon SHALL be as wide and high as the game's own of the same kind:

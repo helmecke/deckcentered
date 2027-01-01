@@ -235,6 +235,13 @@ Point(quests.tree:Row(5))
 Tap(GAMEPAD_FACE_LEFT)
 M.Settle()
 assert(quests.current.node == quests.nodes[5] and #J.maps == 2 and Open())
+-- Selected now, the footer still offers X, and X does nothing.
+local back, clicks = #quests.back, #J.clicks
+assert(Footer():find("Show on map"), Footer())
+Tap(GAMEPAD_FACE_LEFT)
+M.Settle()
+assert(At() == quests.tree:Row(5) and quests.current.node == quests.nodes[5])
+assert(#J.maps == 2 and Open() and #quests.back == back and #J.clicks == clicks)
 -- A header and a link have no X.
 Point(quests.tree:Row(1))
 Tap(GAMEPAD_FACE_LEFT)
