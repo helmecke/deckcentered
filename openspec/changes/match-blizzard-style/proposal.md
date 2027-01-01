@@ -7,10 +7,10 @@ The user's goal is that all addons match Blizzard's visual style, such as the wi
 ## What Changes
 
 - The controller list glows as the game's menus do.
-- The wheels sound as the game's radial does: appearing, disappearing, turning a page and aiming.
-- A disabled wheel slot gets the game's disabled art and a greyed mark when aimed at. So does the Addons entry of the radial in combat.
-- Button hints and unit states use the game's own words: Select, Back, Close, No, Dead, Offline. In English and German they read as before; other languages get the game's words.
-- Pointing at a DeckCentered party frame shows the game's tooltip for that member.
+- The wheels sound as the game's radial does: appearing, disappearing, turning a page and aiming. One switch on the Quick wheel's subpage silences them, on by default and account-wide. Empty slots stay without sound and mark.
+- A disabled wheel slot gets the game's disabled art and a greyed mark when aimed at. So does the Addons entry of the radial in combat. Used-up items and empty worn slots, which can still be picked, get no disabled art.
+- Button hints and unit states use the game's own words: Select, Back, Close, No, Dead, Offline. In English and German they read as before; other languages get the game's words. Previous, Show on map, Answer and Leave field stay DeckCentered's.
+- Pointing at a DeckCentered party frame shows the game's tooltip for that member, without a buff list beside it. Where the game restricts what it tells about the member, the tooltip is left out rather than risk an error in combat.
 - The icon of the Addons radial entry shrinks from 48 to 38, the size of the radial's other icons.
 - Move the shared rules to one home each: taking and giving back the controller, switches, missing parts, and staying on the screen. Module specs keep their particulars and refer to them. No behavior changes by the moving.
 
@@ -25,7 +25,7 @@ Out of scope: the look of the world tooltips, which is being designed separately
 ### Modified Capabilities
 
 - `native-look`: the controller list glows; the game's words.
-- `controller-wheel`: sounds; disabled slots.
+- `controller-wheel`: sounds and their switch; disabled slots.
 - `party-frames`: tooltip under the pointer; switches and positions refer to the shared rules.
 - `addon-drawer`: radial entry size and disabled art; controller handling and switches refer to the shared rules.
 - `addon-family`: switches and missing parts.
@@ -37,7 +37,7 @@ Out of scope: the look of the world tooltips, which is being designed separately
 
 ## Impact
 
-- `DeckCentered`: `Glow.lua`, `List.lua`, `Wheel.lua`, `SecureWheel.lua`, `WheelRing.lua`, `Locales.lua`.
+- `DeckCentered`: `Glow.lua`, `List.lua`, `Wheel.lua`, `SecureWheel.lua`, `WheelRing.lua`, `Locales.lua`, `DeckCentered.lua`.
 - `DeckCentered_Questie`, `DeckCentered_PartyFrames` and `DeckCentered_Minimap`, with their tests.
-- `tools/forever-source.ps1` and the documentation. No new package, saved value or dependency.
+- `tools/forever-source.ps1` and the documentation. One new saved value, the wheel sound switch. No new package or dependency.
 - The wheels' sounds, art and the tooltip lean on names of Forever 1.60.1 (71619).

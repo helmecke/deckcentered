@@ -10,13 +10,14 @@ See [proposal.md](proposal.md) for the motivation. The facts below come from thi
 - Both the ordinary and the combat-safe wheels are drawn by `WheelRing.lua` from addon code; the secure snippets only change attributes.
 - The game's strings are `ACTION_LABEL_SELECT`, `FRAME_ACTION_BACK`, `FRAME_ACTION_CLOSE`, `NO`, `DEAD` and `PLAYER_OFFLINE`. In enUS and deDE each reads exactly as the word DeckCentered shows today.
 - Blizzard's party frames call `UnitFrame_OnEnter` and `UnitFrame_OnLeave`, and then show a list of all buffs (`PartyMemberBuffTooltip`).
+- `GameTooltip:SetUnit` builds its lines in a secure delegate (`TooltipDataHandler.lua`), but `UnitFrame_UpdateTooltip` then adds lines and shows the tooltip as its caller, here addon code. It names itself as the frame's `UpdateTooltip`, which `GameTooltip_OnUpdate` calls again while the tooltip shows. The build's API documentation marks `UnitName` secret while the unit's name identity is restricted, and has `C_Secrets.ShouldUnitIdentityBeSecret` for a unit's identity.
 - The radial draws plain icons 38 wide (`BasicSegmentHandler:SetIcon`); `RadialEntry.lua` draws 48.
 
 ## Goals / Non-Goals
 
 **Goals:** use the game's own art, sounds, strings and functions; state each shared rule once.
 
-**Non-Goals:** no settings of their own for glow, sounds or art; no change to the world tooltip card, to wheel layout or to anything the Classic or Enhanced preset chooses.
+**Non-Goals:** no settings of their own for glow or art; no change to the world tooltip card, to wheel layout or to anything the Classic or Enhanced preset chooses.
 
 ## Decisions
 
@@ -27,6 +28,19 @@ See [proposal.md](proposal.md) for the motivation. The facts below come from thi
 | U1 | All addons match Blizzard's visual style. | "my goal is that all addons match blizzards visual style, for example the window glow" | |
 | U2 | Rules that make sense for all move to generally applicable specs. | "check other specs which would make sense to move to generally applicable" | |
 | U3 | The shared rules and all six differences of the audit are approved. | Presented after the read-only audit at 7dd158a. | |
+
+### Decisions of the lead
+
+The choices the plan had left open, decided by the lead who assigned the change.
+
+| # | Decision | Reason |
+| --- | --- | --- |
+| L1 | One switch in DeckCentered's settings turns the wheel sounds off; it is on by default and account-wide, where the wheel's other settings are, in English and German. | `AGENTS.md` asks for individual opt-outs. |
+| L2 | Empty wheel slots stay without sound and mark, although the radial highlights them. | |
+| L3 | No buff list beside the party tooltip. | |
+| L4 | No disabled art on used-up items and empty worn slots. | They can still be picked. |
+| L5 | My Journey keeps the words Previous, Show on map, Answer and Leave field. | |
+| L6 | The party tooltip never raises an error in combat; a guard for restricted values leaves the tooltip out. | |
 
 ### Decisions of the agent
 
@@ -40,19 +54,23 @@ See [proposal.md](proposal.md) for the motivation. The facts below come from thi
 
 **List glow.** `Glow.lua` learns `MenuProxyTemplate`; the list frame names that layout and gets a glow of its own from `ns.NewGlow()`, shown on opening and hidden wherever the list is hidden. The cap of level 599 puts it behind the list's background, which the game's art, reaching outward, allows.
 
+**The sound switch (L1).** It sits on the "Quick wheel" subpage, the core's only page about wheels, and is named "Wheel sounds" ("Radklänge"); its tooltip says that it covers every DeckCentered wheel. It is saved as `DeckCenteredDB.quickWheel.sounds` beside the page switches, so the page's own switch helper serves it. `WheelRing.lua` reads it at each sound, which also works in combat.
+
 **One place for wheel sounds.** `WheelRing.lua` plays them: open and close when its frame is shown and hidden, the page sound when a shown ring draws another page of the same wheel, the highlight sound when the mark reaches another place. It remembers the marked place across redraws, so that a roster or binding change does not sound again. `Wheel.lua` has to hook the ring's `OnHide` instead of setting it, which would drop the sound. A missing `SOUNDKIT` entry is silent.
 
-**Marked is not picked.** Today a disabled slot is neither. The ring gets the aimed slot to mark, and only an enabled one stays the pick, in `Wheel.lua` and in the combat-safe wheel's `Aim`. The secure snippets do not change: a disabled slot has no action. Party shares keep their rule: an unreachable one is never lit.
+**Marked is not picked.** Today a disabled slot is neither. The ring gets the aimed slot to mark, and only an enabled one stays the pick, in `Wheel.lua` and in the combat-safe wheel's `Aim`. The secure snippets do not change: a disabled slot has no action. Party shares keep their rule: an unreachable one is never lit. Unset slots get neither mark nor sound (L2). Only an entry marked disabled gets the disabled art: a used-up item or an empty worn slot is greyed but keeps its action (L4), and so does a worn item without a use, which the same code greys.
 
 **Words from the globals.** The modules read the global and fall back to the word they have today. No string is copied.
 
-**The game's tooltip.** The party frames set `OnEnter` and `OnLeave` to `UnitFrame_OnEnter` and `UnitFrame_OnLeave`, where those exist. The buff list is left out, as `party-frames` limits which auras show.
+**The game's tooltip.** The party frames set `OnLeave` to `UnitFrame_OnLeave` and `OnEnter` to a function of their own that calls `UnitFrame_OnEnter`, where those exist. The buff list is left out (L3), as `party-frames` limits which auras show.
+
+**The tooltip's guard (L6).** The frames' function shows no tooltip while the member's name is secret or `C_Secrets.ShouldUnitIdentityBeSecret`, where the client has it, says the identity is. Otherwise it calls the game's function under `pcall` and, if that fails, hides the tooltip. The game's function puts itself into `UpdateTooltip`, so the frame puts its own there again; without that the next refresh, such as one after a fight starts, would pass the guard. A tooltip is hidden only while the frame owns it. Leaving the tooltip out in all combat would be safer still and was not chosen: the guard asks for restricted values, not for combat.
 
 **Radial icon.** The overlay becomes 38 square; label place, dimming and aim stay.
 
 ## Risks / Trade-offs
 
-- [`GameTooltip:SetUnit` called through our script may meet restricted values in combat and raise an error] → Only the client shows it. If it does, the tooltip has to be left out in combat; that would be a change to the spec.
+- [`pcall` catches an error of the call, not one in a script of the game's tooltip that the call sets off, and Lua stand-ins cannot show which values the client restricts] → Only the client shows it. If an error still appears in combat, the next step is to leave the tooltip out in all combat.
 - [The list's glow art is named a prototype and may look weak, or lie wrongly behind the list] → Only the client shows it; a missing atlas means no glow.
 - [The sounds may be too quiet, or two play at once when one wheel replaces another] → Only the client shows it.
 - [Other languages have longer words, so My Journey's footer could outgrow the narrowest window] → The spec's width rule covers English and German, which do not change.

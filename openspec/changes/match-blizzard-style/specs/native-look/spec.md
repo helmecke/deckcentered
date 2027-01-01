@@ -4,11 +4,15 @@
 
 ### Requirement: The game's words
 
-Where the game's own hints, dialogs or unit frames have a word for the same thing, a DeckCentered button hint or unit state SHALL use it, in the client's language, such as Select, Back, Close, No, Dead and Offline. Where another spec quotes such a word, the game's word is meant. Where the client lacks it, DeckCentered's own word SHALL show.
+Where the game's own hints, dialogs or unit frames have a word for the same thing, a DeckCentered button hint or unit state SHALL use it, in the client's language, such as Select, Back, Close, No, Dead and Offline. Where another spec quotes such a word, the game's word is meant. Where the client lacks it, DeckCentered's own word SHALL show. My Journey's Previous, Show on map, Answer and Leave field SHALL stay DeckCentered's words.
 
 #### Scenario: Another language
 - **WHEN** the client runs in French and a footer offers closing
 - **THEN** it reads as the game's own footers do, in French
+
+#### Scenario: A word that stays
+- **WHEN** My Journey's footer offers the previous quest in English
+- **THEN** it reads "Previous"
 
 #### Scenario: A dead member
 - **WHEN** a party frame or party wheel shows a dead member in German

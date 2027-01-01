@@ -4,7 +4,7 @@
 
 ### Requirement: Tooltip under the pointer
 
-While the pointer is on a frame, the game's tooltip for that member SHALL show, as on Blizzard's party frames, and fade when the pointer leaves. The game's extra list of a member's buffs SHALL NOT show, as the frames choose their auras themselves.
+While the pointer is on a frame, the game's tooltip for that member SHALL show, as on Blizzard's party frames, and fade when the pointer leaves. The game's extra list of a member's buffs SHALL NOT show, as the frames choose their auras themselves. The tooltip SHALL NOT raise a Lua error, also in combat: while the game restricts what it tells about the member's identity, or cannot build the tooltip without an error, no tooltip SHALL show for the frame.
 
 #### Scenario: Point at a frame
 - **WHEN** the pointer rests on a member's frame
@@ -13,6 +13,14 @@ While the pointer is on a frame, the game's tooltip for that member SHALL show, 
 #### Scenario: Leave the frame
 - **WHEN** the pointer leaves the frame
 - **THEN** the tooltip fades as the game's do
+
+#### Scenario: Restricted member
+- **WHEN** the pointer rests on a frame while the game keeps that member's name secret
+- **THEN** no tooltip shows, no error occurs and clicks work as before
+
+#### Scenario: Restricted while shown
+- **WHEN** the game starts to restrict the member while their tooltip shows, as a fight may
+- **THEN** the tooltip goes at its next refresh without an error
 
 #### Scenario: No buff list
 - **WHEN** the tooltip of a member with buffs shows

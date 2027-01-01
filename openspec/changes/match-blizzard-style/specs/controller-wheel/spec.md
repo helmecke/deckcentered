@@ -6,6 +6,12 @@
 
 Every shared wheel SHALL sound as the game's radial does, in and out of combat: when it appears, when it disappears, when its page turns and when a slot or share gets the aim mark. A wheel that is not drawn SHALL be silent.
 
+The DeckCentered settings SHALL offer one switch for the sounds of all shared wheels, "Wheel sounds", in German "Radklänge", on the Quick wheel's subpage (`addon-family`). It SHALL apply from the next sound, also in combat.
+
+#### Scenario: Sounds switched off
+- **WHEN** the player turns the switch off and opens, pages, aims in and closes any shared wheel
+- **THEN** no wheel sound plays and the wheels otherwise behave as before
+
 #### Scenario: Open and close
 - **WHEN** a wheel appears and then closes by a pick or a cancel
 - **THEN** the radial's opening sound and then its closing sound play once each
@@ -29,6 +35,14 @@ Every shared wheel SHALL sound as the game's radial does, in and out of combat: 
 #### Scenario: A wheel turns invisible
 - **WHEN** a combat-safe wheel turns invisible in combat
 - **THEN** the closing sound plays once, and the hidden wheel stays silent afterwards
+
+### Requirement: Greyed entries that are not disabled
+
+An item greyed because it has run out, and a worn slot greyed because it is empty or its item has no use, are not disabled: they SHALL get no disabled art and can still be picked.
+
+#### Scenario: A used-up item or an empty worn slot
+- **WHEN** the Quick wheel shows an item that has run out or a worn slot that has been emptied
+- **THEN** it is greyed without the disabled art and can still be picked
 
 ## MODIFIED Requirements
 

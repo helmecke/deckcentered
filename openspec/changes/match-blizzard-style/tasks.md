@@ -9,21 +9,23 @@
 - [ ] 2.1 Play the radial's opening and closing sounds from `WheelRing.lua`; verify in the wheel tests, ordinary and combat-safe, one of each per appearance and disappearance, none for a rejected launch, and no error without the sound kits.
 - [ ] 2.2 Play the page sound; verify shoulders and page macros in and out of combat, and none at opening.
 - [ ] 2.3 Play the highlight sound when the mark reaches another place; verify slots and party shares, and none for a resting aim, an unset slot, an unreachable share or a redraw after a roster or binding change.
+- [ ] 2.4 Offer the "Wheel sounds" switch on the Quick wheel's subpage, in English and German; verify that it is on by default and saved account-wide, that off silences every wheel in and out of combat at once, and that the other switches and the wheels are unchanged.
 
 ## 3. Disabled wheel slots
 
-- [ ] 3.1 Draw the radial's disabled art under disabled entries; verify it by page, after paging and after a party wheel, and that a missing atlas leaves the greyed icon and label.
-- [ ] 3.2 Mark an aimed disabled slot greyed in the ordinary and combat-safe wheels; verify the mark, its sound, and that letting go picks nothing and leaves the wheel open.
+- [ ] 3.1 Draw the radial's disabled art under disabled entries; verify it by page, after paging and after a party wheel, that a missing atlas leaves the greyed icon and label, and that a used-up item and an empty or unusable worn slot get no art and can still be picked.
+- [ ] 3.2 Mark an aimed disabled slot greyed in the ordinary and combat-safe wheels; verify the mark, its sound, that letting go picks nothing and leaves the wheel open, and that an unset slot gets no mark.
 
 ## 4. The game's words
 
-- [ ] 4.1 Use the game's strings for Select, Back, Close and No in My Journey's footer; verify in `tests/questie_buttons.lua` with other stand-in strings that they show, and today's words without them.
+- [ ] 4.1 Use the game's strings for Select, Back, Close and No in My Journey's footer; verify in `tests/questie_buttons.lua` with other stand-in strings that they show, today's words without them, and that Previous, Show on map, Answer and Leave field stay.
 - [ ] 4.2 Use the game's strings for Dead and Offline on party frames and the party wheel; verify both ways in their tests.
 - [ ] 4.3 Add the strings, sound kits, atlases and functions of groups 1 to 5 that the UI source names to `tools/forever-source.ps1`; verify it exits 0.
 
 ## 5. Party frame tooltip
 
 - [ ] 5.1 Show and fade the game's unit tooltip with the pointer; verify in `tests/party_frames.lua` that the frame is handed to the game's functions, no buff list is opened, clicks are unchanged and a missing function raises no error.
+- [ ] 5.2 Guard the tooltip against restricted values; verify in `tests/party_frames.lua` that a secret name or a restricted identity shows none, that a refresh meeting one hides the frame's tooltip and no other, that an error of the game's function is caught and hides it, and that `UpdateTooltip` stays the guarded function.
 
 ## 6. Radial entry
 
