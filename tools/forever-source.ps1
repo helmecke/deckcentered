@@ -235,6 +235,19 @@ Trace-Source "$unitFrame/Mainline/PartyFrameTemplates.xml" 'UI-HUD-UnitFrame-Par
 Trace-Source "$unitFrame/Shared/UnitFrame.xml" 'value="HEALTHBAR_MY_HEAL_PREDICTION_COLOR"',
     'value="HEALTHBAR_OTHER_HEAL_PREDICTION_COLOR"'
 Trace-Source "$unitFrame/Mainline/UnitFrame.lua" 'self:RegisterUnitEvent("UNIT_HEAL_ABSORB_AMOUNT_CHANGED", unit);'
+# Its absorb shields: amount, clamp, event, color, art and the widget calls.
+Trace-Source "$api/UnitDocumentation.lua" 'LiteralName = "UNIT_ABSORB_AMOUNT_CHANGED"'
+Trace-Source "$api/UnitHealPredictionCalculatorAPIDocumentation.lua" 'Name = "GetDamageAbsorbs"',
+    'Name = "SetDamageAbsorbClampMode"'
+Trace-Source "$api/UnitHealPredictionCalculatorSharedDocumentation.lua" 'Name = "MissingHealth", Type = "UnitDamageAbsorbClampMode"'
+Trace-Source "$api/SimpleRegionAPIDocumentation.lua" 'Name = "SetAlphaFromBoolean"'
+Trace-Source "$api/SimpleTextureBaseAPIDocumentation.lua" 'Name = "SetHorizTile"', 'Name = "SetVertTile"', 'Name = "SetBlendMode"'
+Trace-Source "$unitFrame/Shared/UnitFrame.xml" 'value="HEALTHBAR_TOTAL_ABSORB_COLOR"', 'Interface\RaidFrame\Shield-Overshield'
+Trace-Source "$unitFrame/Shared/StatusBarOverlaySegment.xml" 'Interface\RaidFrame\Shield-Overlay'
+Trace-Source "$unitFrame/Mainline/UnitFrame.lua" 'self.overAbsorbGlow:SetPoint("TOPLEFT", self.healthbar, "TOPRIGHT", -7, 0);'
+# Why Weakened Soul is not shown: spell ID filters on a member's debuffs.
+Trace-Source "$auraDir/Blizzard_AuraContainerUtil.lua" 'C_Secrets.GetSpellAuraSecrecy(auraData.spellId) == Enum.SecrecyLevel.NeverSecret',
+    'auraData.isHarmful and UnitCanAssist("player", unitToken'
 Trace-Source 'AddOns/Blizzard_SharedXMLBase/Color.lua' 'function CreateColor(r, g, b, a)', 'C_UIColor.GetColors()', 'envTbl[dbColor.baseTag] = color;'
 # DeckCentered_PartyFrames/Status.lua: range, phase, marks, events and art.
 Trace-Source "$api/UnitDocumentation.lua" 'Name = "UnitInRange"', 'Name = "checkedRange"', 'Name = "UnitPhaseReason"',

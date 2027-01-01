@@ -217,7 +217,7 @@ Install `DeckCentered_PartyFrames` as a separate
 Gamepad UI on, the other party members get Blizzard's portrait frames instead of
 the raid-style ones, in a row near the bottom or, if you choose, a column at the
 bottom left. Each frame's health bar also shows the incoming heals the game
-reports, yours first, and the frame shows your own buffs and the debuffs you can
+reports, yours first, then any absorb shield, and the frame shows your own buffs and the debuffs you can
 remove on that member. A frame is faded while its member is out of range or in
 another phase, and marks on the portrait show ready check answers, an incoming
 resurrection or summon and whether an enemy is attacking the member. Icons show

@@ -286,6 +286,16 @@ the source does not prove the client's art data holds it.
   lower the amount), `StatusBar:SetStatusBarColor` and the atlas
   `UI-HUD-UnitFrame-Party-PortraitOn-Bar-Health-Status`. The docs do not mark
   the results as secret or not; the module treats them as secret.
+- Absorb shields: the same calculator's `SetDamageAbsorbClampMode`
+  (`Enum.UnitDamageAbsorbClampMode.MissingHealth`, after incoming heals) and
+  `GetDamageAbsorbs` (`amount`, `clamped`), `UNIT_ABSORB_AMOUNT_CHANGED`,
+  `Region:SetAlphaFromBoolean`, `Texture:SetHorizTile`, `SetVertTile`, the files
+  `Interface\RaidFrame\Shield-Overlay` and `Shield-Overshield`, and
+  `HEALTHBAR_TOTAL_ABSORB_COLOR` (client color data, as the heal colors below;
+  white stands in). Weakened Soul (6788) cannot be selected on a party member:
+  the aura container applies spell ID filters to a harmful aura on a unit the
+  player can assist only for spells the game marks never secret
+  (`Blizzard_AuraContainerUtil.lua`, `CanApplyIdentityCandidateFilters`).
 - Range and phase: `UnitInRange` (`inRange`, `checkedRange`, both secret),
   `C_CurveUtil.EvaluateColorValueFromBoolean`, `Frame:SetAlpha` and
   `UnitPhaseReason`, with `UNIT_IN_RANGE_UPDATE` and `UNIT_PHASE` through

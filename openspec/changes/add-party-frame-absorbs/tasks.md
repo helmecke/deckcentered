@@ -7,6 +7,6 @@
 
 ## 2. Documentation and checks
 
-- [ ] 2.1 Update the module README, the party frame paragraph of the root `README.md`, `ARCHITECTURE.md` and the verified names in `DEVELOPMENT.md`, and verify they describe the shield and do not promise Weakened Soul
-- [ ] 2.2 Trace the new names in `tools/forever-source.ps1` and verify the script runs through against the installed client
-- [ ] 2.3 Verify `tools/check.ps1`, `openspec validate add-party-frame-absorbs --strict` and `copy-to-forever.ps1 -Package DeckCentered_PartyFrames -WhatIf` pass
+- [x] 2.1 Update the module README, the party frame paragraph of the root `README.md`, `ARCHITECTURE.md` and the verified names in `DEVELOPMENT.md`, and verify they describe the shield and do not promise Weakened Soul
+- [x] 2.2 Trace the new names in `tools/forever-source.ps1` and verify the script runs through against the installed client
+- [x] 2.3 Verify `tools/check.ps1`, `openspec validate add-party-frame-absorbs --strict` and `copy-to-forever.ps1 -Package DeckCentered_PartyFrames -WhatIf` pass

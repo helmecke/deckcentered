@@ -150,14 +150,19 @@ the screen with `Auras.ROOM` above and below the frames.
 [Heals](DeckCentered_PartyFrames/Heals.lua) shows incoming heals with two
 `StatusBar`s per button, children of the health bar, both anchored to the end of
 the health fill and cut by the health mask: all heals below, the player's own
-above. One heal prediction calculator fills them, clamped to the missing health.
-Health and heals may be secret, so the results only pass into `SetValue`; a dead
-or offline member gets zeros. The bars' geometry is secret through their anchor,
+above. Two more bars start at the end of all heals and draw the absorb shield:
+the shield color, and over it the tiled stripes, on a bar of its own so that no
+shield draws none. The glow for more shield than missing health is a texture on
+that bar, at the health bar's right end. One heal prediction calculator fills all
+four, clamped to the missing health, the shield after incoming heals. Health,
+heals and shields may be secret, so the results only pass into `SetValue` and,
+for the glow, `SetAlphaFromBoolean`; a dead or offline member gets zeros. The bars' geometry is secret through their anchor,
 so nothing is anchored to them and no clip frame is used. Every unit event,
-`UNIT_HEAL_PREDICTION` and `UNIT_HEAL_ABSORB_AMOUNT_CHANGED` too, refreshes the
-whole frame. The switch only shows or hides the bars. Without the calculator, the
-prediction call or the clamp enum, no bars are made and neither heal event is
-registered. A missing color global is replaced by a color of the module's own.
+`UNIT_HEAL_PREDICTION`, `UNIT_HEAL_ABSORB_AMOUNT_CHANGED` and
+`UNIT_ABSORB_AMOUNT_CHANGED` too, refreshes the whole frame. The switch only
+shows or hides the bars. Without the calculator, the prediction call or the clamp
+enum, no bars are made and none of the three events is registered; without the
+shield amount, its clamp or the setter only the shield parts are left out. A missing color global is replaced by a color of the module's own.
 
 Without the anchor functions the frames are used only if Blizzard's own buttons
 already form the wanted line, with no cursor. With hover targeting, or a missing
