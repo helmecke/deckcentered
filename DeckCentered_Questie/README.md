@@ -41,7 +41,7 @@ The window gives its buttons back when it closes, in combat, while the radial, a
 - Questie offers no interface for this, so the addon relies on how Questie 12.23.1 builds the window. A Questie update can take the controller support away until this addon is adjusted; the mouse keeps working. If the side tabs, the mark of the shown tab, the list or the details are missing, the window takes no button; another change can cost single functions.
 - With the moved tabs Questie has room for one zone tab fewer at some window widths; it then closes the last one earlier when you open another.
 - Tooltips of some rows in the details open at the mouse pointer, as they do with the mouse.
-- Tried in the game: the D-pad stays in the details, **LT** / **RT** switch zones, **B** takes only the cursor out of the search field, closing the map returns to the same quest, the filter list is in front, and all buttons work after closing and when combat starts. Everything else is checked against the source of Forever and of Questie, and with simulated tests; the button icons' sizes and places, the moved tabs and the glow have not been tried. Whether LT and RT arrive when you use them as modifiers is unknown.
+- Tried in the game: the D-pad stays in the details, **LT** / **RT** switch zones, **B** takes only the cursor out of the search field, closing the map returns to the same quest, the filter list is in front, all buttons work after closing and when combat starts, and the glow, the button icons, the moved tabs and the Navigate hint look right. Everything else is checked against the source of Forever and of Questie, and with simulated tests. Whether LT and RT arrive when you use them as modifiers is unknown.
 
 ### Questie names relied on
 
