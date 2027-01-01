@@ -53,13 +53,40 @@ cannot.
   priority list, not a chosen spell
   (`Blizzard_FrameXMLUtil/Mainline/AuraUtil.lua:1-19`).
 
+### Candidate filters that need no spell identity
+
+- `isFromPlayerOrPlayerPet` (`AC/Blizzard_AuraContainerUtil.lua:141`),
+  `maxDuration` (`:161-166`, inclusive, permanent auras always out) and
+  `excludeDispelTypes` (`:114-118`) apply outside the identity check, so they
+  work on a teammate's debuffs. `AC/Blizzard_CustomAuraContainer.lua:72-142`
+  accepts all three. The flag means cast by any player or their pet.
+- A leading `!` negates a filter component
+  (`Blizzard_FrameXMLUtil/AuraUtil.lua:294-318`), and `AddAuraGroup` checks
+  filter strings with that function (`AC/Blizzard_CustomAuraContainer.lua:288`).
+  Blizzard's `Blizzard_DeprecatedAuraFilters/Deprecated_AuraFilters.lua:8` uses
+  `!CANCELABLE`. How the engine evaluates it is not in the source.
+- Two groups of one container flow on one line in the order added, with the
+  first group's element spacing between them, and an empty group takes no room
+  (`Blizzard_SharedXMLBase/AnchorUtil.lua:637-735`,
+  `AC/Blizzard_CustomAuraContainer.lua:675-750`). The limit is per group
+  (`AC/Blizzard_AuraContainerGroups.lua`, `RefreshAuraGroup`); no option limits
+  a container or a line.
+- The healium-forever author reports from a probe in the Forever client
+  (github.com/issachar-vin/healium-forever, pull request 13) that
+  `isFromPlayerOrPlayerPet` shows Weakened Soul from any priest, and now and
+  then Forbearance or Recently Bandaged. Only the idea is taken; no code.
+- Spell data of build 1.60.1.71619 (wago.tools, `SpellMisc`, `SpellDuration`,
+  `SpellCategories`): Weakened Soul (6788) lasts 15 s, has no dispel type and
+  mechanic 19 (shielded). Forbearance (25771) and Recently Bandaged (11196) last
+  60 s, so the limit of 15 s drops both.
+
 ## Goals / Non-Goals
 
 **Goals:** see proposal.md. No health, heal or absorb value read, compared or
 computed by addon code.
 
-**Non-Goals:** Weakened Soul or any stand-in for it, heal absorbs, a shield
-amount as text, shield estimates, a new switch, changes to aura icons.
+**Non-Goals:** heal absorbs, a shield amount as text, shield estimates, a new
+switch, changes to the buff icons.
 
 ## Decisions
 
@@ -75,12 +102,15 @@ session. "Lead" is the lead session and "Planner" the planning agent (Sonnet
 | 2 | The debuff meant is Weakened Soul | Lead | It stops a new Power Word: Shield | The lead's reading, not the player's words |
 | 3 | Weakened Soul shows for every teammate who has it, whatever the player's class, under the aura switch, once, in the debuff line | Lead | Scope of the request | Applies only if it can be selected; see 5 |
 | 4 | Absorbs belong with the incoming heals and use their switch | Lead | One health bar feature | |
-| 5 | Leave Weakened Soul out; no substitute | Planner, applying the lead's rule for an unsafe source | No filter selects it (see Context) | Open for the player: see Open Questions. Suspends 3 |
+| 5 | Leave Weakened Soul out; no substitute | Planner, applying the lead's rule for an unsafe source | No filter selects it (see Context) | Superseded by 11 |
 | 6 | Extend the heal calculator with `GetDamageAbsorbs`, clamped to `MissingHealth` | Planner | The clamp is Blizzard's rule, done by the game; no second mechanism | |
 | 7 | Chain the shield bar to the end of the others' heal fill | Planner | Blizzard's order without arithmetic | Supersedes, for this bar only, the caution in `add-party-frame-incoming-heals` against chaining off a possibly empty fill |
 | 8 | Stripes are a second status bar with a tiled texture | Planner | A bar at zero draws nothing; no dependence on the fill's size | |
 | 9 | Switch label "Party frame incoming heals and absorbs"; saved key `heals` unchanged | Planner | The label must say what it hides | |
 | 10 | No heal absorbs | Planner | The request names absorb shields; heal absorbs take from heals and already lower them | |
+| 11 | Show Weakened Soul through a harmful group with `isFromPlayerOrPlayerPet` and `maxDuration = 15`, in the debuff line | Lead | The two filters work on a teammate (see Context); the client probe is a third party's | Supersedes 5, brings 3 back. Not confirmed by the player |
+| 12 | One slot of it after four removable debuffs | Planner, applying the lead's rule of at most five icons | No limit spans two groups | A fifth removable debuff no longer shows |
+| 13 | Exclude removable, crowd control and dispel-typed debuffs from it | Planner, within the lead's rule to narrow only at no cost | Weakened Soul is none of these | |
 
 ### Calculator
 
@@ -122,6 +152,31 @@ its damage absorb bar to the heal bar's fill in the same way
 Alternative: anchor the shield to the health fill under the heals, rejected: a
 shield smaller than the heals would be hidden.
 
+### Short debuffs cast by players
+
+A second group `lockout` in the debuff container, added after `debuffs`:
+
+- filter `HARMFUL|!RAID|!CROWD_CONTROL`, so no aura is in both groups and no
+  stun or fear takes the slot;
+- `candidateFilters`: `isFromPlayerOrPlayerPet = true`, `maxDuration = 15`,
+  `excludeDispelTypes` Magic, Curse, Disease, Poison and Bleed;
+- `maxFrameCount` 1, `debuffs` 4, so the line keeps at most five icons and four
+  removable debuffs never hide Weakened Soul;
+- `ExpirationOnly` reversed, so the one lasting longest takes the slot: Weakened
+  Soul starts at the full 15 s;
+- the same setup as a debuff icon. The switch hides the container as before.
+
+One container keeps the anchoring untouched: it centers in the row and sits by
+the column as before, and an empty group leaves no gap.
+
+The group is off while the client does not see the member, like the buffs. The
+source does not show whether the client knows then who cast a debuff, so the
+guard is on the safe side. Removable debuffs stay on.
+
+Alternatives: a container of its own, rejected: a second anchor chain to center
+one line. Five removable slots and one more, rejected: six icons are wider than
+a frame. One group for both, impossible: candidate filters all have to hold.
+
 ### Color
 
 `HEALTHBAR_TOTAL_ABSORB_COLOR` comes from client color data like the heal
@@ -136,6 +191,10 @@ the heal bars; the glow is a child of the stripes bar and goes with it. Bars are
 ordinary frames, so this works in combat and under open targeting.
 
 ### Tests
+
+The mock's container gets negated filters, the crowd control filter, the three
+candidate filters and the sort direction, and fails on other names. An unseen
+member's debuffs pass the player filter there, the worst case.
 
 The mock's calculator gets the two methods, with secret results in combat, and
 fails on other names. Lua 5.1 cannot trap a secret in a condition, so a test
@@ -154,15 +213,19 @@ an argument of a widget setter.
 - [At exactly full with the shield, the glow does not show, while Blizzard's
   does] → Accepted; the calculator reports only an excess.
 
+- [Another debuff passes: cast by a player or pet, 15 s or less, not removable
+  by the player, no crowd control, no dispel type, for example a snare or a
+  physical damage effect in PvP] → It shows in the slot and can keep Weakened
+  Soul out while it lasts longer; the README says so.
+- [With one slot, a fifth removable debuff is not shown] → Four still show.
+- [The client evaluates `isFromPlayerOrPlayerPet` or the negated filters
+  differently than the source and the third party's probe suggest] → No error is
+  expected; the icon is missing or an extra one shows. Only the client shows it.
+
 ## Assumptions
 
 - The pinned source matches the installed client.
 
 ## Open Questions
 
-For the player; none blocks the shield:
-
-- Weakened Soul: leave it out, or accept an approximate icon ("a debuff cast by
-  a player that lasts 15 seconds or less"), which would also show other short
-  debuffs cast by players? An exact one needs the game to mark spell 6788 never
-  secret: `/dump C_Secrets.GetSpellAuraSecrecy(6788)` answers 0 if it does.
+None. The Weakened Soul question was decided by the lead (decision 11).
