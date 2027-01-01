@@ -76,6 +76,7 @@ return function(M)
     GAMEPAD_FACE_LEFT, GAMEPAD_FACE_TOP, GAMEPAD_MENU_LEFT = "PAD3", "PAD4", "PADBACK"
     GAMEPAD_SHOULDER_LEFT, GAMEPAD_SHOULDER_RIGHT = "PADLSHOULDER", "PADRSHOULDER"
     GAMEPAD_TRIGGER_LEFT, GAMEPAD_TRIGGER_RIGHT = "PADLTRIGGER", "PADRTRIGGER"
+    GAMEPAD_DPAD, FRAME_ACTION_NAVIGATE = "DIRPAD", GetLocale() == "deDE" and "Navigieren" or "Navigate"
     function GetCurrentKeyBoardFocus() return M.focus end
 
     -- Named frames of an earlier client are gone.
@@ -381,17 +382,36 @@ return function(M)
         return box
     end
 
+    -- A frame that its anchors place, as the client does. "place" sets the
+    -- rectangle once the "count" anchors are there.
+    local function Anchored(frame, count, place)
+        local points = {}
+        frame.anchorings = 0
+        function frame:GetNumPoints() return #points end
+        function frame:GetPoint(index) return unpack(points[index]) end
+        function frame:SetPoint(name, to, relative, x, y)
+            local at = #points + 1
+            for index, point in ipairs(points) do
+                if point[1] == name then at = index end
+            end
+            points[at] = { name, to, relative, x, y }
+            self.anchorings = self.anchorings + 1
+            if #points == count then place(self, points) end
+        end
+        function frame:Reflow() place(self, points) end
+    end
+
     -- Zone tabs: one for where the player is, more that can be closed, and the
     -- plus, which shows the overview.
     local function TabBar(parent, page)
-        local x, y, room = 204, J.height - 73, J.width - 230
-        local bar = Frame(parent, x, y, room, 1)
+        local bar = Frame(parent, 0, 0, 0, 1)
         bar.buttons = {}
         local plusTab = Frame(bar, x, y, 44, 37)
         plusTab.click = false
         bar.plus = Hovering(Button(plusTab, x, y, 44, 37, function() page.Show("overview") end), "plus")
         plusTab.Plus = bar.plus
         function bar.Update()
+            local x, y, room = bar.left, bar.bottom, bar.width
             -- Long names are cut when the tabs do not fit.
             local wide = math.min(120, math.floor((room - 44) / #page.tabs) - 2)
             for index, name in ipairs(page.tabs) do
@@ -417,6 +437,14 @@ return function(M)
             plusTab:SetRect(x + #page.tabs * (wide + 2), y, 44, 37)
             bar.plus:SetRect(x + #page.tabs * (wide + 2), y, 44, 37)
         end
+        Anchored(bar, 2, function(_, points)
+            local left, right = parent.left + points[1][4], parent:GetRight() + points[2][4]
+            bar:SetRect(left, parent:GetTop() + points[1][5], right - left, 1)
+            -- OnSizeChanged lays the tabs out again.
+            if page.tabs and page.zones then bar.Update() end
+        end)
+        bar:SetPoint("BOTTOMLEFT", parent, "TOPLEFT", 194, 1)
+        bar:SetPoint("BOTTOMRIGHT", parent, "TOPRIGHT", -16, 1)
         return bar
     end
 
@@ -442,10 +470,16 @@ return function(M)
         local page = { tabs = { "here", "Westfall" }, shown = "here", back = {},
             nodes = QuestNodes("here", 100), zones = { here = false } }
         J.quests = page
-        page.search = EditBox(canvas, 66, J.height - 66, 120, 22)
-        page.search.clearButton = Button(page.search, 166, J.height - 63.5, 17, 17,
+        page.search = EditBox(canvas, 0, 0, 120, 22)
+        page.search.clearButton = Button(page.search, 0, 0, 17, 17,
             function() page.search.text = "" end)
         page.search.clearButton:Hide()
+        Anchored(page.search, 1, function(search, points)
+            local left, bottom = canvas.left + points[1][4], canvas:GetTop() + points[1][5] - 11
+            search:SetRect(left, bottom, 120, 22)
+            search.clearButton:SetRect(left + 100, bottom + 2.5, 17, 17)
+        end)
+        page.search:SetPoint("LEFT", canvas, "TOPLEFT", 56, 19)
         -- Model only: what typing does. Results take the list's place.
         function page.Type(text)
             page.search.text = text
@@ -681,6 +715,15 @@ return function(M)
         window.resizeGrip = Button(window, W - 19, 3, 16, 16, function() Log("grip") end)
         window.canvasContainer = Frame(window, 10, 10, W - 20, H - 40)
         local canvases, sides = {}, {}
+        -- A drag of the resize grip: what is anchored to the window follows.
+        function J.Resize(width)
+            J.width = width
+            window:SetRect(0, 0, width, J.height)
+            window.canvasContainer:SetRect(10, 10, width - 20, J.height - 40)
+            for _, canvas in pairs(canvases) do canvas:SetRect(Canvas()) end
+            J.quests.search:Reflow()
+            J.quests.bar:Reflow()
+        end
         function J.Select(key)
             J.selectedTab = key
             if not canvases[key] then

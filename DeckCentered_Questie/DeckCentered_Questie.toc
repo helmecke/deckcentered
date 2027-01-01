@@ -11,5 +11,6 @@
 Controls.lua
 Filter.lua
 Hints.lua
+Header.lua
 Map.lua
 DeckCentered_Questie.lua

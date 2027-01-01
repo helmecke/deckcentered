@@ -27,6 +27,7 @@
 - [x] 4.2 Add LB/RB and LT/RT with their hints; verify both ends, a single tab, the overview, History without LT/RT, and that the settings tab is never reached by LB or RB.
 - [x] 4.3 Add X and the return from the map; verify an unselected quest, one without a map, the map opened from a link's button, closing the map in combat, and that the window stays closed after every other way of closing.
 - [x] 4.4 Set the footer's prompts by place; verify them for list, details, overview, text field, note window and question.
+- [x] 4.6 Give the button hints the game's sizes and move Questie's header row to make room while the controller interface is active; verify sizes, gaps at the default and narrowest window with one and many tabs, the gaps after Questie's relayouts, Questie's own anchors without the controller interface, and that nothing is anchored again while the controller is elsewhere.
 - [x] 4.5 Add Select for the search with its hint at the field; verify it from the list, the details and History, pressed again, with search results shown, and doing nothing in the note window and the question.
 
 ## 5. Text, notes and filter

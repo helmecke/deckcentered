@@ -569,22 +569,21 @@ local function Hints()
     if kind == "journey" then
         local search = parts.search ---@type any
         if search and search:IsVisible() then
-            -- The talents have it left of their field. Here the portrait leaves
-            -- no room there, and beside the field would be what is typed or LT:
-            -- above its left end, under the title bar.
-            places[#places + 1] = { GAMEPAD_MENU_LEFT, "BOTTOMLEFT", search, "TOPLEFT", 0, 2 }
+            -- Where the talents have it.
+            places[#places + 1] = { GAMEPAD_MENU_LEFT, "RIGHT", search, "LEFT", -7, 0 }
         end
         if not field then
             local first = _G[WINDOW .. "_Tab_quests_Button"]:GetParent()
             local second = _G[WINDOW .. "_Tab_history_Button"]:GetParent()
             local history = Page() == "history"
-            places[#places + 1] = { GAMEPAD_SHOULDER_LEFT, "BOTTOM", first, "TOP", 0, 2, grey = not history }
-            places[#places + 1] = { GAMEPAD_SHOULDER_RIGHT, "TOP", second, "BOTTOM", 0, -2, grey = history }
+            places[#places + 1] = { GAMEPAD_SHOULDER_LEFT, "BOTTOM", first, "TOP", 0, 0, grey = not history }
+            places[#places + 1] = { GAMEPAD_SHOULDER_RIGHT, "TOP", second, "BOTTOM", 0, 0, grey = history }
             local tabs, current = ZoneTabs()
             if tabs[1] and tabs[1]:IsVisible() then
-                -- A little low, as the talents' tab icons sit.
-                places[#places + 1] = { GAMEPAD_TRIGGER_LEFT, "RIGHT", tabs[1], "LEFT", -1, -3, grey = current == 1 }
-                places[#places + 1] = { GAMEPAD_TRIGGER_RIGHT, "LEFT", tabs[#tabs], "RIGHT", 1, -3,
+                -- The talents' space before their search field, so that art with
+                -- a margin does not lie over a tab.
+                places[#places + 1] = { GAMEPAD_TRIGGER_LEFT, "RIGHT", tabs[1], "LEFT", -7, 0, grey = current == 1 }
+                places[#places + 1] = { GAMEPAD_TRIGGER_RIGHT, "LEFT", tabs[#tabs], "RIGHT", 7, 0,
                     grey = current == #tabs }
             end
         end
@@ -682,6 +681,8 @@ local function Attach()
         -- Left on the close button, the next A would close the window again.
         if at and at.closes then Forget() end
     end)
+    ns.NewHeader(window, function() return InputUtil.IsGamepadUIEnabled() and DeckQuestieDB.journeyController end,
+        function() return Page() == "quests" end)
     input = DeckCentered:NewWindowInput({
         frame = window,
         press = {

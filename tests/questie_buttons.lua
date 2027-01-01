@@ -664,8 +664,94 @@ M.Frame()
 assert(At() ~= J.history.picker)
 C.Has("without the filter")
 
+
 ---------------------------------------------------------------------------
--- The button icons cover nothing, at the default and the smallest window
+-- The header row makes room for the button icons, with the controller only
+---------------------------------------------------------------------------
+local function Anchors(frame)
+    local list = {}
+    for index = 1, frame:GetNumPoints() do
+        local name, to, relative, x, y = frame:GetPoint(index)
+        assert(to == frame.parent, "anchored elsewhere")
+        list[index] = table.concat({ name, relative, x, y }, " ")
+    end
+    return table.concat(list, ", ")
+end
+local SEARCH = "LEFT TOPLEFT 56 19"
+local BAR = "BOTTOMLEFT TOPLEFT 194 1, BOTTOMRIGHT TOPRIGHT -16 1"
+local function Own(step)
+    assert(Anchors(J.quests.search) == SEARCH, step .. ": " .. Anchors(J.quests.search))
+    assert(Anchors(J.quests.bar) == BAR, step .. ": " .. Anchors(J.quests.bar))
+end
+local function Moved(step)
+    assert(J.quests.search:GetLeft() == 93, step .. ": search at " .. J.quests.search:GetLeft())
+    assert(J.quests.bar.buttons[1]:GetLeft() == 253, step .. ": tabs at " .. J.quests.bar.buttons[1]:GetLeft())
+    assert(J.quests.bar.plus:GetRight() <= J.width - 40, step .. ": plus at " .. J.quests.bar.plus:GetRight())
+end
+
+-- Without the controller interface nothing is touched.
+C = Client()
+M, J = C.M, C.J
+M.gamepad = false
+C.Open()
+M.Settle()
+Own("mouse")
+assert(J.quests.search.anchorings == 1 and J.quests.bar.anchorings == 2, "written without the controller")
+-- The controller interface moves the row, going back restores it exactly.
+M.gamepad = true
+M.Settle()
+Moved("controller")
+M.gamepad = false
+M.Settle()
+Own("back to the mouse")
+M.gamepad = true
+M.Settle()
+C.Switch().set(false)
+M.Settle()
+Own("switched off")
+C.Switch().set(true)
+M.Settle()
+Moved("switched on")
+
+-- Nothing is anchored again while the controller is elsewhere for a moment, or
+-- when Questie lays its tabs out anew.
+local searched, barred = J.quests.search.anchorings, J.quests.bar.anchorings
+M.combat = true
+M.Fire("PLAYER_REGEN_DISABLED")
+M.Settle()
+Moved("combat")
+M.combat = false
+M.Fire("PLAYER_REGEN_ENABLED")
+M.Settle()
+J.quests.Show("zone3")
+M.Settle()
+Moved("a tab more")
+J.quests.bar.buttons[2].close:Click()
+M.Settle()
+Moved("a tab closed")
+J.quests.Show("here")
+M.Settle()
+Moved("switched")
+J.Resize(550)
+M.Settle()
+Moved("resized")
+assert(J.quests.search.anchorings == searched and J.quests.bar.anchorings == barred, "anchored again")
+
+-- A page that Questie builds later is moved when it is shown.
+C = Client()
+M, J = C.M, C.J
+J.Open("history")
+M.Settle()
+J.Select("quests")
+M.Settle()
+Moved("quests built after History")
+QuestieJourneyFrame:Hide()
+M.gamepad = false
+M.Settle()
+Own("closed")
+
+---------------------------------------------------------------------------
+-- The button icons have the game's sizes and cover nothing
 ---------------------------------------------------------------------------
 -- A rectangle { left, bottom, right, top } and a named point of it.
 local function Rect(frame) return { frame:GetLeft(), frame:GetBottom(), frame:GetRight(), frame:GetTop() } end
@@ -682,12 +768,22 @@ local function Placed(hint)
     local left, bottom = ax + x - ox, ay + y - oy
     return { left, bottom, left + hint.width, bottom + hint.height }
 end
-local function Apart(a, b) return a[3] < b[1] or b[3] < a[1] or a[4] < b[2] or b[4] < a[2] end
+local function Apart(a, b, gap)
+    return a[3] + gap <= b[1] or b[3] + gap <= a[1] or a[4] + gap <= b[2] or b[4] + gap <= a[2]
+end
+local function Grown(rect, by) return { rect[1] - by, rect[2] - by, rect[3] + by, rect[4] + by } end
 
-local KEYS = { GAMEPAD_MENU_LEFT, GAMEPAD_SHOULDER_LEFT, GAMEPAD_SHOULDER_RIGHT, GAMEPAD_TRIGGER_LEFT,
-    GAMEPAD_TRIGGER_RIGHT }
+-- The key, the game's size, and where it hangs: as GamepadTabIndicatorsTemplate
+-- at vertical tabs, and the talents' 7 beside the search field and the zone tabs.
+local ICONS = {
+    { GAMEPAD_SHOULDER_LEFT, 26, "BOTTOM", "TOP", 0, 0, own = "quests" },
+    { GAMEPAD_SHOULDER_RIGHT, 26, "TOP", "BOTTOM", 0, 0, own = "history" },
+    { GAMEPAD_MENU_LEFT, 22, "RIGHT", "LEFT", -7, 0 },
+    { GAMEPAD_TRIGGER_LEFT, 26, "RIGHT", "LEFT", -7, 0 },
+    { GAMEPAD_TRIGGER_RIGHT, 26, "LEFT", "RIGHT", 7, 0 },
+}
 for _, size in ipairs({ { 1000, 665 }, { 550, 400 } }) do
-    for _, count in ipairs({ 1, 2, 5 }) do
+    for _, count in ipairs({ 1, 2, 5, 12 }) do
         for _, large in ipairs({ false, true }) do
             C = Client()
             M, J = C.M, C.J
@@ -707,21 +803,50 @@ for _, size in ipairs({ { 1000, 665 }, { 550, 400 } }) do
             M.Settle()
             local W, H = unpack(size)
             local step = ("%dx%d, %d tabs"):format(W, H, count)
-            -- The portrait, the title bar, the search field with the art left
-            -- of it, the zone tabs and their plus, and the side tabs.
+            -- The portrait, the title bar, the search field, the zone tabs and
+            -- their plus, and the side tabs.
+            local search = Rect(J.quests.search)
             local things = { portrait = { -5, H - 55, 57, H + 7 }, title = { 58, H - 21, W - 24, H - 1 },
-                search = { 61, H - 66, 186, H - 44 }, plus = Rect(J.quests.bar.plus),
-                quests = Rect(QuestieJourneyFrame_Tab_quests), history = Rect(QuestieJourneyFrame_Tab_history) }
-            for index = 1, count do things["zone " .. index] = Rect(J.quests.bar.buttons[index]) end
-            for _, key in ipairs(KEYS) do
+                plus = Rect(J.quests.bar.plus), quests = Rect(QuestieJourneyFrame_Tab_quests),
+                history = Rect(QuestieJourneyFrame_Tab_history),
+                -- The search field's art reaches 5 beyond its left end.
+                search = { search[1] - 5, search[2], search[3], search[4] } }
+            for index = 1, count do
+                local tab = J.quests.bar.buttons[index]
+                assert(tab:IsVisible() and tab.width > 0 and tab:GetRight() <= J.quests.bar.plus:GetLeft(),
+                    step .. ": tab " .. index .. " lost")
+                things["zone " .. index] = Rect(tab)
+            end
+            assert(J.quests.bar.plus:GetRight() <= W, step .. ": the plus left the window")
+            local placed = {}
+            for _, icon in ipairs(ICONS) do
+                local key, side = icon[1], icon[2]
                 local hint = assert(Hint(key), step .. ": no hint for " .. key)
+                assert(hint.width == side and hint.height == side, step .. ": size of " .. key)
+                assert(hint.icon.width == side + (large and 10 or 0), step .. ": art of " .. key)
+                local anchor = { hint.point[1], hint.point[3], hint.point[4], hint.point[5] }
+                assert(table.concat(anchor, " ") == table.concat(icon, " ", 3, 6), step .. ": place of " .. key)
                 local rect = Placed(hint)
-                assert(hint.width == 16 and hint.height == 16, step .. ": size of " .. key)
-                assert(hint.icon.width == (large and 23 or 16), step .. ": art of " .. key)
                 for name, thing in pairs(things) do
-                    assert(Apart(rect, thing), ("%s: %s covers %s"):format(step, key, name))
+                    -- The template puts LB and RB against their own tab.
+                    if name ~= icon.own then
+                        assert(Apart(rect, thing, 2), ("%s: %s touches %s"):format(step, key, name))
+                    end
                 end
-                things[key] = rect
+                if not icon.own then
+                    -- Also the art with a margin reaches nothing but the search
+                    -- field's own art, and stays in the window.
+                    local art = Grown(rect, large and 5 or 0)
+                    assert(art[1] >= 0 and art[3] <= W, step .. ": " .. key .. " leaves the window")
+                    for name, thing in pairs(things) do
+                        assert(Apart(art, name == "search" and search or thing, 0.5),
+                            ("%s: %s's art covers %s"):format(step, key, name))
+                    end
+                end
+                for other, thing in pairs(placed) do
+                    assert(Apart(rect, thing, 2), ("%s: %s touches %s"):format(step, key, other))
+                end
+                placed[key] = rect
             end
         end
     end

@@ -3,13 +3,16 @@
 -- itself would activate the game's bindings.
 local _, ns = ...
 
--- The game's talents draw LB and RB 30 and Select 22 wide, smaller on screen
--- as that window is scaled to fit it. Questie leaves 18 between the search
--- field and the first zone tab, so all are 16 here.
-local SIZE = 16
--- Some sets draw their buttons with a margin, which the game lets reach 5
--- beyond its 22 on every side.
-local MARGIN_SIZE = 23
+-- The sizes of the game's own icons, at the scale of the Character window:
+-- GamepadTabIndicatorsTemplate's at its side tabs and other tabs, and the one
+-- at the talents' search field.
+local TAB, SEARCH = 26, 22
+local SIZES = {
+    [GAMEPAD_MENU_LEFT] = SEARCH,
+}
+-- Some sets draw their buttons with a margin, which the game lets reach this far
+-- beyond the icon on every side.
+local MARGIN = 5
 local hints = {}
 
 local function Hint(key)
@@ -19,7 +22,6 @@ local function Hint(key)
         hint:SetFrameStrata("FULLSCREEN_DIALOG")
         -- Above the window's own frames.
         hint:SetFrameLevel(600)
-        hint:SetSize(SIZE, SIZE)
         hint.icon = hint:CreateTexture(nil, "OVERLAY")
         hint.icon:SetPoint("CENTER")
         hints[key] = hint
@@ -34,8 +36,10 @@ local function Show(place)
     local atlas = utility and utility.GetNormalActiveInputIconButtonTexture(key)
     if type(atlas) ~= "string" or atlas == "" then return end
     local info = C_Texture.GetAtlasInfo(atlas)
-    local size = info and info.width == 76 and info.height == 75 and MARGIN_SIZE or SIZE
+    local side = SIZES[key] or TAB
+    local size = info and info.width == 76 and info.height == 75 and side + 2 * MARGIN or side
     local hint = Hint(key)
+    hint:SetSize(side, side)
     hint.icon:SetAtlas(atlas)
     hint.icon:SetSize(size, size)
     hint.icon:SetDesaturated(place.grey and true or false)

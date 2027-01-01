@@ -437,7 +437,17 @@ Trace-Source "$menu/MenuUtil.lua" 'CreateButton = MenuUtil.CreateButton,', 'Crea
 Trace-Source "$menu/Menu.lua" 'function BaseMenuDescriptionMixin:SetScrollMode(maxScrollExtent)'
 # Where its button icons go at the tabs, and the map it steps aside for.
 Trace-Source "$shared/Tab/TabIndicators.lua" 'self.LeftTabButton:SetPoint("BOTTOM", firstTab, "TOP", 0, 0);',
-    'self.RightTabButton:SetPoint("TOP", lastTab, "BOTTOM", 0, 0);'
+    'self.RightTabButton:SetPoint("TOP", lastTab, "BOTTOM", 0, 0);',
+    'self.LeftTabButton:SetPoint("RIGHT", firstTab, "LEFT", 0, 0);'
+# The sizes of its button icons: the Character window's tab hints and the
+# talents' search field.
+$camelot = 'AddOns/Blizzard_UIPanels_Game/Camelot'
+Trace-Source "$shared/Tab/TabIndicators.xml" 'name="GamepadTabIndicatorButtonTemplate"', '<Size x="26" y="26" />'
+Trace-Source "$camelot/CharacterFrame.xml" 'inherits="GamepadTabIndicatorsTemplate"', '<KeyValue key="isVertical" value="true" type="boolean"/>'
+Trace-Source "$camelot/CharacterFrame.lua" 'CharacterFrame.TabIndicators:SetUpTabs(CharacterFrame.ModeTabs.Tabs);',
+    'PaperDollFrame.TabIndicators:SetUpTabs(PaperDollSidebarTabs.Tabs, reverse);'
+Trace-Source 'AddOns/Blizzard_PlayerSpells/Camelot/ClassTalents/Blizzard_ClassTalentsFrame.xml' 'parentKey="SearchBoxIcon"',
+    '<Size x="22" y="22"/>', '<Anchor point="RIGHT" relativeKey="$parent.SearchBox" relativePoint="LEFT" x="-7" y="0" />'
 Trace-Source "$api/TextureUtilsDocumentation.lua" 'Name = "GetAtlasInfo"'
 Trace-Source "$api/RestrictedActionsDocumentation.lua" 'Name = "InCombatLockdown"'
 Trace-Source 'AddOns/Blizzard_WorldMap/Blizzard_WorldMap.xml' '<Frame name="WorldMapFrame"'
