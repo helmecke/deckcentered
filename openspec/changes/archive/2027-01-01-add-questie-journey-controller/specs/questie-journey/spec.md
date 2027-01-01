@@ -80,11 +80,15 @@ A SHALL do what a left click on the highlighted control does. Moving the highlig
 
 ### Requirement: B steps back and closes
 
-B SHALL move the highlight from the details to the list. From the list and every other place in the window it SHALL close the window.
+B SHALL move the highlight from the details to the list, if the list has an entry. Otherwise, and from every other place in the window, it SHALL close the window.
 
 #### Scenario: From the details
 - **WHEN** a link in the details is highlighted and the player presses B twice
 - **THEN** the first press returns to the list and the second closes the window
+
+#### Scenario: From the details with an empty list
+- **WHEN** the list is empty, a link in the details is highlighted and the player presses B
+- **THEN** the footer named B as closing and the window closes
 
 ### Requirement: Y goes back in Questie
 
@@ -200,7 +204,7 @@ While the game's controller interface is active and the module is switched on, t
 
 ### Requirement: The footer follows the place
 
-Outside a text field, the note window and the question before deleting a note, the footer SHALL offer X for the map on every quest of the list, also one without a map, Y while Questie can go back, and B as the way back in the details and as closing elsewhere. It SHALL NOT be wider than My Journey at its narrowest.
+Outside a text field, the note window and the question before deleting a note, the footer SHALL offer X for the map on every quest of the list, also one without a map, Y while Questie can go back, and B as the way back where it leads to the list and as closing elsewhere. It SHALL NOT be wider than My Journey at its narrowest.
 
 #### Scenario: The place changes
 - **WHEN** the highlight moves from the quest list to the details

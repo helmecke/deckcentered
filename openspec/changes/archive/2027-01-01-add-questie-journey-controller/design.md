@@ -116,8 +116,8 @@ Made during intent grounding on 2026-12-31.
 ## Risks / Trade-offs
 
 - [Questie changes its window] → Few names are relied on, each is checked, and the failure is "mouse only". The relied-on names are listed in the module's README with the Questie version.
-- [LT or RT is set up as a modifier, so that no key press arrives] → Unverified. The zone tabs also stay reachable with the D-pad and A.
-- [The controller buttons do not act while a text field has the cursor] → Unverified. Leaving the field with the Steam keyboard's Escape remains, as with the mouse today.
+- [LT or RT is set up as a modifier, so that no key press arrives] → Unverified with such a setup; otherwise the player confirmed them. The zone tabs also stay reachable with the D-pad and A.
+- [The controller buttons do not act while a text field has the cursor] → The player confirmed B in the search field. Leaving the field with the Steam keyboard's Escape remains, as with the mouse today.
 - [The game takes the focus for the map late or not at all] → The window releases its buttons before it hides, so the map gets them in any case.
 - [`Click()` from an addon taints something Questie does later] → Questie runs as addon code already, and the actions used are open to addons outside combat.
 - [L2 and R2 mean something else here than in the game's windows] → Accepted with U9; the hints at the tabs show it.
