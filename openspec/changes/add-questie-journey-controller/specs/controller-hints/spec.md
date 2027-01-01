@@ -24,7 +24,7 @@ A window SHALL show a button's hint only while the window has the controller and
 
 #### Scenario: Another controller
 - **WHEN** a controller with other button icons is connected while the window is open
-- **THEN** the hints show its icons
+- **THEN** the hints at controls show its icons, and the footer does once the window has taken the controller again
 
 ### Requirement: Hints have the game's own sizes
 
@@ -49,17 +49,21 @@ Sizes are UI units at the interface's scale, whatever the window's own scale. A 
 - **WHEN** the controller's icons are drawn with a margin
 - **THEN** each icon keeps its size and its art reaches 5 beyond it
 
-### Requirement: Hints sit where the game puts them
+### Requirement: Hints have their place by kind
 
-LB SHALL be above the first side tab and RB below the last, against them. LT SHALL be left of the first and RT right of the last tab of a row, and Select left of a search box, each with a gap. The footer SHALL be below the window.
+LB SHALL be above the first side tab and RB below the last, against them. LT SHALL be left of the first and RT right of the last tab of a row, and Select left of a search box, each with a gap. The footer SHALL be below the window, also while a dialog of that window has the controller.
 
 #### Scenario: Tabs and search box
 - **WHEN** a window with side tabs, a row of tabs and a search box has the controller
 - **THEN** LB, RB, LT, RT and Select are at these places
 
+#### Scenario: Dialog of the window
+- **WHEN** the note window of My Journey has the controller
+- **THEN** the footer stays below My Journey
+
 ### Requirement: Hints cover nothing
 
-An icon SHALL touch neither another hint, a control, text nor a portrait; only LB and RB meet their own tab, as in the game. Where there is no room, the window SHALL make it, or the module SHALL document the limit. A hint at a control stays with that control, also off the screen.
+An icon at a control SHALL touch neither another hint, a control, text nor a portrait; only LB and RB meet their own tab, as in the game. Where there is no room, the window SHALL make it, or the module SHALL document the limit. A hint at a control stays with that control, also off the screen.
 
 #### Scenario: A crowded window
 - **WHEN** the window is at its narrowest and has many tabs
@@ -67,7 +71,7 @@ An icon SHALL touch neither another hint, a control, text nor a portrait; only L
 
 ### Requirement: The footer names the other buttons
 
-While a window has the controller, a footer below it in the look of the game's menu footer SHALL show, with a short label each, the buttons that can be used at that moment and have no hint at a control. Their order SHALL be A, X, Y, the D-pad, and B last. The footer SHALL stay on the screen, also where it then lies over its window.
+While a window or one of its dialogs has the controller, a footer in the look of the game's menu footer SHALL show, with a short label each, the buttons that can be used at that moment and have no hint at a control. A button whose hint belongs to a control that is not shown MAY be left without one. Their order SHALL be A, X, Y, the D-pad, and B last. The footer SHALL stay on the screen, also where it then lies over its window.
 
 #### Scenario: Order
 - **WHEN** the footer of My Journey shows A, Y, the D-pad and B

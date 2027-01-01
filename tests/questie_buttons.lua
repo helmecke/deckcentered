@@ -454,6 +454,8 @@ assert(not quests.search:HasFocus())
 Tap(GAMEPAD_MENU_LEFT)
 assert(quests.search:HasFocus() and quests.search:GetText() == "wolf")
 Fresh("history")
+assert(not Hint(GAMEPAD_MENU_LEFT) and not Footer():find("Search"), "no hint for Select on History")
+assert(Footer() == "Select, Navigate, Close", Footer())
 Tap(GAMEPAD_MENU_LEFT)
 assert(J.selectedTab == "quests" and J.quests.search:HasFocus() and At() == J.quests.search, "from History")
 
@@ -553,6 +555,10 @@ local note = J.note
 assert(note:IsShown() and note.titleBox:HasFocus() and Footer() == "Leave field")
 C.Has("note window")
 Marked(note, PORTRAIT, "note window")
+-- The one footer stays below My Journey.
+for _, frame in ipairs(M.frames) do
+    if frame.prompts and frame:IsVisible() then assert(frame.point[2] == QuestieJourneyFrame) end
+end
 note.titleBox.text = "Boar"
 Tap(GAMEPAD_FACE_RIGHT)
 assert(note:IsShown() and not note.titleBox:HasFocus())

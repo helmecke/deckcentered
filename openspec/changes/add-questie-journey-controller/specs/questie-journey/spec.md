@@ -148,7 +148,7 @@ The right stick SHALL scroll the details while the highlight is in them or in th
 
 ### Requirement: Select goes to the search
 
-Select SHALL put the cursor into Questie's search field from everywhere in My Journey, and SHALL show Quests first if History is shown. Pressing it again SHALL take the cursor out. In the note window and the question before deleting it SHALL do nothing.
+Select SHALL put the cursor into Questie's search field from everywhere in My Journey, and SHALL show Quests first if History is shown. Pressing it again SHALL take the cursor out. While History is shown, no hint names Select. In the note window and the question before deleting it SHALL do nothing.
 
 #### Scenario: From the details
 - **WHEN** a link in the details is highlighted and the player presses Select
@@ -200,7 +200,7 @@ While the game's controller interface is active and the module is switched on, t
 
 ### Requirement: The footer follows the place
 
-The footer SHALL offer X for the map on a quest of the list, Y while Questie can go back, and B as the way back in the details and as closing elsewhere. It SHALL NOT be wider than My Journey at its narrowest.
+Outside a text field, the note window and the question before deleting a note, the footer SHALL offer X for the map on a quest of the list, Y while Questie can go back, and B as the way back in the details and as closing elsewhere. It SHALL NOT be wider than My Journey at its narrowest.
 
 #### Scenario: The place changes
 - **WHEN** the highlight moves from the quest list to the details
