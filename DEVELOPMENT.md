@@ -640,7 +640,8 @@ D-pad direction repeats after 0.4 seconds, then every tenth of a second.
 than 0.2 up or down, and the camera stays still while the session has the
 controller.
 
-While it has the controller, the session shows the game's glow around `frame`,
+While it has the controller, the session shows the game's glow around `frame`
+(the `native-look` spec),
 or around the part given to `Mark`, such as a dialog of the window's
 ([Glow.lua](DeckCentered/Glow.lua)). It is the game's `FrameGlowTemplate` on a
 frame of the core's, so the marked frame is only read, with the colour and

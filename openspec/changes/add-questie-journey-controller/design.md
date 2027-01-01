@@ -65,8 +65,11 @@ Made during intent grounding on 2026-12-31.
 | U18 | The zone tabs, and the search field with them, move to make room for the button hints. | On 25f0ddd: "looks too small, can we move tabs to make more space?" | Not moving Questie's frames, for My Journey's header row |
 | U19 | The button hints have the game's own sizes. | On 25f0ddd: "RB LB Legends are too small, use exact size as blizzard". | The 16 wide icons of 2ab7bdd |
 | U20 | The rules for hint size, placement and choice are a capability of their own. | "can we add specs for hint size placement and hints?" | |
+| U21 | The window glow is a rule for every DeckCentered module. | "my goal is that all addons match blizzards visual style, for example the window glow" | |
 
 ### Decisions of the agent
+
+**One home for the look.** `native-look` holds the glow for every DeckCentered window; `questie-journey` keeps which of My Journey's windows have it. It covers what the core draws: portrait windows and dialogs. The game's radial has no glow, so neither have the wheels. The game's menus glow and the controller list does not; the rule says so instead of the code changing.
 
 **One home for the hint rules.** `controller-hints` holds what any DeckCentered window's hints do; `questie-journey` keeps only what My Journey adds. Where the code differs, the rule says so instead of the code changing: the controller list's footer has no "Navigate" (`addon-drawer`), labels other than "Navigate" may be a module's own words, as My Journey's are, and hints at controls are not held on the screen. Wheels stay with `controller-wheel`, whose page prompts follow the native radial and scale with the wheel. Select works on History but has no hint there, as its hint belongs at the search field, and the footer stays below My Journey while a dialog has the controller. The footer offers X on every quest of the list: whether Questie has a map for one shows only in its details once it is selected, and X on a selected quest without a map does nothing. The scenario "Window at the edge of the screen" is visible only in the client: the tests check only that the footer is clamped to the screen.
 

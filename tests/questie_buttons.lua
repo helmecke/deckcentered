@@ -669,6 +669,7 @@ for index, choice in ipairs(CHOICES) do
     Press(history.picker)
     M.Settle()
     assert(ListShown(), "the list has the controller")
+    assert(#M.Glows() == 0, "the list shows no glow")
     for _ = 2, index do Tap(GAMEPAD_DPAD_BOTTOM) end
     Tap(GAMEPAD_FACE_BOTTOM)
     M.Settle()

@@ -26,6 +26,8 @@ For addon-owned windows and wheels, observe native focus to yield input only. Ne
 
 The size, place and choice of DeckCentered's controller hints follow the `controller-hints` spec in `openspec/` (in the change `add-questie-journey-controller` until archived); where the conventions below differ, the spec wins.
 
+DeckCentered's windows look as the game's own do, as the `native-look` spec says (same places as `controller-hints`).
+
 Keep passive overlays out of focus navigation. Native Edit Mode owns HUD selection and saving.
 
 ## Window hints

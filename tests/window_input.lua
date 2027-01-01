@@ -693,6 +693,13 @@ M.Frame()
 assert(#errors == 1)
 Unmarked("error")
 
+-- A window framed neither as a portrait window nor as a dialog has no glow.
+Portrait()
+window.layoutType = "InsetFrameTemplate"
+Open()
+Has("another frame")
+Unmarked("another frame")
+
 -- Without the template or its atlas the window works and shows no glow.
 for step, setup in pairs({
     template = function() M.noGlowTemplate = true end,
