@@ -256,7 +256,7 @@ local function Press(step)
     if step == 0 or not stick then return ns.CancelWheel() end
     local total = #session.data.pages
     session.page = (session.page - 1 + step) % total + 1
-    session.pick = nil
+    session.pick, session.mark = nil, nil
     session.centerPending = nil
     session.ready = IsCentered(stick)
     Render()
@@ -279,12 +279,19 @@ local function Update()
     local entries = page.entries
     if changed then
         Render()
-        ring.highlight(entries, current.pick, page.emptyText)
+        ring.highlight(entries, current.mark, page.emptyText)
     end
     if lengthSq <= CENTER_SQ then
         local entry = current.pick and entries[current.pick]
         current.ready = true
-        if not entry then return end
+        if not entry then
+            -- A disabled slot's mark goes with the aim.
+            if current.mark then
+                current.mark = nil
+                ring.highlight(entries, nil, page.emptyText)
+            end
+            return
+        end
         -- A disconnect can look like neutral before the event or device list changes.
         -- Let the next stick poll confirm while the session is still cancelable.
         if not current.centerPending then
@@ -303,10 +310,12 @@ local function Update()
     current.centerPending = nil
     if current.ready and lengthSq >= AIM_SQ then
         local index = ring.pick(stick.x, stick.y)
-        local pick = entries[index] and not entries[index].disabled and index or nil
-        if pick ~= current.pick then
-            current.pick = pick
-            ring.highlight(entries, pick, page.emptyText)
+        -- A disabled slot is marked, but not picked.
+        local mark = entries[index] and index or nil
+        current.pick = mark and not entries[mark].disabled and mark or nil
+        if mark ~= current.mark then
+            current.mark = mark
+            ring.highlight(entries, mark, page.emptyText)
         end
     end
 end

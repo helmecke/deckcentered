@@ -23,6 +23,7 @@ local SPELL_GAP = 2      -- between the button and the name
 local NAME_HEIGHT, NAME_MAX = 28, 32  -- two lines, and the most that fits the hub
 local GOLD = { 1, 0.82, 0 }
 local GREY = { 0.5, 0.5, 0.5 }  -- disabled, as the native menu's labels
+local DISABLED_ATLAS = "gamepad-radial-menu-disabled"  -- and its wedge under a segment
 local EMPTY_ICON = 134400  -- the question mark, for a worn slot emptied
 
 -- A slot's icon and label, as Forever's radial lays its segments out
@@ -843,6 +844,13 @@ function ns.CreateWheelRing()
         mask:SetAllPoints(slot.icon)
         CircleMask(mask)
         slot.icon:AddMaskTexture(mask)
+        -- Under a disabled entry, placed and turned as the highlight, above it
+        -- and below the icon, as GamepadRadial layers them.
+        slot.off = ring:CreateTexture(nil, "OVERLAY", nil, -1)
+        slot.off:SetPoint("CENTER", ring, "CENTER", dx * SLOT_RADIUS, dy * SLOT_RADIUS)
+        slot.off:SetRotation(angle + math.pi / 2)
+        if HasAtlas(DISABLED_ATLAS) then slot.off:SetAtlas(DISABLED_ATLAS, true) end
+        slot.off:Hide()
         slot.label = ring:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         slot.label:SetShadowOffset(1, -1)
         slot.label:SetSize(94, 40)
@@ -933,6 +941,8 @@ function ns.CreateWheelRing()
             highlight:ClearAllPoints()
             highlight:SetPoint("CENTER", ring, "CENTER", slot.dx * SLOT_RADIUS, slot.dy * SLOT_RADIUS)
             highlight:SetRotation(SlotAngle(pick) + math.pi / 2)
+            -- Marked greyed, as the radial does.
+            highlight:SetDesaturated(entries[pick].disabled == true)
             highlight:Show()
         else
             highlight:Hide()
@@ -960,6 +970,7 @@ function ns.CreateWheelRing()
         for _, slot in ipairs(slots) do
             slot.icon:Hide()
             slot.label:Hide()
+            slot.off:Hide()
         end
         ShowTop(false)
         local texture = C_Spell.GetSpellTexture(spell)
@@ -995,6 +1006,8 @@ function ns.CreateWheelRing()
             -- Like Blizzard's unset segments, leave just the wheel background.
             slot.icon:SetShown(entry ~= nil)
             slot.label:SetShown(entry ~= nil)
+            -- Only an entry marked disabled: a used-up item keeps its action.
+            slot.off:SetShown(entry ~= nil and entry.disabled == true and HasAtlas(DISABLED_ATLAS))
             slot.gone = nil
             if entry then
                 SetSlotIcon(slot.icon, entry.icon)

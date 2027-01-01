@@ -13,8 +13,8 @@
 
 ## 3. Disabled wheel slots
 
-- [ ] 3.1 Draw the radial's disabled art under disabled entries; verify it by page, after paging and after a party wheel, that a missing atlas leaves the greyed icon and label, and that a used-up item and an empty or unusable worn slot get no art and can still be picked.
-- [ ] 3.2 Mark an aimed disabled slot greyed in the ordinary and combat-safe wheels; verify the mark, its sound, that letting go picks nothing and leaves the wheel open, and that an unset slot gets no mark.
+- [x] 3.1 Draw the radial's disabled art under disabled entries; verify it by page, after paging and after a party wheel, that a missing atlas leaves the greyed icon and label, and that a used-up item and an empty or unusable worn slot get no art and can still be picked.
+- [x] 3.2 Mark an aimed disabled slot greyed in the ordinary and combat-safe wheels; verify the mark, its sound, that letting go picks nothing and leaves the wheel open, and that an unset slot gets no mark.
 
 ## 4. The game's words
 

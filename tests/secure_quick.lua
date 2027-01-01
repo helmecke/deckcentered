@@ -860,11 +860,24 @@ local function Detail(id)
     end
     return count, cooldown, grey
 end
+-- The disabled art now showing.
+local function DisabledArt()
+    local found = 0
+    for _, frame in ipairs(mock.frames) do
+        for _, region in ipairs(frame.regions) do
+            if frame:IsVisible() and region.shown and rawget(region, "atlas") == "gamepad-radial-menu-disabled" then
+                found = found + 1
+            end
+        end
+    end
+    return found
+end
 local function Shows(id, count, start, grey, case)
     local drawn, cooldown, greyed = Detail(id)
     assert(drawn == count, case .. ": count " .. tostring(drawn))
     assert((cooldown and cooldown[1]) == start, case .. ": cooldown " .. tostring(cooldown and cooldown[1]))
     assert(greyed == grey, case .. ": grey " .. tostring(greyed))
+    assert(DisabledArt() == 0, case .. ": disabled art on an item")
 end
 -- No count, cooldown or greyed item anywhere in what is drawn.
 local function Bare(case)
@@ -1224,6 +1237,7 @@ mock.wornCooldown[16] = nil
 mock.worn[16] = 603
 mock.Event("PLAYER_EQUIPMENT_CHANGED", 16, true)
 assert(H.Shown("Club") and not H.Shown("Sword") and Grey() == 1 and Cooling() == 0)
+assert(DisabledArt() == 0, "a worn item without a use is not disabled")
 assert(table.concat(Icon("Club").textColor, ",") == "0.5,0.5,0.5", "label of a swapped item without a use")
 -- The grey of a worn slot does not stay with its place on the next page.
 mock.Macro(ADDONS)
@@ -1233,7 +1247,9 @@ mock.Macro(EQUIPMENT)
 assert(H.Shown("Club"))
 mock.worn[16] = nil
 mock.Event("PLAYER_EQUIPMENT_CHANGED", 16, false)
-assert(not H.Shown("Club") and Grey() == 1)
+assert(not H.Shown("Club") and Grey() == 1 and DisabledArt() == 0, "an emptied slot is not disabled")
+-- It keeps its action.
+assert(ring:GetAttribute("w0-1-3-kind") == "macro" and ring:GetAttribute("w0-1-3-value") == "/use 16")
 mock.worn[16] = 602
 mock.Event("PLAYER_EQUIPMENT_CHANGED", 16, true)
 assert(H.Shown("Sword") and Grey() == 0 and table.concat(Icon("Sword").textColor, ",") ~= "0.5,0.5,0.5")

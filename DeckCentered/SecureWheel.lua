@@ -557,10 +557,11 @@ local function RestoreAxis()
     end
 end
 
--- Highlight the slot the snippets would pick, never a reading of its own.
+-- Highlight the slot or share the snippets aim at, never a reading of its own.
+-- A disabled slot is marked greyed, an unreachable share never.
 local function Aim()
     local pick = ring:GetAttribute("sticky")
-    if not offered[pick] or offered[pick].disabled then pick = nil end
+    if not offered[pick] or party and offered[pick].disabled then pick = nil end
     if pick ~= highlighted then
         highlighted = pick
         visual.highlight(offered, pick, emptyText)

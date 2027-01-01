@@ -213,13 +213,13 @@ local function CheckTop(shown)
         assert(shown or not Text(text), "text above a one-page wheel: " .. text)
     end
 end
-local function CheckSlotArt(expectedIcons, expectedHighlight)
-    local icons, background, highlight = 0, false, false
+local function CheckSlotArt(expectedIcons, expectedHighlight, expectedDisabled)
+    local icons, background, highlight, disabled = 0, false, false, 0
     for _, item in ipairs(textures) do
         if item.frame == Ring() then
             local texture = item.region
-            assert(texture.atlas ~= "gamepad-radial-menu-disabled")
             if texture.shown then
+                if texture.atlas == "gamepad-radial-menu-disabled" then disabled = disabled + 1 end
                 if texture.width == 38 and texture.height == 38 then icons = icons + 1 end
                 if texture.atlas == "gamepad-radial-menu-wheelbg" then background = true end
                 if texture.atlas == "gamepad-radial-menu-selected" then highlight = true end
@@ -227,6 +227,7 @@ local function CheckSlotArt(expectedIcons, expectedHighlight)
         end
     end
     assert(background and icons == expectedIcons and highlight == expectedHighlight)
+    assert(disabled == (expectedDisabled or 0))
 end
 local function Click(key)
     local name = assert(bindings[key]):match("^CLICK (.-):")
@@ -597,10 +598,11 @@ assert(DeckCentered:OpenWheel({ version = 1, title = "Disabled", groups = {
     } },
     { title = "Second page", entries = { { title = "Reused", icon = 1, activate = Use } } },
 } }))
-CheckSlotArt(2, false)
+CheckSlotArt(2, false, 1)
 assert(GreySlots() == 1 and select(2, GreySlots()) == 1)
+-- Aimed at, a disabled entry is marked, but stays grey and is not picked.
 Aim(0, 1)
-CheckSlotArt(2, false)
+CheckSlotArt(2, true, 1)
 assert(select(2, GreySlots()) == 1)
 Recenter()
 Recenter()
