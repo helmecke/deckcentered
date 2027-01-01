@@ -52,6 +52,7 @@ local RECOGNIZED = {
 local H, mock, ns, ring, book
 local casts, releases, wraps  -- what Blizzard's click did, and wraps per button
 local buttons, others
+local timers  -- what waits for the next frame
 local mouse  -- the buttons' clickedUsingMouse, which only Blizzard touches
 
 -- A fresh client session: saved variables survive, everything else is new.
@@ -62,6 +63,13 @@ local function World(options)
     mock, ns = H.mock, H.ns
     H.Load()
     ring = H.ring
+
+    timers = {}
+    C_Timer = { After = function(seconds, callback)
+        assert(seconds == 0)
+        timers[#timers + 1] = callback
+    end }
+    GamepadExtraButtonsDB = options.paddles
 
     book = {}
     for _, spell in ipairs(options.book or BOOK) do book[#book + 1] = spell end
@@ -694,5 +702,147 @@ either.harmful = true
 Reach("harm", "both", "harms again")
 table.remove(book)
 Reach(nil, nil, "forgotten")
+
+-- GamepadExtraButtons: one hidden button per paddle and layer, clicked once per
+-- press by its router, with the layer as the button name and no down state.
+local function NextFrame()
+    local due = timers
+    timers = {}
+    for _, callback in ipairs(due) do callback() end
+end
+local LAYERS = { Base = "geb", LT = "gebLT", RT = "gebRT", LTRT = "gebLTRT" }
+local function Paddle(id)
+    for layer in pairs(LAYERS) do
+        local name = "GamepadExtraButtonsAction" .. id .. layer
+        local button = CreateFrame("Button", name, nil, "SecureActionButtonTemplate")
+        _G[name] = button
+        button:SetScript("OnClick", function(self, clicked, down)
+            assert(clicked == LAYERS[layer] and not down, "the click was changed")
+            if self:GetAttribute("type") == "action" then casts[#casts + 1] = name end
+        end)
+        button:Hide()
+    end
+end
+local function Assign(id, layer, slot, ...)
+    local button = _G["GamepadExtraButtonsAction" .. id .. layer]
+    button:SetAttribute("type", "action")
+    button:SetAttribute("action", slot)
+    mock.slots[slot] = { ... }
+end
+local function PressPaddle(id, layer)
+    local before = #casts
+    mock.Click("GamepadExtraButtonsAction" .. id .. layer, LAYERS[layer])
+    assert(#casts <= before + 1, "cast twice")
+    return #casts > before
+end
+local function PaddleOpens(id, layer)
+    assert(not PressPaddle(id, layer), "the press also cast")
+    assert(ring:IsShown() and H.Drawn() and #mock.actions == 0, "no wheel")
+end
+local function PaddleDirect(id, layer)
+    assert(PressPaddle(id, layer), "the press was taken")
+    assert(not ring:IsShown() and #mock.actions == 0, "a wheel opened")
+end
+local function Wraps(id, layer)
+    return wraps["GamepadExtraButtonsAction" .. id .. layer .. " OnClick"]
+end
+
+-- Its buttons come after this module's turn at the same event.
+World({ paddles = { buttons = { { id = "L1" }, { id = "R1" } } } })
+Paddle("L1")
+Paddle("R1")
+NextFrame()
+mock.Event("PLAYER_ENTERING_WORLD")
+NextFrame()
+for _, id in ipairs({ "L1", "R1" }) do
+    for layer in pairs(LAYERS) do assert(Wraps(id, layer) == 1, id .. layer) end
+end
+Put(1, "spell", 2061)
+Assign("L1", "Base", 60, "spell", 2061)
+Assign("L1", "LT", 61, "spell", 527)
+Assign("L1", "RT", 62, "spell", 585)
+Assign("L1", "LTRT", 63, "item", 6948)
+Assign("R1", "Base", 64, "spell", 6063)
+Assign("R1", "LT", 65, "macro", 1, "spell")
+Assign("R1", "RT", 66, "spell", 588)
+for _, combat in ipairs({ false, true }) do
+    mock.SetCombat(combat)
+    Close()
+    -- The pick keeps the enemy targeted and casts the pressed rank.
+    mock.target = { attackable = true }
+    PaddleOpens("L1", "Base")
+    Casts(2061)
+    PaddleOpens("R1", "Base")
+    Casts(6063)
+    -- Dispel goes to an enemy, else to the wheel.
+    PaddleDirect("L1", "LT")
+    mock.target = {}
+    PaddleOpens("L1", "LT")
+    Casts(527)
+    for _, press in ipairs({ { "L1", "RT" }, { "L1", "LTRT" }, { "R1", "LT" }, { "R1", "RT" } }) do
+        PaddleDirect(press[1], press[2])
+    end
+    -- The same spell closes, from the paddle or the bar; another one switches.
+    PaddleOpens("L1", "Base")
+    assert(not PressPaddle("L1", "Base"), "the closing press cast")
+    H.Closed()
+    PaddleOpens("L1", "Base")
+    assert(not Press(1))
+    H.Closed()
+    Opens(1)
+    PaddleOpens("R1", "Base")
+    Casts(6063)
+    -- Cases that cast directly.
+    mock.group = nil
+    PaddleDirect("L1", "Base")
+    mock.group = "raid"
+    PaddleDirect("L1", "Base")
+    mock.group = "party"
+    mock.target = { unit = "party1" }
+    PaddleDirect("L1", "Base")
+    mock.target = {}
+    mock.pad = false
+    PaddleDirect("L1", "Base")
+    mock.pad = true
+end
+mock.SetCombat(false)
+Close()
+-- An emptied slot does nothing, and the switch covers paddles too.
+GamepadExtraButtonsActionL1Base:SetAttribute("type", nil)
+assert(not PressPaddle("L1", "Base") and not ring:IsShown())
+GamepadExtraButtonsActionL1Base:SetAttribute("type", "action")
+assert(Rows().Activate(Row()))
+PaddleDirect("L1", "Base")
+assert(Rows().Activate(Row()))
+PaddleOpens("L1", "Base")
+Close()
+-- A paddle added later counts once a spell is dropped on it.
+GamepadExtraButtonsDB.buttons[3] = { id = "L2" }
+Paddle("L2")
+Assign("L2", "Base", 67, "spell", 2061)
+mock.Event("ACTIONBAR_SLOT_CHANGED", 67)
+mock.Event("ACTIONBAR_SLOT_CHANGED", 67)
+assert(Wraps("L2", "Base") == 1 and Wraps("L1", "Base") == 1)
+PaddleOpens("L2", "Base")
+Close()
+-- During a fight nothing is hooked; its end catches up.
+GamepadExtraButtonsDB.buttons[4] = { id = "R2" }
+Paddle("R2")
+mock.SetCombat(true)
+mock.Event("ACTIONBAR_SLOT_CHANGED", 67)
+NextFrame()
+assert(not Wraps("R2", "Base"))
+mock.SetCombat(false)
+NextFrame()
+assert(Wraps("R2", "Base") == 1)
+-- Saved data of another shape, or renamed buttons: the bars still work.
+for _, paddles in ipairs({ 1, { buttons = 1 }, { buttons = { { id = "X9" }, {} } } }) do
+    World({ paddles = paddles })
+    NextFrame()
+    Put(1, "spell", 2061)
+    Opens(1)
+    Close()
+end
+GamepadExtraButtonsDB = nil
 
 io.write("party casting: ok\n")
