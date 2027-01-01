@@ -44,3 +44,4 @@
 - [x] 8.1 Draw the card as design A: plate, round ringed portrait with the level's ring, gold line, name at 16 and details at 14, no diamond; verify in `tests/world_tooltips.lua` the art by name, units and objects, each missing atlas, and that the fallback, fade, placement and screen fit behave as before.
 - [x] 8.2 Put a unit's name white on the reaction strip and the level in the difficulty colors; verify friendly, hostile and tapped units, and that secret or missing answers leave the strip untinted and the level gold without an error.
 - [x] 8.3 Update the module's README and `tools/forever-source.ps1`; verify the script exits 0.
+- [x] 8.4 Color the level as the target frame does: by difficulty only for a unit the player can attack, else gold; verify attackable, friendly and neutral units, a friendly player, and that secret or missing answers leave it gold without an error.

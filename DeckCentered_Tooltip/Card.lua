@@ -40,10 +40,16 @@ local function Reaction(unit)
     return 1, 1, 1
 end
 
--- The game's difficulty color of a level, else the gold of its labels.
-local function Difficulty(level)
+-- The level as TargetFrameMixin:CheckLevel colors it: by difficulty for a unit
+-- the player can attack, else the gold of the game's labels.
+local function Difficulty(unit)
     local ok, r, g, b = pcall(function()
-        local color = GetCreatureDifficultyColor(tonumber(level))
+        local attackable = UnitCanAttack("player", unit)
+        if issecretvalue(attackable) or not attackable then return end
+        local difficulty = C_PlayerInfo.GetContentDifficultyCreatureForPlayer(unit)
+        -- The game's color function has one for no answer too.
+        if issecretvalue(difficulty) or difficulty == nil then return end
+        local color = GetDifficultyColor(difficulty)
         if issecretvalue(color) then return end
         return color.r, color.g, color.b
     end)
@@ -156,7 +162,7 @@ function ns.CreateCard()
         badge:SetShown(snapshot.level ~= nil and HasAtlas(RING))
         level:SetShown(snapshot.level ~= nil)
         level:SetText(snapshot.level or "")
-        if snapshot.level then level:SetTextColor(Difficulty(snapshot.level)) end
+        if snapshot.level then level:SetTextColor(Difficulty(snapshot.unit)) end
 
         local textX = showArt and TEXT_ART or TEXT
         local placement = DeckCentered.ScreenPlacement.resolve(ns.placementDefaults, saved)

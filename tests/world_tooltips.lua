@@ -514,12 +514,13 @@ for _, lack in ipairs({ { PLATE }, { BORDER }, { RING }, { LINE }, { STRIP }, { 
 end
 missing = {}
 
--- The reaction as the target frame tints it, and the difficulty colors. Each
--- answer may be replaced: a value, the secret, or a function that raises.
+-- The reaction as the target frame tints it, and the level as that frame colors
+-- it: by difficulty only for a unit the player can attack. Each answer may be
+-- replaced: a value, the secret, or a function that raises.
 local answers
 local function Answers(changes)
     answers = { controlled = false, denied = false, reaction = { 0.8, 0.3, 0.22, 1 },
-        difficulty = { r = 1, g = 0.5, b = 0.25 } }
+        attackable = true, difficulty = 3, color = { r = 1, g = 0.5, b = 0.25 } }
     for key, value in pairs(changes or {}) do answers[key] = value end
     function UnitPlayerControlled(unit) assert(unit == "target") return answers.controlled end
     function UnitIsTapDenied(unit) assert(unit == "target") return answers.denied end
@@ -527,10 +528,16 @@ local function Answers(changes)
         assert(unit == "target")
         return unpack(answers.reaction)
     end
-    function GetCreatureDifficultyColor(level)
-        assert(level == 5)
-        return answers.difficulty
+    function UnitCanAttack(attacker, unit)
+        assert(attacker == "player" and unit == "target")
+        return answers.attackable
     end
+    C_PlayerInfo = { GetContentDifficultyCreatureForPlayer = function(unit)
+        assert(unit == "target")
+        return answers.difficulty
+    end }
+    -- The game's function has a color for any value, also for none.
+    function GetDifficultyColor() return answers.color end
 end
 local function Shows(strip, level, step)
     local data = Unit()
@@ -550,8 +557,14 @@ local HARD = "1,0.5,0.25"
 event, panel = Boot()
 Answers()
 Shows("0.8,0.3,0.22", HARD, "hostile")
-Answers({ controlled = true, reaction = { 0, 0, 1, 1 } })
-Shows("0,0,1", HARD, "friendly player")
+Answers({ reaction = { 1, 1, 0, 1 } })
+Shows("1,1,0", HARD, "neutral, attackable")
+Answers({ attackable = false, reaction = { 0, 1, 0, 1 } })
+Shows("0,1,0", GOLD, "friendly")
+Answers({ attackable = false, reaction = { 1, 1, 0, 1 } })
+Shows("1,1,0", GOLD, "neutral, not attackable")
+Answers({ controlled = true, attackable = false, reaction = { 0, 0, 1, 1 } })
+Shows("0,0,1", GOLD, "friendly player")
 Answers({ denied = true })
 Shows("0.5,0.5,0.5", HARD, "tapped")
 Answers({ controlled = true, denied = true })
@@ -567,23 +580,38 @@ local plain = issecretvalue
 function issecretvalue(value) return plain(value) or value == number or value == color end
 for step, changes in pairs({
     controlled = { controlled = secret }, denied = { denied = secret },
-    reaction = { reaction = { secret, secret, secret, 1 } }, difficulty = { difficulty = secret },
-    component = { difficulty = { r = secret, g = 1, b = 1 } },
+    reaction = { reaction = { secret, secret, secret, 1 } },
     ["a number"] = { reaction = { number, number, number, 1 } },
-    ["a color"] = { difficulty = color },
     ["no reaction"] = { reaction = {} },
 }) do
     Answers(changes)
-    local tinted = step == "difficulty" or step == "component" or step == "a color"
-    Shows(tinted and "0.8,0.3,0.22" or "1,1,1", tinted and GOLD or HARD, "secret " .. step)
+    Shows("1,1,1", HARD, "secret " .. step)
+end
+-- A secret or missing answer about the level leaves it gold. "false" stands for
+-- no answer.
+for step, changes in pairs({
+    attackable = { attackable = secret }, difficulty = { difficulty = number },
+    color = { color = color }, component = { color = { r = secret, g = 1, b = 1 } },
+    ["no attackability"] = { attackable = false }, ["no difficulty"] = { difficulty = false },
+    ["no color"] = { color = false },
+}) do
+    Answers(changes)
+    if step == "no difficulty" then answers.difficulty = nil end
+    Shows("0.8,0.3,0.22", GOLD, step)
 end
 -- So do functions the client lacks or that raise an error.
 for _, name in ipairs({ "UnitSelectionColor", "UnitIsTapDenied", "UnitPlayerControlled",
-    "GetCreatureDifficultyColor" }) do
-    local colors = name == "GetCreatureDifficultyColor"
+    "UnitCanAttack", "C_PlayerInfo", "GetContentDifficultyCreatureForPlayer", "GetDifficultyColor" }) do
+    local colors = name == "UnitCanAttack" or name:find("Difficulty") or name == "C_PlayerInfo"
     for _, stand in ipairs({ false, function() error("restricted") end }) do
         Answers()
-        _G[name] = stand or nil
+        if name == "GetContentDifficultyCreatureForPlayer" then
+            C_PlayerInfo[name] = stand or nil
+        elseif name == "C_PlayerInfo" then
+            C_PlayerInfo = stand and { GetContentDifficultyCreatureForPlayer = stand } or nil
+        else
+            _G[name] = stand or nil
+        end
         Shows(colors and "0.8,0.3,0.22" or "1,1,1", colors and GOLD or HARD, name)
     end
 end

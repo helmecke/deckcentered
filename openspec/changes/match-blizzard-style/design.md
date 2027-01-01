@@ -29,7 +29,7 @@ See [proposal.md](proposal.md) for the motivation. The facts below come from thi
 | U1 | All addons match Blizzard's visual style. | "my goal is that all addons match blizzards visual style, for example the window glow" | |
 | U2 | Rules that make sense for all move to generally applicable specs. | "check other specs which would make sense to move to generally applicable" | |
 | U3 | The shared rules and all six differences of the audit are approved. | Presented after the read-only audit at 7dd158a. | |
-| U4 | The world tooltip card takes design A, "Controller plate", with a round portrait: "I like A and C but with round portrait". | Chosen from three pictured designs; the round portrait replaces the diamond. | The open question on the tooltips' look |
+| U4 | The world tooltip card takes design A, "Controller plate", with a round portrait: "I like A and C but with round portrait". After seeing C with a round portrait beside A, the user chose A. Later, on the level's color: "Yes, match the unit tooltip level colors to Blizzard." | Chosen from three pictured designs; the round portrait replaces the diamond. | The open question on the tooltips' look |
 
 ### Decisions of the lead
 
@@ -72,7 +72,7 @@ The choices the plan had left open, decided by the lead who assigned the change.
 
 **The card (U4).** `Card.lua` keeps its interface, a panel and a function that lays a snapshot out, so another look can replace it alone; the snapshot only also says whether its subject is a unit. The art is `gamepad-footer-slot-bg` and `gamepad-footer-slot-framefocused`, whose atlases carry their own slice margins; `UI-HUD-UnitFrame-SmallCircle` for the portrait's ring and the level's; `UI-HUD-UnitFrame-Target-PortraitOn-Type` for the name's strip, laid twice as it is faint alone; and `UI-World-Quest-golden-line`. Sizes are the picture's: names at 16, details at 14, a ring of 68 with a 48 portrait, a level ring of 26, 340 wide at most, and at least 230 with a portrait and 190 without where the screen has the room. Missing art leaves out or flattens its part.
 
-**Reaction and level colors.** As `TargetFrameMixin:CheckFaction`: grey for a unit another tapped, else `UnitSelectionColor`; the level by `GetCreatureDifficultyColor`, for every unit, as U4's picture shows. A secret or missing answer, or an error, leaves the strip untinted and the level gold. An object keeps its name's tooltip color.
+**Reaction and level colors.** As `TargetFrameMixin:CheckFaction`: grey for a unit another tapped, else `UnitSelectionColor`. The level as `TargetFrameMixin:CheckLevel`: for a unit `UnitCanAttack` allows, `GetDifficultyColor` of `C_PlayerInfo.GetContentDifficultyCreatureForPlayer`, else gold; U4's picture showed a colored level on a friendly player, which the user's later answer replaces. That frame's gold for wild battle pets is left out, as Forever has no battle pets; the level's number stays the tooltip's `UnitLevel`. A secret or missing answer, or an error, leaves the strip untinted and the level gold. An object keeps its name's tooltip color.
 
 ## Risks / Trade-offs
 

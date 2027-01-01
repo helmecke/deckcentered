@@ -4,11 +4,15 @@
 
 ### Requirement: Reaction and difficulty colors
 
-A unit's name SHALL be white on the strip of the game's target frame, tinted by the unit's reaction as that frame tints it, and its level SHALL show in the game's difficulty colors. Where the game does not tell the addon the reaction, the strip SHALL stay untinted; where it does not tell the difficulty, the level SHALL stay gold.
+A unit's name SHALL be white on the strip of the game's target frame, tinted by the unit's reaction as that frame tints it. As on that frame, the level of a unit the player can attack SHALL show in the game's difficulty color, any other in gold. Where the game does not tell the addon the reaction, the strip SHALL stay untinted; where it does not tell whether the player can attack or how hard the unit is, the level SHALL stay gold.
 
 #### Scenario: A hostile creature
 - **WHEN** the player inspects a hostile creature far above their level
 - **THEN** its name is on a red strip and its level in the color of a much stronger enemy
+
+#### Scenario: A unit the player cannot attack
+- **WHEN** the player inspects a friendly character or another friendly player
+- **THEN** its level is gold, as on the target frame
 
 #### Scenario: Another player tapped the creature
 - **WHEN** the inspected creature is one the player gets no credit for

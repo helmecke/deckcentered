@@ -486,7 +486,11 @@ Trace-Source "$unitFrame/Mainline/TargetFrame.lua" 'function TargetFrameMixin:Ch
     'UnitIsTapDenied(self.unit)', 'SetVertexColor(UnitSelectionColor(self.unit));'
 Trace-Source "$pad/UI/PersistentInputLegend/GamepadPersistentInputLegend.xml" 'atlas="UI-World-Quest-golden-line"'
 Trace-Source 'AddOns/Blizzard_Fonts_Shared/Shared/FontStyles.xml' 'name="GameFontHighlightMedium"'
-Trace-Source 'AddOns/Blizzard_FrameXMLUtil/Mainline/DifficultyUtil.lua' 'function GetCreatureDifficultyColor(level)'
+Trace-Source "$unitFrame/Mainline/TargetFrame.lua" 'function TargetFrameMixin:CheckLevel()', 'UnitCanAttack("player", self.unit)',
+    'C_PlayerInfo.GetContentDifficultyCreatureForPlayer(self.unit)', 'GetDifficultyColor(difficulty)'
+Trace-Source 'AddOns/Blizzard_FrameXMLUtil/Mainline/DifficultyUtil.lua' 'function GetDifficultyColor(difficulty)'
+Trace-Source "$api/PlayerInfoDocumentation.lua" 'Name = "GetContentDifficultyCreatureForPlayer"'
+Trace-Source "$api/UnitDocumentation.lua" 'Name = "UnitCanAttack"'
 Trace-Source "$api/UnitDocumentation.lua" 'Name = "UnitSelectionColor"', 'Name = "UnitIsTapDenied"',
     'Name = "UnitPlayerControlled"'
 Write-Output 'Static evidence only. Verify API contracts, runtime loading, input delivery and taint separately.'
