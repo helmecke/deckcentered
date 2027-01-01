@@ -537,7 +537,10 @@ local function Answers(changes)
         return answers.difficulty
     end }
     -- The game's function has a color for any value, also for none.
-    function GetDifficultyColor() return answers.color end
+    function GetDifficultyColor(difficulty)
+        assert(difficulty == answers.difficulty)
+        return answers.color
+    end
 end
 local function Shows(strip, level, step)
     local data = Unit()

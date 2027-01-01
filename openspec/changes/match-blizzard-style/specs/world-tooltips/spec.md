@@ -20,7 +20,7 @@ A unit's name SHALL be white on the strip of the game's target frame, tinted by 
 
 #### Scenario: The reaction is restricted
 - **WHEN** the game keeps the unit's reaction or difficulty from addons
-- **THEN** the card shows with an untinted strip, a white name and a gold level, and no error occurs
+- **THEN** the card shows with a white name, only what is kept back falls back, to an untinted strip for the reaction and a gold level for the difficulty, and no error occurs
 
 ## MODIFIED Requirements
 
