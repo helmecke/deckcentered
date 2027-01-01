@@ -21,7 +21,7 @@ A press casts as it always does when:
 - the spell can heal or harm and you target an enemy,
 - there is no right stick to aim with.
 
-Spells that cannot go on another player, such as self-only, pet and totem spells, attacks, items, macros and spell flyouts are never touched. Neither are keyboard bars and other addons' bars.
+Spells that cannot go on another player, such as self-only, pet and totem spells, attacks, items, macros and spell flyouts are never touched. Neither are keyboard bars and other addons' bars, except paddles set up with GamepadExtraButtons.
 
 ## How to use the addon
 
@@ -34,11 +34,19 @@ Spells you learn count at once, or when the fight ends if you learn them in comb
 
 While the wheel is open, the rules of DeckCentered's [combat-safe wheels](../README.md#in-combat) apply, including the [stick setting](../README.md#the-stick-setting).
 
+### Back paddles
+
+Blizzard's bars have no slots for back paddles. [GamepadExtraButtons](https://www.curseforge.com/wow/addons/gamepadextrabuttons) adds them, with one action each for no trigger, **LT**, **RT** and both. If it is installed, a friendly spell on any of these slots opens the wheel too, so your thumbs stay on the sticks. There is nothing to set up. Put the spell itself on the slot, not a macro.
+
 ## Questions
 
 **Can I use this with ControllerForever?** Turn off ControllerForever's **Open on a Friendly Spell** option, or do not install DeckCentered: Party. Both react to the same presses.
 
 **Does a mouse click on a gamepad bar slot open the wheel too?** Yes. You still aim with the right stick.
+
+**My paddles stopped opening the wheel. Why?** This works with GamepadExtraButtons 0.6.2 and relies on the names of its buttons. An update of it can change them; the paddles then cast as usual and the wheel keeps working on Blizzard's bars. Please report it. Other paddle addons are not supported.
+
+**Has the wheel on paddles been tried in the game?** Not yet. It is checked against the source of Forever and of GamepadExtraButtons, and with simulated tests.
 
 **Does it check range or cooldowns?** It checks the pressed spell's range to grey members out. Line of sight and cooldowns are left to the game, which also has the last word on every cast. A press that casts directly, such as on a targeted party member, is not checked.
 

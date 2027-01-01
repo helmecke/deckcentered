@@ -1,5 +1,5 @@
--- A press of a party spell on Blizzard's gamepad bars opens DeckCentered's
--- party wheel for it instead of casting.
+-- A press of a party spell on Blizzard's gamepad bars, or on a paddle slot of
+-- GamepadExtraButtons, opens DeckCentered's party wheel for it instead of casting.
 local ADDON_NAME = ...
 local ID = "DeckParty"
 
@@ -53,21 +53,11 @@ local PET_ONLY = {
     [755] = true,       -- Health Funnel
 }
 
--- Runs before a wrapped button's click. A press the wheel takes is stopped by
--- returning false. Its release must still reach Blizzard's handler, which
--- resets the button's mouse state, so it runs under a button name whose action
--- attributes are empty: it does nothing. The mark sits on the pressed button, so
--- other buttons and page changes cannot lose it.
-local HOOK = [[
-    if not down then
-        if self:GetAttribute("deckparty-taken") then
-            self:SetAttribute("deckparty-taken", nil)
-            return "deckparty"
-        end
-        return
-    end
+-- Leaves a press alone, or opens or closes the wheel for the spell in its slot
+-- and goes on. %s is where the pressed button keeps its slot.
+local TAKE = [[
     if not control:GetAttribute("enabled") then return end
-    local slot = self:GetID()
+    local slot = %s
     if not slot or slot == 0 then return end
     local kind, spell, subType = GetActionInfo(slot)
     if kind ~= "spell" or not spell or subType == "assistedcombat" then return end
@@ -82,11 +72,30 @@ local HOOK = [[
         if not wheel:RunAttribute("cast", spell, control:GetAttribute("reach" .. spell)) then return end
         control:SetAttribute("opened", spell)
     end
+]]
+-- Runs before a wrapped button's click. A press the wheel takes is stopped by
+-- returning false. Its release must still reach Blizzard's handler, which
+-- resets the button's mouse state, so it runs under a button name whose action
+-- attributes are empty: it does nothing. The mark sits on the pressed button, so
+-- other buttons and page changes cannot lose it.
+local HOOK = [[
+    if not down then
+        if self:GetAttribute("deckparty-taken") then
+            self:SetAttribute("deckparty-taken", nil)
+            return "deckparty"
+        end
+        return
+    end
+]] .. TAKE:format("self:GetID()") .. [[
     self:SetAttribute("*type-deckparty", "")
     self:SetAttribute("*typerelease-deckparty", "")
     self:SetAttribute("deckparty-taken", true)
     return false
 ]]
+-- GamepadExtraButtons clicks a slot's hidden button once per press, without a
+-- down state, so every click is a press and there is no release to let through.
+local PADDLE = TAKE:format([[self:GetAttribute("type") == "action" and self:GetAttribute("action")]])
+    .. "return false"
 -- A drag ends a mouse press without a release.
 local DRAG = [[
     self:SetAttribute("deckparty-taken", nil)
@@ -131,6 +140,25 @@ local function Wrap()
             SecureHandlerWrapScript(button, "OnClick", header, HOOK)
             SecureHandlerWrapScript(button, "OnDragStart", header, DRAG)
             wrapped[button] = true
+        end
+    end
+end
+
+-- GamepadExtraButtons 0.6.2 (Core.lua, "secure") has one button per paddle and
+-- trigger layer, known only by name. It makes them on entering the world and
+-- when the player adds a paddle.
+local function WrapPaddles()
+    if not header or InCombatLockdown() then return end
+    local saved = _G.GamepadExtraButtonsDB
+    local paddles = type(saved) == "table" and saved.buttons
+    if type(paddles) ~= "table" then return end
+    for _, paddle in ipairs(paddles) do
+        for _, layer in ipairs({ "Base", "LT", "RT", "LTRT" }) do
+            local button = _G["GamepadExtraButtonsAction" .. tostring(paddle.id) .. layer]
+            if button and not wrapped[button] then
+                SecureHandlerWrapScript(button, "OnClick", header, PADDLE)
+                wrapped[button] = true
+            end
         end
     end
 end
@@ -240,11 +268,19 @@ local function Start()
     header = CreateFrame("Frame", "DeckPartyHeader", UIParent, "SecureHandlerBaseTemplate")
     local events = CreateFrame("Frame")
     for _, event in ipairs({ "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "PLAYER_REGEN_ENABLED",
-        "SPELLS_CHANGED" }) do
+        "SPELLS_CHANGED", "ACTIONBAR_SLOT_CHANGED" }) do
         events:RegisterEvent(event)
     end
     events:SetScript("OnEvent", function(_, event)
-        if event == "SPELLS_CHANGED" then RefreshSpells() else Setup() end
+        if event == "SPELLS_CHANGED" then
+            RefreshSpells()
+        elseif event == "ACTIONBAR_SLOT_CHANGED" then
+            WrapPaddles() -- a spell dropped on a new paddle
+        else
+            Setup()
+            -- GamepadExtraButtons may answer the same event after this.
+            C_Timer.After(0, WrapPaddles)
+        end
     end)
     Setup()
 
