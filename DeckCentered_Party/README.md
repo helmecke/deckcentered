@@ -46,7 +46,7 @@ Blizzard's bars have no slots for back paddles. [GamepadExtraButtons](https://ww
 
 **My paddles stopped opening the wheel. Why?** This works with GamepadExtraButtons 0.6.2 and relies on the names of its buttons. An update of it can change them; the paddles then cast as usual and the wheel keeps working on Blizzard's bars. Please report it. Other paddle addons are not supported.
 
-**Has the wheel on paddles been tried in the game?** Not yet. It is checked against the source of Forever and of GamepadExtraButtons, and with simulated tests.
+**Has the wheel on paddles been tried in the game?** Yes, a player has used it and it felt good. The special cases, such as dispels with an enemy targeted or paddles added during a session, are only checked against the source of Forever and of GamepadExtraButtons, and with simulated tests.
 
 **Does it check range or cooldowns?** It checks the pressed spell's range to grey members out. Line of sight and cooldowns are left to the game, which also has the last word on every cast. A press that casts directly, such as on a targeted party member, is not checked.
 
