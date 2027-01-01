@@ -274,9 +274,15 @@ the source does not prove the client's art data holds it.
 - The portrait atlas is 120 by 49, anchored at (1, -2). In its pixels (read
   from the client's texture, not the source) the ring and bar frame are solid
   from 5 to 45 units below the button's top; only a soft shadow reaches lower.
-- Aura filters `HELPFUL|PLAYER` and `HARMFUL|RAID` (`AuraUtil.AuraFilters`).
-  `PLAYER` includes pet and vehicle casts. Which debuffs the engine counts for
-  `RAID` is not visible in the source.
+- Aura filters `HELPFUL|PLAYER`, `HARMFUL|RAID` and
+  `HARMFUL|!RAID|!CROWD_CONTROL` (`AuraUtil.AuraFilters`; `!` negates,
+  `AuraFilterNegationPrefix`). `PLAYER` includes pet and vehicle casts. Which
+  debuffs the engine counts for `RAID` and `CROWD_CONTROL` is not visible in the
+  source. The last group also uses the `candidateFilters`
+  `isFromPlayerOrPlayerPet`, `maxDuration` and `excludeDispelTypes`, which apply
+  to any unit, and `sortDirection` (`AuraContainerSortDirection.Reverse`).
+  Groups of a container flow on one line in the order added, and `maxFrameCount`
+  limits one group, not the line.
 - Incoming heals: `CreateUnitHealPredictionCalculator`,
   `UnitGetDetailedHealPrediction(unit, "player", calculator)`, the calculator's
   `SetIncomingHealClampMode` (`Enum.UnitIncomingHealClampMode.MissingHealth`),
@@ -292,10 +298,13 @@ the source does not prove the client's art data holds it.
   `Region:SetAlphaFromBoolean`, `Texture:SetHorizTile`, `SetVertTile`, the files
   `Interface\RaidFrame\Shield-Overlay` and `Shield-Overshield`, and
   `HEALTHBAR_TOTAL_ABSORB_COLOR` (client color data, as the heal colors below;
-  white stands in). Weakened Soul (6788) cannot be selected on a party member:
-  the aura container applies spell ID filters to a harmful aura on a unit the
-  player can assist only for spells the game marks never secret
-  (`Blizzard_AuraContainerUtil.lua`, `CanApplyIdentityCandidateFilters`).
+  white stands in).
+- Weakened Soul (6788) cannot be selected by spell on a party member: the aura
+  container applies spell ID filters to a harmful aura on a unit the player can
+  assist only for spells the game marks never secret
+  (`Blizzard_AuraContainerUtil.lua`, `CanApplyIdentityCandidateFilters`). Build
+  71619 spell data: 15 s, no dispel type; Forbearance (25771) and Recently
+  Bandaged (11196) 60 s.
 - Range and phase: `UnitInRange` (`inRange`, `checkedRange`, both secret),
   `C_CurveUtil.EvaluateColorValueFromBoolean`, `Frame:SetAlpha` and
   `UnitPhaseReason`, with `UNIT_IN_RANGE_UPDATE` and `UNIT_PHASE` through

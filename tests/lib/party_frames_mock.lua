@@ -164,6 +164,7 @@ end
 -- engine below selects and draws; addon code never gets aura data.
 AuraContainerSortMethod = { Default = 0, BigDefensive = 1, UnitFrameDebuff = 2, ImportantOnly = 3,
     Expiration = 4, ExpirationOnly = 5, Name = 6, NameOnly = 7, AuraInstanceIDOnly = 8 }
+AuraContainerSortDirection = { Normal = 0, Reverse = 1 }
 AnchorUtil = { FlowDirection = { Left = -1, Right = 1, Up = 1, Down = -1 } }
 Enum = Enum or {}
 Enum.CustomAuraButtonDispelTypeTextureStyle =
@@ -222,21 +223,40 @@ function AuraButton:AddDispelTypeTexture(texture, options)
     rawset(self, "border", texture)
 end
 
+-- A member the client does not see sends auras without their caster, and then
+-- every one passes (the reported bug; the engine's code is not visible). The
+-- same is assumed for the flag for any player's cast, the worst case.
+local function Unseen(unit) return unit.visible ~= nil and not M.Reveal(unit.visible) end
+
 local FILTERS = {
     HELPFUL = function(aura) return not aura.harmful end,
     HARMFUL = function(aura) return aura.harmful end,
-    -- A member the client does not see sends auras without their caster, and
-    -- then every one passes (the reported bug; the engine's code is not visible).
     PLAYER = function(aura, unit)
-        if unit.visible ~= nil and not M.Reveal(unit.visible) then return true end
+        if Unseen(unit) then return true end
         return aura.from == "player" or aura.from == "pet"
     end,
+    CROWD_CONTROL = function(aura) return aura.cc == true end,
     RAID = function(aura)
         if aura.harmful then return aura.removable end
         return aura.canApply
     end,
 }
-local GROUP_OPTIONS = { maxFrameCount = true, initializeFrame = true, sortMethod = true, layout = true }
+local GROUP_OPTIONS = { maxFrameCount = true, initializeFrame = true, sortMethod = true, sortDirection = true,
+    candidateFilters = true, layout = true }
+-- DoesAuraPassCandidateFilters (Blizzard_AuraContainerUtil.lua), only those
+-- that need no spell identity. An aura's byPlayer says any player cast it; its
+-- duration is 0 for a permanent one.
+local CANDIDATE_FILTERS = {
+    isFromPlayerOrPlayerPet = function(want, aura, unit)
+        local by = aura.byPlayer or aura.from == "player" or aura.from == "pet" or Unseen(unit)
+        return (by and true or false) == want
+    end,
+    maxDuration = function(limit, aura)
+        local duration = aura.duration or 0
+        return duration > 0 and duration <= limit
+    end,
+    excludeDispelTypes = function(types, aura) return not types[aura.dispel or false] end,
+}
 local LAYOUT_OPTIONS = { elementSpacing = true, lineSpacing = true, groupLineSpacing = true,
     forceNewLine = true }
 
@@ -259,14 +279,25 @@ function Container:AddAuraGroup(key, filter, options)
     assert(type(key) == "string" and key ~= "" and not self.keys[key], "group key")
     self.keys[key] = true
     local parts = {}
-    for part in filter:gmatch("[^| ]+") do parts[#parts + 1] = assert(FILTERS[part], "unknown filter: " .. part) end
+    for part in filter:gmatch("[^| ]+") do
+        -- A leading "!" negates a component.
+        local negated, name = part:match("^(!?)(.*)$")
+        local test = assert(FILTERS[name], "unknown filter: " .. part)
+        parts[#parts + 1] = negated == "" and test or function(...) return not test(...) end
+    end
+    local candidates = options.candidateFilters or {}
+    Only(candidates, CANDIDATE_FILTERS, "candidate filter")
     Only(options, GROUP_OPTIONS, "aura group option")
     local layout = options.layout or {}
     Only(layout, LAYOUT_OPTIONS, "layout option")
     local sort = options.sortMethod or AuraContainerSortMethod.Default
     assert(sort == AuraContainerSortMethod.Default or sort == AuraContainerSortMethod.ExpirationOnly,
         "sort not simulated")
-    local group = { filter = filter, parts = parts, sort = sort, limit = options.maxFrameCount or math.huge,
+    local direction = options.sortDirection or AuraContainerSortDirection.Normal
+    assert(direction == AuraContainerSortDirection.Normal or direction == AuraContainerSortDirection.Reverse,
+        "sort direction")
+    local group = { filter = filter, parts = parts, sort = sort, direction = direction, candidates = candidates,
+        limit = options.maxFrameCount or math.huge,
         -- The game's defaults are 0, not nil, for all of these.
         layout = { elementSpacing = layout.elementSpacing or 0, lineSpacing = layout.lineSpacing or 0,
             groupLineSpacing = layout.groupLineSpacing or 0, forceNewLine = layout.forceNewLine or false },
@@ -341,9 +372,14 @@ local function Render(container)
         for _, aura in ipairs(group.enabled and auras or {}) do
             local matches = true
             for _, part in ipairs(group.parts) do matches = matches and part(aura, unit) and true or false end
+            for name, want in pairs(group.candidates) do
+                matches = matches and CANDIDATE_FILTERS[name](want, aura, unit)
+            end
             if matches then selected[#selected + 1] = aura end
         end
-        table.sort(selected, group.sort == AuraContainerSortMethod.ExpirationOnly and ByExpiration or ById)
+        local compare = group.sort == AuraContainerSortMethod.ExpirationOnly and ByExpiration or ById
+        table.sort(selected, group.direction == AuraContainerSortDirection.Reverse
+            and function(a, b) return compare(b, a) end or compare)
         local layout = group.layout
         for index, button in ipairs(group.frames) do
             local aura = index <= group.limit and selected[index] or nil

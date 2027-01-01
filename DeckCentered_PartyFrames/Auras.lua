@@ -6,9 +6,18 @@ local Auras = {}
 ns.Auras = Auras
 
 -- What is shown, and only here. The game evaluates the filters: the buffs you
--- (or your pet or vehicle) cast and the debuffs you can remove.
+-- (or your pet or vehicle) cast, the debuffs you can remove and Weakened Soul.
 local BUFFS, DEBUFFS = "HELPFUL|PLAYER", "HARMFUL|RAID"
+-- A teammate's debuffs cannot be picked by spell, so Weakened Soul (6788, 15
+-- seconds, no dispel type; build 71619) is any short debuff a player cast.
+-- Forbearance and Recently Bandaged last 60.
+local LOCKOUT = "HARMFUL|!RAID|!CROWD_CONTROL"
+local LOCKOUT_FILTERS = { isFromPlayerOrPlayerPet = true, maxDuration = 15,
+    excludeDispelTypes = { Magic = true, Curse = true, Disease = true, Poison = true, Bleed = true } }
 local SIZE, GAP, LIMIT = 20, 2, 5
+-- The debuff line holds LIMIT icons too. The game limits only each group, so
+-- one is set aside for the lockout.
+local LOCKOUTS = 1
 -- The frame art's visible edges, in units inside the button: its ring and bar
 -- frame start this far below the button's top and end this far above its
 -- bottom (measured on atlas UI-HUD-UnitFrame-Party-PortraitOn, build 71619).
@@ -20,11 +29,12 @@ Auras.ROOM = 22
 local LOOK = 0.5    -- seconds between two looks at whether a member is seen
 
 local containers = {}    -- button -> its two containers
-local watched = {}       -- buff container -> its unit and whether the buffs are on
+local watched = {}       -- buff container -> its unit, debuff container and whether it is seen
 
 -- The game knows who cast an aura only for a member the client sees. For one in
 -- another zone, continent or instance the own-cast filter lets every buff pass,
--- so the buffs are off then. Removable debuffs need no caster.
+-- so the buffs are off then, and the lockout, which asks for a caster too.
+-- Removable debuffs need no caster.
 local function Look(container)
     local state = watched[container]
     local seen = UnitIsVisible(state.unit)
@@ -32,6 +42,7 @@ local function Look(container)
     if seen == state.seen then return end
     state.seen = seen
     container:SetAuraGroupEnabled("buffs", seen)
+    state.debuffs:SetAuraGroupEnabled("lockout", seen)
 end
 
 -- A new icon. Returns the frame for what lies over the cooldown sweep.
@@ -63,16 +74,19 @@ local function SetupDebuff(icon)
     icon:AddDispelTypeTexture(border, { style = Enum.CustomAuraButtonDispelTypeTextureStyle.Border })
 end
 
--- A container with one group, growing right and up. It is not protected.
+local function Group(container, key, filter, options)
+    options.layout = { elementSpacing = GAP }
+    container:AddAuraGroup(key, filter, options)
+end
+
+-- A container with its first group, growing right and up. It is not protected.
 local function Line(button, unit, key, filter, options)
     local container = CreateFrame("AuraContainer", nil, button, "CustomAuraContainerTemplate")
     container:SetSize(1, 1)
     container:SetUnit(unit)
     container:SetFlowLayoutAnchorPoint("BOTTOMLEFT")
     container:SetFlowLayoutGrowthDirection(AnchorUtil.FlowDirection.Right, AnchorUtil.FlowDirection.Up)
-    options.maxFrameCount = LIMIT
-    options.layout = { elementSpacing = GAP }
-    container:AddAuraGroup(key, filter, options)
+    Group(container, key, filter, options)
     return container
 end
 
@@ -87,11 +101,24 @@ function Auras.Attach(button, unit)
     local buffs = Line(button, unit, "buffs", BUFFS, {
         -- Permanent ones last, so they are the first left out.
         sortMethod = sortMethod.ExpirationOnly,
+        maxFrameCount = LIMIT,
         initializeFrame = Setup,
     })
-    local debuffs = Line(button, unit, "debuffs", DEBUFFS, { initializeFrame = SetupDebuff })
+    local debuffs = Line(button, unit, "debuffs", DEBUFFS,
+        { maxFrameCount = LIMIT - LOCKOUTS, initializeFrame = SetupDebuff })
+    -- After them in the same line. The one lasting longest first: a new
+    -- Weakened Soul has the most time left of all that pass.
+    Group(debuffs, "lockout", LOCKOUT, {
+        candidateFilters = LOCKOUT_FILTERS,
+        sortMethod = sortMethod.ExpirationOnly,
+        -- A global of the same file.
+        ---@diagnostic disable-next-line: undefined-global
+        sortDirection = AuraContainerSortDirection.Reverse,
+        maxFrameCount = LOCKOUTS,
+        initializeFrame = SetupDebuff,
+    })
     containers[button] = { buffs = buffs, debuffs = debuffs }
-    watched[buffs] = { unit = unit, seen = true }
+    watched[buffs] = { unit = unit, debuffs = debuffs, seen = true }
     Look(buffs)
 
     -- No event tells reliably that a member came into sight or left it, so look

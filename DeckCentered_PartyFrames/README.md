@@ -6,7 +6,7 @@ With the Gamepad UI on, the game shows raid-style party frames. This module show
 
 Incoming heals the game reports show on a member's health bar, continuing from the current health in two colors, the game's heal prediction colors where it names them: your own first, those of others after them. They end at the end of the bar, so there is no overheal display, and a dead or offline member shows none. The module estimates nothing: what the game does not report does not show.
 
-A shield that absorbs damage, such as Power Word: Shield, shows on the health bar as on Blizzard's party frames: a striped segment in the game's shield color after the current health and the incoming heals. It ends at the end of the bar. While the shield is larger than what the member is missing, also at full health, a glow shows at the bar's right end. Heal absorbs, which take from heals, are not drawn. There is no icon for Weakened Soul, the debuff that stops a new Power Word: Shield: the game gives addons no way to pick it out on a party member.
+A shield that absorbs damage, such as Power Word: Shield, shows on the health bar as on Blizzard's party frames: a striped segment in the game's shield color after the current health and the incoming heals. It ends at the end of the bar. While the shield is larger than what the member is missing, also at full health, a glow shows at the bar's right end. Heal absorbs, which take from heals, are not drawn.
 
 The game's option **Replace Player Frame Portraits** (Options, Interface) applies to these frames as it does to Blizzard's: with it on, a member's portrait is their class icon. It applies at once, also in combat. **Replace My Frame Portrait** has no effect here, because you have no frame.
 
@@ -26,12 +26,15 @@ Marks on a member's portrait show what is happening to them. They stay fully vis
 
 The first three share one place, in this order: a ready check comes before a summon, a summon before a resurrection. A dead or offline member shows no aggro mark.
 
-Each frame also shows icons for two things only, in and out of combat:
+Each frame also shows icons for three things only, in and out of combat:
 
 - **your buffs** on that member, however long they last, permanent ones included;
-- **debuffs you can remove**, with a border in the color of their dispel type.
+- **debuffs you can remove**, with a border in the color of their dispel type;
+- **Weakened Soul**, the debuff that stops a new Power Word: Shield, from any priest.
 
-The game itself decides which auras these are. Each icon has a sweep for the time left and a number when there are several stacks. At most five of each show; of your buffs, those running out soonest come first, so permanent ones drop out first. In the row the removable debuffs sit above their frame and your buffs below it. In the column both sit to its right, the debuffs above the buffs. The icons take no mouse, show no tooltip and change nothing about clicks or D-pad targeting.
+The game gives addons no way to ask for Weakened Soul by name on a party member. The frames ask for a debuff instead that a player cast, that lasts 15 seconds or less, that you cannot remove, that is no crowd control and that has no dispel type. **Another such debuff can appear in that place**, mainly in PvP, for example an enemy's snare or a physical damage effect. Forbearance and Recently Bandaged last too long to show.
+
+The game itself decides which auras these are. Each icon has a sweep for the time left and a number when there are several stacks. At most five buffs and five debuffs show; of your buffs, those running out soonest come first, so permanent ones drop out first. Of the debuffs, four are removable ones and the last place is kept for Weakened Soul, so a fifth removable debuff does not show. In the row the debuffs sit above their frame and your buffs below it. In the column both sit to its right, the debuffs above the buffs. The icons take no mouse, show no tooltip and change nothing about clicks or D-pad targeting.
 
 Party targeting with the D-pad works as before. In the row you move with left and right, in the column with up and down. You and your pets can still be selected, past the ends of the frames: you before the first member, pets after the last. The targeting cursor shows on a member's frame only; for yourself and pets, your target tells you what is selected.
 
@@ -81,7 +84,8 @@ About leader, role and class icons:
 About the icons:
 
 - "Your" buffs include those cast by your pet or vehicle, for example an Imp's Blood Pact.
-- A member too far away to be seen, for example in another zone or instance, shows no buffs, not even yours: the game cannot tell there who cast them.
+- A member too far away to be seen, for example in another zone or instance, shows no buffs, not even yours, and no Weakened Soul: the game cannot tell there who cast them.
+- The place for Weakened Soul holds one icon. If another debuff that passes has more time left, that one shows instead.
 - Auras the game shows on nameplates only are left out.
 - The row never goes closer than 22 units to the bottom or top of the screen, so that its icons stay on screen, even with the icons switched off. A lower or higher **Vertical offset** is kept but has no further effect.
 - Only the screen edges are considered: icons can cover other parts of the interface. At the default place the buffs under the row reach into the left and right action bars, as the frames themselves do; low on the screen they can cover the experience bar.

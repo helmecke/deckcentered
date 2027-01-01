@@ -245,9 +245,19 @@ Trace-Source "$api/SimpleTextureBaseAPIDocumentation.lua" 'Name = "SetHorizTile"
 Trace-Source "$unitFrame/Shared/UnitFrame.xml" 'value="HEALTHBAR_TOTAL_ABSORB_COLOR"', 'Interface\RaidFrame\Shield-Overshield'
 Trace-Source "$unitFrame/Shared/StatusBarOverlaySegment.xml" 'Interface\RaidFrame\Shield-Overlay'
 Trace-Source "$unitFrame/Mainline/UnitFrame.lua" 'self.overAbsorbGlow:SetPoint("TOPLEFT", self.healthbar, "TOPRIGHT", -7, 0);'
-# Why Weakened Soul is not shown: spell ID filters on a member's debuffs.
+# Auras.lua: Weakened Soul. No spell ID filters on a member's debuffs, so a group
+# of short debuffs that players cast, after the removable ones.
 Trace-Source "$auraDir/Blizzard_AuraContainerUtil.lua" 'C_Secrets.GetSpellAuraSecrecy(auraData.spellId) == Enum.SecrecyLevel.NeverSecret',
-    'auraData.isHarmful and UnitCanAssist("player", unitToken'
+    'auraData.isHarmful and UnitCanAssist("player", unitToken', 'candidateFilters.excludeDispelTypes[auraData.dispelName]',
+    'auraData.isFromPlayerOrPlayerPet ~= candidateFilters.isFromPlayerOrPlayerPet',
+    'auraData.duration > candidateFilters.maxDuration'
+Trace-Source 'AddOns/Blizzard_FrameXMLUtil/AuraUtil.lua' 'CrowdControl = "CROWD_CONTROL",', 'AuraUtil.AuraFilterNegationPrefix = "!";',
+    'function AuraUtil.IsValidFilterString(filterString)'
+Trace-Source "$auraDir/Blizzard_CustomAuraContainer.lua" 'assert(AuraUtil.IsValidFilterString(filterString));',
+    'local function SortFlowLayoutDescriptions(a, b)'
+Trace-Source "$auraDir/Blizzard_AuraContainerShared.lua" '_G.AuraContainerSortDirection'
+Trace-Source "$auraDir/Blizzard_AuraContainerGroups.lua" 'local maxFrameCount = auraGroup:GetMaxFrameCount();'
+Trace-Source 'AddOns/Blizzard_SharedXMLBase/AnchorUtil.lua' 'function AnchorUtil.ApplyFlowLayout(container, groups, layout)'
 Trace-Source 'AddOns/Blizzard_SharedXMLBase/Color.lua' 'function CreateColor(r, g, b, a)', 'C_UIColor.GetColors()', 'envTbl[dbColor.baseTag] = color;'
 # DeckCentered_PartyFrames/Status.lua: range, phase, marks, events and art.
 Trace-Source "$api/UnitDocumentation.lua" 'Name = "UnitInRange"', 'Name = "checkedRange"', 'Name = "UnitPhaseReason"',

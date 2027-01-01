@@ -137,8 +137,11 @@ of Forever 1.60.1 and changes them reversibly:
 [Auras](DeckCentered_PartyFrames/Auras.lua) gives each button two
 `CustomAuraContainerTemplate`s, buffs and debuffs, children of the button that
 are not protected, so that each line can be anchored on its own. In the column
-the debuff container rests on the buff container. The filter strings are kept
-there. The game's secure code selects, sorts and draws
+the debuff container rests on the buff container. The debuff container has two
+groups that flow as one line: removable debuffs, then one short debuff cast by a
+player, which stands for Weakened Soul because spell ID filters do not apply to
+a teammate's debuffs. That group, like the buffs, is off while the client does
+not see the member. The filters are kept there. The game's secure code selects, sorts and draws
 the auras, including secret ones in combat; addon code reads no aura data and
 sets up each icon only in `initializeFrame`, after which the game denies access
 while auras are secret. The containers are anchored in the layout step, so they

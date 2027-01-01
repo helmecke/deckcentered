@@ -243,6 +243,7 @@ Positions({ 580, 220 })
 
 -- Aura icons. The mock's engine selects; see its Auras and Icons.
 local BUFFS, DEBUFFS = "HELPFUL|PLAYER", "HARMFUL|RAID"
+local SHORT = "HARMFUL|!RAID|!CROWD_CONTROL"
 local function Aura(id, fields)
     local aura = { id = id, icon = "icon" .. id, from = "other" }
     for key, value in pairs(fields or {}) do aura[key] = value end
@@ -251,6 +252,12 @@ end
 local function Mine(id, expires) return Aura(id, { from = "player", expires = expires }) end
 local function Debuff(id, removable, dispel)
     return Aura(id, { harmful = true, removable = removable, dispel = dispel })
+end
+-- Weakened Soul as any priest leaves it: 15 seconds, no dispel type.
+local function Soul(id, fields)
+    local aura = Aura(id, { harmful = true, byPlayer = true, duration = 15, expires = 100 })
+    for key, value in pairs(fields or {}) do aura[key] = value end
+    return aura
 end
 local function Ids(M, i, filter)
     local ids = {}
@@ -265,12 +272,14 @@ Party(M, 2)
 for i = 1, 4 do
     local containers = M.Containers(Frame(i))
     assert(#containers == 2, "one container per line")
-    for _, container in ipairs(containers) do
-        assert(container.unit == "party" .. i and #container.groups == 1)
-    end
-    local buffs, debuffs = containers[1].groups[1], containers[2].groups[1]
+    assert(containers[1].unit == "party" .. i and containers[2].unit == "party" .. i)
+    assert(#containers[1].groups == 1 and #containers[2].groups == 2)
+    local buffs, debuffs, short = containers[1].groups[1], containers[2].groups[1], containers[2].groups[2]
     assert(buffs.filter == BUFFS and buffs.limit == 5 and buffs.sort == AuraContainerSortMethod.ExpirationOnly)
-    assert(debuffs.filter == DEBUFFS and debuffs.limit == 5)
+    -- Five debuff icons at most, one of them for the short ones.
+    assert(debuffs.filter == DEBUFFS and debuffs.limit == 4 and next(debuffs.candidates) == nil)
+    assert(short.filter == SHORT and short.limit == 1)
+    assert(short.candidates.isFromPlayerOrPlayerPet == true and short.candidates.maxDuration == 15)
 end
 -- Own buffs of any duration (a permanent one too) and removable debuffs only.
 M.Auras("party1", { Mine(1), Aura(2, { from = "other", expires = 10 }), Debuff(3, true, "Magic"),
@@ -413,6 +422,7 @@ for _, vertical in ipairs({ false, true }) do
             auras[#auras + 1] = Mine(id)
             auras[#auras + 1] = Debuff(10 + id, true, "Magic")
         end
+        auras[#auras + 1] = Soul(30)
         M.Auras("party" .. i, auras)
         local x, y = At(i)
         -- In the row the lines reach into the button, up to its visible art.
@@ -1295,6 +1305,87 @@ assert(Ids(M, 1) == "")
 assert(M.Activate(M.Row("Party frame buffs and debuffs")))
 assert(Ids(M, 1) == "7" and #M.errors == 0)
 
+-- Nor can it tell then that a player cast a debuff: no short one shows.
+M = World()
+Party(M, 2)
+M.units.party1.visible = false
+M.Auras("party1", { Soul(30), Debuff(3, true, "Magic"), Aura(4, { harmful = true, duration = 10 }) })
+assert(Ids(M, 1) == "3", Ids(M, 1))
+M.combat = true
+M.units.party1.visible = true
+M.Elapse(0.5)
+assert(Ids(M, 1) == "3,30", "back")
+M.units.party1.visible = false
+M.Elapse(0.5)
+assert(Ids(M, 1) == "3", "gone")
+M.units.party1.visible = M.Secret(true)
+M.Elapse(0.5)
+assert(Ids(M, 1) == "3" and #M.errors == 0, "secret visibility")
+
+-- Weakened Soul stands among the debuffs, whoever cast it, and only once.
+M = World()
+Party(M, 2)
+M.Auras("party1", { Soul(30) })
+assert(Ids(M, 1) == "30" and Ids(M, 1, SHORT) == "30", Ids(M, 1))
+M.Auras("party1", { Soul(30, { from = "player" }) })
+assert(Ids(M, 1) == "30", "the player's own")
+-- Not: longer or permanent ones (Forbearance, Recently Bandaged), ones no
+-- player cast, crowd control and ones with a dispel type.
+M.Auras("party1", { Soul(1, { duration = 60 }), Soul(2, { duration = 0 }), Soul(3, { byPlayer = false }),
+    Soul(4, { cc = true }), Soul(5, { dispel = "Magic" }), Soul(6, { dispel = "Curse" }),
+    Soul(7, { dispel = "Disease" }), Soul(8, { dispel = "Poison" }), Soul(9, { dispel = "Bleed" }) })
+assert(Ids(M, 1) == "", Ids(M, 1))
+-- A removable one shows in its own group only, however short.
+M.Auras("party1", { Soul(3, { removable = true, dispel = "Magic" }) })
+assert(Ids(M, 1) == "3" and Ids(M, 1, DEBUFFS) == "3")
+-- The one lasting longest takes the single place.
+M.Auras("party1", { Soul(31, { duration = 8, expires = 90 }), Soul(30), Soul(32, { expires = 95 }) })
+assert(Ids(M, 1) == "30", Ids(M, 1))
+-- Four removable ones at most, so that it always has its place.
+local full = { Soul(30) }
+for id = 1, 5 do full[#full + 1] = Debuff(id, true, "Magic") end
+M.Auras("party1", full)
+assert(Ids(M, 1) == "1,2,3,4,30", Ids(M, 1))
+-- Applied and gone in combat, unread.
+M.combat = true
+M.Auras("party2", { Soul(30) })
+assert(Ids(M, 2) == "30" and issecretvalue(M.Icons(Frame(2))[1].texture))
+assert(not M.Icons(Frame(2))[1].dispel, "no border without a dispel type")
+M.Auras("party2", {})
+assert(Ids(M, 2) == "" and #M.errors == 0)
+-- The aura switch covers it, and it takes no mouse.
+local icon = M.Icons(Frame(1))[5]
+assert(icon.id == 30 and icon.width == 20)
+assert(not rawget(icon.frame, "click") and not rawget(icon.frame, "motion"), "no mouse")
+assert(rawget(icon.frame, "cooldown").reverse)
+assert(M.Activate(M.Row("Party frame buffs and debuffs")))
+assert(Ids(M, 1) == "")
+assert(M.Activate(M.Row("Party frame buffs and debuffs")))
+assert(Ids(M, 1) == "1,2,3,4,30" and #M.errors == 0)
+
+-- One centered line in the row and one line beside the column, removable ones
+-- first and 2 apart, whichever kinds there are.
+for _, vertical in ipairs({ false, true }) do
+    M = World(nil, { vertical = vertical })
+    Party(M, 1)
+    local x, y = At(1)
+    for _, case in ipairs({ { 1, 1 }, { 2, 1 }, { 4, 1 }, { 0, 1 }, { 2, 0 } }) do
+        local auras = case[2] == 1 and { Soul(30) } or {}
+        for id = 1, case[1] do auras[#auras + 1] = Debuff(id, true, "Magic") end
+        M.Auras("party1", auras)
+        local icons = M.Icons(Frame(1))
+        assert(#icons == case[1] + case[2])
+        local width = #icons * 22 - 2
+        local left = vertical and x + 124 or x + 60 - width / 2
+        for place, shown in ipairs(icons) do
+            assert(shown.x == left + (place - 1) * 22 and shown.y == (vertical and y + 8 or y + 50),
+                ("%d+%d icon %d at %s,%s"):format(case[1], case[2], place, shown.x, shown.y))
+        end
+        assert(case[2] == 0 or icons[#icons].id == 30)
+    end
+    assert(#M.errors == 0)
+end
+
 -- Without the game's container the frames work as before.
 M = World({ before = function() AuraContainerSortMethod = nil end })
 Party(M, 2)
@@ -1456,6 +1547,7 @@ for _, vertical in ipairs({ false, true }) do
             auras[#auras + 1] = Mine(id)
             auras[#auras + 1] = Debuff(10 + id, true, "Magic")
         end
+        auras[#auras + 1] = Soul(30)
         M.Auras("party" .. i, auras)
     end
     for i = 1, 4 do
