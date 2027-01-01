@@ -24,9 +24,15 @@ Settings are pages in Blizzard's Settings panel: use its registration functions,
 
 For addon-owned windows and wheels, observe native focus to yield input only. Never register them with Blizzard's focus stack through `FrameShown`, `FrameHidden` or equivalent paths. Use temporary addon-owned bindings only while eligible; release them on interruption or close. A native focus-cycle glyph would promise an unavailable action. Pass `focusActionUsable = false` to the hint selector unless an actual usable focus route exists.
 
-The size, place and choice of DeckCentered's controller hints follow the `controller-hints` spec in `openspec/` (in the change `add-questie-journey-controller` until archived); where the conventions below differ, the spec wins.
+The size, place and choice of DeckCentered's controller hints follow the [`controller-hints` spec](../../../openspec/specs/controller-hints/spec.md); where the conventions below differ, the spec wins.
 
-DeckCentered's windows look as the game's own do, as the `native-look` spec says (same places as `controller-hints`).
+These specs in `openspec/` (the change `match-blizzard-style` until archived) are the shared rules:
+
+- `controller-input`: how a window or list takes the controller and gives it back.
+- `native-look`: windows glow as the game's focused windows do and the controller list as its menus do, and hints and unit states use the game's words where it has one.
+- `controller-wheel`: wheels sound and show disabled entries as the game's radial does.
+- `addon-family`: switches are on by default, account-wide and apply without a reload, and a missing part of the client raises no error.
+- `screen-placement`: what DeckCentered places stays on screen.
 
 Keep passive overlays out of focus navigation. Native Edit Mode owns HUD selection and saving.
 

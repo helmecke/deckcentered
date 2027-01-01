@@ -57,7 +57,9 @@ session, for DeckCentered modules only, holds those keys for as long as a
 module's window is open and may have them, scrolls it with the right stick
 through the wheel's stick capture, and shares the list's
 [footer](DeckCentered/Footer.lua). It marks its window with the
-game's [glow](DeckCentered/Glow.lua). Its
+game's [glow](DeckCentered/Glow.lua), and the list shows the one the game's
+menus have. Hints and unit states read the game's own words where it has them.
+Its
 [behavior](DEVELOPMENT.md#a-windows-controller-input) is described with the
 list's. The settings take no input of their own.
 
@@ -70,6 +72,11 @@ and closes when combat begins. [SecureWheel](DeckCentered/SecureWheel.lua) serve
 registered wheels and the Quick wheel: a protected ring whose contents are written
 before a fight and which restricted snippets open, page and pick from, in and
 out of combat.
+
+The shared renderer, [WheelRing](DeckCentered/WheelRing.lua), also gives every
+wheel the radial's look and sounds: its disabled art under a disabled entry, and
+its sounds for appearing, disappearing, paging and aiming, which one switch
+turns off.
 
 Picking by letting go of the stick needs the game to send stick directions as
 keys. The secure path therefore switches `GamePadStickAxisButtons` on while its
@@ -176,6 +183,13 @@ does: a class icon for another human player while
 `CVAR_UPDATE` for it, `PORTRAITS_UPDATED`, `PARTY_LEADER_CHANGED` and
 `PLAYER_ROLES_ASSIGNED` refresh every frame at once, also in combat.
 
+The tooltip under the pointer is the game's: the buttons call
+`UnitFrame_OnEnter` and `UnitFrame_OnLeave`. The game's builder does not expect
+addon code to meet restricted values, so none is built while the member's
+identity is restricted, an error of the builder is caught and hides the tooltip,
+and the button's `UpdateTooltip`, which the game calls to refresh, stays this
+guarded function.
+
 ## Minimap experience ring
 
 [DeckCentered_Minimap](DeckCentered_Minimap/DeckCentered_Minimap.lua) reads
@@ -236,7 +250,8 @@ reaches the game.
 last free place of the radial's third page and reads `currentIndex` and
 `lastDistanceSq` to notice the pick. It writes nothing into the radial's tables,
 which would taint the game's own entries. A secure handler hides the radial,
-outside combat only, and the list opens a frame later.
+outside combat only, and the list opens a frame later. In combat the entry gets
+the radial's disabled art, placed by the geometry of the radial's own segment.
 
 [Icons](DeckCentered_Minimap/Icons.lua) hides a minimap button only when the
 drawer verifiably opens the same addon: its name equals an entry's text or the
@@ -337,7 +352,7 @@ settings inaccessible. WoW runtime restrictions may limit isolation.
 The options live in Blizzard's Settings panel: a DeckCentered entry under
 AddOns with a short introduction and one subpage per registered provider. The
 core is the first of them: its **Quick wheel** subpage holds the item pages'
-switches.
+switches and the one for the wheels' sounds.
 Blizzard's panel owns layout, input, scrolling, search and tooltips.
 
 - [SettingsRegistry](DeckCentered/SettingsRegistry.lua) validates a whole

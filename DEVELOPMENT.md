@@ -231,6 +231,10 @@ the source does not prove the client's art data holds it.
   `Mainline/PartyFrameTemplates.xml` and `Camelot/PartyMemberFrame.lua`.
 - Secret booleans: `Region:SetAlphaFromBoolean` exists, so a secret
   `UnitIsUnit` result needs no substitute.
+- Pointer tooltip: `UnitFrame_OnEnter`, `UnitFrame_OnLeave` and the
+  `UpdateTooltip` they set on the button, from `Mainline/UnitFrame.lua`, and
+  `C_Secrets.ShouldUnitIdentityBeSecret`. The words `DEAD` and `PLAYER_OFFLINE`
+  are the game's.
 - Secret numbers and names pass only into `StatusBar:SetMinMaxValues`,
   `StatusBar:SetValue` and `FontString:SetText`.
 - Unit calls: `UnitExists`, `UnitName`, `UnitHealth`, `UnitHealthMax`,
@@ -336,8 +340,10 @@ end
 strings. `groups` is a nonempty dense array; each group's `entries` is a dense
 array, possibly empty. Entries take an atlas name, texture path or positive
 integer texture file ID as `icon`, and a function as `activate`. An optional
-boolean `disabled` greys the entry out: it keeps its slot, cannot be selected
-and never activates. DeckCentered never disables entries itself. The renderer
+boolean `disabled` greys the entry out with the radial's art for a disabled
+place: it keeps its slot, is marked greyed while aimed at and never activates.
+DeckCentered never disables entries itself. Every wheel sounds as the game's
+radial does, unless the player switched **Wheel sounds** off. The renderer
 puts the first entry at the top, then fills clockwise. Each group starts on a
 new page and overflows at eight entries. An empty group has one nonselectable
 page; `emptyText` replaces the default empty message on those pages, shown in
@@ -492,7 +498,8 @@ differences:
   player, out of the order above.
 - Each share shows a portrait and the name, and fills with the member's class
   color from the hub to the rim as far as their health goes. The aimed share
-  has its inner border lit. A dead member's share is empty and marked "Dead".
+  has its inner border lit. A dead member's share is empty and marked with the
+  game's word for "Dead".
 - A member the named spell cannot reach is greyed out (portrait, fill and name)
   and never lit, also while the wheel stays open. See
   [members out of reach](#members-out-of-reach).
@@ -599,7 +606,8 @@ local opened, reason = DeckCentered:OpenList({
 
 `text` and `activate` are required. The list closes, releases its bindings and
 only then calls `activate`; `enter` and `leave` follow the selection, with the
-row's frame. It returns `false, reason` without opening in combat, while another
+row's frame. It glows as the game's menus do, and its footer reads the game's
+words for Select and Close. It returns `false, reason` without opening in combat, while another
 UI or a wheel has the input, without a controller, when one of its four keys is
 taken by another override, or when the client lacks a part of the look.
 `DeckCentered:CanUseList()` checks only that last condition. Opening a wheel or
@@ -613,8 +621,10 @@ sounds are traced by `tools/forever-source.ps1`.
 only; it is not an interface for other authors and may change with the module
 that uses it. One session holds controller input for one window, with override
 bindings and without joining the game's focus handling. The size, place and
-choice of a window's button hints follow the `controller-hints` spec in
-`openspec/` (in the change `add-questie-journey-controller` until archived).
+choice of a window's button hints follow the
+[`controller-hints` spec](openspec/specs/controller-hints/spec.md), and how a
+window or list takes and gives back the controller follows `controller-input`
+(in the change `match-blizzard-style` until archived).
 
 ```lua
 local input = DeckCentered:NewWindowInput({
@@ -834,8 +844,8 @@ methods the combat-safe wheels rely on.
 - `GamepadRadial.lua:1095–1115` hides unset segment frames, leaving the
   wheel background visible. `:78–107` applies disabled styling to occupied
   segments that have a disabled handler. DeckCentered follows the unset
-  rendering. For disabled entries it follows that styling's desaturated icon
-  and grey label, without the disabled wedge.
+  rendering, and for disabled entries that styling: desaturated icon, grey
+  label and the wedge `gamepad-radial-menu-disabled`.
 
 ### The Party module's hook
 

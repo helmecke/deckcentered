@@ -2,7 +2,7 @@ DeckCentered: Party Frames brings classic portrait party frames to World of Warc
 
 ## What it does
 
-With the Gamepad UI on, the game shows raid-style party frames. This module shows Blizzard's party portraits and bars for the other party members instead: name, health, incoming heals, power, "Dead" or "Offline", leader and role icons, and a yellow mark on the member you target. There is no frame for yourself or for pets. A click targets a member, a right click opens their menu.
+With the Gamepad UI on, the game shows raid-style party frames. This module shows Blizzard's party portraits and bars for the other party members instead: name, health, incoming heals, power, "Dead" or "Offline" in the game's words, leader and role icons, and a yellow mark on the member you target. There is no frame for yourself or for pets. A click targets a member, a right click opens their menu, and resting the pointer on a frame shows the game's tooltip for that member, without its separate list of buffs. No tooltip shows while the game restricts who the member is or cannot build it.
 
 Incoming heals the game reports show on a member's health bar, continuing from the current health in two colors, the game's heal prediction colors where it names them: your own first, those of others after them. They end at the end of the bar, so there is no overheal display, and a dead or offline member shows none. The module estimates nothing: what the game does not report does not show.
 

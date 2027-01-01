@@ -24,7 +24,7 @@ DeckCentered and appears under it in the AddOns list:
 ## How to use the addon
 
 1. Install the `DeckCentered` folder as `.../_forever_/Interface/AddOns/DeckCentered/` and enable it in the AddOns list.
-2. Outside combat, type `/dc`, or open the game menu, choose **Options** and select **DeckCentered** under **AddOns**. The main page introduces the addon. The **Quick wheel** subpage below it switches the wheel's item pages, and each installed module has its own subpage beside it.
+2. Outside combat, type `/dc`, or open the game menu, choose **Options** and select **DeckCentered** under **AddOns**. The main page introduces the addon. The **Quick wheel** subpage below it switches the wheel's item pages and sounds, and each installed module has its own subpage beside it.
 3. Change options with the game's usual mouse or controller controls. A greyed out option has no effect at the moment, usually because the option it is indented under is off. Its value is kept.
 4. The **Defaults** button of a subpage restores the options that have a default.
 
@@ -105,7 +105,9 @@ item uses it under the game's own rules, so the game refuses food and drink in
 a fight as usual.
 
 The **Quick wheel** subpage (`/dc`) has a switch each for the consumables, quest
-item and equipment pages. All start on and apply to all your characters. A page
+item and equipment pages, and **Wheel sounds** for all wheels of DeckCentered and
+its addons, which sound like the game's radial. All start on and apply to all
+your characters. A page
 switched off leaves the wheel, and its macro says so in chat; a change made
 during a fight applies when it ends. With no item page and no addon window, the
 wheel opens empty.

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Let players recognize the DeckCentered core and its modules as one family, and know which addons need the core.
+Let players recognize the DeckCentered core and its modules as one family, know which addons need the core, and rely on their switches and their behavior with missing parts being the same everywhere.
 
 ## Requirements
 

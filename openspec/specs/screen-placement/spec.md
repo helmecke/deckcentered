@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Let providers expose placement controls for addon-owned elements while retaining ownership of their saved preferences.
+Let providers expose placement controls for addon-owned elements while retaining ownership of their saved preferences, and keep everything the core and its modules place on the screen.
 
 ## Requirements
 
