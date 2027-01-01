@@ -3,10 +3,12 @@ local _, ns = ...
 -- Rows, their layout and their reuse adapted from ImprovedForever_Immersion
 -- 0.16.1 Card.lua:New/Row/Layout/Apply (markg; see IMPROVEDFOREVER-MIT.txt).
 -- The look is DeckCentered's "Controller plate": the button hints' plate, a
--- round ringed portrait with the level at its foot, the name over a gold line.
+-- round ringed portrait with the level at its foot, the name on the target
+-- frame's strip over a gold line.
 local PLATE, BORDER = "gamepad-footer-slot-bg", "gamepad-footer-slot-framefocused"
 local RING, LINE = "UI-HUD-UnitFrame-SmallCircle", "UI-World-Quest-golden-line"
 local MASK = "CircleMask"
+local STRIP = "UI-HUD-UnitFrame-Target-PortraitOn-Type"
 
 local MAX_WIDTH, MIN_WIDTH, MIN_PLAIN = 340, 230, 190  -- with and without a portrait
 local TEXT, TEXT_ART, RIGHT = 22, 86, 22  -- the text's left edge, and its right margin
@@ -16,6 +18,38 @@ local SIZE, PORTRAIT, BADGE, CENTER_X, CENTER_Y = 68, 48, 26, 45, 42
 local ART_HEIGHT = 92
 
 local function HasAtlas(atlas) return C_Texture ~= nil and C_Texture.GetAtlasInfo(atlas) ~= nil end
+
+-- True if the client lets the addon read all three.
+local function Readable(r, g, b)
+    for _, value in ipairs({ r, g, b }) do
+        if issecretvalue(value) then return false end
+    end
+    return type(r) == "number" and type(g) == "number" and type(b) == "number"
+end
+
+-- The reaction as TargetFrameMixin:CheckFaction tints it. Untinted where the
+-- client does not tell.
+local function Reaction(unit)
+    local ok, r, g, b = pcall(function()
+        local controlled, denied = UnitPlayerControlled(unit), UnitIsTapDenied(unit)
+        if issecretvalue(controlled) or issecretvalue(denied) then return end
+        if not controlled and denied then return 0.5, 0.5, 0.5 end
+        return UnitSelectionColor(unit)
+    end)
+    if ok and Readable(r, g, b) then return r --[[@as number]], g --[[@as number]], b --[[@as number]] end
+    return 1, 1, 1
+end
+
+-- The game's difficulty color of a level, else the gold of its labels.
+local function Difficulty(level)
+    local ok, r, g, b = pcall(function()
+        local color = GetCreatureDifficultyColor(tonumber(level))
+        if issecretvalue(color) then return end
+        return color.r, color.g, color.b
+    end)
+    if ok and Readable(r, g, b) then return r --[[@as number]], g --[[@as number]], b --[[@as number]] end
+    return 1, 0.82, 0
+end
 
 function ns.CreateCard()
     local panel = CreateFrame("Frame", nil, UIParent)
@@ -33,6 +67,15 @@ function ns.CreateCard()
         local border = panel:CreateTexture(nil, "BORDER")
         border:SetAllPoints()
         border:SetAtlas(BORDER)
+    end
+
+    -- The strip is faint on its own, so it lies twice.
+    local strips = {}
+    if HasAtlas(STRIP) then
+        for i = 1, 2 do
+            strips[i] = panel:CreateTexture(nil, "ARTWORK")
+            strips[i]:SetAtlas(STRIP)
+        end
     end
 
     local rule = panel:CreateTexture(nil, "ARTWORK", nil, 1)
@@ -113,7 +156,7 @@ function ns.CreateCard()
         badge:SetShown(snapshot.level ~= nil and HasAtlas(RING))
         level:SetShown(snapshot.level ~= nil)
         level:SetText(snapshot.level or "")
-        level:SetTextColor(1, 0.82, 0)
+        if snapshot.level then level:SetTextColor(Difficulty(snapshot.level)) end
 
         local textX = showArt and TEXT_ART or TEXT
         local placement = DeckCentered.ScreenPlacement.resolve(ns.placementDefaults, saved)
@@ -125,6 +168,8 @@ function ns.CreateCard()
             local gap = row.leftWidth > 0 and row.rightWidth > 0 and TOP or 0
             width = math.max(width, row.leftWidth + gap + row.rightWidth)
         end
+        -- White on the strip, whatever the game colored the unit's name.
+        if snapshot.isUnit and snapshot.lines[1].left then rows[1].left:SetTextColor(1, 1, 1) end
         for i = #snapshot.lines + 1, #rows do
             SetText(rows[i].left)
             SetText(rows[i].right)
@@ -171,6 +216,14 @@ function ns.CreateCard()
             row.right:ClearAllPoints()
             row.left:SetPoint("TOPLEFT", panel, "TOPLEFT", textX, -(offset + row.y))
             row.right:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -RIGHT, -(offset + row.y))
+        end
+        local r, g, b = 1, 1, 1
+        if snapshot.unit then r, g, b = Reaction(snapshot.unit) end
+        for _, strip in ipairs(strips) do
+            Across(strip, textX, offset)
+            strip:SetHeight(name)
+            strip:SetVertexColor(r, g, b)
+            strip:SetShown(snapshot.isUnit)
         end
         Across(rule, textX, offset + name)
         local drop = (size.height - ART_HEIGHT) / 2

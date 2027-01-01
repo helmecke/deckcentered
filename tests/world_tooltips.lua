@@ -514,4 +514,79 @@ for _, lack in ipairs({ { PLATE }, { BORDER }, { RING }, { LINE }, { STRIP }, { 
 end
 missing = {}
 
+-- The reaction as the target frame tints it, and the difficulty colors. Each
+-- answer may be replaced: a value, the secret, or a function that raises.
+local answers
+local function Answers(changes)
+    answers = { controlled = false, denied = false, reaction = { 0.8, 0.3, 0.22, 1 },
+        difficulty = { r = 1, g = 0.5, b = 0.25 } }
+    for key, value in pairs(changes or {}) do answers[key] = value end
+    function UnitPlayerControlled(unit) assert(unit == "target") return answers.controlled end
+    function UnitIsTapDenied(unit) assert(unit == "target") return answers.denied end
+    function UnitSelectionColor(unit)
+        assert(unit == "target")
+        return unpack(answers.reaction)
+    end
+    function GetCreatureDifficultyColor(level)
+        assert(level == 5)
+        return answers.difficulty
+    end
+end
+local function Shows(strip, level, step)
+    local data = Unit()
+    data.lines[1].color = { 1, 0.2, 0.2 }
+    Inspect(data)
+    Presented(panel)
+    local strips = Art(panel, STRIP)
+    assert(#strips == 2, step .. ": strip")
+    for _, texture in ipairs(strips) do
+        assert(table.concat(texture.vertex, ",") == strip, step .. ": " .. table.concat(texture.vertex, ","))
+    end
+    assert(Color(Text(panel, "Bear")) == WHITE, step .. ": name " .. Color(Text(panel, "Bear")))
+    assert(Color(Text(panel, "5")) == level, step .. ": level " .. Color(Text(panel, "5")))
+end
+local HARD = "1,0.5,0.25"
+
+event, panel = Boot()
+Answers()
+Shows("0.8,0.3,0.22", HARD, "hostile")
+Answers({ controlled = true, reaction = { 0, 0, 1, 1 } })
+Shows("0,0,1", HARD, "friendly player")
+Answers({ denied = true })
+Shows("0.5,0.5,0.5", HARD, "tapped")
+Answers({ controlled = true, denied = true })
+Shows("0.8,0.3,0.22", HARD, "a player's unit is never tapped")
+-- An object keeps no strip of the unit before it.
+Inspect(Object("Chest"))
+assert(#Art(panel, STRIP) == 0)
+
+-- Secret answers leave the strip untinted and the level gold.
+for step, changes in pairs({
+    controlled = { controlled = secret }, denied = { denied = secret },
+    reaction = { reaction = { secret, secret, secret, 1 } }, difficulty = { difficulty = secret },
+    component = { difficulty = { r = secret, g = 1, b = 1 } },
+    ["no reaction"] = { reaction = {} },
+}) do
+    Answers(changes)
+    local tinted = step == "difficulty" or step == "component"
+    Shows(tinted and "0.8,0.3,0.22" or "1,1,1", tinted and GOLD or HARD, "secret " .. step)
+end
+-- So do functions the client lacks or that raise an error.
+for _, name in ipairs({ "UnitSelectionColor", "UnitIsTapDenied", "UnitPlayerControlled",
+    "GetCreatureDifficultyColor" }) do
+    local colors = name == "GetCreatureDifficultyColor"
+    for _, stand in ipairs({ false, function() error("restricted") end }) do
+        Answers()
+        _G[name] = stand or nil
+        Shows(colors and "0.8,0.3,0.22" or "1,1,1", colors and GOLD or HARD, name)
+    end
+end
+
+-- A unit the client gives no token for: an untinted strip and a white name.
+local unknown = Unit()
+unknown.guid = "nobody"
+Inspect(unknown)
+Presented(panel)
+assert(table.concat(Art(panel, STRIP)[1].vertex, ",") == "1,1,1" and Color(Text(panel, "Bear")) == WHITE)
+
 print("world tooltip card, native fallback and settings: ok")

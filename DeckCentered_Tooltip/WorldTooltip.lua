@@ -77,7 +77,9 @@ local function Snapshot(tip, data)
         end
         if left or right then lines[#lines + 1] = { left = left, right = right } end
     end
-    if #lines > 0 then return { lines = lines, unit = unit, level = level } end
+    if #lines > 0 then
+        return { lines = lines, isUnit = kind == Enum.TooltipDataType.Unit, unit = unit, level = level }
+    end
 end
 
 -- Adapted from ImprovedForever 0.21.6 Focus.lua:Fade. Only use an
