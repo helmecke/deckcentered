@@ -93,7 +93,6 @@ The choices the plan had left open, decided by the lead who assigned the change.
 
 - The client's `GameTooltip` has `GetAnchorType` and `SetAnchorType`, as the source's callers use them.
 - The client has the named atlases, sound kits and strings that the UI source and the string table name.
-- The client slices the plate's atlases by their own margins, as it does for the footer.
 - Forever's party frames are the Mainline ones that `Blizzard_UnitFrame.toc` loads for it.
 
 ## Open Questions
