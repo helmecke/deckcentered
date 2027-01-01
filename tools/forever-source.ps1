@@ -251,6 +251,17 @@ Trace-Source "$unitFrame/Mainline/UnitFrame.lua" 'function UnitFramePortrait_Upd
     'function UnitFrame_ShouldReplacePortrait(self)', 'GetCVarBool("ReplaceOtherPlayerPortraits")', '"PORTRAITS_UPDATED"'
 Trace-Source 'AddOns/Blizzard_SharedXML/SharedConstants.lua' 'function GetClassAtlas(className)'
 Trace-Source "$api/ConsoleDocumentation.lua" 'LiteralName = "CVAR_UPDATE"'
+# DeckCentered/Glow.lua: the game's window glow, its settings and the level
+# below tabs that it follows.
+$base = 'AddOns/Blizzard_SharedXMLBase'
+Trace-Source "$base/FocusEffectTemplates.xml" 'name="FrameGlowTemplate" mixin="FrameGlowMixin"', 'parentKey="GlowTexture"'
+Trace-Source "$base/FocusEffects.lua" 'PortraitFrameTemplate = { atlas = "gamepad-uiframemetal-largeportrait-focus"',
+    'Dialog = { atlas = "gamepad-uiframediamondmetal-focus-large"', 'return self.layoutType or self:GetParent().layoutType;',
+    'r, g, b = 1, 0.9, 0.4;', 'r, g, b = 0, 0, 0;', 'r, g, b = 0.3, 0.5, 1;', 'self:SetAlpha(alpha);',
+    'CVarCallbackRegistry:RegisterCallback("GamepadFocusStateColor"', 'CVarCallbackRegistry:RegisterCallback("GamepadFocusStateOpacity"'
+Trace-Source 'AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.xml' 'name="PortraitFrameBaseTemplate"',
+    'key="layoutType" value="PortraitFrameTemplate"'
+Trace-Source 'AddOns/Blizzard_SharedXML/Mainline/SharedUIPanelTemplates.lua' 'frameGlow:SetFrameLevel(tabLevel - 1);'
 Trace-Source "$api/UnitDocumentation.lua" 'Name = "UnitClass"', 'Name = "UnitIsHumanPlayer"', 'LiteralName = "PORTRAITS_UPDATED"'
 Trace-Source "$unitFrame/Mainline/PartyFrameTemplates.xml" 'parentKey="PortraitMask" atlas="CircleMask"'
 # DeckCentered_PartyFrames/Roles.lua: leader and role icons.

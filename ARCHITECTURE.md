@@ -56,7 +56,8 @@ two wheel paths, the [list](DeckCentered/List.lua) and
 session, for DeckCentered modules only, holds those keys for as long as a
 module's window is open and may have them, scrolls it with the right stick
 through the wheel's stick capture, and shares the list's
-[footer](DeckCentered/Footer.lua). Its
+[footer](DeckCentered/Footer.lua). It marks its window with the
+game's [glow](DeckCentered/Glow.lua). Its
 [behavior](DEVELOPMENT.md#a-windows-controller-input) is described with the
 list's. The settings take no input of their own.
 

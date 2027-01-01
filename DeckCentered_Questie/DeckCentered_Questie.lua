@@ -149,6 +149,8 @@ local function Turn()
     if surface == window then memory = { at = at, last = last } end
     Unhover()
     surface, kind = frame, name
+    -- The game's glow marks what has the controller.
+    input:Mark(frame)
     -- A dialog starts afresh; My Journey is as it was left.
     at, last, awaited = nil, {}, nil
     if frame == window and memory then at, last = memory.at, memory.last end

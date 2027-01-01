@@ -190,6 +190,30 @@ While the window has the controller, a footer below it SHALL show the buttons th
 - **WHEN** the highlight moves from the quest list to the details
 - **THEN** the footer no longer shows X for the map and shows B as the way back
 
+### Requirement: The window with the controller glows
+
+While My Journey, its note window or the question before deleting a note has the controller, that window SHALL show the glow the game draws around its focused windows, in the colour and opacity of the game's Gamepad settings, following a change at once. The glow SHALL go whenever the controller is given back. It SHALL follow a moved or resized window, take no mouse input and cover no button hint, side tab or footer.
+
+#### Scenario: Open with the controller
+- **WHEN** My Journey takes the controller
+- **THEN** it glows in the chosen colour and opacity
+
+#### Scenario: Setting changed while shown
+- **WHEN** the player changes the glow's colour or opacity in the game's settings
+- **THEN** the glow changes with it
+
+#### Scenario: Note window
+- **WHEN** the note window opens over My Journey
+- **THEN** the note window glows and My Journey does not
+
+#### Scenario: Controller given back
+- **WHEN** the window closes, combat starts, a wheel, the filter's list or a game menu opens, the controller is switched off or the module's switch is turned off
+- **THEN** no glow is left
+
+#### Scenario: The client cannot draw it
+- **WHEN** the game's glow template or its art is missing
+- **THEN** the window works with the controller without a glow and raises no error
+
 ### Requirement: Switch and missing Questie
 
 One account-wide switch, on by default, SHALL turn the controller support off and on without a reload. Without Questie, or when Questie's window lacks a part the module needs, the module SHALL leave the window as it is, raise no error and take no button.

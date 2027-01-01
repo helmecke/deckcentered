@@ -34,6 +34,7 @@
 - [x] 5.1 Handle text fields; verify that A enters, B leaves without closing, the other buttons do nothing meanwhile, and search results can be reached afterwards.
 - [x] 5.2 Cover the note window and the question before deleting; verify adding a note, closing with the text kept, both answers, B as No, and the way back to My Journey.
 - [x] 5.3 Show the filter's choices in the controller list; verify each choice, B, `IsMenuOpen` restored also after an error, the filter left out when its choices cannot be read, and the window having the controller again afterwards.
+- [x] 5.4 Put the game's glow around the window that has the controller, in the core beside the footer; verify shown, hidden whenever the controller is given back, both settings including a change while shown, the note window and the question, and a missing template or atlas.
 
 ## 6. Documentation and integration
 

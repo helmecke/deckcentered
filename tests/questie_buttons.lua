@@ -517,12 +517,21 @@ assert(quests.current.node == At().node)
 ---------------------------------------------------------------------------
 -- 5.2 The note window and the question before deleting
 ---------------------------------------------------------------------------
+-- The glow marks whichever of them has the controller.
+local function Marked(frame, atlas, step)
+    local glows = M.Glows()
+    assert(#glows == 1 and glows[1].parent.point[2] == frame, step .. ": not marked")
+    assert(glows[1].GlowTexture.atlas == atlas, step .. ": " .. glows[1].GlowTexture.atlas)
+end
+local PORTRAIT, DIALOG = "gamepad-uiframemetal-largeportrait-focus", "gamepad-uiframediamondmetal-focus-large"
 Fresh("history")
+Marked(QuestieJourneyFrame, PORTRAIT, "My Journey")
 local history = J.history
 Press(history.noteButton)
 local note = J.note
 assert(note:IsShown() and note.titleBox:HasFocus() and Footer() == "Leave field")
 C.Has("note window")
+Marked(note, PORTRAIT, "note window")
 note.titleBox.text = "Boar"
 Tap(GAMEPAD_FACE_RIGHT)
 assert(note:IsShown() and not note.titleBox:HasFocus())
@@ -558,6 +567,7 @@ assert(At() == note.CloseButton, "up to the close button")
 Tap(GAMEPAD_FACE_RIGHT)
 assert(not note:IsShown() and Open() and At() == history.noteButton, "back where it was")
 assert(Footer():find("Close"))
+Marked(QuestieJourneyFrame, PORTRAIT, "after the note window")
 Tap(GAMEPAD_FACE_BOTTOM)
 assert(note.titleBox:GetText() == "Boar" and note.messageBox:GetText() == "A big one.", "kept")
 Tap(GAMEPAD_FACE_RIGHT)
@@ -571,6 +581,7 @@ local function Question()
     Press(history.details:Row(2).step)
     assert(J.question:IsShown() and At() == J.question.Button2, "starts on No")
     assert(Footer() == "Answer, No", Footer())
+    Marked(J.question, DIALOG, "question")
     assert(not Hint(GAMEPAD_SHOULDER_LEFT))
     return history.details:Row(2).step
 end
@@ -593,6 +604,7 @@ Tap(GAMEPAD_FACE_BOTTOM)
 assert(not J.question:IsShown() and history.tree:GetDataProviderSize() == 0, "Yes")
 assert(Open() and At() and At():IsVisible())
 C.Has("after the question")
+Marked(QuestieJourneyFrame, PORTRAIT, "after the question")
 
 ---------------------------------------------------------------------------
 -- 5.3 History's filter

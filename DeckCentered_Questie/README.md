@@ -2,7 +2,7 @@ DeckCentered: Questie lets you use Questie's My Journey window in World of Warcr
 
 ## What it does
 
-While the game's controller interface is active, My Journey takes the controller as soon as it opens, however you opened it. You move a highlight with the D-pad that looks like Questie's own mouse hover, tooltip included. A footer below the window shows the buttons you can use where you are, and the buttons for the tabs and the search are shown beside them. With mouse and keyboard the window is as before.
+While the game's controller interface is active, My Journey takes the controller as soon as it opens, however you opened it. You move a highlight with the D-pad that looks like Questie's own mouse hover, tooltip included. A footer below the window shows the buttons you can use where you are, and the buttons for the tabs and the search are shown beside them. The window that has the controller glows like the game's own windows, in the colour and opacity chosen in the game's Gamepad settings. With mouse and keyboard the window is as before.
 
 | Button | What it does |
 | --- | --- |

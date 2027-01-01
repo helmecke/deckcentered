@@ -53,6 +53,8 @@ function DeckCentered:NewWindowInput(spec)
     sessions = sessions + 1
     local session, keys, controls, wanted, prompts = { frame = frame }, {}, {}, {}, {}
     local binder, footer, after
+    -- What the glow marks while the session has the controller.
+    local glow, marked = ns.NewGlow(), frame
     -- failed: a handler raised an error; the window is left to the mouse until
     -- it is shown again.
     local active, failed = false, false
@@ -69,6 +71,7 @@ function DeckCentered:NewWindowInput(spec)
         if active == value then return end
         active = value
         repeating = nil
+        if not value then glow() end
         -- The camera is held still for as long as the session has the keys.
         if spec.scroll then
             if value then ns.StartStickCapture(capture) else ns.StopStickCapture(capture) end
@@ -183,6 +186,7 @@ function DeckCentered:NewWindowInput(spec)
         end
         holder = session
         SetActive(true)
+        glow(marked)
         Repeat(seconds)
     end
 
@@ -209,6 +213,12 @@ function DeckCentered:NewWindowInput(spec)
     function session:SetPrompts(list)
         prompts = list
         if footer then ns.SetPrompts(footer, prompts) end
+    end
+
+    -- The part of the window that has the controller, such as a dialog of its
+    -- own; at first the window.
+    function session:Mark(part)
+        marked = part
     end
 
     -- For a press that hands the input on: gives the keys back once they are

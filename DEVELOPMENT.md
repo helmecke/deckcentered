@@ -625,6 +625,7 @@ local input = DeckCentered:NewWindowInput({
 })
 input:SetPrompts({ { key = GAMEPAD_FACE_BOTTOM, text = ACTION_LABEL_SELECT } })
 input:After(function() end)
+input:Mark(window)
 ```
 
 The session follows `frame`: from the frame after it is shown, or after the
@@ -636,6 +637,15 @@ D-pad direction repeats after 0.4 seconds, then every tenth of a second.
 `scroll` gets the right stick's `y` (above 0 is up) each frame it points more
 than 0.2 up or down, and the camera stays still while the session has the
 controller.
+
+While it has the controller, the session shows the game's glow around `frame`,
+or around the part given to `Mark`, such as a dialog of the window's
+([Glow.lua](DeckCentered/Glow.lua)). It is the game's `FrameGlowTemplate` on a
+frame of the core's, so the marked frame is only read, with the colour and
+opacity of the game's Gamepad settings. Its `layoutType` chooses the art:
+`PortraitFrameTemplate`, or without one `Dialog`; other layouts and a client
+without the template or its art show none. It lies at the marked frame's level,
+below that frame's children, and goes whenever the footer does.
 
 - A key held as the session would take it stays with the game until let go.
 - When the window hides, or `enabled` returns false, the hints go and the

@@ -560,6 +560,7 @@ return function(M)
     local function NoteWindow()
         local note = Frame(UIParent, 290, 200, 420, 440, "QuestieJourneyNoteFrame")
         note:Hide()
+        note.layoutType = "PortraitFrameTemplate"
         note.CloseButton = Button(note, 686, 616, 24, 24, function() note:Hide() end)
         note.canvasContainer = Frame(note, 300, 210, 400, 400)
         note.titleBox = EditBox(note.canvasContainer, 318, 538, 370, 22)
@@ -671,6 +672,7 @@ return function(M)
         end
         local W, H = J.width, J.height
         window = Frame(UIParent, 0, 0, W, H, "QuestieJourneyFrame")
+        window.layoutType = "PortraitFrameTemplate"
         window:Hide()
         J.window = window
         window.CloseButton = Button(window, W - 24, H - 23, 24, 24, function() window:Hide() end)

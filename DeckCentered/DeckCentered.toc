@@ -18,6 +18,7 @@ SecureWheel.lua
 QuickWheelItems.lua
 QuickWheel.lua
 Footer.lua
+Glow.lua
 List.lua
 WindowInput.lua
 SettingsPages.lua

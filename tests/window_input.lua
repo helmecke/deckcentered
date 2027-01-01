@@ -9,6 +9,7 @@ local M, ns, window, input, log, changes, errors
 local function Fresh(extra, setup)
     M = World({ setup = setup })
     ns, errors = M.core, M.errors
+    assert(loadfile("DeckCentered/Glow.lua"))("DeckCentered", ns)
     assert(loadfile("DeckCentered/WindowInput.lua"))("DeckCentered", ns)
     window = CreateFrame("Frame", nil, UIParent)
     window:Hide()
@@ -208,6 +209,7 @@ Has("after After")
 -- A window that is already visible is taken without being shown again.
 M = World()
 ns = M.core
+assert(loadfile("DeckCentered/Glow.lua"))("DeckCentered", ns)
 assert(loadfile("DeckCentered/WindowInput.lua"))("DeckCentered", ns)
 window = CreateFrame("Frame", nil, UIParent)
 local taken
@@ -579,5 +581,118 @@ window:Hide()
 Open()
 assert(closed == 1, "opening closes a wheel")
 Has("opened switched on")
+
+---------------------------------------------------------------------------
+-- The game's glow marks the window that has the controller.
+
+local function Glow()
+    local shown = M.Glows()
+    assert(#shown <= 1, "one glow at a time")
+    return shown[1]
+end
+local function Marked(frame, step)
+    local glow = Glow()
+    assert(glow and glow.parent.point[1] == "ALL" and glow.parent.point[2] == frame, step .. ": no glow")
+    return glow
+end
+local function Unmarked(step) assert(not Glow(), step .. ": glow left") end
+
+local function Portrait(extra, setup)
+    Fresh(extra, setup)
+    window.layoutType = "PortraitFrameTemplate"
+end
+
+Portrait()
+M.Frame()
+Unmarked("closed")
+Open()
+local glow = Marked(window, "open")
+assert(glow.GlowTexture.atlas == "gamepad-uiframemetal-largeportrait-focus")
+-- The settings as they are, though none has changed.
+assert(glow.GlowTexture.color[1] == 1 and glow.GlowTexture.color[3] == 0.4, "gold")
+assert(glow.alpha == 0.8, "opacity")
+M.SetCVar("GamepadFocusStateColor", "3")
+assert(glow.GlowTexture.color[1] == 0.3 and glow.GlowTexture.color[3] == 1, "blue while shown")
+M.SetCVar("GamepadFocusStateOpacity", "0.3")
+assert(glow.alpha == 0.3, "opacity while shown")
+-- No mouse, and below the window's own frames and the footer.
+assert(not glow.motion and not glow.click and not glow.parent.motion and not glow.parent.click)
+assert(glow.level == window.level and glow:GetFrameStrata() == window:GetFrameStrata())
+assert(Footer().level > glow.level)
+-- A window raised meanwhile takes the glow along, never up to the footer.
+window:SetFrameStrata("FULLSCREEN_DIALOG")
+window:SetFrameLevel(600)
+M.Frame()
+assert(glow.level == 599 and glow.strata == "FULLSCREEN_DIALOG", "below the footer")
+
+-- Another frame can take the mark, such as a dialog of the window's.
+local dialog = CreateFrame("Frame", nil, UIParent)
+input:Mark(dialog)
+M.Frame()
+assert(Marked(dialog, "dialog").GlowTexture.atlas == "gamepad-uiframediamondmetal-focus-large")
+input:Mark(window)
+M.Frame()
+Marked(window, "back")
+
+window:Hide()
+Unmarked("closed at once")
+M.Frame()
+Open()
+Marked(window, "reopened")
+
+-- Gone with the keys.
+for step, lose in pairs({
+    combat = function() M.combat = true M.Fire("PLAYER_REGEN_DISABLED") end,
+    radial = function() M.Trigger("Gamepad.ShowMainMenu") end,
+    menu = function() M.Trigger("MenuProxy.OnShow") end,
+    controller = function() M.gamepad = false M.Fire("GAME_PAD_DISCONNECTED") end,
+    wheel = function() ns.ClaimInput("wheel") end,
+}) do
+    Portrait()
+    Open()
+    Marked(window, step)
+    lose()
+    Unmarked(step)
+end
+-- Another window of a module takes it over, with its own glow.
+Portrait()
+Open()
+local other = CreateFrame("Frame", nil, UIParent)
+other.layoutType = "PortraitFrameTemplate"
+other:Hide()
+DeckCentered:NewWindowInput({ frame = other, press = { [A] = function() end } })
+other:Show()
+M.Frame()
+M.Frame()
+Marked(other, "another window")
+local enabled = true
+Portrait({ enabled = function() return enabled end })
+Open()
+enabled = false
+M.Frame()
+Unmarked("switched off")
+Portrait()
+Open()
+-- A handler's error releases the keys and the glow.
+Portrait({ press = { [A] = function() error("broken") end } })
+Open()
+Marked(window, "before the error")
+M.Tap(A)
+M.Frame()
+assert(#errors == 1)
+Unmarked("error")
+
+-- Without the template or its atlas the window works and shows no glow.
+for step, setup in pairs({
+    template = function() M.noGlowTemplate = true end,
+    atlas = function() M.missing["gamepad-uiframemetal-largeportrait-focus"] = true end,
+}) do
+    Portrait()
+    setup()
+    Open()
+    Has("without " .. step)
+    Unmarked("without " .. step)
+    assert(#errors == 0, errors[1])
+end
 
 io.write("window input: ok\n")

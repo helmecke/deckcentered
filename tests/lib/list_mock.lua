@@ -36,6 +36,7 @@ return function(M)
     CreateFrame = function(kind, name, parent, template)
         local frame = create(kind, name, parent, template)
         frame.level = parent and parent.level + 1 or 0
+        if template == "FrameGlowTemplate" then M.Glow(frame, parent) end
         if name then
             frame.name = name
             _G[name] = frame
@@ -43,6 +44,46 @@ return function(M)
         return frame
     end
     UIParent:SetSize(1280, 768)
+
+    function Region:GetFrameLevel() return self.level end
+    function Region:GetFrameStrata() return self.strata or self.parent and self.parent:GetFrameStrata() or "MEDIUM" end
+
+    -- The game's CVars, and FrameGlowTemplate as FocusEffects.lua loads it: the
+    -- atlas by the parent's layout, colour and opacity only when a setting
+    -- changes.
+    M.cvars = { GamepadFocusStateColor = "1", GamepadFocusStateOpacity = "0.8" }
+    C_CVar = { GetCVar = function(name) return M.cvars[name] end }
+    local watching = {}
+    CVarCallbackRegistry = { RegisterCallback = function(_, name, callback, owner)
+        watching[name] = watching[name] or {}
+        watching[name][owner] = callback
+    end }
+    function M.SetCVar(name, value)
+        M.cvars[name] = value
+        for _, callback in pairs(watching[name] or {}) do callback() end
+    end
+    local atlases = { PortraitFrameTemplate = "gamepad-uiframemetal-largeportrait-focus",
+        Dialog = "gamepad-uiframediamondmetal-focus-large" }
+    local colors = { { 1, 0.9, 0.4 }, { 0, 0, 0 }, { 0.3, 0.5, 1 } }
+    function M.Glow(frame, parent)
+        assert(not M.noGlowTemplate, "unknown template FrameGlowTemplate")
+        frame.GlowTexture = frame:CreateTexture()
+        frame.GlowTexture:SetAtlas(atlases[parent.layoutType] or "")
+        CVarCallbackRegistry:RegisterCallback("GamepadFocusStateColor", function()
+            frame.GlowTexture:SetVertexColor(unpack(colors[tonumber(M.cvars.GamepadFocusStateColor)]))
+        end, frame)
+        CVarCallbackRegistry:RegisterCallback("GamepadFocusStateOpacity", function()
+            frame:SetAlpha(tonumber(M.cvars.GamepadFocusStateOpacity))
+        end, frame)
+    end
+    -- The glows on screen.
+    function M.Glows()
+        local shown = {}
+        for _, frame in ipairs(M.frames) do
+            if frame.GlowTexture and frame:IsVisible() then shown[#shown + 1] = frame end
+        end
+        return shown
+    end
 
     -- Keys: the game's own actions, another addon's overrides and ours.
     -- The overrides of each key, the latest last: it wins. M.foreign models one
