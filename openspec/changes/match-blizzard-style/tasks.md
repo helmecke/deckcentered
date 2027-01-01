@@ -30,8 +30,8 @@
 
 ## 6. Radial entry
 
-- [ ] 6.1 Draw the entry's icon 38 wide; verify in `tests/minimap_radial_entry.lua`.
-- [ ] 6.2 Show the radial's disabled art on the entry in combat; verify start and end of combat, a page change, and no error when the radial lacks the place's geometry.
+- [x] 6.1 Draw the entry's icon 38 wide; verify in `tests/minimap_radial_entry.lua`.
+- [x] 6.2 Show the radial's disabled art on the entry in combat; verify start and end of combat, a page change, and no error when the radial lacks the place's geometry.
 
 ## 7. Documentation and integration
 

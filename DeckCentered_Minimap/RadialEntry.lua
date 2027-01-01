@@ -6,11 +6,12 @@ local _, ns = ...
 
 local ICON = "Interface\\Icons\\INV_Misc_Gear_01"
 local RELEASE_DISTANCE_SQ = 0.04
+local DISABLED_ATLAS = "gamepad-radial-menu-disabled"  -- the radial's wedge under a disabled entry
 
 function ns.StartRadialEntry()
     if not (EventRegistry and C_Timer and InputUtil and InputUtil.IsGamepadUIEnabled) then return end
     local observer = CreateFrame("Frame")
-    local overlay, icon, label
+    local overlay, icon, label, art
     local wheel, selected, highlighted, closeHandler, closeTarget
     local drawnSegment, drawnCombat, layoutElapsed = nil, nil, 0
     observer:Hide()
@@ -60,17 +61,21 @@ function ns.StartRadialEntry()
         end
     end
 
-    local function Draw(segment, combat)
+    local function Draw(radial, segment, combat)
         if not overlay then
             overlay = CreateFrame("Frame", nil, UIParent)
             overlay:SetFrameStrata("FULLSCREEN_DIALOG")
-            overlay:SetSize(48, 48)
+            overlay:SetSize(38, 38)  -- the radial's plain icons
             icon = overlay:CreateTexture(nil, "ARTWORK")
             icon:SetAllPoints()
             icon:SetTexture(ICON)
             label = overlay:CreateFontString(nil, "OVERLAY", "GameFontNormal")
             label:SetWidth(120)
             label:SetText("Addons")
+            if C_Texture and C_Texture.GetAtlasInfo(DISABLED_ATLAS) then
+                art = overlay:CreateTexture(nil, "BACKGROUND")
+                art:SetAtlas(DISABLED_ATLAS, true)
+            end
         end
         overlay:SetScale(segment:GetEffectiveScale() / UIParent:GetEffectiveScale())
         local x, y = segment:GetIconOffset("texture")
@@ -80,6 +85,19 @@ function ns.StartRadialEntry()
         label:ClearAllPoints()
         label:SetPoint("CENTER", overlay, "CENTER", labelX, labelY)
         icon:SetDesaturated(combat)
+        if art then
+            -- Laid out as the radial's PositionDisabledHighlight does, where the
+            -- radial has what that takes.
+            local background = radial.Background
+            local placed = combat and background and segment.GetSegmentRotationAndOffset
+            if placed then
+                local radians, artX, artY = segment:GetSegmentRotationAndOffset()
+                art:ClearAllPoints()
+                art:SetPoint("CENTER", background, "CENTER", artX, artY)
+                art:SetRotation(radians)
+            end
+            art:SetShown(placed and true or false)
+        end
         label:SetTextColor((combat and DISABLED_FONT_COLOR or NORMAL_FONT_COLOR):GetRGB())
         overlay:Show()
     end
@@ -125,7 +143,7 @@ function ns.StartRadialEntry()
         layoutElapsed = layoutElapsed + elapsed
         local redraw = drawnSegment ~= segment or drawnCombat ~= combat or layoutElapsed >= 0.1
         if redraw then
-            Draw(segment, combat)
+            Draw(radial, segment, combat)
             drawnSegment, drawnCombat, layoutElapsed = segment, combat, 0
         end
         if redraw or aimed ~= selected then

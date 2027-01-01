@@ -21,6 +21,8 @@ M.OpenRadial(3)
 local entry = M.Entry()
 assert(entry and entry.place == 8 and entry.label.text == "Addons" and entry.icon.texture)
 assert(entry.frame.parent == UIParent and entry.icon.desaturated == false and entry.frame.alpha < 1)
+assert(entry.frame.width == 38 and entry.frame.height == 38, "as wide as the radial's plain icons")
+assert(not (entry.art and entry.art.shown), "disabled art outside combat")
 M.Turn(2)
 M.Frame()
 assert(not M.Entry())
@@ -144,6 +146,22 @@ M.Combat(true)
 M.Frame()
 entry = M.Entry()
 assert(entry and entry.icon.desaturated and entry.label.textColor[1] == 0.5)
+-- The radial's disabled art, placed and turned as on its own places.
+local function Art(step)
+    local art = M.Entry().art
+    assert(art and art.shown and art.atlas == "gamepad-radial-menu-disabled" and art.atlasSize, step)
+    local place = M.Entry().place
+    assert(art.point[1] == "CENTER" and art.point[2] == M.radial.Background and art.point[4] == place * 10
+        and art.point[5] == -place and art.rotation == place / 10, step .. ": misplaced")
+    assert(art.layer == "BACKGROUND", step .. ": over the icon")
+end
+Art("combat")
+M.Turn(1)
+M.Frame()
+assert(not M.Entry())
+M.Turn(3)
+M.Frame()
+Art("page changed back")
 M.Stick(8)
 assert(M.radial.SegmentHighlight.desaturated == true)
 M.Stick(0)
@@ -155,6 +173,7 @@ M.Settle()
 assert(M.Lists() == 0, "nothing opens after the fight")
 entry = M.Entry()
 assert(entry.icon.desaturated == false and entry.label.textColor[1] == 1)
+assert(not entry.art.shown, "disabled art after the fight")
 M.Stick(8)
 M.Stick(0)
 M.Settle()
@@ -180,6 +199,22 @@ M = Fresh()
 M.missing["gamepad-largecursor-white"] = true
 M.OpenRadial()
 assert(not M.Entry() and M.opened == 0)
+
+-- Without the place's geometry or the art the entry is drawn as before.
+for name, lack in pairs({
+    offset = function() for _, segment in ipairs(M.radial.SegmentList) do segment.GetSegmentRotationAndOffset = nil end end,
+    background = function() M.radial.Background = nil end,
+    atlas = function() M.missing["gamepad-radial-menu-disabled"] = true end,
+}) do
+    M = Fresh()
+    lack()
+    M.OpenRadial()
+    M.Combat(true)
+    M.Frame()
+    entry = M.Entry()
+    assert(entry and entry.icon.desaturated and not (entry.art and entry.art.shown) and #M.errors == 0, name)
+    M.Combat(false)
+end
 
 assert(#M.errors == 0, M.errors[1])
 io.write("minimap radial entry: ok\n")

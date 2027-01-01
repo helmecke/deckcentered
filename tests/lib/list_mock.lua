@@ -11,7 +11,9 @@ return function(M)
     function Region:SetJustifyH(value) self.justifyH = value end
     function Region:SetMaxLines(value) self.maxLines = value end
     function Region:GetStringWidth() return 7 * #(self.text or "") end
-    function Region:SetAtlas(atlas) self.atlas, self.texture, self.coords = atlas, nil, "atlas" end
+    function Region:SetAtlas(atlas, atlasSize)
+        self.atlas, self.texture, self.coords, self.atlasSize = atlas, nil, "atlas", atlasSize
+    end
     function Region:SetTexCoord(...) self.coords = { ... } end
     local setTexture = Region.SetTexture
     function Region:SetTexture(file)

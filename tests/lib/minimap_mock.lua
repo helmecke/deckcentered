@@ -129,7 +129,12 @@ function Region:IsMouseClickEnabled() return self.click end
 function Region:IsMouseMotionEnabled() return self.motion end
 function Region:IsProtected() return self.protected or false end
 
-function Region:CreateTexture() return New("Texture", self) end
+function Region:CreateTexture(_, layer)
+    local texture = New("Texture", self)
+    texture.layer = layer
+    return texture
+end
+function Region:SetRotation(radians) self.rotation = radians end
 -- Whether the file could be loaded.
 function Region:SetTexture(file) self.texture = file return not options.noArt end
 function Region:SetVertexColor(...) self.color = { ... } end

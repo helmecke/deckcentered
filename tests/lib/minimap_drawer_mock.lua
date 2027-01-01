@@ -178,12 +178,14 @@ local function World(spec)
         radial.mainMenuPages = { { buttons = {} }, { buttons = {} }, right }
         radial.inputBindings, radial.SegmentList = {}, {}
         radial.SegmentHighlight = radial:CreateTexture()
+        radial.Background = radial:CreateTexture()
         radial.currentIndex, radial.lastDistanceSq, radial.isCancelled = 0, 0, false
         for i = 1, 8 do
             local segment = M.CreateFrame("Frame", radial)
             segment.GetIconOffset = function() return 0, 0 end
             segment.GetIconLabelAnchor = segment.GetIconOffset
             segment.IsEnabled = function(self) return self.handler and true end
+            segment.GetSegmentRotationAndOffset = function() return i / 10, i * 10, -i end
             radial.SegmentList[i] = segment
         end
         radial:SetScript("OnHide", function()
@@ -240,7 +242,9 @@ local function World(spec)
             if frame.strata == "FULLSCREEN_DIALOG" and frame:IsVisible() then
                 local entry = { frame = frame, place = 0 }
                 for _, child in ipairs(frame.children) do
-                    if child.kind == "Texture" then entry.icon = child else entry.label = child end
+                    if child.kind ~= "Texture" then entry.label = child
+                    elseif child.atlas then entry.art = child
+                    else entry.icon = child end
                 end
                 for i, segment in ipairs(M.radial.SegmentList) do
                     if frame.point[2] == segment then entry.place = i end
