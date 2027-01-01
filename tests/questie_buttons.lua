@@ -157,6 +157,27 @@ assert(J.selectedTab == "history" and Open(), "never to the settings")
 Tap(GAMEPAD_SHOULDER_LEFT)
 assert(J.selectedTab == "quests" and At():IsVisible())
 assert(#J.clicks == 0)
+-- Another controller's icons at the tabs and the search field.
+M.iconSet = "playstation"
+M.Frame()
+for _, key in ipairs({ GAMEPAD_SHOULDER_LEFT, GAMEPAD_SHOULDER_RIGHT, GAMEPAD_TRIGGER_LEFT,
+    GAMEPAD_TRIGGER_RIGHT, GAMEPAD_MENU_LEFT }) do
+    assert(Hint(key), "old icon for " .. key)
+end
+-- The footer takes them when the new controller is announced.
+M.Fire("GAME_PAD_CONFIGS_CHANGED")
+M.Frame()
+local footers = 0
+for _, frame in ipairs(M.frames) do
+    if frame.prompts and frame:IsVisible() then
+        footers = footers + 1
+        assert(frame.prompts[1].icon.atlas == "playstation-PAD1", frame.prompts[1].icon.atlas)
+    end
+end
+assert(footers == 1)
+M.iconSet = "xbox"
+M.Fire("GAME_PAD_CONFIGS_CHANGED")
+M.Frame()
 C.Has("after the tabs")
 Point(quests.tree:Row(5))
 Tap(GAMEPAD_SHOULDER_RIGHT)
@@ -823,6 +844,8 @@ for _, size in ipairs({ { 1000, 665 }, { 550, 400 } }) do
                 local key, side = icon[1], icon[2]
                 local hint = assert(Hint(key), step .. ": no hint for " .. key)
                 assert(hint.width == side and hint.height == side, step .. ": size of " .. key)
+                -- Not the window's child, so its scale does not reach the icon.
+                assert(hint.parent == UIParent, step .. ": parent of " .. key)
                 assert(hint.icon.width == side + (large and 10 or 0), step .. ": art of " .. key)
                 local anchor = { hint.point[1], hint.point[3], hint.point[4], hint.point[5] }
                 assert(table.concat(anchor, " ") == table.concat(icon, " ", 3, 6), step .. ": place of " .. key)

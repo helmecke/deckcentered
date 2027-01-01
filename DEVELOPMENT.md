@@ -612,7 +612,9 @@ sounds are traced by `tools/forever-source.ps1`.
 [WindowInput.lua](DeckCentered/WindowInput.lua) is for DeckCentered modules
 only; it is not an interface for other authors and may change with the module
 that uses it. One session holds controller input for one window, with override
-bindings and without joining the game's focus handling.
+bindings and without joining the game's focus handling. The size, place and
+choice of a window's button hints follow the `controller-hints` spec in
+`openspec/` (in the change `add-questie-journey-controller` until archived).
 
 ```lua
 local input = DeckCentered:NewWindowInput({

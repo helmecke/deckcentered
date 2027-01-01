@@ -1,0 +1,90 @@
+# Spec Delta
+
+## Purpose
+
+Let a controller player read what their buttons do in DeckCentered's windows, from hints as large as the game's own and placed as its own are. These rules hold for every DeckCentered module that shows controller hints. Wheels are not windows here: their page prompts, and that they have no footer, are `controller-wheel`'s.
+
+## ADDED Requirements
+
+### Requirement: Hints show what works now
+
+A window SHALL show a button's hint only while the window has the controller and the button does something there, with the icon of the controller in use. Without the controller interface, and while the window does not have the controller, it SHALL show none. A tab button with no further tab in its direction SHALL keep its hint, greyed out. A footer MAY keep the earlier controller's icons until the window takes the controller anew.
+
+#### Scenario: The controller is taken away
+- **WHEN** the window closes, combat starts, a menu or the radial takes the controller or the controller interface is switched off
+- **THEN** no hint of the window is left
+
+#### Scenario: Last tab
+- **WHEN** My Journey shows History, its last side tab that LB and RB reach
+- **THEN** RB's hint is greyed out
+
+#### Scenario: Nothing to switch
+- **WHEN** History of My Journey, which has no tabs along the top, is shown
+- **THEN** there are no hints for LT and RT
+
+#### Scenario: Another controller
+- **WHEN** a controller with other button icons is connected while the window is open
+- **THEN** the hints show its icons
+
+### Requirement: Hints have the game's own sizes
+
+A hint's icon SHALL be as wide and high as the game's own of the same kind:
+
+| Kind | Size | As in the game's |
+| --- | --- | --- |
+| Side tabs (LB, RB) | 26 | Character window, side tabs |
+| Tabs along the top (LT, RT) | 26 | Character window, sidebar tabs |
+| Search box (Select) | 22 | talents window, search box |
+| Footer | 24 | menu footer |
+
+#### Scenario: A window with all kinds
+- **WHEN** My Journey has the controller
+- **THEN** its hints have these sizes
+
+### Requirement: A hint keeps its size
+
+Sizes are UI units at the interface's scale, whatever the window's own scale. A hint SHALL NOT be made smaller to fit. Where an icon set draws a margin around its art, the art SHALL reach 5 beyond the icon on every side, as in the game.
+
+#### Scenario: Icons with a margin
+- **WHEN** the controller's icons are drawn with a margin
+- **THEN** each icon keeps its size and its art reaches 5 beyond it
+
+### Requirement: Hints sit where the game puts them
+
+LB SHALL be above the first side tab and RB below the last, against them. LT SHALL be left of the first and RT right of the last tab of a row, and Select left of a search box, each with a gap. The footer SHALL be below the window.
+
+#### Scenario: Tabs and search box
+- **WHEN** a window with side tabs, a row of tabs and a search box has the controller
+- **THEN** LB, RB, LT, RT and Select are at these places
+
+### Requirement: Hints cover nothing
+
+An icon SHALL touch neither another hint, a control, text nor a portrait; only LB and RB meet their own tab, as in the game. Where there is no room, the window SHALL make it, or the module SHALL document the limit. A hint at a control stays with that control, also off the screen.
+
+#### Scenario: A crowded window
+- **WHEN** the window is at its narrowest and has many tabs
+- **THEN** no icon touches another, a tab, the search box, the portrait or the title, and none is smaller
+
+### Requirement: The footer names the other buttons
+
+While a window has the controller, a footer below it in the look of the game's menu footer SHALL show, with a short label each, the buttons that can be used at that moment and have no hint at a control. Their order SHALL be A, X, Y, the D-pad, and B last. The footer SHALL stay on the screen, also where it then lies over its window.
+
+#### Scenario: Order
+- **WHEN** the footer of My Journey shows A, Y, the D-pad and B
+- **THEN** they stand in this order
+
+#### Scenario: Window at the edge of the screen
+- **WHEN** the window reaches the bottom of the screen
+- **THEN** the footer is still fully visible
+
+### Requirement: The footer uses the game's words
+
+While the D-pad moves the highlight, the footer SHALL show it with the game's own "Navigate". The controller list is the exception: its footer shows Select and Close only, as the game's drawer menu does (`addon-drawer`). A new label SHOULD be the game's own word where it has one.
+
+#### Scenario: A field has the cursor
+- **WHEN** the cursor is in a text field
+- **THEN** the footer shows no D-pad
+
+#### Scenario: Highlight moves
+- **WHEN** the D-pad moves the highlight in My Journey
+- **THEN** the footer shows it as "Navigate" in the game's language

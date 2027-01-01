@@ -29,6 +29,7 @@
 - [x] 4.4 Set the footer's prompts by place; verify them for list, details, overview, text field, note window and question.
 - [x] 4.6 Give the button hints the game's sizes and move Questie's header row to make room while the controller interface is active; verify sizes, gaps at the default and narrowest window with one and many tabs, the gaps after Questie's relayouts, Questie's own anchors without the controller interface, and that nothing is anchored again while the controller is elsewhere.
 - [x] 4.7 Show the D-pad as "Navigate" in the footer; verify it by place, its position, none while a field has the cursor, and the width under the narrowest window in both languages.
+- [x] 4.8 Write the hint rules for every DeckCentered window as `controller-hints`; verify each size against the code and the game's source, and each scenario by a test or as visible only in the client.
 - [x] 4.5 Add Select for the search with its hint at the field; verify it from the list, the details and History, pressed again, with search results shown, and doing nothing in the note window and the question.
 
 ## 5. Text, notes and filter

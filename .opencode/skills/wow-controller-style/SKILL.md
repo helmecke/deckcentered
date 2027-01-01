@@ -24,6 +24,8 @@ Settings are pages in Blizzard's Settings panel: use its registration functions,
 
 For addon-owned windows and wheels, observe native focus to yield input only. Never register them with Blizzard's focus stack through `FrameShown`, `FrameHidden` or equivalent paths. Use temporary addon-owned bindings only while eligible; release them on interruption or close. A native focus-cycle glyph would promise an unavailable action. Pass `focusActionUsable = false` to the hint selector unless an actual usable focus route exists.
 
+The size, place and choice of DeckCentered's controller hints follow the `controller-hints` spec in `openspec/` (in the change `add-questie-journey-controller` until archived); where the conventions below differ, the spec wins.
+
 Keep passive overlays out of focus navigation. Native Edit Mode owns HUD selection and saving.
 
 ## Window hints

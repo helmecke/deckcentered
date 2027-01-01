@@ -120,15 +120,15 @@ When the map opens from My Journey, the window SHALL hide so that the map can be
 
 ### Requirement: Switch the side tabs
 
-LB and RB SHALL switch between Quests and History. Their button hints SHALL be shown above the first and below the last of these tabs, as in the game's Character window and at the size the game gives them there, and greyed out where there is no further tab. The tab that opens Questie's settings SHALL stay with the mouse.
+LB and RB SHALL switch between Quests and History, with their hints at these two side tabs (`controller-hints`). The tab that opens Questie's settings SHALL stay with the mouse.
 
 #### Scenario: To History
 - **WHEN** Quests is shown and the player presses RB
-- **THEN** History is shown and the hint below the tabs is greyed out
+- **THEN** History is shown
 
 ### Requirement: Switch the zone tabs
 
-On the Quests page LT and RT SHALL select the previous and next tab along the top, including the overview behind the plus. Their button hints SHALL be shown at both ends of the tabs, at that size and with a gap to them, and greyed out where there is no further tab.
+On the Quests page LT and RT SHALL select the previous and next tab along the top, including the overview behind the plus, with their hints at both ends of these tabs.
 
 #### Scenario: Next zone
 - **WHEN** two zone tabs are open, the first is shown and the player presses RT
@@ -136,7 +136,7 @@ On the Quests page LT and RT SHALL select the previous and next tab along the to
 
 #### Scenario: History
 - **WHEN** History is shown
-- **THEN** LT and RT do nothing and their hints are not shown
+- **THEN** LT and RT do nothing
 
 ### Requirement: Scroll with the right stick
 
@@ -148,7 +148,7 @@ The right stick SHALL scroll the details while the highlight is in them or in th
 
 ### Requirement: Select goes to the search
 
-Select SHALL put the cursor into Questie's search field from everywhere in My Journey, and SHALL show Quests first if History is shown. Pressing it again SHALL take the cursor out. Its button hint SHALL be shown left of the search field, as large as in the game's talents window. In the note window and the question before deleting it SHALL do nothing.
+Select SHALL put the cursor into Questie's search field from everywhere in My Journey, and SHALL show Quests first if History is shown. Pressing it again SHALL take the cursor out. In the note window and the question before deleting it SHALL do nothing.
 
 #### Scenario: From the details
 - **WHEN** a link in the details is highlighted and the player presses Select
@@ -184,7 +184,7 @@ A on History's filter SHALL show its choices in DeckCentered's controller list. 
 
 ### Requirement: The header row makes room for the button hints
 
-While the game's controller interface is active and the module is switched on, the search field and the zone tabs SHALL move so that the hints touch neither each other nor a tab, the search field or the portrait, and no tab leaves the window. Otherwise Questie's own layout SHALL be in place. The row SHALL NOT jump back because the controller is elsewhere for a moment.
+While the game's controller interface is active and the module is switched on, the search field and the zone tabs SHALL move to make the room their hints need, and no tab SHALL leave the window. Otherwise Questie's own layout SHALL be in place. The row SHALL NOT jump back because the controller is elsewhere for a moment.
 
 #### Scenario: Tabs are laid out anew
 - **WHEN** a zone tab is added, closed or switched, or the window is resized
@@ -198,17 +198,17 @@ While the game's controller interface is active and the module is switched on, t
 - **WHEN** one of them takes the controller while the window is open
 - **THEN** the header row stays where it is
 
-### Requirement: Button hints
+### Requirement: The footer follows the place
 
-While the window has the controller, a footer below it SHALL show the buttons that can be used at that moment with short labels, using the icons of the controller in use. While the D-pad moves the highlight, it SHALL show the D-pad with the game's own "Navigate" label, between the face buttons and B. It SHALL stay on the screen, fit under the narrowest window and SHALL be hidden while the window does not have the controller.
-
-#### Scenario: A field has the cursor
-- **WHEN** the cursor is in a text field
-- **THEN** the footer shows no D-pad
+The footer SHALL offer X for the map on a quest of the list, Y while Questie can go back, and B as the way back in the details and as closing elsewhere. It SHALL NOT be wider than My Journey at its narrowest.
 
 #### Scenario: The place changes
 - **WHEN** the highlight moves from the quest list to the details
 - **THEN** the footer no longer shows X for the map and shows B as the way back
+
+#### Scenario: Narrowest window
+- **WHEN** My Journey is at its narrowest and the footer shows the most buttons, in English or German
+- **THEN** the footer is no wider than the window
 
 ### Requirement: The window with the controller glows
 

@@ -21,6 +21,7 @@ Out of scope: moving and resizing the window by controller, Questie's settings p
 ### New Capabilities
 
 - `questie-journey`: how a controller player uses Questie's My Journey window.
+- `controller-hints`: the size, place and choice of the controller hints in every DeckCentered window. My Journey is its first user.
 
 ### Modified Capabilities
 

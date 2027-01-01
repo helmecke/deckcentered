@@ -65,6 +65,17 @@ input:SetPrompts({ { key = B, text = "Back" } })
 assert(footer.prompts[1].label.text == "Back" and footer.prompts[1].icon.atlas == "xbox-PAD2")
 assert(not footer.prompts[2].icon.shown and not footer.prompts[2].label.shown)
 assert(footer.width == 10 + 24 + 4 + 28 + 10)
+-- The game's footer icon is 24, and art with a margin reaches 5 beyond it.
+assert(footer.prompts[1].icon.width == 24 and footer.prompts[1].icon.height == 24)
+local atlasInfo = C_Texture.GetAtlasInfo
+C_Texture.GetAtlasInfo = function(atlas)
+    if atlas:find("%-PAD") then return { width = 76, height = 75 } end
+    return atlasInfo(atlas)
+end
+input:SetPrompts({ { key = B, text = "Back" } })
+assert(footer.prompts[1].icon.width == 34 and footer.prompts[1].icon.height == 34)
+C_Texture.GetAtlasInfo = atlasInfo
+input:SetPrompts({ { key = B, text = "Back" } })
 local icon = InputIconTextureSetUtility.GetNormalActiveInputIconButtonTexture
 InputIconTextureSetUtility.GetNormalActiveInputIconButtonTexture = function(key)
     if key ~= "NOICON" then return icon(key) end

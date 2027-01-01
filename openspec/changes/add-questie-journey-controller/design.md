@@ -64,8 +64,11 @@ Made during intent grounding on 2026-12-31.
 | U17 | The footer shows the D-pad as "Navigate", as the game's talents window does. | On the D-pad staying in the details: "yes, add dpad Navigate hint like blizzard talent window hint". | |
 | U18 | The zone tabs, and the search field with them, move to make room for the button hints. | On 25f0ddd: "looks too small, can we move tabs to make more space?" | Not moving Questie's frames, for My Journey's header row |
 | U19 | The button hints have the game's own sizes. | On 25f0ddd: "RB LB Legends are too small, use exact size as blizzard". | The 16 wide icons of 2ab7bdd |
+| U20 | The rules for hint size, placement and choice are a capability of their own. | "can we add specs for hint size placement and hints?" | |
 
 ### Decisions of the agent
+
+**One home for the hint rules.** `controller-hints` holds what any DeckCentered window's hints do; `questie-journey` keeps only what My Journey adds. Where the code differs, the rule says so instead of the code changing: the controller list's footer has no "Navigate" (`addon-drawer`), labels other than "Navigate" may be a module's own words, as My Journey's are, and hints at controls are not held on the screen. Wheels stay with `controller-wheel`, whose page prompts follow the native radial and scale with the wheel.
 
 **A package `DeckCentered_Questie`.** It requires the core and names Questie as an optional dependency, so it loads without it. The preference is `journeyController` in `DeckQuestieDB`, true unless saved as false. The name leaves room for other Questie windows. Making it part of the Minimap module, which opens the window, would tie two unrelated switches together.
 
