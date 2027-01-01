@@ -269,7 +269,9 @@ its choices and the core's list shows them.
 press on it, and shows it again when the map closes. It only watches the map.
 [Hints](DeckCentered_Questie/Hints.lua) draws the button icons at the tabs and
 the search field itself, because the game's tab indicators would activate its
-own bindings.
+own bindings. [Header](DeckCentered_Questie/Header.lua) makes room for them: it
+moves the anchors of Questie's search field and tab bar once while the
+controller interface is active, and back again.
 
 Nothing of this is a public interface of Questie's. The window is checked for
 its side tabs, list and details at its first opening and stays with the mouse if
