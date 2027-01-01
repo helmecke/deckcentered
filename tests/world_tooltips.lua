@@ -582,6 +582,17 @@ for _, name in ipairs({ "UnitSelectionColor", "UnitIsTapDenied", "UnitPlayerCont
     end
 end
 
+-- A name that wraps takes a taller strip, and the details stay under it and the
+-- line.
+Answers()
+local long = Unit()
+long.lines[1].text = string.rep("Bear ", 12)
+Inspect(long)
+Presented(panel)
+local strip = Art(panel, STRIP)[1]
+assert(strip.height > 22 and Text(panel, "Bête").point[5] < strip.point[5] - strip.height - 3)
+assert(panel.height >= -Text(panel, "Bête").point[5] + 15 + 12)
+
 -- A unit the client gives no token for: an untinted strip and a white name.
 local unknown = Unit()
 unknown.guid = "nobody"

@@ -2,7 +2,7 @@ DeckCentered: Tooltip moves World of Warcraft Forever world inspection tooltips 
 
 ## What it does
 
-Inspect a world unit or object with the mouse or controller as usual. The module shows its name and details, with a diamond portrait and level for units when available. When inspection ends, the card fades out while the game's tooltip stays hidden, even if a target is still selected. Where the game removes its tooltip without a fade, the card disappears at once. When the card cannot show the details or interaction prompt, the game shows its regular tooltip.
+Inspect a world unit or object with the mouse or controller as usual. The module shows its name and details on a plate like the game's button hints, divided by a gold line. A unit's name sits on the target frame's strip in its reaction color, beside a round portrait with the level in a small ring, in the game's difficulty colors; portrait and level show when available. Objects have no portrait and no strip. Where the game does not tell the reaction or difficulty, the strip stays untinted and the level gold. When inspection ends, the card fades out while the game's tooltip stays hidden, even if a target is still selected. Where the game removes its tooltip without a fade, the card disappears at once. When the card cannot show the details or interaction prompt, the game shows its regular tooltip.
 
 ## How to use the addon
 
@@ -15,4 +15,4 @@ Settings apply across characters.
 
 **Can I run this alongside another world tooltip replacement?** This version is designed to be the only world tooltip replacement in use. Turn off the other addon's world tooltip replacement before using this module.
 
-**Where did the card design come from?** The diamond and rows adapt markg's ImprovedForever Immersion 0.16.1 `HeaderSlot.lua`, `Card.lua` and `Tooltip.lua`. The tooltip alpha animation adapts ImprovedForever 0.21.6 `Focus.lua`. See the [MIT notice](IMPROVEDFOREVER-MIT.txt).
+**Where did the card design come from?** The look is DeckCentered's, built from the game's own art. The rows and the reading of the tooltip adapt markg's ImprovedForever Immersion 0.16.1 `Card.lua` and `Tooltip.lua`. The tooltip alpha animation adapts ImprovedForever 0.21.6 `Focus.lua`. See the [MIT notice](IMPROVEDFOREVER-MIT.txt).
