@@ -74,7 +74,10 @@ function Region:SetAlpha(value)
     self.alpha = value
 end
 function Region:GetAlpha() return self.alpha end
-function Region:SetAlphaFromBoolean(value, yes, no) self.alpha = M.Reveal(value) and yes or no end
+function Region:SetAlphaFromBoolean(value, yes, no)
+    assert(type(M.Reveal(value)) == "boolean", "alpha from boolean")
+    self.alpha = M.Reveal(value) and yes or no
+end
 function Region:SetIgnoreParentAlpha(value) self.ignoreParentAlpha = value end
 function Region:IsIgnoringParentAlpha() return self.ignoreParentAlpha end
 function Region:EnableMouse(value) Guard(self, "EnableMouse") self.click, self.motion = value, value end
@@ -90,7 +93,7 @@ local EVENTS = {}
 for name in ([[ADDON_LOADED PLAYER_LOGIN PLAYER_ENTERING_WORLD PLAYER_TARGET_CHANGED PLAYER_REGEN_ENABLED
     GROUP_ROSTER_UPDATE INPUT_DEVICE_INTERFACE_TRANSITION UI_SCALE_CHANGED DISPLAY_SIZE_CHANGED CVAR_UPDATE
     UNIT_PET UNIT_AURA UNIT_HEALTH UNIT_MAXHEALTH UNIT_POWER_UPDATE UNIT_MAXPOWER UNIT_DISPLAYPOWER UNIT_PORTRAIT_UPDATE
-    UNIT_NAME_UPDATE UNIT_CONNECTION PARTY_MEMBER_ENABLE UNIT_HEAL_PREDICTION UNIT_HEAL_ABSORB_AMOUNT_CHANGED UNIT_IN_RANGE_UPDATE
+    UNIT_NAME_UPDATE UNIT_CONNECTION PARTY_MEMBER_ENABLE UNIT_HEAL_PREDICTION UNIT_HEAL_ABSORB_AMOUNT_CHANGED UNIT_ABSORB_AMOUNT_CHANGED UNIT_IN_RANGE_UPDATE
     UNIT_PHASE READY_CHECK READY_CHECK_CONFIRM READY_CHECK_FINISHED INCOMING_RESURRECT_CHANGED
     INCOMING_SUMMON_CHANGED UNIT_THREAT_SITUATION_UPDATE
     PORTRAITS_UPDATED PARTY_LEADER_CHANGED PLAYER_ROLES_ASSIGNED]]):gmatch("%S+") do
@@ -123,7 +126,11 @@ local function Child(self, kind)
     children[#children + 1] = child
     return child
 end
-function Region:CreateTexture() return Child(self, "Texture") end
+function Region:CreateTexture(_, layer)
+    local texture = Child(self, "Texture")
+    rawset(texture, "layer", layer)
+    return texture
+end
 function Region:CreateFontString() return Child(self, "FontString") end
 function Region:CreateMaskTexture() return Child(self, "MaskTexture") end
 -- An atlas and a unit's portrait replace each other.
@@ -136,6 +143,10 @@ function Region:SetText(value) self.text = value end
 function Region:SetJustifyH() end
 function Region:SetVertexColor(...) self.color = { ... } end
 function Region:SetDesaturated(value) self.desaturated = value end
+function Region:SetTexture(file) self.file = file end
+function Region:SetBlendMode(mode) self.blend = mode end
+function Region:SetHorizTile(value) self.horizTile = value end
+function Region:SetVertTile(value) self.vertTile = value end
 function Region:SetStatusBarTexture(atlas)
     self.fill = self.fill or M.New("Texture", self)
     self.fill.atlas = atlas
@@ -370,11 +381,14 @@ function M.Containers(button)
 end
 
 -- The heal calculator (UnitHealPredictionCalculatorAPIDocumentation.lua,
--- Forever 71619), only the three methods the module may use. A unit's healMine
+-- Forever 71619), only the five methods the module may use. A unit's absorb is
+-- its damage absorb shield. A unit's healMine
 -- is what the healer unit has on the way, healOthers what everyone else has,
 -- healAbsorb what a heal absorb takes from the incoming amount.
--- Only the missing health clamp is simulated. In combat every result is secret.
+-- Only the missing health clamps are simulated; the shield's counts incoming
+-- heals first. In combat every result is secret.
 Enum.UnitIncomingHealClampMode = { MissingHealth = 0, MaximumHealth = 1 }
+Enum.UnitDamageAbsorbClampMode = { MissingHealth = 0, MissingHealthWithoutIncomingHeals = 1, MaximumHealth = 2 }
 local calculators = setmetatable({}, { __mode = "k" })
 M.Calculator = {}
 local Calculator = M.Calculator
@@ -388,6 +402,18 @@ function Calculator:SetIncomingHealOverflowPercent(percent)
     assert(not issecretvalue(percent) and type(percent) == "number", "overflow percent")
     calculators[self].overflow = percent
 end
+function Calculator:SetDamageAbsorbClampMode(mode)
+    assert(not issecretvalue(mode) and mode == Enum.UnitDamageAbsorbClampMode.MissingHealth, "absorb clamp mode")
+    calculators[self].absorbClamp = mode
+end
+-- amount, clamped.
+function Calculator:GetDamageAbsorbs()
+    local state = calculators[self]
+    assert(state.absorbClamp == Enum.UnitDamageAbsorbClampMode.MissingHealth, "clamp not simulated")
+    local amount, clamped = state.result.absorb, state.result.absorbClamped
+    if M.combat then return M.Secret(amount), M.Secret(clamped) end
+    return amount, clamped
+end
 -- amount, amountFromHealer, amountFromOthers, clamped.
 function Calculator:GetIncomingHeals()
     local result = calculators[self].result
@@ -400,7 +426,8 @@ end
 function CreateUnitHealPredictionCalculator()
     local calculator = setmetatable({}, Calculator)
     -- The game's defaults are not the module's: it has to set both.
-    calculators[calculator] = { clamp = 1, overflow = 1.05, result = { amount = 0, mine = 0, clamped = false } }
+    calculators[calculator] = { clamp = 1, overflow = 1.05, absorbClamp = 2,
+        result = { amount = 0, mine = 0, clamped = false, absorb = 0, absorbClamped = false } }
     return calculator
 end
 function UnitGetDetailedHealPrediction(unit, healer, calculator)
@@ -412,8 +439,10 @@ function UnitGetDetailedHealPrediction(unit, healer, calculator)
     local all = math.max(0, mine + others - (data.healAbsorb or 0))
     local limit = math.max(0, M.Reveal(data.maxHealth or 0) * state.overflow - M.Reveal(data.health or 0))
     local amount = math.min(all, limit)
+    local missing = math.max(0, M.Reveal(data.maxHealth or 0) - M.Reveal(data.health or 0) - amount)
+    local shield = data.absorb or 0
     state.result = { amount = amount, mine = healer == "player" and math.min(mine, amount) or 0,
-        clamped = all > limit }
+        clamped = all > limit, absorb = math.min(shield, missing), absorbClamped = shield > missing }
 end
 
 function CreateColor(r, g, b, a)
@@ -422,6 +451,7 @@ end
 -- Made-up values: the game fills these globals from its color data.
 HEALTHBAR_MY_HEAL_PREDICTION_COLOR = CreateColor(0, 0.6, 0.5)
 HEALTHBAR_OTHER_HEAL_PREDICTION_COLOR = CreateColor(0, 0.4, 0.3)
+HEALTHBAR_TOTAL_ABSORB_COLOR = CreateColor(0.9, 0.8, 0.7)
 
 -- Range and phase. Both answers of UnitInRange are always secret
 -- (SecretReturns, UnitDocumentation.lua); a unit's fields are inRange,

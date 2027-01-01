@@ -9,7 +9,8 @@ local text = {
     enabled = de and "Klassische Gruppenfenster" or "Classic party frames",
     vertical = de and "Gruppenfenster untereinander" or "Party frames in a column",
     auras = de and "Stärkungs- und Schwächungszauber der Gruppe" or "Party frame buffs and debuffs",
-    heals = de and "Eingehende Heilung an Gruppenfenstern" or "Party frame incoming heals",
+    heals = de and "Eingehende Heilung und Absorption an Gruppenfenstern"
+        or "Party frame incoming heals and absorbs",
     range = de and "Gruppenfenster außer Reichweite abdunkeln" or "Party frame range fading",
     marks = de and "Statussymbole an Gruppenfenstern" or "Party frame status marks",
     layout = de and "Anordnung der Gruppenfenster" or "Party frame layout",
@@ -25,8 +26,8 @@ local text = {
         or "A row at the bottom center or a column at the bottom left.",
     aurasHelp = de and "Zeigt Symbole für Stärkungs- und Schwächungszauber an jedem Gruppenfenster."
         or "Shows buff and debuff icons at each party frame.",
-    healsHelp = de and "Zeigt eingehende Heilung an den Lebensbalken der Gruppenfenster."
-        or "Shows incoming heals on the party frames' health bars.",
+    healsHelp = de and "Zeigt eingehende Heilung und Absorptionsschilde an den Lebensbalken der Gruppenfenster."
+        or "Shows incoming heals and absorb shields on the party frames' health bars.",
     rangeHelp = de and "Dunkelt Fenster von Mitgliedern außer Reichweite oder in einer anderen Phase ab."
         or "Fades the frames of members out of range or in another phase.",
     marksHelp = de and "Zeigt Bereitschaftscheck, Wiederbelebung, Beschwörung, Aggro, Anführer und Rolle "
@@ -224,7 +225,7 @@ local function CreateButton(index)
 
     local over = CreateFrame("Frame", nil, button)
     over:SetAllPoints(button)
-    over:SetFrameLevel(button.health:GetFrameLevel() + 3)
+    over:SetFrameLevel(button.health:GetFrameLevel() + 5)
     over:EnableMouse(false)
     button.target = over:CreateTexture(nil, "ARTWORK")
     button.target:SetAtlas(ART .. "-Status", true)

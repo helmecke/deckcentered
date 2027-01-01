@@ -57,7 +57,7 @@ end
 
 -- Settings rows.
 for _, label in ipairs({ "Classic party frames", "Party frame layout", "Party frame buffs and debuffs",
-    "Party frame incoming heals",
+    "Party frame incoming heals and absorbs",
     "Party frame range fading",
     "Party frame status marks", "Party row \226\128\148 Horizontal offset", "Party row \226\128\148 Vertical offset",
     "Party row \226\128\148 Reset placement", "Party column \226\128\148 Horizontal offset",
@@ -491,6 +491,16 @@ local function Bars(M, i, all, mine, max)
     assert(M.Reveal(a.max) == (max or 100) and M.Reveal(b.max) == (max or 100) and a.min == 0 and b.min == 0)
 end
 
+-- What the shield bar and stripes hold, and whether the glow is lit.
+local function Shield(M, i, amount, over, max)
+    local button = Frame(i)
+    for _, bar in ipairs({ button.absorb, button.absorbStripes }) do
+        assert(M.Reveal(bar.value) == amount and M.Reveal(bar.max) == (max or 100) and bar.min == 0,
+            ("shield %s, expected %s"):format(tostring(M.Reveal(bar.value)), amount))
+    end
+    assert(button.overAbsorb.alpha == (over and 1 or 0), "glow")
+end
+
 M = World()
 Party(M, 2)
 assert(M.ns and Frame(1).healAll and Frame(1).healMine)
@@ -570,7 +580,7 @@ for i = 1, 4 do
     end
     assert(button.healAll:GetFrameLevel() == health:GetFrameLevel() + 1)
     assert(button.healMine:GetFrameLevel() == health:GetFrameLevel() + 2)
-    assert(button.target.parent:GetFrameLevel() == health:GetFrameLevel() + 3)
+    assert(button.target.parent:GetFrameLevel() == health:GetFrameLevel() + 5)
     assert(button.status.parent == button.target.parent)
     assert(button.healMine.barColor[2] == 0.6 and button.healAll.barColor[2] == 0.4, "each its color")
 end
@@ -594,14 +604,127 @@ for _, case in ipairs({
     assert(#mock.errors == 0)
 end
 
+-- Absorb shields. The mock's calculator clamps a unit's absorb to the health
+-- missing after incoming heals.
+local SHIELD, STRIPES = "UNIT_ABSORB_AMOUNT_CHANGED", "Interface\\RaidFrame\\Shield-Overlay"
+M = World()
+Party(M, 2)
+Shield(M, 1, 0, false)
+Heal(M, "party1", SHIELD, { health = 40, absorb = 20 })
+Shield(M, 1, 20, false) -- a shield alone
+Shield(M, 2, 0, false)
+Heal(M, "party1", "UNIT_HEAL_PREDICTION", { healMine = 25, healOthers = 15 })
+Shield(M, 1, 20, false) -- after the heals
+Heal(M, "party1", SHIELD, { absorb = 50 })
+Shield(M, 1, 20, true) -- ends at the end of the bar
+Heal(M, "party1", "UNIT_HEAL_PREDICTION", { healMine = 0, healOthers = 0 })
+Shield(M, 1, 50, false)
+Heal(M, "party1", "UNIT_HEALTH", { health = 100 })
+Shield(M, 1, 0, true) -- full health: only the glow
+Heal(M, "party1", "UNIT_MAXHEALTH", { maxHealth = 200 })
+Shield(M, 1, 50, false, 200)
+Heal(M, "party1", "UNIT_HEALTH", { health = 40, maxHealth = 100 })
+Heal(M, "party1", SHIELD, { absorb = 0 })
+Shield(M, 1, 0, false) -- used up
+Heal(M, "party1", SHIELD, { absorb = 90 })
+Shield(M, 1, 60, true)
+Heal(M, "party1", "UNIT_HEALTH", { dead = true })
+Shield(M, 1, 0, false)
+Heal(M, "party1", "UNIT_HEALTH", { dead = false })
+Shield(M, 1, 60, true)
+Heal(M, "party1", "UNIT_CONNECTION", { offline = true })
+Shield(M, 1, 0, false)
+Heal(M, "party1", "UNIT_CONNECTION", { offline = false })
+Shield(M, 1, 60, true)
+-- Another character in the same place.
+M.Join("party1", { health = 30 })
+M.Roster()
+Shield(M, 1, 0, false)
+M.Join("party1", { health = 30, absorb = 25 })
+M.Roster()
+Shield(M, 1, 25, false)
+-- In combat both answers are secret and only pass on.
+M.combat = true
+Heal(M, "party1", SHIELD, { health = M.Secret(40), maxHealth = M.Secret(100), absorb = 90 })
+Shield(M, 1, 60, true)
+assert(issecretvalue(Frame(1).absorb.value) and issecretvalue(Frame(1).absorbStripes.value))
+Heal(M, "party1", SHIELD, { absorb = 5 })
+Shield(M, 1, 5, false)
+M.combat = false
+assert(#M.errors == 0)
+
+-- The shield and its stripes start where the others' heals end, are cut by the
+-- health mask, take no mouse and lie above the heals and below the mark. The
+-- glow sits at the health bar's right end.
+for i = 1, 4 do
+    local button = Frame(i)
+    local health, heals = button.health, button.healAll.fill
+    for part, bar in ipairs({ button.absorb, button.absorbStripes }) do
+        assert(bar.kind == "StatusBar" and bar.parent == health and bar.width == 70 and bar.height == 10)
+        assert(bar.fill.mask == button.healthMask and not bar.click and not bar.motion and not bar.protected)
+        local top, bottom = bar.points[1], bar.points[2]
+        assert(#bar.points == 2 and top[1] == "TOPLEFT" and top[2] == heals and top[3] == "TOPRIGHT"
+            and bottom[1] == "BOTTOMLEFT" and bottom[2] == heals and bottom[3] == "BOTTOMRIGHT")
+        assert(top[4] == 0 and top[5] == 0 and bottom[4] == 0 and bottom[5] == 0)
+        assert(bar:GetFrameLevel() == health:GetFrameLevel() + 2 + part)
+    end
+    assert(button.absorb.fill.atlas == ATLAS)
+    assert(button.absorb.barColor[1] == 0.9 and button.absorb.barColor[3] == 0.7)
+    local stripes = button.absorbStripes
+    assert(stripes.fill.atlas == STRIPES and stripes.fill.horizTile and stripes.fill.vertTile and not stripes.barColor)
+    local glow = button.overAbsorb
+    assert(glow.parent == stripes and glow.layer == "OVERLAY" and glow.mask == button.healthMask)
+    assert(glow.file == "Interface\\RaidFrame\\Shield-Overshield" and glow.blend == "ADD" and glow.width == 16)
+    local top, bottom = glow.points[1], glow.points[2]
+    assert(#glow.points == 2 and top[1] == "TOPLEFT" and top[2] == health and top[3] == "TOPRIGHT" and top[4] == -7
+        and bottom[1] == "BOTTOMLEFT" and bottom[2] == health and bottom[3] == "BOTTOMRIGHT" and bottom[4] == -7)
+end
+
+-- A missing shield color takes white.
+do
+    DeckPartyFramesDB = nil
+    for i = 1, 4 do _G["DeckPartyFrame" .. i] = nil end
+    local mock = assert(loadfile("tests/lib/party_frames_mock.lua"))()
+    mock.Load({ before = function() HEALTHBAR_TOTAL_ABSORB_COLOR = nil end })
+    mock.Join("party1", { health = 40, absorb = 20 })
+    mock.Roster()
+    local color = Frame(1).absorb.barColor
+    assert(color[1] == 1 and color[2] == 1 and color[3] == 1 and Frame(1).absorb.value == 20)
+    assert(#mock.errors == 0)
+end
+
+-- A condition or comparison on a secret cannot be trapped in Lua 5.1, so no
+-- calculator result may be used other than as a widget setter's argument.
+do
+    local source = assert(io.open("DeckCentered_PartyFrames/Heals.lua", "r")):read("*a"):gsub("%-%-[^\n]*", "")
+    local results = {}
+    for names in source:gmatch("local ([%w_, ]+) = calculator:Get%w+%(%)") do
+        for name in names:gmatch("[%w_]+") do results[#results + 1] = name end
+    end
+    assert(#results == 4, "results: " .. #results)
+    for _, name in ipairs(results) do
+        local uses, passed = 0, 0
+        for line in source:gmatch("[^\n]+") do
+            if not line:find("= calculator:Get", 1, true) then
+                for _ in line:gmatch("%f[%w_]" .. name .. "%f[^%w_]") do uses = uses + 1 end
+                for _ in line:gmatch(":SetValue%(" .. name .. "%)") do passed = passed + 1 end
+                for _ in line:gmatch(":SetAlphaFromBoolean%(" .. name .. ", 1, 0%)") do passed = passed + 1 end
+            end
+        end
+        assert(uses > 0 and uses == passed, name .. " is read")
+    end
+end
+
 -- The heals' own switch: after the aura switch, on by default, saved, applied
 -- at once even in combat and under open targeting, and greyed out with the
 -- frames off.
-local SWITCH = "Party frame incoming heals"
--- Whether every heal bar, or none, shows.
+local SWITCH = "Party frame incoming heals and absorbs"
+-- Whether every heal and shield bar, or none, shows.
 local function Segments(M, shown, why)
     for i = 1, 4 do
         assert(Frame(i).healAll.shown == shown and Frame(i).healMine.shown == shown, why)
+        assert(Frame(i).absorb.shown == shown and Frame(i).absorbStripes.shown == shown, why)
+        assert(Frame(i).overAbsorb.parent == Frame(i).absorbStripes, why) -- hides with them
         assert(Frame(i).health.shown, why)
     end
 end
@@ -620,12 +743,13 @@ Heal(M, "party1", "UNIT_HEAL_PREDICTION", { health = 40, healMine = 20 })
 Segments(M, false, "off stays off through a report")
 assert(Frame(1).health.value == 40)
 M = World(nil, DeckPartyFramesDB)
-Party(M, 2, { health = 40, healMine = 20 })
+Party(M, 2, { health = 40, healMine = 20, absorb = 10 })
 assert(DeckPartyFramesDB.heals == false)
 Segments(M, false, "off after a reload")
 assert(M.Activate(M.Row(SWITCH)))
 Segments(M, true, "on again")
 Bars(M, 1, 20, 20) -- a reported heal shows at once
+Shield(M, 1, 10, false) -- and so does a reported shield
 assert(M.Activate(M.Row("Classic party frames")) and not M.Row(SWITCH).enabled())
 assert(DeckPartyFramesDB.heals == true, "value kept")
 assert(M.Activate(M.Row("Classic party frames")) and M.Row(SWITCH).enabled())
@@ -663,15 +787,34 @@ for index, remove in ipairs(missing) do
     mock.Join("party1", { health = 40, healMine = 20 })
     mock.Roster()
     for _, frame in ipairs(mock.frames) do
-        assert(not frame.events.UNIT_HEAL_PREDICTION and not frame.events.UNIT_HEAL_ABSORB_AMOUNT_CHANGED,
-            "registered without prediction " .. index)
+        assert(not frame.events.UNIT_HEAL_PREDICTION and not frame.events.UNIT_HEAL_ABSORB_AMOUNT_CHANGED
+            and not frame.events.UNIT_ABSORB_AMOUNT_CHANGED, "registered without prediction " .. index)
         assert(frame.parent == nil or frame.parent.kind ~= "StatusBar", "heal bar " .. index)
     end
-    assert(Frame(1).healAll == nil and Frame(1).healMine == nil)
+    assert(Frame(1).healAll == nil and Frame(1).healMine == nil and Frame(1).absorb == nil)
     Heal(mock, "party1", "UNIT_HEALTH", { health = 55 })
     assert(Frame(1).health.value == 55 and Frame(1).power.value == 30 and #mock.errors == 0)
     Heal(mock, "party1", "UNIT_HEALTH", { dead = true })
     assert(Frame(1).status.text == "Dead" and Frame(1).health.value == 0)
+end
+
+-- Without the shield's calls the heals work and no shield is drawn.
+for index, remove in ipairs({
+    function() Enum.UnitDamageAbsorbClampMode = nil end,
+    function(mock) mock.Calculator.GetDamageAbsorbs = nil end,
+    function(mock) mock.Calculator.SetDamageAbsorbClampMode = nil end,
+}) do
+    DeckPartyFramesDB = nil
+    for i = 1, 4 do _G["DeckPartyFrame" .. i] = nil end
+    local mock = assert(loadfile("tests/lib/party_frames_mock.lua"))()
+    mock.Load({ before = function() remove(mock) end })
+    mock.Join("party1", { health = 40, healMine = 20, absorb = 10 })
+    mock.Roster()
+    for _, frame in ipairs(mock.frames) do
+        assert(not frame.events.UNIT_ABSORB_AMOUNT_CHANGED, "registered without shields " .. index)
+    end
+    assert(Frame(1).absorb == nil and Frame(1).absorbStripes == nil and Frame(1).overAbsorb == nil)
+    assert(Frame(1).healAll.value == 20 and Frame(1).healMine.value == 20 and #mock.errors == 0)
 end
 
 -- Range fading. Nothing may read a button's alpha: it may be secret.
@@ -734,7 +877,7 @@ local switch = M.Row(FADE)
 assert(DeckPartyFramesDB.range == true and switch.default == true and switch.parent == M.Row("Classic party frames"))
 local order = {}
 for index, control in ipairs(M.ns.providers[1].controls) do order[control.label] = index end
-assert(order[FADE] == order["Party frame incoming heals"] + 1)
+assert(order[FADE] == order["Party frame incoming heals and absorbs"] + 1)
 Party(M, 2, { inRange = false })
 assert(Shade(1) == 0.5 and Shade(2) == 0.5)
 assert(M.Activate(M.Row(FADE)))
@@ -1175,7 +1318,7 @@ M = World({ before = function() function GetLocale() return "deDE" end end })
 assert(M.Row("Party frame layout") == nil and #M.ns.providers[1].controls == 12)
 assert(M.Row("Anordnung der Gruppenfenster").options[2].label == "Spalte")
 assert(M.Row("Stärkungs- und Schwächungszauber der Gruppe"))
-assert(M.Row("Eingehende Heilung an Gruppenfenstern"))
+assert(M.Row("Eingehende Heilung und Absorption an Gruppenfenstern"))
 assert(M.Row("Gruppenfenster außer Reichweite abdunkeln"))
 assert(M.Row("Statussymbole an Gruppenfenstern"))
 -- Class portraits, by the game's option for other players' portraits.
