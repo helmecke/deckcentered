@@ -19,8 +19,9 @@
 ## 4. The game's words
 
 - [ ] 4.1 Use the game's strings for Select, Back, Close and No in My Journey's footer; verify in `tests/questie_buttons.lua` with other stand-in strings that they show, today's words without them, and that Previous, Show on map, Answer and Leave field stay.
-- [ ] 4.2 Use the game's strings for Dead and Offline on party frames and the party wheel; verify both ways in their tests.
-- [ ] 4.3 Add the strings, sound kits, atlases and functions of groups 1 to 5 that the UI source names to `tools/forever-source.ps1`; verify it exits 0.
+- [ ] 4.2 Give the controller list and My Journey's Navigate a word of their own for a missing game string; verify in `tests/controller_list.lua` that the list opens without `ACTION_LABEL_SELECT` and `FRAME_ACTION_CLOSE` and shows those words, and in `tests/questie_buttons.lua` that My Journey opens without `FRAME_ACTION_NAVIGATE` and raises no error.
+- [ ] 4.3 Use the game's strings for Dead and Offline on party frames and the party wheel; verify both ways in their tests.
+- [ ] 4.4 Add the strings, sound kits, atlases and functions of groups 1 to 5 that the UI source names to `tools/forever-source.ps1`; verify it exits 0.
 
 ## 5. Party frame tooltip
 
@@ -34,6 +35,6 @@
 
 ## 7. Documentation and integration
 
-- [ ] 7.1 Update `DEVELOPMENT.md`, `ARCHITECTURE.md`, the module READMEs and `.opencode/skills/wow-controller-style` where they describe the list, wheels, words, party frames or the shared rules; verify each statement against the specs of this change.
+- [ ] 7.1 Update `DEVELOPMENT.md`, `ARCHITECTURE.md`, the module READMEs and `.opencode/skills/wow-controller-style` where they describe the list, wheels, words, party frames or the shared rules; verify each statement against the specs of this change. Widen the Purpose of the `screen-placement` and `addon-family` specs to the rules they now hold.
 - [ ] 7.2 Check every module against the moved rules (switch default, account-wide, no reload, missing parts, on screen); verify each by naming the test that covers it, and add the test where none does.
 - [ ] 7.3 Run `powershell -NoProfile -File tools/check.ps1` and `openspec validate match-blizzard-style --strict`; verify both exit 0.

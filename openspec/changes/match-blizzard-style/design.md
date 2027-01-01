@@ -11,6 +11,7 @@ See [proposal.md](proposal.md) for the motivation. The facts below come from thi
 - The game's strings are `ACTION_LABEL_SELECT`, `FRAME_ACTION_BACK`, `FRAME_ACTION_CLOSE`, `NO`, `DEAD` and `PLAYER_OFFLINE`. In enUS and deDE each reads exactly as the word DeckCentered shows today.
 - Blizzard's party frames call `UnitFrame_OnEnter` and `UnitFrame_OnLeave`, and then show a list of all buffs (`PartyMemberBuffTooltip`).
 - `GameTooltip:SetUnit` builds its lines in a secure delegate (`TooltipDataHandler.lua`), but `UnitFrame_UpdateTooltip` then adds lines and shows the tooltip as its caller, here addon code. It names itself as the frame's `UpdateTooltip`, which `GameTooltip_OnUpdate` calls again while the tooltip shows. The build's API documentation marks `UnitName` secret while the unit's name identity is restricted, and has `C_Secrets.ShouldUnitIdentityBeSecret` for a unit's identity.
+- The controller list does not open without `ACTION_LABEL_SELECT` and `FRAME_ACTION_CLOSE` (`List.lua`). My Journey raises an error without `FRAME_ACTION_NAVIGATE`, which it joins into a string unchecked (`DeckCentered_Questie.lua`).
 - The radial draws plain icons 38 wide (`BasicSegmentHandler:SetIcon`); `RadialEntry.lua` draws 48.
 
 ## Goals / Non-Goals
@@ -50,7 +51,7 @@ The choices the plan had left open, decided by the lead who assigned the change.
 - Words: in English and German nothing changes on screen and no footer gets wider, so the change is visible only in other languages. "No" in the question before deleting a note was missed and is added.
 - Disabled art: the Addons entry in combat lacks it too.
 
-**Where the rules live.** `controller-input` is new. Switches and missing parts go to `addon-family`, staying on screen to `screen-placement`, words and glow to `native-look`. A module's requirement keeps its particulars and scenarios and names the capability. Where a module says what exactly stays when a part is missing, such as the party frames' fallbacks, it stays as it is. Particular stay-on-screen behavior, such as the wheel's inward shift and the row's room for icons, stays too. Wheels are outside `controller-input`: their combat and closing rules differ.
+**Where the rules live.** `controller-input` is new. Switches and missing parts go to `addon-family`, staying on screen to `screen-placement`, words and glow to `native-look`. A module's requirement keeps its particulars and scenarios and names the capability. Where a capability says what is shown when a part is missing, such as the party frames' fallbacks or the default wheel position, it stays as it is and the shared rule makes way for it. Particular stay-on-screen behavior, such as the wheel's inward shift and the row's room for icons, stays too. Wheels are outside `controller-input`: their combat and closing rules differ.
 
 **List glow.** `Glow.lua` learns `MenuProxyTemplate`; the list frame names that layout and gets a glow of its own from `ns.NewGlow()`, shown on opening and hidden wherever the list is hidden. The cap of level 599 puts it behind the list's background, which the game's art, reaching outward, allows.
 
@@ -60,7 +61,7 @@ The choices the plan had left open, decided by the lead who assigned the change.
 
 **Marked is not picked.** Today a disabled slot is neither. The ring gets the aimed slot to mark, and only an enabled one stays the pick, in `Wheel.lua` and in the combat-safe wheel's `Aim`. The secure snippets do not change: a disabled slot has no action. Party shares keep their rule: an unreachable one is never lit. Unset slots get neither mark nor sound (L2). Only an entry marked disabled gets the disabled art: a used-up item or an empty worn slot is greyed but keeps its action (L4), and so does a worn item without a use, which the same code greys.
 
-**Words from the globals.** The modules read the global and fall back to the word they have today. No string is copied.
+**Words from the globals.** The core and the modules read the global and fall back to a word of their own. No string is copied. The list and My Journey's Navigate have none today, so they get "Select" ("Auswählen"), "Close" ("Schließen") and "Navigate" ("Navigieren"), and the list no longer refuses to open over a missing word. Without that, both would break the shared rules for missing parts and words.
 
 **The game's tooltip.** The party frames set `OnLeave` to `UnitFrame_OnLeave` and `OnEnter` to a function of their own that calls `UnitFrame_OnEnter`, where those exist. The buff list is left out (L3), as `party-frames` limits which auras show.
 

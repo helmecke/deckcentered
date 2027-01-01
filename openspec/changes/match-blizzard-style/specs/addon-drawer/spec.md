@@ -40,7 +40,7 @@ In combat the entry SHALL be shown greyed out, with the game's radial art for a 
 
 ### Requirement: Use the list with the controller
 
-While the list is open, D-pad up and down SHALL move the selection, A SHALL open the selected addon and B SHALL close the list. It takes these buttons as `controller-input` says. The mouse SHALL be able to pick a row as well.
+While the list is open, D-pad up and down SHALL move the selection, A SHALL open the selected addon and B SHALL close the list. It takes these buttons as `controller-input` says. Other controls, such as moving and turning, SHALL keep working. The mouse SHALL be able to pick a row as well.
 
 #### Scenario: Move and open
 - **WHEN** the player presses D-pad down and then A

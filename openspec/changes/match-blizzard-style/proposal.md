@@ -9,7 +9,7 @@ The user's goal is that all addons match Blizzard's visual style, such as the wi
 - The controller list glows as the game's menus do.
 - The wheels sound as the game's radial does: appearing, disappearing, turning a page and aiming. One switch on the Quick wheel's subpage silences them, on by default and account-wide. Empty slots stay without sound and mark.
 - A disabled wheel slot gets the game's disabled art and a greyed mark when aimed at. So does the Addons entry of the radial in combat. Used-up items and empty worn slots, which can still be picked, get no disabled art.
-- Button hints and unit states use the game's own words: Select, Back, Close, No, Dead, Offline. In English and German they read as before; other languages get the game's words. Previous, Show on map, Answer and Leave field stay DeckCentered's.
+- Button hints and unit states use the game's own words: Select, Back, Close, No, Dead, Offline. In English and German they read as before; other languages get the game's words. Previous, Show on map, Answer and Leave field stay DeckCentered's. Where the client lacks a word, the controller list and My Journey show their own instead of not opening or raising an error.
 - Pointing at a DeckCentered party frame shows the game's tooltip for that member, without a buff list beside it. Where the game restricts what it tells about the member, the tooltip is left out rather than risk an error in combat.
 - The icon of the Addons radial entry shrinks from 48 to 38, the size of the radial's other icons.
 - Move the shared rules to one home each: taking and giving back the controller, switches, missing parts, and staying on the screen. Module specs keep their particulars and refer to them. No behavior changes by the moving.

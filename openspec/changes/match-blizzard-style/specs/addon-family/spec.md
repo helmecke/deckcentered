@@ -16,7 +16,7 @@ Each module SHALL offer a switch for its improvement on its subpage of the DeckC
 
 ### Requirement: Missing parts
 
-Where the client or another addon lacks a part that the core or a module draws from or changes, what needs that part SHALL be left as without DeckCentered, the rest SHALL keep working and no error SHALL be raised.
+Where the client or another addon lacks a part that the core or a module draws from or changes, what needs that part SHALL be left as without DeckCentered, unless a capability states what is shown instead. The rest SHALL keep working and no error SHALL be raised.
 
 #### Scenario: A game update removes a part
 - **WHEN** the client lacks a frame, picture, sound, word or function that one feature needs
