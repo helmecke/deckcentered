@@ -669,7 +669,9 @@ for index, choice in ipairs(CHOICES) do
     Press(history.picker)
     M.Settle()
     assert(ListShown(), "the list has the controller")
-    assert(#M.Glows() == 0, "the list shows no glow")
+    local glows = M.Glows()
+    assert(#glows == 1 and glows[1].GlowTexture.atlas == "gamepad-menuproxy-focus-prototype",
+        "the list glows, My Journey does not")
     for _ = 2, index do Tap(GAMEPAD_DPAD_BOTTOM) end
     Tap(GAMEPAD_FACE_BOTTOM)
     M.Settle()

@@ -22,7 +22,6 @@ return function(spec)
         camera = Listener("DeckCenteredWheelCameraCapture", false)
     end })
     local C = { M = M, J = assert(loadfile("tests/lib/questie_mock.lua"))()(M) }
-    assert(loadfile("DeckCentered/Glow.lua"))("DeckCentered", M.core)
     assert(loadfile("DeckCentered/WindowInput.lua"))("DeckCentered", M.core)
 
     local J = C.J

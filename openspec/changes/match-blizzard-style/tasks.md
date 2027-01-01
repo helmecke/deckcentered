@@ -2,7 +2,7 @@
 
 ## 1. Glow of the controller list
 
-- [ ] 1.1 Give `Glow.lua` the menu layout and let `List.lua` show that glow while the list is open; verify in `tests/controller_list.lua` that it shows with the chosen colour and opacity, goes on B, pick and every give-way, is absent without the atlas or template, and in the Questie tests that the filter's list glows and My Journey does not.
+- [x] 1.1 Give `Glow.lua` the menu layout and let `List.lua` show that glow while the list is open; verify in `tests/controller_list.lua` that it shows with the chosen colour and opacity, goes on B, pick and every give-way, is absent without the atlas or template, and in the Questie tests that the filter's list glows and My Journey does not.
 
 ## 2. Wheel sounds
 

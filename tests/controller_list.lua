@@ -40,6 +40,7 @@ local function Gone(step)
     M.Frame()
     assert(not M.List(), step .. ": still shown")
     assert(M.Bound() == 0, step .. ": bound")
+    assert(#M.Glows() == 0, step .. ": glows")
     assert(Count("activate") == 0, step .. ": activated")
 end
 
@@ -77,6 +78,18 @@ assert(list.clamped and footer.clamped)
 assert(list.clampInsets[1] == -32 and list.clampInsets[4] == -44, "pointer and hints stay on screen")
 assert(M.sounds[1] == "open" and Selected() == "Row1" and log[1] == "enter Row1")
 
+-- It glows as a game menu does, in the colour and opacity of the game's
+-- Gamepad settings.
+local glows = M.Glows()
+assert(#glows == 1 and glows[1].parent.point[2] == list, "not marked")
+local glow = glows[1]
+assert(glow.GlowTexture.atlas == "gamepad-menuproxy-focus-prototype")
+assert(glow.GlowTexture.color[1] == 1 and glow.GlowTexture.color[3] == 0.4 and glow.alpha == 0.8)
+assert(glow.level == 599 and glow.strata == list.strata, "behind the list")
+M.SetCVar("GamepadFocusStateColor", "3")
+M.SetCVar("GamepadFocusStateOpacity", "0.5")
+assert(glow.GlowTexture.color[1] == 0.3 and glow.alpha == 0.5, "followed at once")
+
 -- D-pad moves, wraps at both ends and never reaches the game.
 M.Tap("PADDDOWN")
 assert(Selected() == "Row2" and log[2] == "leave Row1" and log[3] == "enter Row2")
@@ -95,6 +108,7 @@ M.Press("PAD1")
 M.Frame()
 M.Frame()
 assert(not M.List() and M.Bound() == 4 and Count("activate") == 0, "still held")
+assert(#M.Glows() == 0, "no glow after the pick")
 assert(log[1] == "leave Row3")
 assert(M.sounds[#M.sounds - 1] == "pick" and M.sounds[#M.sounds] == "close")
 M.Release("PAD1")
@@ -110,7 +124,7 @@ Fresh()
 assert(Open())
 M.Press("PAD2")
 M.Frame()
-assert(not M.List() and M.Bound() == 4)
+assert(not M.List() and M.Bound() == 4 and #M.Glows() == 0)
 M.Release("PAD2")
 M.Frame()
 M.Frame()
@@ -246,13 +260,14 @@ Fresh()
 for _, case in ipairs(cases) do
     local name, block, unblock = case[1], case[2], case[3]
     log = {}
-    assert(Open(), name)
+    assert(Open() and #M.Glows() == 1, name)
     block()
     Gone(name)
     assert(Open() == false, name .. ": opened")
     assert(M.Bound() == 0 and not M.List(), name)
     unblock()
-    assert(Open(), name .. ": again")
+    assert(#M.Glows() == 0, name .. ": left behind")
+    assert(Open() and #M.Glows() == 1, name .. ": again")
     M.Tap("PAD2")
     assert(M.Bound() == 0 and #M.fell == 0, name)
 end
@@ -293,6 +308,18 @@ Fresh()
 MenuVariants.GetDefaultMenuMixin = function() return { Generate = function(self) self:Unknown() end } end
 local opened, why = Open()
 assert(opened == false and why and not M.List() and M.Bound() == 0)
+
+-- Without the game's glow template or its art the list works without a glow.
+for _, lack in ipairs({
+    function() M.noGlowTemplate = true end,
+    function() M.missing["gamepad-menuproxy-focus-prototype"] = true end,
+}) do
+    Fresh()
+    lack()
+    assert(Open() and M.List() and #M.Glows() == 0)
+    M.Tap("PAD2")
+    assert(M.Bound() == 0 and #M.errors == 0)
+end
 
 -- A row with a blank name is listed, as the drawer menu lists it, and does not
 -- keep the others from opening.

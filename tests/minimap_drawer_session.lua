@@ -29,7 +29,7 @@ local M = World({
         SettingsPanel.HookScript = function() end
         ns.PublishQuickWheel = function() end
         for _, file in ipairs({ "Locales", "ScreenPlacement", "SettingsRegistry", "InputState", "BindingOwner",
-            "Wheel", "Footer", "List", "SettingsPages", "DeckCentered" }) do
+            "Wheel", "Footer", "Glow", "List", "SettingsPages", "DeckCentered" }) do
             assert(loadfile("DeckCentered/" .. file .. ".lua"))("DeckCentered", ns)
         end
         world.Fire("ADDON_LOADED", "DeckCentered")

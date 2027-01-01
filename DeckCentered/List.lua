@@ -16,7 +16,7 @@ local ALL = { true, true, true, true }
 ---@type any
 local list
 ---@type any
-local binder, watcher
+local binder, watcher, glow
 ---@type any
 local session
 local keys, rows = {}, {}
@@ -98,6 +98,7 @@ local function Shut()
     session.open = false
     Leave()
     list:Hide()
+    glow()
     PlaySound(MenuVariants.GetDropdownCloseSoundKit())
 end
 
@@ -215,6 +216,8 @@ local function Create()
     -- Above the own frames of a window in the same strata, such as My Journey.
     -- Set before the children, which are placed above it.
     frame:SetFrameLevel(600)
+    -- Glows as the game's menus do, whose layout it names.
+    frame.layoutType = "MenuProxyTemplate"
     frame:EnableMouse(true)
     frame:EnableMouseWheel(true)
     frame:SetClampedToScreen(true)
@@ -232,6 +235,7 @@ local function Create()
     frame:SetScript("OnHide", function()
         if session and session.open then ns.CancelList() end
     end)
+    glow = ns.NewGlow()
     -- Set last: a failed attempt is tried again from the start.
     list = frame
 end
@@ -347,6 +351,7 @@ function DeckCentered:OpenList(spec)
     })
     Render()
     list:Show()
+    glow(list)
     PlaySound(MenuVariants.GetDropdownOpenSoundKit())
     Enter()
     return true

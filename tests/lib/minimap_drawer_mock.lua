@@ -237,7 +237,7 @@ local function World(spec)
     -- The addon's entry while it is on screen.
     function M.Entry()
         for _, frame in ipairs(M.frames) do
-            if frame.strata == "FULLSCREEN_DIALOG" and frame.shown then
+            if frame.strata == "FULLSCREEN_DIALOG" and frame:IsVisible() then
                 local entry = { frame = frame, place = 0 }
                 for _, child in ipairs(frame.children) do
                     if child.kind == "Texture" then entry.icon = child else entry.label = child end
@@ -325,7 +325,7 @@ local function World(spec)
     options.loading = true
     -- The registry, and the core's parts that the list is made of.
     options.core = spec.core or function(ns)
-        for _, file in ipairs({ "SettingsRegistry", "InputState", "BindingOwner", "Wheel", "Footer", "List" }) do
+        for _, file in ipairs({ "SettingsRegistry", "InputState", "BindingOwner", "Wheel", "Footer", "Glow", "List" }) do
             assert(loadfile("DeckCentered/" .. file .. ".lua"))("DeckCentered", ns)
         end
         if without.list then DeckCentered.CanUseList = nil end

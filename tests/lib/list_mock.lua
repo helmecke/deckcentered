@@ -63,7 +63,8 @@ return function(M)
         for _, callback in pairs(watching[name] or {}) do callback() end
     end
     local atlases = { PortraitFrameTemplate = "gamepad-uiframemetal-largeportrait-focus",
-        Dialog = "gamepad-uiframediamondmetal-focus-large" }
+        Dialog = "gamepad-uiframediamondmetal-focus-large",
+        MenuProxyTemplate = "gamepad-menuproxy-focus-prototype" }
     local colors = { { 1, 0.9, 0.4 }, { 0, 0, 0 }, { 0.3, 0.5, 1 } }
     function M.Glow(frame, parent)
         assert(not M.noGlowTemplate, "unknown template FrameGlowTemplate")

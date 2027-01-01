@@ -1,5 +1,5 @@
--- The glow the game draws around the window that has the controller, on a frame
--- of our own: the game's FrameGlowTemplate, with its colour and opacity
+-- The glow the game draws around the window or menu that has the controller, on
+-- a frame of our own: the game's FrameGlowTemplate, with its colour and opacity
 -- settings, without joining the game's focus handling.
 local _, ns = ...
 
@@ -8,11 +8,14 @@ local _, ns = ...
 local ATLASES = {
     PortraitFrameTemplate = "gamepad-uiframemetal-largeportrait-focus",
     Dialog = "gamepad-uiframediamondmetal-focus-large",
+    -- The game's menus, and so the controller list.
+    MenuProxyTemplate = "gamepad-menuproxy-focus-prototype",
 }
 -- The template's colours for GamepadFocusStateColor. It applies them and the
 -- opacity only when a setting changes, so a new glow reads them itself.
 local COLORS = { { 1, 0.9, 0.4 }, { 0, 0, 0 }, { 0.3, 0.5, 1 } }
--- Below the window footer, also around a window that lies above it.
+-- Below the window footer, also around a window that lies above it, and so
+-- behind the list's background.
 local TOP_LEVEL = 599
 
 -- The template reads the layout from its parent once, so each layout gets a
