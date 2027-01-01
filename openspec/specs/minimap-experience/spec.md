@@ -114,7 +114,7 @@ The game's experience bar SHALL return to its normal look and input whenever the
 
 ### Requirement: Account-wide switch
 
-The addon SHALL require DeckCentered and offer one switch for the ring on its own subpage of the DeckCentered settings. The ring SHALL be on by default. The choice SHALL apply at once, also in combat, and persist account-wide.
+The Minimap subpage SHALL offer one switch for the ring (`addon-family`). It SHALL apply at once, also in combat.
 
 #### Scenario: First use
 - **WHEN** the addon runs for the first time on a character below the maximum level

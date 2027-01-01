@@ -70,7 +70,7 @@ The Settings panel's Defaults function SHALL restore every DeckCentered option w
 
 #### Scenario: Restore a subpage
 - **WHEN** the player restores the defaults of the Tooltip subpage
-- **THEN** the card is switched on and returns to its default anchor and distances
+- **THEN** placing world tooltips is switched on and returns to its default anchor and distances
 
 #### Scenario: Provider without defaults
 - **WHEN** the player restores defaults and a provider registered a switch without a default

@@ -112,7 +112,7 @@ The addon SHALL recognize every party spell the player knows without configurati
 
 ### Requirement: Player control
 
-The feature SHALL be on by default and have one account-wide switch in the DeckCentered settings. While off, every press SHALL behave as it does without the addon. A change made during combat SHALL apply when it ends.
+The feature SHALL have one switch in the DeckCentered settings (`addon-family`). While off, every press SHALL behave as it does without the addon.
 
 #### Scenario: Turn it off
 - **WHEN** the player turns the feature off outside combat and presses a heal in a party

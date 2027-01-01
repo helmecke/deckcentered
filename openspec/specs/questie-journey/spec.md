@@ -8,7 +8,7 @@ Let controller players use Questie's My Journey window, so that browsing quests,
 
 ### Requirement: The window takes the controller when it opens
 
-While the game's controller interface is active, My Journey SHALL be usable with the controller as soon as it opens, however it was opened. A press that the window uses SHALL NOT also act in the game. Moving the character SHALL keep working.
+While the game's controller interface is active, My Journey SHALL be usable with the controller as soon as it opens, however it was opened. It takes its buttons as `controller-input` says.
 
 #### Scenario: Open from the addon list
 - **WHEN** the player opens My Journey from the addon list outside combat
@@ -24,7 +24,7 @@ While the game's controller interface is active, My Journey SHALL be usable with
 
 ### Requirement: The window gives way
 
-The window SHALL give all its buttons back when it closes, combat starts, the radial opens, another window or menu of the game takes the controller, the controller interface is switched off or the controller is disconnected. If it is still open, it SHALL take them again once none of these holds.
+The window SHALL give the controller way and take it again as `controller-input` says, and SHALL give all its buttons back when it closes.
 
 #### Scenario: Combat starts and ends
 - **WHEN** combat starts while the window is open and Questie shows the window again after the fight
@@ -228,7 +228,7 @@ My Journey, its note window and the question before deleting a note SHALL each g
 
 ### Requirement: Switch and missing Questie
 
-One account-wide switch, on by default, SHALL turn the controller support off and on without a reload. Without Questie, or when Questie's window lacks a part the module needs, the module SHALL leave the window as it is, raise no error and take no button.
+One switch SHALL turn the controller support off and on (`addon-family`). Without Questie, or when Questie's window lacks a part the module needs, the module SHALL leave the window as it is and take no button.
 
 #### Scenario: Switch off while open
 - **WHEN** the player turns the switch off

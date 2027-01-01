@@ -73,7 +73,7 @@ The marker SHALL use the picture of the game's current cast bar marker and stay 
 
 ### Requirement: Account-wide switch
 
-The addon SHALL require DeckCentered and offer one switch on its own subpage of the DeckCentered settings. The marker SHALL be on by default. The choice SHALL apply at once, also in combat, and persist account-wide.
+The Five Second Rule subpage SHALL offer one switch for the marker (`addon-family`). It SHALL apply at once, also in combat.
 
 #### Scenario: First use
 - **WHEN** the addon runs for the first time and the player completes a spell that costs mana

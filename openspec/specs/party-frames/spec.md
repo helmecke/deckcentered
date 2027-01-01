@@ -8,7 +8,7 @@ Give controller players classic portrait party frames under the Gamepad UI, in a
 
 ### Requirement: Family module with opt-out
 
-The frames SHALL ship as "DeckCentered: Party Frames", which requires DeckCentered. The feature SHALL be on by default and have an account-wide switch in the DeckCentered settings.
+The frames SHALL ship as "DeckCentered: Party Frames", which requires DeckCentered. The feature SHALL have a switch in the DeckCentered settings (`addon-family`).
 
 #### Scenario: First use
 - **WHEN** a player with the Gamepad UI on installs the module and joins a party
@@ -76,7 +76,7 @@ The default layout SHALL be a row, with the shown frames centered near the botto
 
 ### Requirement: Offsets per layout
 
-Each layout SHALL have its own account-wide X and Y offset, editable in the DeckCentered settings and resettable to the default. A position that does not fit the screen SHALL be fitted without overwriting the saved offset.
+Each layout SHALL have its own account-wide X and Y offset, editable in the DeckCentered settings and resettable to the default. The frames stay on the screen as `screen-placement` says.
 
 #### Scenario: Independent offsets
 - **WHEN** the player moves the row and then switches to the column
@@ -250,7 +250,7 @@ The row SHALL be placed with room for both icon lines on screen, also where the 
 
 ### Requirement: Aura icon opt-out
 
-The DeckCentered settings SHALL offer an account-wide switch for the aura icons, on by default. Turning it off SHALL hide all icons and leave the frames unchanged.
+The DeckCentered settings SHALL offer a switch for the aura icons (`addon-family`). Turning it off SHALL hide all icons and leave the frames unchanged.
 
 #### Scenario: Switched off
 - **WHEN** the player turns the aura switch off, also during combat or open party targeting
@@ -302,7 +302,7 @@ The heal segments SHALL follow reported heals, health, maximum health and the me
 
 ### Requirement: Incoming heal opt-out
 
-The DeckCentered settings SHALL offer an account-wide switch for incoming heals, on by default. Turning it off SHALL hide all heal segments and leave everything else on the frames unchanged.
+The DeckCentered settings SHALL offer a switch for incoming heals (`addon-family`). Turning it off SHALL hide all heal segments and leave everything else on the frames unchanged.
 
 #### Scenario: Switched off
 - **WHEN** the player turns the switch off, also during combat or open party targeting
@@ -402,7 +402,7 @@ Status marks SHALL sit on or at the portrait and SHALL NOT cover the name, the b
 
 ### Requirement: Status display opt-outs
 
-The DeckCentered settings SHALL offer two account-wide switches, both on by default: one for range fading and one for the status marks. The status marks switch SHALL also cover the leader and role icons. Each SHALL apply at once and leave everything else unchanged.
+The DeckCentered settings SHALL offer two switches (`addon-family`): one for range fading and one for the status marks. The status marks switch SHALL also cover the leader and role icons. Each SHALL apply at once and leave everything else unchanged.
 
 #### Scenario: Fading switched off
 - **WHEN** the player turns range fading off while a member is out of range, also during combat or open party targeting
@@ -499,3 +499,27 @@ Leader and role icons SHALL NOT cover the name, the bars, the status text, an au
 #### Scenario: Dead or offline
 - **WHEN** the leader with a role dies or disconnects
 - **THEN** both icons stay
+
+### Requirement: Tooltip under the pointer
+
+While the pointer is on a frame, the game's tooltip for that member SHALL show, as on Blizzard's party frames, and fade when the pointer leaves. The game's extra list of a member's buffs SHALL NOT show, as the frames choose their auras themselves. The tooltip SHALL NOT raise a Lua error, also in combat: while the game restricts what it tells about the member's identity, or cannot build the tooltip without an error, no tooltip SHALL show for the frame.
+
+#### Scenario: Point at a frame
+- **WHEN** the pointer rests on a member's frame
+- **THEN** the game's unit tooltip for that member shows where the game puts it, with its right-click line
+
+#### Scenario: Leave the frame
+- **WHEN** the pointer leaves the frame
+- **THEN** the tooltip fades as the game's do
+
+#### Scenario: Restricted member
+- **WHEN** the pointer rests on a frame while the game keeps that member's name secret
+- **THEN** no tooltip shows, no error occurs and clicks work as before
+
+#### Scenario: Restricted while shown
+- **WHEN** the game starts to restrict the member while their tooltip shows, as a fight may
+- **THEN** the tooltip goes at its next refresh without an error
+
+#### Scenario: No buff list
+- **WHEN** the tooltip of a member with buffs shows
+- **THEN** no separate list of buffs appears beside it

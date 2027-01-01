@@ -40,7 +40,7 @@ The addon SHALL NOT change icons, stack counts, cooldowns, button prompts, what 
 
 ### Requirement: Account-wide switch
 
-The addon SHALL require DeckCentered and offer one switch on its own subpage of the DeckCentered settings. Hiding SHALL be on by default. The choice SHALL apply at once, also in combat, and persist account-wide.
+The Action Bar subpage SHALL offer one switch for hiding the names (`addon-family`). It SHALL apply at once, also in combat.
 
 #### Scenario: First use
 - **WHEN** the addon runs for the first time

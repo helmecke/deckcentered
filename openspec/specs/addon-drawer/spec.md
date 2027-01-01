@@ -14,6 +14,10 @@ While the game's controller interface is active, the addon SHALL show an entry n
 - **WHEN** the player opens the radial and turns to the page with Calendar and Clock
 - **THEN** Addons is shown below Clock
 
+#### Scenario: Side by side
+- **WHEN** the entry is shown beside the radial's own entries that have a plain icon
+- **THEN** its icon is as large as theirs
+
 #### Scenario: Another page
 - **WHEN** the radial shows any other page
 - **THEN** the entry is not shown
@@ -60,7 +64,7 @@ The list SHALL look like the game's drawer menu under the controller interface: 
 
 ### Requirement: Use the list with the controller
 
-While the list is open, D-pad up and down SHALL move the selection, A SHALL open the selected addon and B SHALL close the list. A press that the list uses SHALL NOT also act in the game. Other controls, such as moving and turning, SHALL keep working. The mouse SHALL be able to pick a row as well.
+While the list is open, D-pad up and down SHALL move the selection, A SHALL open the selected addon and B SHALL close the list. It takes these buttons as `controller-input` says. Other controls, such as moving and turning, SHALL keep working. The mouse SHALL be able to pick a row as well.
 
 #### Scenario: Move and open
 - **WHEN** the player presses D-pad down and then A
@@ -76,7 +80,7 @@ While the list is open, D-pad up and down SHALL move the selection, A SHALL open
 
 ### Requirement: The list gives way
 
-The list SHALL close by itself, without opening anything, when combat starts, the radial opens, another window or menu of the game takes the controller, the controller interface is switched off or the controller is disconnected. It SHALL NOT open while one of these holds.
+Where `controller-input` has a list give the controller way, this list SHALL close by itself, without opening anything. It SHALL NOT open while one of those reasons holds.
 
 #### Scenario: Combat starts
 - **WHEN** combat starts while the list is open
@@ -88,7 +92,7 @@ The list SHALL close by itself, without opening anything, when combat starts, th
 
 ### Requirement: Entry in combat
 
-In combat the entry SHALL be shown greyed out and picking it SHALL do nothing. It SHALL follow the start and end of combat while the radial is open.
+In combat the entry SHALL be shown greyed out, with the game's radial art for a disabled place, and picking it SHALL do nothing. It SHALL follow the start and end of combat while the radial is open.
 
 #### Scenario: Pick in combat
 - **WHEN** the player picks Addons in combat
@@ -96,7 +100,7 @@ In combat the entry SHALL be shown greyed out and picking it SHALL do nothing. I
 
 #### Scenario: Combat ends
 - **WHEN** combat ends while the page is shown
-- **THEN** the entry is no longer greyed out and can be picked
+- **THEN** the entry is no longer greyed out, has no disabled art and can be picked
 
 ### Requirement: No entry without a drawer
 
@@ -197,7 +201,7 @@ The addon SHALL NOT change the saved settings of other addons. When icons are no
 
 ### Requirement: Drawer switches
 
-The Minimap subpage SHALL offer one switch for the controller access, meaning the radial entry and its list, and one for hiding icons. Both SHALL be on by default, independent of each other and of the experience ring, apply without a reload and persist account-wide.
+The Minimap subpage SHALL offer one switch for the controller access, meaning the radial entry and its list, and one for hiding icons (`addon-family`). They SHALL be independent of each other and of the experience ring.
 
 #### Scenario: First use
 - **WHEN** the addon runs with these switches for the first time

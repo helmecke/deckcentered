@@ -319,7 +319,7 @@ A page macro whose page does not exist, because it is switched off, nothing worn
 
 ### Requirement: Page switches
 
-The settings SHALL offer one switch each for the consumables page, the quest item page and the equipment page. All SHALL be on by default and be saved for all characters. A change outside combat SHALL apply at the next opening of the wheel, and a change that arrives during combat after the fight.
+The settings SHALL offer one switch each for the consumables page, the quest item page and the equipment page (`addon-family`). A change SHALL apply at the next opening of the wheel.
 
 #### Scenario: Switch off a page
 - **WHEN** the player switches the consumables page off and opens the wheel
