@@ -359,6 +359,7 @@ Trace-Source "$nav/SmartNavigation.xml" '<Frame name="SmartNavigation" parent="U
 Trace-Source "$nav/SmartNavigation.lua" 'self:SetPoint("RIGHT", self.currentButton, "LEFT", xOffset, yOffset);'
 $prompts = "$shared/InputPrompts"
 Trace-Source "$shared/PromptedBindings/PromptedBindingFooter.lua" 'optionalLabel or ACTION_LABEL_SELECT;',
+    'local KEYS_IN_SORT_ORDER =',
     'self.inputLegend:SetPoint("TOPLEFT", self.parentFrame, "BOTTOMLEFT", self.xOffset, self.yOffset);'
 Trace-Source "$prompts/InputLegendPromptGroup.lua" '"gamepad-footer-slot-frameneutral"', '"gamepad-footer-slot-bg"',
     'local LEGEND_BACKGROUND_PADDING = 10;', 'local STANDARD_PROMPT_PADDING = 15;', 'local ICON_SIZE = 24;'
@@ -410,7 +411,9 @@ Trace-Source "$api/GamePadDocumentation.lua" 'Name = "GetActiveDeviceID"', 'Name
 Trace-Source 'AddOns/Blizzard_SharedXML/Shared/GamepadConstants.lua' 'GAMEPAD_DPAD_TOP = ', 'GAMEPAD_DPAD_BOTTOM = ',
     'GAMEPAD_DPAD_LEFT = ', 'GAMEPAD_DPAD_RIGHT = ', 'GAMEPAD_FACE_BOTTOM = ', 'GAMEPAD_FACE_RIGHT = ',
     'GAMEPAD_FACE_LEFT = ', 'GAMEPAD_FACE_TOP = ', 'GAMEPAD_SHOULDER_LEFT = ', 'GAMEPAD_SHOULDER_RIGHT = ',
-    'GAMEPAD_TRIGGER_LEFT = ', 'GAMEPAD_TRIGGER_RIGHT = ', 'GAMEPAD_MENU_LEFT = '
+    'GAMEPAD_TRIGGER_LEFT = ', 'GAMEPAD_TRIGGER_RIGHT = ', 'GAMEPAD_MENU_LEFT = ', 'GAMEPAD_DPAD = '
+# The talents' prompt for the D-pad.
+Trace-Source 'AddOns/Blizzard_PlayerSpells/Blizzard_PlayerSpellsFrame.lua' 'CreatePromptedBinding(GAMEPAD_DPAD, nil, FRAME_ACTION_NAVIGATE);'
 # Its lists: rows, their entries and scrolling. A list's data is an index range,
 # which cannot look an entry up.
 $scroll = 'AddOns/Blizzard_SharedXML/Shared/Scroll'

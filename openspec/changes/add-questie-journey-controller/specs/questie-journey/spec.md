@@ -200,7 +200,11 @@ While the game's controller interface is active and the module is switched on, t
 
 ### Requirement: Button hints
 
-While the window has the controller, a footer below it SHALL show the buttons that can be used at that moment with short labels, using the icons of the controller in use. It SHALL stay on the screen and SHALL be hidden while the window does not have the controller.
+While the window has the controller, a footer below it SHALL show the buttons that can be used at that moment with short labels, using the icons of the controller in use. While the D-pad moves the highlight, it SHALL show the D-pad with the game's own "Navigate" label, between the face buttons and B. It SHALL stay on the screen, fit under the narrowest window and SHALL be hidden while the window does not have the controller.
+
+#### Scenario: A field has the cursor
+- **WHEN** the cursor is in a text field
+- **THEN** the footer shows no D-pad
 
 #### Scenario: The place changes
 - **WHEN** the highlight moves from the quest list to the details

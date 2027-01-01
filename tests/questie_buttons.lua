@@ -328,7 +328,7 @@ for _, node in ipairs({ { text = "Overview", overview = true }, { text = "Westfa
     quests.tree:Refresh()
     M.Settle()
     Point(quests.tree:Row(2))
-    assert(Footer() == "Select, Close", node.text .. ": " .. Footer())
+    assert(Footer() == "Select, Navigate, Close", node.text .. ": " .. Footer())
     Tap(GAMEPAD_FACE_LEFT)
     M.Settle()
     assert(Open() and #J.maps == 0 and quests.shown == "here" and quests.current == nil, node.text)
@@ -341,7 +341,7 @@ table.insert(quests.nodes, 2, { text = "found", kind = "quest", quest = 1 })
 quests.tree:Refresh()
 M.Settle()
 Point(quests.tree:Row(2))
-assert(Footer() == "Select, Show on map, Close", Footer())
+assert(Footer() == "Select, Show on map, Navigate, Close", Footer())
 -- An error in Questie's function leaves it as it was, and the entry without X.
 fill = J.modules.JourneyLinks.FillTooltip
 local row = quests.tree:Row(3)
@@ -387,16 +387,16 @@ assert(not Open() and not J.shownAgain)
 Fresh()
 quests = J.quests
 Point(quests.tree:Row(2))
-assert(Footer() == "Select, Show on map, Close", Footer())
+assert(Footer() == "Select, Show on map, Navigate, Close", Footer())
 Point(quests.tree:Row(1))
-assert(Footer() == "Select, Close", Footer())
+assert(Footer() == "Select, Navigate, Close", Footer())
 Point(quests.tree:Row(2))
 Tap(GAMEPAD_FACE_BOTTOM)
 Tap(GAMEPAD_DPAD_RIGHT)
-assert(Footer() == "Select, Back", Footer())
+assert(Footer() == "Select, Navigate, Back", Footer())
 Press(quests.details:Row(2).step)
 Point(quests.details:Row(1).step)
-assert(Footer() == "Select, Previous, Back", Footer())
+assert(Footer() == "Select, Previous, Navigate, Back", Footer())
 Tap(GAMEPAD_TRIGGER_RIGHT)
 Tap(GAMEPAD_TRIGGER_RIGHT)
 assert(quests.shown == "overview" and not Footer():find("map") and Footer():find("Close"), Footer())
@@ -404,7 +404,7 @@ Press(quests.search)
 assert(Footer() == "Leave field", Footer())
 Fresh(nil, { locale = "deDE" })
 Point(J.quests.tree:Row(2))
-assert(Footer() == "Auswählen, Auf Karte zeigen, Schließen", Footer())
+assert(Footer() == "Auswählen, Karte, Navigieren, Schließen", Footer())
 
 ---------------------------------------------------------------------------
 -- 4.5 Select and the search
@@ -535,7 +535,7 @@ Marked(note, PORTRAIT, "note window")
 note.titleBox.text = "Boar"
 Tap(GAMEPAD_FACE_RIGHT)
 assert(note:IsShown() and not note.titleBox:HasFocus())
-assert(At() == note.titleBox and Footer() == "Select, Close", Footer())
+assert(At() == note.titleBox and Footer() == "Select, Navigate, Close", Footer())
 assert(not Hint(GAMEPAD_SHOULDER_LEFT) and not Hint(GAMEPAD_MENU_LEFT))
 -- My Journey's buttons do nothing here.
 for _, key in ipairs({ GAMEPAD_MENU_LEFT, GAMEPAD_SHOULDER_LEFT, GAMEPAD_TRIGGER_RIGHT, GAMEPAD_FACE_LEFT,
@@ -580,7 +580,7 @@ local function Question()
     Press(history.tree:Row(1))
     Press(history.details:Row(2).step)
     assert(J.question:IsShown() and At() == J.question.Button2, "starts on No")
-    assert(Footer() == "Answer, No", Footer())
+    assert(Footer() == "Answer, Navigate, No", Footer())
     Marked(J.question, DIALOG, "question")
     assert(not Hint(GAMEPAD_SHOULDER_LEFT))
     return history.details:Row(2).step
@@ -848,6 +848,29 @@ for _, size in ipairs({ { 1000, 665 }, { 550, 400 } }) do
                 end
                 placed[key] = rect
             end
+        end
+    end
+end
+
+---------------------------------------------------------------------------
+-- The footer names the D-pad and fits under the narrowest window
+---------------------------------------------------------------------------
+for _, locale in ipairs({ "enUS", "deDE" }) do
+    C = Client({ locale = locale })
+    M, J = C.M, C.J
+    J.width, J.height = 550, 400
+    C.Open()
+    M.Settle()
+    -- The longest: a quest of the list, after a link, so there is a way back.
+    Point(J.quests.tree:Row(2))
+    Tap(GAMEPAD_FACE_BOTTOM)
+    Point(J.quests.details:Row(2).step)
+    Tap(GAMEPAD_FACE_BOTTOM)
+    Point(J.quests.tree:Row(2))
+    assert(select(2, Footer():gsub(",", "")) == 4, locale .. ": " .. Footer())
+    for _, frame in ipairs(M.frames) do
+        if frame.prompts and frame:IsVisible() then
+            assert(frame.width <= 550, locale .. ": footer " .. frame.width)
         end
     end
 end
