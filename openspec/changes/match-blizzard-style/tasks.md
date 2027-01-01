@@ -38,3 +38,9 @@
 - [ ] 7.1 Update `DEVELOPMENT.md`, `ARCHITECTURE.md`, the module READMEs and `.opencode/skills/wow-controller-style` where they describe the list, wheels, words, party frames or the shared rules; verify each statement against the specs of this change. Widen the Purpose of the `screen-placement` and `addon-family` specs to the rules they now hold.
 - [ ] 7.2 Check every module against the moved rules (switch default, account-wide, no reload, missing parts, on screen); verify each by naming the test that covers it, and add the test where none does.
 - [ ] 7.3 Run `powershell -NoProfile -File tools/check.ps1` and `openspec validate match-blizzard-style --strict`; verify both exit 0.
+
+## 8. World tooltip card
+
+- [ ] 8.1 Draw the card as design A: plate, round ringed portrait with the level's ring, gold line, name at 16 and details at 14, no diamond; verify in `tests/world_tooltips.lua` the art by name, units and objects, each missing atlas, and that the fallback, fade, placement and screen fit behave as before.
+- [ ] 8.2 Put a unit's name white on the reaction strip and the level in the difficulty colors; verify friendly, hostile and tapped units, and that secret or missing answers leave the strip untinted and the level gold without an error.
+- [ ] 8.3 Update the module's README and `tools/forever-source.ps1`; verify the script exits 0.

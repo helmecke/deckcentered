@@ -12,9 +12,10 @@ The user's goal is that all addons match Blizzard's visual style, such as the wi
 - Button hints and unit states use the game's own words: Select, Back, Close, No, Dead, Offline. In English and German they read as before; other languages get the game's words. Previous, Show on map, Answer and Leave field stay DeckCentered's. Where the client lacks a word, the controller list and My Journey show their own instead of not opening or raising an error.
 - Pointing at a DeckCentered party frame shows the game's tooltip for that member, without a buff list beside it. Where the game restricts what it tells about the member, the tooltip is left out rather than risk an error in combat.
 - The icon of the Addons radial entry shrinks from 48 to 38, the size of the radial's other icons.
+- The world tooltip card takes the look the user chose from three designs, "Controller plate": the button hints' plate, a round ringed portrait with the level at its foot, the name on the target frame's strip in the unit's reaction color, a gold line and larger details. Objects have no portrait and no strip. What the card shows, when it gives way and where it sits stay.
 - Move the shared rules to one home each: taking and giving back the controller, switches, missing parts, and staying on the screen. Module specs keep their particulars and refer to them. No behavior changes by the moving.
 
-Out of scope: the look of the world tooltips, which is being designed separately and stays **open**, and other differences from the game than the six above.
+Out of scope: other differences from the game than those above, and any change to what the world tooltip card shows.
 
 ## Capabilities
 
@@ -33,11 +34,11 @@ Out of scope: the look of the world tooltips, which is being designed separately
 - `controller-hints`: the footer's words refer to `native-look`.
 - `questie-journey`: controller handling and switch refer to the shared rules.
 - `action-bar`, `minimap-experience`, `five-second-rule`, `party-casting`, `quick-wheel`: switches refer to the shared rule.
-- `world-tooltips`: switch and placement refer to the shared rules.
+- `world-tooltips`: the card's look; switch and placement refer to the shared rules.
 
 ## Impact
 
 - `DeckCentered`: `Glow.lua`, `List.lua`, `Wheel.lua`, `SecureWheel.lua`, `WheelRing.lua`, `Locales.lua`, `DeckCentered.lua`.
-- `DeckCentered_Questie`, `DeckCentered_PartyFrames` and `DeckCentered_Minimap`, with their tests.
+- `DeckCentered_Questie`, `DeckCentered_PartyFrames`, `DeckCentered_Minimap` and `DeckCentered_Tooltip`, with their tests.
 - `tools/forever-source.ps1` and the documentation. One new saved value, the wheel sound switch. No new package or dependency.
 - The wheels' sounds, art and the tooltip lean on names of Forever 1.60.1 (71619).

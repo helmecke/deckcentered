@@ -18,7 +18,7 @@ See [proposal.md](proposal.md) for the motivation. The facts below come from thi
 
 **Goals:** use the game's own art, sounds, strings and functions; state each shared rule once.
 
-**Non-Goals:** no settings of their own for glow or art; no change to the world tooltip card, to wheel layout or to anything the Classic or Enhanced preset chooses.
+**Non-Goals:** no settings of their own for glow or art; no change to what the world tooltip card shows, to wheel layout or to anything the Classic or Enhanced preset chooses.
 
 ## Decisions
 
@@ -29,6 +29,7 @@ See [proposal.md](proposal.md) for the motivation. The facts below come from thi
 | U1 | All addons match Blizzard's visual style. | "my goal is that all addons match blizzards visual style, for example the window glow" | |
 | U2 | Rules that make sense for all move to generally applicable specs. | "check other specs which would make sense to move to generally applicable" | |
 | U3 | The shared rules and all six differences of the audit are approved. | Presented after the read-only audit at 7dd158a. | |
+| U4 | The world tooltip card takes design A, "Controller plate", with a round portrait: "I like A and C but with round portrait". | Chosen from three pictured designs; the round portrait replaces the diamond. | The open question on the tooltips' look |
 
 ### Decisions of the lead
 
@@ -69,6 +70,10 @@ The choices the plan had left open, decided by the lead who assigned the change.
 
 **Radial icon.** The overlay becomes 38 square; label place, dimming and aim stay.
 
+**The card (U4).** `Card.lua` keeps its interface, a panel and a function that lays a snapshot out, so another look can replace it alone; the snapshot only also says whether its subject is a unit. The art is `gamepad-footer-slot-bg` and `gamepad-footer-slot-framefocused`, whose atlases carry their own slice margins; `UI-HUD-UnitFrame-SmallCircle` for the portrait's ring and the level's; `UI-HUD-UnitFrame-Target-PortraitOn-Type` for the name's strip, laid twice as it is faint alone; and `UI-World-Quest-golden-line`. Sizes are the picture's: names at 16, details at 14, a ring of 68 with a 48 portrait, a level ring of 26, 340 wide at most, and at least 230 with a portrait and 190 without where the screen has the room. Missing art leaves out or flattens its part.
+
+**Reaction and level colors.** As `TargetFrameMixin:CheckFaction`: grey for a unit another tapped, else `UnitSelectionColor`; the level by `GetCreatureDifficultyColor`, for every unit, as U4's picture shows. A secret or missing answer, or an error, leaves the strip untinted and the level gold. An object keeps its name's tooltip color.
+
 ## Risks / Trade-offs
 
 - [`pcall` catches an error of the call, not one in a script of the game's tooltip that the call sets off, and Lua stand-ins cannot show which values the client restricts] → Only the client shows it. If an error still appears in combat, the next step is to leave the tooltip out in all combat.
@@ -80,8 +85,9 @@ The choices the plan had left open, decided by the lead who assigned the change.
 ## Assumptions
 
 - The client has the named atlases, sound kits and strings that the UI source and the string table name.
+- The client slices the plate's atlases by their own margins, as it does for the footer.
 - Forever's party frames are the Mainline ones that `Blizzard_UnitFrame.toc` loads for it.
 
 ## Open Questions
 
-- The look of the world tooltips is designed separately and is not decided here.
+None.

@@ -1,6 +1,40 @@
 # Spec Delta
 
+## ADDED Requirements
+
+### Requirement: Reaction and difficulty colors
+
+A unit's name SHALL be white on the strip of the game's target frame, tinted by the unit's reaction as that frame tints it, and its level SHALL show in the game's difficulty colors. Where the game does not tell the addon the reaction, the strip SHALL stay untinted; where it does not tell the difficulty, the level SHALL stay gold.
+
+#### Scenario: A hostile creature
+- **WHEN** the player inspects a hostile creature far above their level
+- **THEN** its name is on a red strip and its level in the color of a much stronger enemy
+
+#### Scenario: Another player tapped the creature
+- **WHEN** the inspected creature is one the player gets no credit for
+- **THEN** the strip is grey, as the target frame's
+
+#### Scenario: The reaction is restricted
+- **WHEN** the game keeps the unit's reaction or difficulty from addons
+- **THEN** the card shows with an untinted strip, a white name and a gold level, and no error occurs
+
 ## MODIFIED Requirements
+
+### Requirement: Readable inspection card
+
+The replacement SHALL show the subject name prominently above readable native tooltip details, on the plate of the button hints, with a gold line between. Units SHALL have a round ringed portrait with the level ringed at its foot when the data is available, never guessed; objects no portrait or strip. The card SHALL show no health and SHALL stay readable without any of its art.
+
+#### Scenario: Inspect a unit with a known level
+- **WHEN** the inspected unit has a readable name, tooltip details, portrait, and level
+- **THEN** the card shows the name, details, round portrait and level without repeating a level already represented in the card
+
+#### Scenario: Inspect a world object
+- **WHEN** the game shows a world-object tooltip with readable content
+- **THEN** the card shows the object's name and details above and below the gold line, without a portrait, level or strip
+
+#### Scenario: Art is missing
+- **WHEN** the client lacks one of the card's pictures
+- **THEN** the card shows readably without it
 
 ### Requirement: Account-wide opt-out
 
