@@ -159,8 +159,9 @@ shield draws none. The glow for more shield than missing health is a texture on
 that bar, at the health bar's right end. One heal prediction calculator fills all
 four, clamped to the missing health, the shield after incoming heals. Health,
 heals and shields may be secret, so the results only pass into `SetValue` and,
-for the glow, `SetAlphaFromBoolean`; a dead or offline member gets zeros. The bars' geometry is secret through their anchor,
-so nothing is anchored to them and no clip frame is used. Every unit event,
+for the glow, `SetAlphaFromBoolean`; a dead or offline member gets zeros. The bars' geometry is secret through their anchor:
+only the shield bars chain to the fill of all heals, nothing else is anchored to
+them, and no clip frame is used. Every unit event,
 `UNIT_HEAL_PREDICTION`, `UNIT_HEAL_ABSORB_AMOUNT_CHANGED` and
 `UNIT_ABSORB_AMOUNT_CHANGED` too, refreshes the whole frame. The switch only
 shows or hides the bars. Without the calculator, the prediction call or the clamp

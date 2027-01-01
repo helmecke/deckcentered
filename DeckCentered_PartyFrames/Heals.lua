@@ -71,6 +71,8 @@ function Heals.Attach(button)
     button.absorb = Bar(button, 3, button.healAll, ATLAS, shieldColor)
     button.absorbStripes = Bar(button, 4, button.healAll, STRIPES)
     local stripes = button.absorbStripes:GetStatusBarTexture()
+    -- A tiled file has to repeat.
+    stripes:SetTexture(STRIPES, "REPEAT", "REPEAT")
     stripes:SetHorizTile(true)
     stripes:SetVertTile(true)
     -- Blizzard's place and size, at the health bar's right end.

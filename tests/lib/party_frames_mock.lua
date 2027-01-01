@@ -143,7 +143,13 @@ function Region:SetText(value) self.text = value end
 function Region:SetJustifyH() end
 function Region:SetVertexColor(...) self.color = { ... } end
 function Region:SetDesaturated(value) self.desaturated = value end
-function Region:SetTexture(file) self.file = file end
+-- Wrap modes come with the file (SetTexture, SimpleTextureBaseAPIDocumentation.lua).
+-- A new file drops the tiling here, so that tiling has to be set after it.
+function Region:SetTexture(file, horizontal, vertical)
+    assert((horizontal == nil or horizontal == "REPEAT") and (vertical == nil or vertical == "REPEAT"), "wrap mode")
+    self.file, self.wrap = file, { horizontal, vertical }
+    self.horizTile, self.vertTile = nil, nil
+end
 function Region:SetBlendMode(mode) self.blend = mode end
 function Region:SetHorizTile(value) self.horizTile = value end
 function Region:SetVertTile(value) self.vertTile = value end

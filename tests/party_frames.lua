@@ -682,6 +682,9 @@ for i = 1, 4 do
     assert(button.absorb.barColor[1] == 0.9 and button.absorb.barColor[3] == 0.7)
     local stripes = button.absorbStripes
     assert(stripes.fill.atlas == STRIPES and stripes.fill.horizTile and stripes.fill.vertTile and not stripes.barColor)
+    -- Tiled, so the file repeats, on the bar's own fill with its mask.
+    assert(stripes.fill.file == STRIPES and stripes.fill.wrap[1] == "REPEAT" and stripes.fill.wrap[2] == "REPEAT")
+    assert(stripes:GetStatusBarTexture() == stripes.fill and stripes.fill.mask == button.healthMask)
     local glow = button.overAbsorb
     assert(glow.parent == stripes and glow.layer == "OVERLAY" and glow.mask == button.healthMask)
     assert(glow.file == "Interface\\RaidFrame\\Shield-Overshield" and glow.blend == "ADD" and glow.width == 16)

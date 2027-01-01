@@ -241,7 +241,7 @@ Trace-Source "$api/UnitHealPredictionCalculatorAPIDocumentation.lua" 'Name = "Ge
     'Name = "SetDamageAbsorbClampMode"'
 Trace-Source "$api/UnitHealPredictionCalculatorSharedDocumentation.lua" 'Name = "MissingHealth", Type = "UnitDamageAbsorbClampMode"'
 Trace-Source "$api/SimpleRegionAPIDocumentation.lua" 'Name = "SetAlphaFromBoolean"'
-Trace-Source "$api/SimpleTextureBaseAPIDocumentation.lua" 'Name = "SetHorizTile"', 'Name = "SetVertTile"', 'Name = "SetBlendMode"'
+Trace-Source "$api/SimpleTextureBaseAPIDocumentation.lua" 'Name = "SetHorizTile"', 'Name = "SetVertTile"', 'Name = "SetBlendMode"', 'Name = "SetTexture"'
 Trace-Source "$unitFrame/Shared/UnitFrame.xml" 'value="HEALTHBAR_TOTAL_ABSORB_COLOR"', 'Interface\RaidFrame\Shield-Overshield'
 Trace-Source "$unitFrame/Shared/StatusBarOverlaySegment.xml" 'Interface\RaidFrame\Shield-Overlay'
 Trace-Source "$unitFrame/Mainline/UnitFrame.lua" 'self.overAbsorbGlow:SetPoint("TOPLEFT", self.healthbar, "TOPRIGHT", -7, 0);'
