@@ -554,7 +554,9 @@ local function Prompts()
             end
         end
         list[#list + 1] = navigate
-        if kind == "journey" and at and at.region == "details" then
+        -- With an empty list there is nothing to go back to: B closes.
+        if kind == "journey" and at and at.region == "details"
+            and parts.list and parts.list:GetDataProviderSize() > 0 then
             list[#list + 1] = Prompt(GAMEPAD_FACE_RIGHT, "Back", "Zurück")
         else
             list[#list + 1] = Prompt(GAMEPAD_FACE_RIGHT, "Close", "Schließen")

@@ -433,6 +433,20 @@ assert(Footer() == "Leave field", Footer())
 Fresh(nil, { locale = "deDE" })
 Point(J.quests.tree:Row(2))
 assert(Footer() == "Auswählen, Karte, Navigieren, Schließen", Footer())
+-- With an empty list there is nothing to go back to: B in the details closes,
+-- and says so, also when the list empties under the highlight.
+Fresh()
+quests = J.quests
+Press(quests.tree:Row(2))
+Point(quests.details:Row(2).step)
+assert(Footer() == "Select, Navigate, Back", Footer())
+quests.nodes = {}
+quests.tree:Refresh()
+M.Settle()
+assert(quests.tree:GetDataProviderSize() == 0 and At() == quests.details:Row(2).step)
+assert(Footer() == "Select, Navigate, Close", Footer())
+Tap(GAMEPAD_FACE_RIGHT)
+Closed("B in the details with an empty list")
 
 ---------------------------------------------------------------------------
 -- 4.5 Select and the search

@@ -163,7 +163,8 @@ end
 -- Every control has its frame, rectangle and region. One in a list also has
 -- the list, the index of its entry and its number within the row. The second
 -- value holds the lists from left to right, the third the parts that buttons
--- act on: the zone tabs and their plus, the search field and Back.
+-- act on: the zone tabs and their plus, the search field and Back. It also
+-- holds the list and the details.
 function ns.ReadControls(window)
     local controls, boxes, counts = {}, {}, {}
     local parts, buttons = { tabs = {} }, {}
@@ -207,7 +208,7 @@ function ns.ReadControls(window)
 
     table.sort(boxes, function(a, b) return a:GetLeft() < b:GetLeft() end)
     local list, details = boxes[1], boxes[2]
-    parts.details = details
+    parts.list, parts.details = list, details
     table.sort(parts.tabs, function(a, b) return a:GetLeft() < b:GetLeft() end)
     -- Back is the leftmost button between the search field and the list, also
     -- while it is disabled.
