@@ -44,7 +44,7 @@ The window gives its buttons back when it closes, in combat, while the radial, a
 - With the moved tabs Questie has room for one zone tab fewer at some window widths; it then closes the last one earlier when you open another.
 - Tooltips of some rows in the details open at the mouse pointer, as they do with the mouse.
 - The right stick icon on a scroll bar is as large as the game's, so it can cover what lies beside the bar and the bar's arrows; clicks go through it. It is the same picture for every controller.
-- Tried in the game: the D-pad stays in the details, **LT** / **RT** switch zones, **B** takes only the cursor out of the search field, closing the map returns to the same quest, the filter list is in front, all buttons work after closing and when combat starts, and the glow, the button icons, the moved tabs and the Navigate hint look right. Everything else, the scrolling by side and the scroll bar icon among it, is checked against the source of Forever and of Questie, and with simulated tests. Whether LT and RT arrive when you use them as modifiers is unknown.
+- Tried in the game: the D-pad stays in the details, **LT** / **RT** switch zones, **B** takes only the cursor out of the search field, closing the map returns to the same quest, the filter list is in front, all buttons work after closing and when combat starts, and the glow, the button icons, the moved tabs, the Navigate hint, the scrolling by side and the scroll bar icon look right. Everything else is checked against the source of Forever and of Questie, and with simulated tests. Whether LT and RT arrive when you use them as modifiers is unknown.
 
 ### Questie names relied on
 

@@ -42,6 +42,8 @@ The list is also a scroll box with the same row callbacks, so it already gets th
 | Agent (proposed, for review) | In the note window the stick scrolls the message wherever the highlight is. | The message is the window's only scrollable part; without this the window opens on the title with no icon and a dead stick. | Scrolling the message only while it is highlighted. |
 | Lead | With no highlight in view, D-pad moves on from the remembered entry in the pressed direction and brings the result into view; A brings that entry back into view, highlights it and activates nothing. X does nothing, as the footer does not offer it. The view may move on such a press, and never moves back by itself during or after scrolling. | A press is the player's own act (review finding S3). | "A first A only shows the highlight", which left the view's jump unstated. |
 | Agent (proposed, for review) | Where the scrolled side shows nothing to highlight, show no highlight rather than move to the other side. | Keeps the stick on the side the player is reading. | The fall back to any region, during a stick scroll only. |
+| User | "apply it": the proposal is approved, with the two choices proposed by the agent. | Given after a summary that named both. | Planning only. |
+| User | "Everything looks right": scrolling and icon confirmed in the game, the change is to be archived and pushed. | After trying the deployed addon. | – |
 
 ### The core owns the icon
 
