@@ -721,4 +721,158 @@ for step, setup in pairs({
     assert(#errors == 0, errors[1])
 end
 
+---------------------------------------------------------------------------
+-- The right stick's icon on the scrollbar it would move.
+
+-- A MinimalScrollBar as far as the session reads it.
+local function Bar()
+    local bar = CreateFrame("Frame", nil, window)
+    bar.Track = CreateFrame("Frame", nil, bar)
+    bar.Track.Thumb = CreateFrame("Frame", nil, bar.Track)
+    return bar
+end
+local function Icon()
+    local shown = M.ScrollHints()
+    assert(#shown <= 1, "one icon at a time")
+    return shown[1]
+end
+local function On(bar, step)
+    local icon = Icon()
+    assert(icon and icon.point[1] == "CENTER" and icon.point[2] == bar.Track.Thumb and icon.point[3] == "CENTER",
+        step .. ": not on the handle")
+    return icon
+end
+local function NoIcon(step) assert(not Icon(), step .. ": icon shown") end
+
+local bar, otherBar, target
+local function Scrolling(setup, extra)
+    local spec = { scroll = function(y) scrolled[#scrolled + 1] = y end, scrollBar = function() return target end }
+    for key, value in pairs(extra or {}) do spec[key] = value end
+    scrolled = {}
+    Fresh(spec, function(W)
+        Sticks(W)
+        if setup then setup(W) end
+    end)
+    function C_GamePad.GetActiveDeviceID() return 1 end
+    function C_GamePad.GetDeviceMappedState() return stickState end
+    function C_GamePad.StickIndexToConfigName(index) return index == 0 and "Movement" or "Camera" end
+    bar, otherBar = Bar(), Bar()
+    target = bar
+end
+
+Scrolling()
+M.Frame()
+NoIcon("closed")
+Open()
+local icon = On(bar, "open")
+assert(icon.parent == UIParent and icon.width == 32 and icon.height == 32, "the game's size")
+assert(not icon.click and not icon.motion, "takes no mouse")
+assert(icon.strata == "FULLSCREEN_DIALOG" and icon.level == 600, "with the footer")
+target = otherBar
+M.Frame()
+assert(On(otherBar, "another bar") == icon)
+for step, change in pairs({
+    ["no bar"] = { function() target = nil end, function() target = bar end },
+    ["bar hidden"] = { function() bar:Hide() end, function() bar:Show() end },
+    ["handle hidden"] = { function() bar.Track.Thumb:Hide() end, function() bar.Track.Thumb:Show() end },
+}) do
+    target = bar
+    M.Frame()
+    On(bar, step)
+    change[1]()
+    M.Frame()
+    NoIcon(step)
+    change[2]()
+    M.Frame()
+    On(bar, step .. " over")
+end
+
+-- Gone with the controller, and back with it. "frame": seen at the next frame.
+local list = CreateFrame("Button", nil, UIParent)
+local gone = {
+    close = { function() window:Hide() end, function() window:Show() end },
+    combat = { function() M.Combat(true) end, function() M.Combat(false) end },
+    ["game menu"] = { function() M.menuOpen = true M.Trigger("MenuProxy.OnShow") end,
+        function() M.menuOpen = false end },
+    radial = { function() M.radial:Show() M.Trigger("Gamepad.ShowMainMenu") end, function() M.radial:Hide() end },
+    wheel = { function() ns.WheelIsOpen = function() return true end ns.ClaimInput("wheel") end,
+        function() ns.WheelIsOpen = function() return false end end },
+    list = { function() assert(DeckCentered:OpenList({ anchor = list, rows = ListRow() })) end,
+        function() M.Tap(B) end },
+    ["controller interface off"] = { function() M.gamepad = false end, function() M.gamepad = true end,
+        frame = true },
+    ["controller disabled"] = { function() M.pad = false end, function() M.pad = true end, frame = true },
+    disconnect = { function() M.devices = {} M.Fire("GAME_PAD_DISCONNECTED") end,
+        function() M.devices = { 1 } end },
+}
+for step, case in pairs(gone) do
+    Scrolling()
+    list = CreateFrame("Button", nil, UIParent)
+    Open()
+    On(bar, step .. " before")
+    case[1]()
+    if case.frame then M.Frame() end
+    NoIcon(step)
+    M.Frame()
+    NoIcon(step .. " a frame later")
+    case[2]()
+    Frames(3)
+    On(bar, step .. " over")
+end
+-- Also while a window waits to hand its keys on.
+Scrolling()
+Open()
+M.Press(A)
+input:After(function() end)
+NoIcon("handing on")
+M.Release(A)
+Frames(2)
+On(bar, "handed back")
+
+-- What is missing costs the icon and nothing else.
+local missing = {
+    template = function(W) W.noScrollTemplate = true end,
+    art = function(W) W.missing["gamepad-xbox1-stick-updown-flat-normal"] = true end,
+    bar = function() end,
+    track = function() end,
+    thumb = function() end,
+}
+for step, setup in pairs(missing) do
+    Scrolling(setup)
+    if step == "bar" then target = nil end
+    if step == "track" then bar.Track = nil end
+    if step == "thumb" then bar.Track.Thumb = nil end
+    Open()
+    M.Frame()
+    Has("without " .. step)
+    NoIcon("without " .. step)
+    assert(#errors == 0, errors[1])
+    assert(Stick(0, -1) and #scrolled == 1 and scrolled[1] == -1, "without " .. step .. ": scrolls")
+end
+-- scroll is never called while the stick cannot be captured: no icon either.
+Scrolling()
+DeckCenteredWheelStickObserver.IsGamePadStickEnabled = function() return false end
+Open()
+M.Frame()
+Has("no capture")
+NoIcon("no capture")
+
+-- An error in scrollBar is handled as one in press or scroll.
+local broken = true
+Scrolling(nil, { scrollBar = function()
+    if broken then error("broken bar") end
+    return bar
+end })
+Open()
+assert(#errors == 1 and errors[1]:find("broken bar"))
+Frames(2)
+Free("after the error")
+NoIcon("after the error")
+assert(#errors == 1 and not observer.shown)
+broken = false
+window:Hide()
+Open()
+Has("shown again")
+On(bar, "shown again")
+
 io.write("window input: ok\n")

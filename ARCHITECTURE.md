@@ -56,7 +56,9 @@ two wheel paths, the [list](DeckCentered/List.lua) and
 session, for DeckCentered modules only, holds those keys for as long as a
 module's window is open and may have them, scrolls it with the right stick
 through the wheel's stick capture, and shares the list's
-[footer](DeckCentered/Footer.lua). It marks its window with the
+[footer](DeckCentered/Footer.lua). On the scrollbar the module names it shows the
+game's right stick icon, on a frame of its own, so that no module draws it and no
+game or foreign frame is reparented. It marks its window with the
 game's [glow](DeckCentered/Glow.lua), and the list shows the one the game's
 menus have. Hints and unit states read the game's own words where it has them.
 Its

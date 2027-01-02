@@ -650,6 +650,7 @@ local input = DeckCentered:NewWindowInput({
     frame = window,
     press = { [GAMEPAD_FACE_BOTTOM] = function() end, [GAMEPAD_DPAD_TOP] = function() end },
     scroll = function(y, seconds) end,
+    scrollBar = function() return nil end,
     enabled = function() return true end,
     changed = function(active) end,
     yieldTo = "^CLICK OtherAddonButton",
@@ -668,6 +669,17 @@ D-pad direction repeats after 0.4 seconds, then every tenth of a second.
 `scroll` gets the right stick's `y` (above 0 is up) each frame it points more
 than 0.2 up or down, and the camera stays still while the session has the
 controller.
+
+`scrollBar` is optional and returns the `MinimalScrollBar` that `scroll` would
+move now, or nil. The session asks each frame it has the controller and the
+stick can be captured, and shows the game's right stick icon on the bar's
+`Track.Thumb`, centred: a frame of the core's from
+`GamepadScrollBarHintTemplate`, a child of `UIParent` in the footer's strata and
+level, without mouse input. Anchored to the handle it follows it, and it keeps
+the game's size, as the
+[`controller-hints` spec](openspec/specs/controller-hints/spec.md) asks. There is
+no icon while the bar or its handle is hidden, nor without the bar, track,
+handle, template or art. The game's shared `GamepadScrollBarHint` is not used.
 
 While it has the controller, the session shows the game's glow around `frame`
 (the `native-look` spec),
@@ -698,15 +710,16 @@ below that frame's children, and goes whenever the footer does.
 - A binding that was there first is not told apart from the game's own, and the
   later one is expected to win. `yieldTo` names another addon's actions: while
   one of the keys has such an action, the session takes none.
-- After an error in `press` or `scroll`, which goes to the game's error handler,
+- After an error in `press`, `scroll` or `scrollBar`, which goes to the game's
+  error handler,
   the window is left to the mouse until it is shown again.
 - With two such windows open, the one shown last has the controller, unless it
   is switched off or has failed. The other stops at once and hands its keys over
   once those held are let go.
 
 `tests/window_input.lua` covers this with stand-ins. That the keys arrive, the
-binding precedence behind `yieldTo`, and the stick capture over a long-open
-window are unverified in the client.
+binding precedence behind `yieldTo`, the stick capture over a long-open window,
+and the scrollbar icon's look and place are unverified in the client.
 
 ### Register a window in the Quick wheel
 

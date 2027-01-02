@@ -39,6 +39,7 @@ return function(M)
         local frame = create(kind, name, parent, template)
         frame.level = parent and parent.level + 1 or 0
         if template == "FrameGlowTemplate" then M.Glow(frame, parent) end
+        if template == "GamepadScrollBarHintTemplate" then M.ScrollHint(frame) end
         if name then
             frame.name = name
             _G[name] = frame
@@ -79,6 +80,25 @@ return function(M)
             frame:SetAlpha(tonumber(M.cvars.GamepadFocusStateOpacity))
         end, frame)
     end
+    -- The game's GamepadScrollBarHintTemplate: 32 wide and high, hidden, with
+    -- art 8 beyond.
+    function M.ScrollHint(frame)
+        assert(not M.noScrollTemplate, "unknown template GamepadScrollBarHintTemplate")
+        frame.scrollHint = true
+        frame:SetSize(32, 32)
+        frame.Texture = frame:CreateTexture()
+        frame.Texture:SetAtlas("gamepad-xbox1-stick-updown-flat-normal")
+        frame:Hide()
+    end
+    -- The scrollbar icons on screen.
+    function M.ScrollHints()
+        local shown = {}
+        for _, frame in ipairs(M.frames) do
+            if frame.scrollHint and frame:IsVisible() then shown[#shown + 1] = frame end
+        end
+        return shown
+    end
+
     -- The glows on screen.
     function M.Glows()
         local shown = {}

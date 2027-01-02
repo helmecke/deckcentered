@@ -2,9 +2,9 @@
 
 ## 1. The icon in the core
 
-- [ ] 1.1 Add the optional `scrollBar` to `NewWindowInput` in `DeckCentered/WindowInput.lua` with the icon frame of its own, and stand-ins for the template and a bar; verify in `tests/window_input.lua`: centred on the thumb, size, no mouse, moves with another bar, none without a returned bar or while bar or thumb are hidden.
-- [ ] 1.2 Verify in `tests/window_input.lua` that the icon goes at close, combat, game menu, wheel, list, controller interface off and disconnect, and that a missing template, art, bar, track or thumb gives no icon, no error and unchanged scrolling; no icon either while the stick cannot be captured. An error in `scrollBar` is handled as one in `press` or `scroll`: reported to the game's handler, and the window left to the mouse until shown again.
-- [ ] 1.3 Describe `scrollBar` in `DEVELOPMENT.md` ("A window's controller input") and the icon in `ARCHITECTURE.md`; verify the text against the code.
+- [x] 1.1 Add the optional `scrollBar` to `NewWindowInput` in `DeckCentered/WindowInput.lua` with the icon frame of its own, and stand-ins for the template and a bar; verify in `tests/window_input.lua`: centred on the thumb, size, no mouse, moves with another bar, none without a returned bar or while bar or thumb are hidden.
+- [x] 1.2 Verify in `tests/window_input.lua` that the icon goes at close, combat, game menu, wheel, list, controller interface off and disconnect, and that a missing template, art, bar, track or thumb gives no icon, no error and unchanged scrolling; no icon either while the stick cannot be captured. An error in `scrollBar` is handled as one in `press` or `scroll`: reported to the game's handler, and the window left to the mouse until shown again.
+- [x] 1.3 Describe `scrollBar` in `DEVELOPMENT.md` ("A window's controller input") and the icon in `ARCHITECTURE.md`; verify the text against the code.
 
 ## 2. Scrolling where the highlight is in My Journey
 

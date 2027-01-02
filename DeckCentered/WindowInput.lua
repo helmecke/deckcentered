@@ -8,6 +8,8 @@ local _, ns = ...
 local REPEAT_DELAY, REPEAT_EVERY = 0.4, 0.1
 -- How far the right stick has to point up or down to scroll.
 local DEAD_ZONE = 0.2
+-- The game's right stick icon for a scrollbar, and its art.
+local SCROLL_TEMPLATE, SCROLL_ATLAS = "GamepadScrollBarHintTemplate", "gamepad-xbox1-stick-updown-flat-normal"
 
 -- The one session whose keys are bound, and that of the window shown last,
 -- which goes first while it can have the controller.
@@ -32,6 +34,39 @@ ns.AddSurface("window", function()
     if holder then holder.Drop() end
 end)
 
+-- Returns a function that centres the icon on a scrollbar's handle, or hides it
+-- without one. The frame is ours: the game's shared hint would have to be moved
+-- into the window's. Anchored to the handle, it follows it; a child of the
+-- screen, it keeps the game's size at any window scale.
+local function NewScrollHint()
+    local hint, marked ---@type table|false|nil, table?
+    return function(bar)
+        local thumb = bar and bar.Track and bar.Track.Thumb
+        local visible = bar and thumb and bar:IsVisible() and thumb:IsVisible()
+        if visible and hint == nil then
+            -- Without the art or the template there is no icon.
+            hint = false
+            if C_Texture.GetAtlasInfo(SCROLL_ATLAS) then
+                local made, frame = pcall(CreateFrame, "Frame", nil, UIParent, SCROLL_TEMPLATE)
+                if made then
+                    frame:SetFrameStrata("FULLSCREEN_DIALOG")
+                    -- Above the window's own frames, as the footer is.
+                    frame:SetFrameLevel(600)
+                    hint = frame
+                end
+            end
+        end
+        if not hint then return end
+        if not visible then return hint:Hide() end
+        if marked ~= thumb then
+            marked = thumb
+            hint:ClearAllPoints()
+            hint:SetPoint("CENTER", thumb, "CENTER")
+        end
+        hint:Show()
+    end
+end
+
 -- spec:
 --   frame    the window
 --   press    { [gamepad key] = function() end }; these keys are taken
@@ -39,6 +74,8 @@ end)
 --   scroll   function(y, seconds), each frame the right stick points up or down
 --            (y above 0 is up). The camera stays still while the session has
 --            the controller.
+--   scrollBar function(), the scrollbar that scroll would move now, or nil; it
+--            shows the right stick's icon while the session has the controller.
 --   enabled  function(); while it returns false the session leaves the window
 --            to the mouse, as after its closing
 --   changed  function(active), when the session gets or loses the controller
@@ -55,6 +92,7 @@ function DeckCentered:NewWindowInput(spec)
     local binder, footer, after
     -- What the glow marks while the session has the controller.
     local glow, marked = ns.NewGlow(), frame
+    local scrollHint = NewScrollHint()
     -- failed: a handler raised an error; the window is left to the mouse until
     -- it is shown again.
     local active, failed = false, false
@@ -71,7 +109,10 @@ function DeckCentered:NewWindowInput(spec)
         if active == value then return end
         active = value
         repeating = nil
-        if not value then glow() end
+        if not value then
+            glow()
+            scrollHint()
+        end
         -- The camera is held still for as long as the session has the keys.
         if spec.scroll then
             if value then ns.StartStickCapture(capture) else ns.StopStickCapture(capture) end
@@ -142,6 +183,14 @@ function DeckCentered:NewWindowInput(spec)
         end
     end
 
+    local function HintScrollBar()
+        local bar
+        -- scroll is never called while the stick cannot be captured.
+        if ns.StickCaptureAvailable() then Run(function() bar = spec.scrollBar() end) end
+        -- An error has taken the controller from the session.
+        scrollHint(active and bar or nil)
+    end
+
     local function HeldElsewhere()
         local held = false
         for index, key in ipairs(keys) do
@@ -188,6 +237,7 @@ function DeckCentered:NewWindowInput(spec)
         SetActive(true)
         glow(marked)
         Repeat(seconds)
+        if spec.scrollBar and active then HintScrollBar() end
     end
 
     -- The wheel's stick capture, which swallows only the camera's movement.
