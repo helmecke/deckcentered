@@ -790,4 +790,175 @@ for _, script in ipairs({ "OnEnter", "OnClick" }) do
     C.Has("shown again after " .. script)
 end
 
+---------------------------------------------------------------------------
+-- The right stick: the highlight keeps to the side it scrolls.
+---------------------------------------------------------------------------
+local clicked
+-- Long details with text only, but for a link in each of the rows "links".
+local function Text(...)
+    local rows = {}
+    for row = 1, 40 do rows[row] = {} end
+    for _, row in ipairs({ ... }) do
+        rows[row] = { text = "link " .. row, onClick = function() clicked = clicked + 1 end }
+    end
+    return rows
+end
+local function Shows(rows)
+    J.quests.details:SetRows(rows)
+    M.Settle()
+end
+local function Stays(box, percentage, step)
+    assert(box:GetScrollPercentage() == percentage, step .. ": view at " .. box:GetScrollPercentage())
+end
+
+-- The entry leaves the list: a visible one is highlighted, the nearest. The
+-- selected quest and the details stay.
+Fresh()
+local quests = J.quests
+local tree = quests.tree
+quests.tree:Row(2):Click()
+M.Settle()
+local selected, current, built = quests.selected, quests.current, J.shown
+Point(tree:Row(3))
+C.Stick(-1, 0.5)
+assert(not tree:Row(3) and At() and At():IsVisible(), "a visible entry")
+local first = At():GetElementData()
+assert(not tree:Row(first - 1), "the nearest")
+assert(quests.selected == selected and quests.current == current and J.shown == built, "the selection stays")
+Stays(quests.details, 0, "the details")
+Tap(GAMEPAD_DPAD_BOTTOM)
+assert(At() == tree:Row(first + 1), "on from there")
+
+-- Only text is left in the details: no highlight, not one in the list, and the
+-- stick keeps scrolling the details.
+local function FarDown(...)
+    Fresh()
+    clicked = 0
+    quests, tree = J.quests, J.quests.tree
+    Shows(Text(...))
+    Point(quests.details:Row(2).step)
+    C.Stick(-1, 10)
+    Stays(quests.details, 1, "to the end")
+    assert(not At(), "nothing to highlight")
+end
+FarDown(2)
+Stays(tree, 0, "the list")
+assert(M.ScrollHints()[1].point[2] == quests.details.bar.Track.Thumb, "the icon stays")
+C.Stick(1, 0.2)
+assert(quests.details:GetScrollPercentage() < 1 and not At(), "still the details")
+Stays(tree, 0, "the list")
+C.Stick(1, 10)
+assert(At() == quests.details:Row(2).step, "back once it is there again")
+
+-- D-pad moves on from the remembered link and shows the result.
+FarDown(2, 20)
+Tap(GAMEPAD_DPAD_BOTTOM)
+assert(quests.details:Row(20) and At() == quests.details:Row(20).step and clicked == 0, "D-pad down")
+-- A brings the remembered link back and activates nothing.
+FarDown(2)
+Tap(GAMEPAD_FACE_BOTTOM)
+assert(quests.details:Row(2) and At() == quests.details:Row(2).step and clicked == 0, "A shows it")
+Tap(GAMEPAD_FACE_BOTTOM)
+assert(clicked == 1, "and then A activates it")
+-- X does nothing.
+FarDown(2)
+Tap(GAMEPAD_FACE_LEFT)
+M.Settle()
+Stays(quests.details, 1, "X")
+assert(not At() and clicked == 0 and #J.maps == 0, "X")
+-- B acts as from the link's place.
+FarDown(2)
+Tap(GAMEPAD_FACE_RIGHT)
+assert(At() == tree:Row(1) and QuestieJourneyFrame:IsShown(), "B to the list")
+Stays(quests.details, 1, "B")
+
+-- The view is not pulled back, also after the controller was elsewhere.
+FarDown(2)
+M.Settle()
+Stays(quests.details, 1, "a while later")
+M.core.WheelIsOpen = function() return true end
+M.core.ClaimInput("wheel")
+M.Settle()
+M.core.WheelIsOpen = function() return false end
+M.Settle()
+C.Has("after the wheel")
+Stays(quests.details, 1, "after the wheel")
+assert(not At(), "after the wheel")
+-- Nor by Questie laying the same rows out again.
+local rows = Text(2)
+Fresh()
+quests = J.quests
+Shows(rows)
+Point(quests.details:Row(2).step)
+C.Stick(-1, 10)
+Shows({ unpack(rows) })
+Stays(quests.details, 1, "a late layout")
+assert(not At(), "a late layout")
+
+-- Also when the controller is taken before the module's next frame.
+Fresh()
+tree = J.quests.tree
+Point(tree:Row(2))
+C.Stick(-1, 0.5, true)
+local position = tree:GetScrollPercentage()
+assert(position > 0)
+M.core.WheelIsOpen = function() return true end
+M.core.ClaimInput("wheel")
+M.Settle()
+M.core.WheelIsOpen = function() return false end
+M.Settle()
+Stays(tree, position, "taken at once")
+assert(At() and At():IsVisible(), "taken at once")
+
+-- A link is gone with other content: another control, as without the scroll.
+-- Also after a step that brought no new row.
+for name, seconds in pairs({ ["no new row"] = 0.01, ["far down"] = 10 }) do
+    Fresh()
+    quests, tree = J.quests, J.quests.tree
+    Shows(Text(2))
+    Point(quests.details:Row(2).step)
+    C.Stick(-1, seconds)
+    Shows(Text())
+    assert(At() and At():IsVisible() and At():GetLeft() < 500, name .. ": falls back")
+end
+
+-- Y and the tabs show other content, with a highlight again.
+Fresh()
+quests = J.quests
+quests.tree:Row(2):Click()
+M.Settle()
+quests.Open("giver")
+Shows(Text(2))
+Point(quests.details:Row(2).step)
+C.Stick(-1, 10)
+assert(not At())
+Tap(GAMEPAD_FACE_TOP)
+M.Settle()
+assert(quests.current.node and At() and At():IsVisible(), "Y")
+FarDown(2)
+Tap(GAMEPAD_TRIGGER_RIGHT)
+M.Settle()
+assert(At() == J.quests.tree:Row(1), "a zone tab")
+FarDown(2)
+Tap(GAMEPAD_SHOULDER_RIGHT)
+M.Settle()
+assert(At() == J.history.picker, "a side tab")
+-- Shown again, the window has a highlight.
+FarDown(2)
+QuestieJourneyFrame:Hide()
+M.Settle()
+C.Open()
+assert(At() and At():IsVisible(), "shown again")
+
+-- A button below the details is of their side.
+Fresh()
+quests = J.quests
+Shows(Text(2))
+quests.details.footer:Show()
+M.Settle()
+Point(quests.details:Row(2).step)
+C.Stick(-1, 10)
+assert(At() == quests.details.footer.buttons[1] or At() == quests.details.footer.buttons[2], "the footer")
+Stays(quests.tree, 0, "the list")
+
 io.write("questie navigation: ok\n")

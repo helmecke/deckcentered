@@ -137,13 +137,27 @@ return function(M)
         return button
     end
 
+    -- A MinimalScrollBar as far as its place and its handle go. Hidden while
+    -- everything fits.
+    local function ScrollBar(parent, left, bottom, height)
+        local bar = Frame(parent, left, bottom, 12, height)
+        bar.Track = Frame(bar, left, bottom + 12, 12, height - 24)
+        bar.Track.Thumb = Frame(bar.Track, left, bottom + height - 36, 12, 24)
+        bar:Hide()
+        return bar
+    end
+
     -- A scroll box. A details row can have a height of its own. Only the rows on
     -- screen have frames, and the frames are reused. A list's element data is its index, a
-    -- details box's the row's own table.
+    -- details box's the row's own table. Rows are initialized when the shown range
+    -- or the data changes, not by a scroll that moves nothing.
     local function ScrollBox(parent, left, bottom, width, height, rowHeight, kind, create, update)
         local box = Frame(parent, left, bottom, width, height)
         local target = Frame(box, left, bottom, width, height)
         local pool, offset, data, size, callbacks = {}, 0, {}, 0, {}
+        -- The scroll bar, beside the box in the same parent.
+        local bar = ScrollBar(parent, left + width, bottom, height)
+        box.bar = bar
         local function Height(index)
             return kind ~= "list" and data[index] and data[index].height or rowHeight
         end
@@ -175,6 +189,7 @@ return function(M)
         end
         local function Layout()
             offset = math.max(0, math.min(offset, Range()))
+            bar:SetShown(Range() > 0)
             local count, top = Last(offset + 1) - offset, bottom + height
             for slot = 1, math.max(count, #pool) do
                 local index = offset + slot
@@ -215,21 +230,27 @@ return function(M)
                 if row:IsShown() then Init(row) end
             end
         end
+        local function Scroll(to)
+            to = math.max(0, math.min(to, Range()))
+            if to == offset then return end
+            offset = to
+            Layout()
+        end
+        function box:FindElementData(index)
+            if index >= 1 and index <= size then return Element(index) end
+        end
         function box:GetDataProviderSize() return size end
         function box:GetScrollTarget() return target end
         function box:ScrollToElementDataIndex(index, alignment, _, noInterpolation)
             assert(noInterpolation, "at once")
-            if alignment == ScrollBoxConstants.AlignBegin or index <= offset then offset = index - 1
-            elseif index > Last(offset + 1) then offset = First(index) - 1
-            else return end
-            Layout()
+            if alignment == ScrollBoxConstants.AlignBegin or index <= offset then Scroll(index - 1)
+            elseif index > Last(offset + 1) then Scroll(First(index) - 1) end
         end
         function box:HasScrollableExtent() return Range() > 0 end
         function box:GetDerivedScrollRange() return Range() * rowHeight end
         function box:GetScrollPercentage() return Range() > 0 and offset / Range() or 0 end
         function box:SetScrollPercentage(percentage)
-            offset = math.floor(math.max(0, math.min(1, percentage)) * Range() + 0.5)
-            Layout()
+            Scroll(math.floor(math.max(0, math.min(1, percentage)) * Range() + 0.5))
         end
         function box:RegisterCallback(event, fn, owner)
             assert(event == "OnInitializedFrame" and owner ~= nil, event)
@@ -240,9 +261,7 @@ return function(M)
             local row = pool[index - offset]
             if row and row:IsShown() then return row end
         end
-        -- The scroll bar, whose arrows are buttons too.
-        local bar = Frame(parent, left + width, bottom, 12, height)
-        bar.Track = Frame(bar, left + width, bottom + 12, 12, height - 24)
+        -- The bar's arrows are buttons too.
         -- They act on mouse down, through a callback.
         bar.Back = Button(bar, left + width, bottom + height - 12, 12, 12)
         bar.Forward = Button(bar, left + width, bottom, 12, 12)
@@ -498,7 +517,8 @@ return function(M)
         divider:SetScript("OnMouseDown", function() Log("divider") end)
         page.listFrame = Frame(canvas, 10, 22, Half(), J.height - 136)
         page.tree = Tree(page.listFrame, page)
-        page.categories = ScrollBox(canvas, 14, 26, Half() - 26, J.height - 144, 48, "details", DetailsRow,
+        page.categoriesFrame = Frame(canvas, 10, 22, Half(), J.height - 136)
+        page.categories = ScrollBox(page.categoriesFrame, 14, 26, Half() - 26, J.height - 144, 48, "details", DetailsRow,
             UpdateDetails)
         page.details = Details(canvas)
 
@@ -603,12 +623,22 @@ return function(M)
         note.canvasContainer = Frame(note, 300, 210, 400, 400)
         note.titleBox = EditBox(note.canvasContainer, 318, 538, 370, 22)
         note.container = Button(note.canvasContainer, 314, 264, 374, 250, function() note.messageBox:SetFocus() end)
-        local scroll = Frame(note.container, 314, 264, 374, 250)
-        -- A scroll box that is no list, around the message.
+        -- As in Questie's window and the game's ScrollingEditBoxTemplate: a scroll
+        -- box that is no list, around the message, in a frame of its own, with the
+        -- bar beside that frame.
+        local message = Frame(note.container, 314, 264, 374, 250)
+        local scroll = Frame(message, 314, 264, 374, 250)
+        note.scrollBox, note.bar = scroll, ScrollBar(note.container, 676, 264, 250)
+        note.bar:Show()
+        -- Model only: whether the message is longer than its box.
+        function note.Fit(fits)
+            note.fits = fits
+            note.bar:SetShown(not fits)
+        end
         local position = 0
         scroll.SetScrollPercentage = function(_, value) position = value end
         scroll.GetScrollPercentage = function() return position end
-        scroll.HasScrollableExtent = function() return true end
+        scroll.HasScrollableExtent = function() return not note.fits end
         scroll.GetDerivedScrollRange = function() return 600 end
         note.messageBox = EditBox(scroll, 324, 270, 350, 230)
         note.dragBar = Frame(note, 340, 616, 340, 28)

@@ -30,8 +30,8 @@ return function(spec)
     function C_GamePad.GetDeviceMappedState() return { stickCount = 2, sticks = { { x = 0, y = 0 }, stick } } end
     function C_GamePad.StickIndexToConfigName(index) return index == 0 and "Movement" or "Camera" end
     -- The right stick held at "y" for "seconds". True if the camera got
-    -- nothing of it.
-    function C.Stick(y, seconds)
+    -- nothing of it. "still": no frame of the game follows.
+    function C.Stick(y, seconds, still)
         stick.y = y
         local taken = false
         if observer.shown then
@@ -41,7 +41,7 @@ return function(spec)
         if observer.shown and observer.scripts.OnUpdate then observer.scripts.OnUpdate(observer, seconds) end
         -- Let go again.
         stick.y = 0
-        M.Settle()
+        if not still then M.Settle() end
         return taken
     end
     QuestieLoader = not spec.noQuestie and {

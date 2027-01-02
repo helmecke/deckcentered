@@ -36,6 +36,10 @@ local read = {}
 -- A handler of Questie raised an error; the window is left to the mouse until
 -- it is shown again.
 local broken = false
+-- Where the last right stick step left the highlight's box: that box, an index
+-- and the data at it. It holds while the highlight's box is that one with that
+-- data there, and so until Questie puts other content into it.
+local stamp
 -- stale: the window may have changed; quiet: the tooltip stays hidden.
 local stale, quiet = false, false
 local cursorX, cursorY
@@ -215,6 +219,13 @@ local function First(controls)
     return first or rest
 end
 
+-- Whether the right stick scrolled the highlight's box and it still holds the
+-- same content.
+local function Scrolled()
+    return stamp ~= nil and at ~= nil and at.box == stamp.box
+        and stamp.box:FindElementData(stamp.index) == stamp.data
+end
+
 -- Shows the highlight on the window as it is now. The view follows the
 -- highlighted entry if "seek" or if the entries moved, but not a scroll.
 local function Refresh(seek)
@@ -227,6 +238,17 @@ local function Refresh(seek)
         elseif at.box:GetDataProviderSize() == 0 then
             -- Questie fills a list from a later frame, at first and anew.
             awaited, at = at, nil
+        end
+    end
+    -- After a right stick scroll the highlight does not leave its side: with
+    -- nothing to highlight there, there is none, and its place is kept.
+    if at and Scrolled() then
+        local controls = Read()
+        if not ns.NearEntry(controls, at) then
+            moved = {}
+            local near = ns.Near(controls, at)
+            if near and near.region == at.region then return Highlight(near) end
+            return Unhover()
         end
     end
     local control, provisional
@@ -368,6 +390,8 @@ end
 -- is another one now, the press only shows the highlight.
 local function Shown()
     local frame, shown = hovered, at
+    -- A brings back what a right stick scroll left out of view.
+    if not frame then stamp = nil end
     if Turn() or not frame then return Refresh(true) end
     local control = Current()
     -- Without "shown" the highlight still waits for its list, and acts as any.
@@ -468,7 +492,9 @@ end
 -- X: selects the highlighted quest and clicks the Show Map of its status, if it
 -- has one. The status is at the top of the details, which may be scrolled away.
 local function ShowOnMap()
-    if Page() ~= "quests" then return end
+    -- With no highlight after a right stick scroll, X has nothing to act on and
+    -- leaves the view.
+    if Page() ~= "quests" or not hovered and Scrolled() then return end
     local control = Shown()
     if not control or not ns.IsQuestEntry(control) then return end
     if not control.frame.isSelected then Click(control.frame) end
@@ -482,7 +508,7 @@ end
 
 -- What was highlighted belongs to the page or tab that is left.
 local function Forget()
-    at, last, awaited = nil, {}, nil
+    at, last, awaited, stamp = nil, {}, nil, nil
 end
 
 -- LB and RB. The tab to the settings closes the window and is not among them.
@@ -653,7 +679,9 @@ local function Start()
     driver:Show()
     Turn()
     page = Page()
-    Refresh(true)
+    -- The controller can be taken between a right stick step and the next frame:
+    -- the view is not scrolled back to where the highlight was.
+    Refresh(not Scrolled())
     Prompts()
     Hints()
 end
@@ -668,17 +696,56 @@ local function Changed(active)
     end
 end
 
--- The right stick scrolls the details while the highlight is in them or in the
--- list, else the box around the highlighted control, such as the note's message,
--- and else the page's details.
-local function Scroll(y, seconds)
-    local box = nil
-    if not (at and (at.region == "list" or at.region == "details")) then
-        box = hovered
-        while box and not box.SetScrollPercentage do box = box:GetParent() end
+-- The box around a frame that can be scrolled, such as around the note's message.
+local function Around(frame)
+    while frame and not frame.SetScrollPercentage do frame = frame:GetParent() end
+    return frame
+end
+
+-- The box the right stick scrolls now, for the scrolling and for its icon, or
+-- nothing if that cannot scroll. In the note window the message's; in My Journey
+-- that of the highlight's side, also while the highlight is not in view, and from
+-- the toolbar or header the details.
+local function Scrollable()
+    local box
+    if kind == "note" then
+        for _, control in ipairs(read) do
+            if control.frame:IsObjectType("EditBox") then box = box or Around(control.frame) end
+        end
+    elseif kind == "journey" then
+        local want = at or awaited
+        if want and want.region == "list" then
+            box = parts.list
+        else
+            if not (want and want.region == "details") then box = Around(hovered) end
+            box = box or parts.details
+        end
     end
-    box = box or parts.details
-    if not (box and box:HasScrollableExtent()) then return end
+    if box and box:HasScrollableExtent() then return box end
+end
+
+-- Questie keeps no reference to a box's scroll bar: it lies beside the box, in
+-- the note window beside the box's parent.
+local function Bar(parent)
+    for _, child in ipairs({ parent:GetChildren() }) do
+        if child.Track and child.Track.Thumb then return child end
+    end
+end
+
+local function ScrollBar()
+    local box = Scrollable()
+    if not box then return end
+    local parent = box:GetParent()
+    return Bar(parent) or Bar(parent:GetParent())
+end
+
+local function Scroll(y, seconds)
+    local box = Scrollable()
+    if not box then return end
+    if at and at.box == box then
+        local data = box:FindElementData(at.index)
+        stamp = data ~= nil and { box = box, index = at.index, data = data } or nil
+    end
     local percentage = box:GetScrollPercentage() - y * SCROLL_SPEED * seconds / box:GetDerivedScrollRange()
     box:SetScrollPercentage(math.max(0, math.min(1, percentage)), true)
 end
@@ -693,7 +760,7 @@ local function Attach()
     expectMap = ns.NewMapReturn(window, function() return DeckQuestieDB.journeyController end)
     -- Before the session's own hook, which asks whether it is wanted.
     window:HookScript("OnShow", function()
-        broken = false
+        broken, stamp = false, nil
         -- Left on the close button, the next A would close the window again.
         if at and at.closes then Forget() end
     end)
@@ -717,6 +784,7 @@ local function Attach()
             [GAMEPAD_MENU_LEFT] = Search,
         },
         scroll = Scroll,
+        scrollBar = ScrollBar,
         enabled = function() return DeckQuestieDB.journeyController and not broken end,
         changed = Changed,
         -- Questie Gamepad's buttons while its tracker or map journal is active.

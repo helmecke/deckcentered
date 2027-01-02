@@ -8,11 +8,11 @@
 
 ## 2. Scrolling where the highlight is in My Journey
 
-- [ ] 2.1 Replace the choice in `Scroll` with one function for the box, including the list and the note window's message; verify in `tests/questie_buttons.lua`: list, details, toolbar, header, note window, question, a side that fits, camera still, selected quest unchanged.
-- [ ] 2.2 Keep the highlight on the scrolled side; verify in `tests/questie_navigation.lua`: the entry leaves the list; details with only text; D-pad, A, B and X afterwards; view not pulled back, also after the controller is taken and given back; a late layout with the same rows keeps the highlight away; a stick step that brings no new row, followed by Questie's own refresh with other content, falls back as before, as do Y and the tabs. The stand-in scroll box gets `FindElementData` and initializes rows only when the shown range or the data changes.
-- [ ] 2.3 Give `scrollBar` the bar of that box, and give `tests/lib/questie_mock.lua` bars placed and hidden as Questie's, also in the note window, where the scroll box sits in a middle frame (as in `ScrollingEditBoxTemplate`) and the bar beside that frame, so that the grandparent lookup runs; verify the icon is on the scrolled side's bar and absent when it fits.
-- [ ] 2.4 Update `DeckCentered_Questie/README.md` (right stick, highlight while scrolling, note window, icon, relied-on Questie names); verify the text against the code.
+- [x] 2.1 Replace the choice in `Scroll` with one function for the box, including the list and the note window's message; verify in `tests/questie_buttons.lua`: list, details, toolbar, header, note window, question, a side that fits, camera still, selected quest unchanged.
+- [x] 2.2 Keep the highlight on the scrolled side; verify in `tests/questie_navigation.lua`: the entry leaves the list; details with only text; D-pad, A, B and X afterwards; view not pulled back, also after the controller is taken and given back; a late layout with the same rows keeps the highlight away; a stick step that brings no new row, followed by Questie's own refresh with other content, falls back as before, as do Y and the tabs. The stand-in scroll box gets `FindElementData` and initializes rows only when the shown range or the data changes.
+- [x] 2.3 Give `scrollBar` the bar of that box, and give `tests/lib/questie_mock.lua` bars placed and hidden as Questie's, also in the note window, where the scroll box sits in a middle frame (as in `ScrollingEditBoxTemplate`) and the bar beside that frame, so that the grandparent lookup runs; verify the icon is on the scrolled side's bar and absent when it fits.
+- [x] 2.4 Update `DeckCentered_Questie/README.md` (right stick, highlight while scrolling, note window, icon, relied-on Questie names); verify the text against the code.
 
 ## 3. Integration
 
-- [ ] 3.1 Run `powershell -NoProfile -File tools/check.ps1` and `openspec validate add-scrollbar-hint --strict`; both pass.
+- [x] 3.1 Run `powershell -NoProfile -File tools/check.ps1` and `openspec validate add-scrollbar-hint --strict`; both pass.

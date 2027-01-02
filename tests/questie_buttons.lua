@@ -481,56 +481,126 @@ Tap(GAMEPAD_MENU_LEFT)
 assert(J.selectedTab == "quests" and J.quests.search:HasFocus() and At() == J.quests.search, "from History")
 
 ---------------------------------------------------------------------------
--- The right stick
+-- The right stick: it scrolls the side the highlight is on, and that side's
+-- scroll bar shows its icon.
 ---------------------------------------------------------------------------
+-- The handle the icon is on, if it is shown.
+local function Icon()
+    local shown = M.ScrollHints()
+    assert(#shown <= 1, "one icon")
+    return shown[1] and shown[1].point[2]
+end
+local function IconOn(box, step) assert(Icon() == box.bar.Track.Thumb, step .. ": icon elsewhere") end
+local function NoIcon(step) assert(not Icon(), step .. ": icon shown") end
+local function Long()
+    local rows = {}
+    for row = 1, 40 do rows[row] = { text = "link " .. row, onClick = function() end } end
+    return rows
+end
+
 Fresh()
 quests = J.quests
 quests.nodes[2].long = 40
 Press(quests.tree:Row(2))
 local details, tree = quests.details, quests.tree
-assert(details:GetScrollPercentage() == 0)
+local selected, current, built = quests.selected, quests.current, J.shown
+IconOn(tree, "a quest in the list")
 assert(C.Stick(-1, 0.5), "the camera stays still")
-local down = details:GetScrollPercentage()
-assert(down > 0 and tree:GetScrollPercentage() == 0 and At() == tree:Row(2), "a quest in the list: its details")
+local down = tree:GetScrollPercentage()
+assert(down > 0 and details:GetScrollPercentage() == 0, "a quest in the list: the list")
+assert(At():IsVisible() and At().node, "the highlight stays in the list")
+IconOn(tree, "while scrolled")
 C.Stick(1, 0.5)
-assert(details:GetScrollPercentage() == 0, "and up again")
+assert(tree:GetScrollPercentage() == 0, "and up again")
 C.Stick(-0.1, 0.5)
-assert(details:GetScrollPercentage() == 0, "not for a stick at rest")
+assert(tree:GetScrollPercentage() == 0, "not for a stick at rest")
 C.Stick(-0.5, 0.5)
-assert(details:GetScrollPercentage() > 0 and details:GetScrollPercentage() < down, "slower when tilted less")
+assert(tree:GetScrollPercentage() > 0 and tree:GetScrollPercentage() < down, "slower when tilted less")
 C.Stick(-1, 10)
-assert(details:GetScrollPercentage() == 1, "to the end")
+assert(tree:GetScrollPercentage() == 1, "to the end")
 C.Stick(1, 10)
+assert(quests.selected == selected and quests.current == current and J.shown == built, "the selection stays")
+-- In the details: them, and the list stays.
 Tap(GAMEPAD_DPAD_RIGHT)
 assert(At():GetLeft() >= 500)
+IconOn(details, "in the details")
 C.Stick(-1, 0.5)
-assert(details:GetScrollPercentage() > 0 and At() and At():IsVisible(), "in the details")
+assert(details:GetScrollPercentage() > 0 and tree:GetScrollPercentage() == 0 and At() and At():IsVisible(),
+    "in the details")
 C.Stick(1, 10)
+-- From the header and the toolbar: the details.
 Point(quests.bar.buttons[1])
+IconOn(details, "header")
 C.Stick(-1, 0.5)
-assert(details:GetScrollPercentage() > 0 and tree:GetScrollPercentage() == 0, "elsewhere on the page")
--- Short details and the text field of a search: nothing to do.
+assert(details:GetScrollPercentage() > 0 and tree:GetScrollPercentage() == 0, "from the header")
+C.Stick(1, 10)
+quests.back = { quests.current }
+quests.Update()
+Point(quests.backButton)
+IconOn(details, "toolbar")
+C.Stick(-1, 0.5)
+assert(details:GetScrollPercentage() > 0 and tree:GetScrollPercentage() == 0, "from the toolbar")
+QuestieJourneyFrame:Hide()
+M.Settle()
+NoIcon("closed")
+assert(not C.Stick(-1, 0.5), "the camera moves again")
+
+-- The side of the highlight fits: nothing scrolls, and no icon, though the other
+-- side does not fit.
 Fresh()
+quests = J.quests
+for index = #quests.nodes, 5, -1 do quests.nodes[index] = nil end
+quests.tree:Refresh()
+quests.details:SetRows(Long())
+M.Settle()
+Point(quests.tree:Row(2))
+NoIcon("a short list")
 C.Stick(-1, 0.5)
-assert(J.quests.details:GetScrollPercentage() == 0 and #M.errors == 0)
--- In the note window the message scrolls, at the question nothing.
+assert(quests.tree:GetScrollPercentage() == 0 and quests.details:GetScrollPercentage() == 0, "a short list")
+Fresh()
+Point(J.quests.bar.buttons[1])
+NoIcon("empty details")
+C.Stick(-1, 0.5)
+assert(J.quests.tree:GetScrollPercentage() == 0 and J.quests.details:GetScrollPercentage() == 0 and #M.errors == 0)
+
+-- The overview's categories are the list of that page.
+Fresh()
+quests = J.quests
+quests.Show("overview")
+M.Settle()
+Point(quests.categories:Row(1).tiles[1])
+IconOn(quests.categories, "categories")
+C.Stick(-1, 0.5)
+assert(quests.categories:GetScrollPercentage() > 0 and quests.details:GetScrollPercentage() == 0, "categories")
+
+-- In the note window the message scrolls wherever the highlight is, at the
+-- question nothing.
 Fresh("history")
 Press(J.history.noteButton)
+local message = J.note.scrollBox
 Tap(GAMEPAD_FACE_RIGHT)
-Tap(GAMEPAD_DPAD_BOTTOM)
-assert(At() == J.note.messageBox)
-assert(C.Stick(-1, 0.5) and J.note.messageBox:GetParent():GetScrollPercentage() == 0.5, "the message")
+assert(At() == J.note.titleBox)
+assert(Icon() == J.note.bar.Track.Thumb, "the message's bar")
+assert(C.Stick(-1, 0.5) and message:GetScrollPercentage() == 0.5, "the message, from the title")
+Point(J.note.add)
+C.Stick(1, 0.5)
+assert(message:GetScrollPercentage() == 0, "the message, from the button")
+J.note.Fit(true)
+M.Settle()
+NoIcon("a message that fits")
+C.Stick(-1, 0.5)
+assert(message:GetScrollPercentage() == 0, "a message that fits")
 Tap(GAMEPAD_FACE_RIGHT)
 J.history.Add("one")
 M.Settle()
 Press(J.history.tree:Row(1))
 Press(J.history.details:Row(2).step)
-C.Stick(-1, 0.5)
-assert(J.question:IsShown() and #M.errors == 0)
--- Gone with the controller.
-QuestieJourneyFrame:Hide()
+assert(J.question:IsShown())
+J.history.details:SetRows(Long())
 M.Settle()
-assert(not C.Stick(-1, 0.5), "the camera moves again")
+NoIcon("the question")
+C.Stick(-1, 0.5)
+assert(J.history.details:GetScrollPercentage() == 0 and J.history.tree:GetScrollPercentage() == 0 and #M.errors == 0)
 
 ---------------------------------------------------------------------------
 -- 5.1 Text fields
