@@ -950,6 +950,44 @@ M.Settle()
 C.Open()
 assert(At() and At():IsVisible(), "shown again")
 
+-- Once the player has moved the highlight, an earlier step counts no more: a
+-- scroll that is not the stick's, as by the mouse wheel, moves it as ever.
+for name, move in pairs({
+    ["D-pad"] = function()
+        Tap(GAMEPAD_DPAD_LEFT)
+        Tap(GAMEPAD_DPAD_RIGHT)
+    end,
+    mouse = function()
+        Point(J.quests.tree:Row(1))
+        Point(J.quests.details:Row(2).step)
+    end,
+}) do
+    Fresh()
+    quests = J.quests
+    Shows(Text(2))
+    Point(quests.details:Row(2).step)
+    C.Stick(-1, 0.01)
+    move()
+    assert(At() == quests.details:Row(2).step, name .. ": back on the link")
+    quests.details:SetScrollPercentage(1)
+    M.Settle()
+    assert(At() and At():IsVisible() and At():GetLeft() < 500, name .. ": to the list, as without the step")
+end
+-- Nor does it keep the view from the highlight as the controller is given back.
+Fresh()
+tree = J.quests.tree
+Point(tree:Row(2))
+C.Stick(-1, 0.1)
+Tap(GAMEPAD_DPAD_BOTTOM)
+local entry = At().node
+M.core.WheelIsOpen = function() return true end
+M.core.ClaimInput("wheel")
+M.Settle()
+tree:SetScrollPercentage(1)
+M.core.WheelIsOpen = function() return false end
+M.Settle()
+assert(At() and At().node == entry, "back to the highlighted entry")
+
 -- A button below the details is of their side.
 Fresh()
 quests = J.quests

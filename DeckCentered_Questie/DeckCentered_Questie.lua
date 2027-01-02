@@ -372,6 +372,8 @@ local function Move(direction)
         ns.Reveal(target.box, target.index)
         target = ns.EntryControl(Read(), target.box, target.index, target.number)
     end
+    -- The player's move ends what a right stick step held, here and below.
+    stamp = nil
     Highlight(target)
 end
 
@@ -440,7 +442,7 @@ end
 
 -- Highlights the control, as a move does.
 local function Go(control)
-    quiet = false
+    quiet, stamp = false, nil
     Highlight(control)
 end
 
@@ -643,7 +645,7 @@ local function FollowMouse()
         if control.frame:IsMouseMotionFocus() then
             -- Also onto the control where the highlight still waits for its list.
             if hovered ~= control.frame or not at then
-                quiet = false
+                quiet, stamp = false, nil
                 Highlight(control)
             end
             return

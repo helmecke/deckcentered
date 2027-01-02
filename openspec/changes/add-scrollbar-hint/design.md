@@ -67,7 +67,8 @@ Reuse `Refresh`: the list gets the details' behaviour. One check is new: where a
 The stamp is the scrolled box, an index and that index's element data table (`FindElementData`). `Scroll` sets it at each step for the highlight's box. It holds while the highlight's remembered box is that box and the index still has that very table. It ends:
 
 - when the content is replaced (Questie refreshing to other content, Y, a link): new tables, so the check fails and today's fall back applies;
-- when the box is another one, or the highlight is forgotten (side and zone tabs);
+- when the player moves the highlight (D-pad, mouse, B to the list, Select), also back into the same box; the scroll's own refresh does not count (added after review: without this the stamp was only suspended while the highlight was elsewhere);
+- when the highlight is forgotten (side and zone tabs);
 - on A with no highlight, and when the window is shown again.
 
 So it covers every refresh a step causes, whether the driver runs before or after the stick in that frame, including Questie's late layout after the last step, without depending on which refresh comes first. It does not cover a later content change in the details or the overview's categories. Questie's lists hold plain indices, so the check always passes there; that is harmless, since every list row is a control and a shown list is never without one. A step that brings no new row leaves a stamp that the next content change voids.
